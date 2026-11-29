@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SpaceOpera.Core/SpaceOpera.Core.csproj" />
+    <Project Path="src/SpaceOpera.Data/SpaceOpera.Data.csproj" />
+    <Project Path="src/SpaceOpera.Ai/SpaceOpera.Ai.csproj" />
+    <Project Path="src/SpaceOpera.Runner/SpaceOpera.Runner.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SpaceOpera.Tests/SpaceOpera.Tests.csproj" />
+  </Folder>
+</Solution>

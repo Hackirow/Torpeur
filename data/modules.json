@@ -1,0 +1,28 @@
+{
+  "_comment": "Catalogue de niveau 1 (onglet Catalogue et exemple, calc.py). Valeurs de départ, à régler par les duels (n° 430). Les capacités de stockage sont provisoires.",
+  "modules": [
+    { "id": "bridge.mk1", "volume": 2, "mass": 2, "crew": 4, "points": 4, "effects": [ { "kind": "Command", "crewCapacity": 40, "energy": 1 } ] },
+    { "id": "lightbridge.mk1", "volume": 1, "mass": 1, "crew": 2, "points": 2, "effects": [ { "kind": "Command", "crewCapacity": 30, "energy": 1 } ] },
+    { "id": "quarters.mk1", "volume": 1, "mass": 1, "crew": 0, "points": 1, "effects": [ { "kind": "Quarters", "beds": 20 } ] },
+    { "id": "infirmary.mk1", "volume": 1, "mass": 1, "crew": 2, "points": 2, "effects": [ { "kind": "Infirmary", "energy": 1 } ] },
+    { "id": "damagecontrol.mk1", "volume": 1, "mass": 1, "crew": 3, "points": 3, "effects": [ { "kind": "DamageControl", "roundsPerRepair": 3, "energy": 1 } ] },
+    { "id": "reactor.mk1", "volume": 2, "mass": 4, "crew": 3, "points": 8, "effects": [ { "kind": "EnergyProduction", "amount": 24 } ] },
+    { "id": "fueltank.mk1", "volume": 1, "mass": 2, "crew": 0, "points": 1, "volatile": true, "effects": [ { "kind": "Storage", "stock": "Fuel", "capacity": 20 } ] },
+    { "id": "thruster.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 3, "effects": [ { "kind": "Thrust", "amount": 10, "energy": 2 } ] },
+    { "id": "hyperdrive.light", "volume": 3, "mass": 4, "crew": 2, "points": 10, "effects": [ { "kind": "HyperDrive", "maxMass": 60 } ] },
+    { "id": "hyperdrive.medium", "volume": 5, "mass": 7, "crew": 3, "points": 18, "effects": [ { "kind": "HyperDrive", "maxMass": 130 } ] },
+    { "id": "hyperdrive.heavy", "volume": 8, "mass": 12, "crew": 4, "points": 30, "effects": [ { "kind": "HyperDrive", "maxMass": 280 } ] },
+    { "id": "sensors.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 3, "effects": [ { "kind": "Sensor", "strength": 1.0, "energy": 1 } ] },
+    { "id": "firecontrol.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 3, "effects": [ { "kind": "FireControl", "guidedSalvos": 1, "energy": 1 } ] },
+    { "id": "heavycannon.mk1", "volume": 2, "mass": 3, "crew": 3, "points": 6, "effects": [ { "kind": "Weapon", "weapon": "heavycannon.w1", "energy": 1 } ] },
+    { "id": "satcannon.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 3, "effects": [ { "kind": "Weapon", "weapon": "satcannon.w1", "energy": 1 } ] },
+    { "id": "ray.mk1", "volume": 2, "mass": 2, "crew": 2, "points": 6, "effects": [ { "kind": "Weapon", "weapon": "ray.w1", "energy": 4 } ] },
+    { "id": "launcher.mk1", "volume": 1, "mass": 2, "crew": 2, "points": 4, "volatile": true, "effects": [ { "kind": "Weapon", "weapon": "launcher.w1", "energy": 1 } ] },
+    { "id": "bay.mk1", "volume": 2, "mass": 1, "crew": 2, "points": 3, "effects": [ { "kind": "Bay", "slots": 2, "energy": 1 } ] },
+    { "id": "deflector.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 5, "effects": [ { "kind": "Shield", "stock": 6, "regen": 1, "energy": 3 } ] },
+    { "id": "jammer.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 4, "effects": [ { "kind": "Jammer", "evasion": 0.1, "energy": 2 } ] },
+    { "id": "magazine.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 2, "volatile": true, "effects": [ { "kind": "Storage", "stock": "Ammo", "capacity": 20 } ] },
+    { "id": "galley.mk1", "volume": 1, "mass": 1, "crew": 0, "points": 1, "effects": [ { "kind": "Storage", "stock": "Rations", "capacity": 20 } ] },
+    { "id": "partsstore.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 1, "effects": [ { "kind": "Storage", "stock": "Parts", "capacity": 20 } ] }
+  ]
+}

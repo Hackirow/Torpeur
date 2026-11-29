@@ -1,1 +1,31 @@
 # Torpeur
+
+Jeu de guerre spatial au tour par tour, en C# (.NET 10). Ce dépôt porte la tranche 1 : le résolveur de combat déterministe, le catalogue de modules et de coques, l'IA de combat et les outils statistiques d'équilibrage.
+
+La spécification fait foi : onglet « Spécification tranche 1 » de la base documentaire du projet.
+
+## Structure
+
+| Projet | Rôle |
+|---|---|
+| `src/SpaceOpera.Core` | Règles, état de bataille, aléa à clés, journal causal, moves D100, statistiques. Aucune dépendance. |
+| `src/SpaceOpera.Data` | Chargement et validation des fichiers JSON de `data/`, caractéristiques des plans. |
+| `src/SpaceOpera.Ai` | IA de combat (couches flotte, escadre, vaisseau). |
+| `src/SpaceOpera.Runner` | Console : tableau des plans, bataille de démonstration, puis duels d'équilibrage. |
+| `tests/SpaceOpera.Tests` | Tests xUnit : déterminisme, aléa, arcs, valeurs du catalogue, statistiques. |
+
+## Commandes
+
+```sh
+dotnet build Torpeur.slnx
+dotnet test Torpeur.slnx
+dotnet run --project src/SpaceOpera.Runner -- designs        # remplace calc.py
+dotnet run --project src/SpaceOpera.Runner -- run 42         # bataille de démonstration, graine 42
+```
+
+## Principes
+
+- Déterminisme : même graine et mêmes commandes donnent le même journal, vérifié par une empreinte SHA-256.
+- Aléa à clés (graine, usage, round, acteur, index) : nombres aléatoires communs pour comparer deux variantes.
+- Toutes les valeurs numériques sont des valeurs de départ, à équilibrer par simulation.
+- Code en anglais, documentation et commentaires en français.
