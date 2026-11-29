@@ -1,0 +1,821 @@
+{
+  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5.",
+  "designs": [
+    {
+      "id": "patrol.ref1",
+      "hull": "Patrol",
+      "sectors": {
+        "bow": {
+          "cells": 3,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "jammer.mk1"
+            }
+          ]
+        },
+        "stern": {
+          "cells": 3,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "thruster.mk1",
+              "count": 2
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Retreat"
+            }
+          ]
+        },
+        "port": {
+          "cells": 4,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1"
+            },
+            {
+              "module": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "mount": "Flank"
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 4,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1"
+            },
+            {
+              "module": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "mount": "Flank"
+            }
+          ]
+        },
+        "core": {
+          "cells": 6,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "bridge.mk1"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "damagecontrol.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "patrol.ref2",
+      "hull": "Patrol",
+      "sectors": {
+        "bow": {
+          "cells": 3,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "jammer.mk1"
+            }
+          ]
+        },
+        "stern": {
+          "cells": 3,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "thruster.mk1",
+              "count": 2
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Retreat"
+            }
+          ]
+        },
+        "port": {
+          "cells": 5,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1"
+            },
+            {
+              "module": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Flank"
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 5,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1"
+            },
+            {
+              "module": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Flank"
+            }
+          ]
+        },
+        "core": {
+          "cells": 4,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "lightbridge.mk1"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "magazine.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "escort.ref1",
+      "hull": "Escort",
+      "sectors": {
+        "bow": {
+          "cells": 4,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "jammer.mk1"
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Chase"
+            }
+          ]
+        },
+        "stern": {
+          "cells": 4,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "thruster.mk1",
+              "count": 3
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Retreat"
+            }
+          ]
+        },
+        "port": {
+          "cells": 5,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1"
+            },
+            {
+              "module": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Flank"
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 5,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1"
+            },
+            {
+              "module": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "mount": "Flank"
+            }
+          ]
+        },
+        "core": {
+          "cells": 12,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "bridge.mk1"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "hyperdrive.light"
+            },
+            {
+              "module": "quarters.mk1",
+              "count": 2
+            },
+            {
+              "module": "fueltank.mk1"
+            },
+            {
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "galley.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cruiser.ref1",
+      "hull": "Cruiser",
+      "sectors": {
+        "bow": {
+          "cells": 6,
+          "armor": 2,
+          "modules": [
+            {
+              "module": "sensors.mk1",
+              "count": 2
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "jammer.mk1"
+            },
+            {
+              "module": "heavycannon.mk1",
+              "mount": "Chase"
+            }
+          ]
+        },
+        "stern": {
+          "cells": 8,
+          "armor": 2,
+          "modules": [
+            {
+              "module": "thruster.mk1",
+              "count": 6
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Retreat"
+            }
+          ]
+        },
+        "port": {
+          "cells": 11,
+          "armor": 2,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "ray.mk1",
+              "count": 2,
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 3,
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 11,
+          "armor": 2,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "ray.mk1",
+              "count": 2,
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 3,
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "core": {
+          "cells": 24,
+          "armor": 2,
+          "modules": [
+            {
+              "module": "bridge.mk1",
+              "count": 2
+            },
+            {
+              "module": "reactor.mk1",
+              "count": 2
+            },
+            {
+              "module": "hyperdrive.medium"
+            },
+            {
+              "module": "quarters.mk1",
+              "count": 4
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "module": "magazine.mk1",
+              "count": 2
+            },
+            {
+              "module": "galley.mk1"
+            },
+            {
+              "module": "partsstore.mk1"
+            },
+            {
+              "module": "infirmary.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "carrier.ref1",
+      "hull": "Carrier",
+      "sectors": {
+        "bow": {
+          "cells": 6,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "sensors.mk1",
+              "count": 2
+            },
+            {
+              "module": "firecontrol.mk1",
+              "count": 2
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            }
+          ]
+        },
+        "stern": {
+          "cells": 10,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "thruster.mk1",
+              "count": 8
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Retreat"
+            }
+          ]
+        },
+        "port": {
+          "cells": 18,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "bay.mk1",
+              "count": 6
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 4,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 18,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "bay.mk1",
+              "count": 6
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 4,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "core": {
+          "cells": 28,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "bridge.mk1",
+              "count": 2
+            },
+            {
+              "module": "reactor.mk1",
+              "count": 2
+            },
+            {
+              "module": "hyperdrive.medium"
+            },
+            {
+              "module": "quarters.mk1",
+              "count": 5
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "module": "magazine.mk1",
+              "count": 3
+            },
+            {
+              "module": "galley.mk1",
+              "count": 2
+            },
+            {
+              "module": "partsstore.mk1"
+            },
+            {
+              "module": "infirmary.mk1"
+            },
+            {
+              "module": "damagecontrol.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "carrier.ref2",
+      "hull": "Carrier",
+      "sectors": {
+        "bow": {
+          "cells": 6,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "sensors.mk1",
+              "count": 2
+            },
+            {
+              "module": "firecontrol.mk1",
+              "count": 2
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            }
+          ]
+        },
+        "stern": {
+          "cells": 10,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "thruster.mk1",
+              "count": 8
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Retreat"
+            }
+          ]
+        },
+        "port": {
+          "cells": 18,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "bay.mk1",
+              "count": 5
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Flank"
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "module": "magazine.mk1",
+              "count": 2
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 18,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "bay.mk1",
+              "count": 5
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Flank"
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "module": "magazine.mk1",
+              "count": 2
+            }
+          ]
+        },
+        "core": {
+          "cells": 28,
+          "armor": 1,
+          "modules": [
+            {
+              "module": "bridge.mk1",
+              "count": 2
+            },
+            {
+              "module": "reactor.mk1",
+              "count": 3
+            },
+            {
+              "module": "hyperdrive.medium"
+            },
+            {
+              "module": "quarters.mk1",
+              "count": 5
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "galley.mk1",
+              "count": 2
+            },
+            {
+              "module": "partsstore.mk1"
+            },
+            {
+              "module": "infirmary.mk1"
+            },
+            {
+              "module": "damagecontrol.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "battleship.ref1",
+      "hull": "Battleship",
+      "sectors": {
+        "bow": {
+          "cells": 10,
+          "armor": 4,
+          "modules": [
+            {
+              "module": "sensors.mk1",
+              "count": 2
+            },
+            {
+              "module": "firecontrol.mk1",
+              "count": 2
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "heavycannon.mk1",
+              "count": 2,
+              "mount": "Chase"
+            }
+          ]
+        },
+        "stern": {
+          "cells": 14,
+          "armor": 4,
+          "modules": [
+            {
+              "module": "thruster.mk1",
+              "count": 12
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 2,
+              "mount": "Retreat"
+            }
+          ]
+        },
+        "port": {
+          "cells": 26,
+          "armor": 4,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 4
+            },
+            {
+              "module": "heavycannon.mk1",
+              "count": 4,
+              "mount": "Flank"
+            },
+            {
+              "module": "ray.mk1",
+              "count": 3,
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 4,
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 4,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 26,
+          "armor": 4,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 4
+            },
+            {
+              "module": "heavycannon.mk1",
+              "count": 4,
+              "mount": "Flank"
+            },
+            {
+              "module": "ray.mk1",
+              "count": 3,
+              "mount": "Flank"
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 4,
+              "mount": "Flank"
+            },
+            {
+              "module": "satcannon.mk1",
+              "count": 4,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "core": {
+          "cells": 44,
+          "armor": 4,
+          "modules": [
+            {
+              "module": "bridge.mk1",
+              "count": 4
+            },
+            {
+              "module": "reactor.mk1",
+              "count": 4
+            },
+            {
+              "module": "hyperdrive.heavy"
+            },
+            {
+              "module": "quarters.mk1",
+              "count": 8
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 3
+            },
+            {
+              "module": "magazine.mk1",
+              "count": 4
+            },
+            {
+              "module": "galley.mk1",
+              "count": 2
+            },
+            {
+              "module": "partsstore.mk1"
+            },
+            {
+              "module": "infirmary.mk1"
+            },
+            {
+              "module": "damagecontrol.mk1"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

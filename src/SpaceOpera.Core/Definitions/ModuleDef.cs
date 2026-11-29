@@ -1,0 +1,37 @@
+namespace SpaceOpera.Core.Definitions;
+
+/// <summary>
+/// Effet typé d'un module. Un module n'a qu'un encombrement et une liste d'effets :
+/// la plateforme reste la brique unique (vaisseau, station, plus tard planète).
+/// <see cref="Energy"/> est la demande par round quand l'effet fonctionne.
+/// </summary>
+public abstract record ModuleEffect(int Energy = 0);
+
+public sealed record EnergyProduction(int Amount) : ModuleEffect;
+public sealed record Thrust(int Amount, int Energy) : ModuleEffect(Energy);
+public sealed record Shield(int Stock, int Regen, int Energy) : ModuleEffect(Energy);
+public sealed record Sensor(double Strength, int Energy) : ModuleEffect(Energy);
+public sealed record FireControl(int GuidedSalvos, int Energy) : ModuleEffect(Energy);
+public sealed record Jammer(double Evasion, int Energy) : ModuleEffect(Energy);
+public sealed record WeaponMount(string WeaponId, int Energy) : ModuleEffect(Energy);
+public sealed record Bay(int Slots, int Energy) : ModuleEffect(Energy);
+public sealed record Command(int CrewCapacity, int Energy) : ModuleEffect(Energy);
+public sealed record DamageControl(int RoundsPerRepair, int Energy) : ModuleEffect(Energy);
+public sealed record Infirmary(int Energy) : ModuleEffect(Energy);
+public sealed record HyperDrive(double MaxMass, int Energy) : ModuleEffect(Energy);
+public sealed record Storage(StockKind Kind, int Capacity) : ModuleEffect;
+/// <summary>Couchettes : autonomie stratégique, inertes en tranche 1 (n° 109).</summary>
+public sealed record Quarters(int Beds) : ModuleEffect;
+
+public sealed record ModuleDef(
+    string Id,
+    int Volume,
+    double Mass,
+    int Crew,
+    int Points,
+    bool Volatile,
+    IReadOnlyList<ModuleEffect> Effects)
+{
+    public IEnumerable<T> EffectsOf<T>() where T : ModuleEffect => Effects.OfType<T>();
+    public int EnergyDemand => Effects.Sum(e => e.Energy);
+}

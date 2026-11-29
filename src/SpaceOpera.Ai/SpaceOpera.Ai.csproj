@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\SpaceOpera.Core\SpaceOpera.Core.csproj" />
+  </ItemGroup>
+</Project>
