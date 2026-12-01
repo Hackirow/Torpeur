@@ -13,35 +13,66 @@ public enum MoveOutcome
     Success,
 }
 
+/// <summary>Modificateur de contexte nommé : il alimente le SWOT qui explique le jet.</summary>
 public sealed record MoveModifier(string Source, int Value);
 
-/// <summary>Résultat complet d'un move : il alimente le récit et le SWOT qui explique le jet.</summary>
-public sealed record MoveResult(
+/// <summary>
+/// Entrées d'un jet (n° 484, 485, 487). Caractéristique et compétence sur 0-100,
+/// difficulté sur 0-150 (niveau attendu pour 50 %), contexte borné à −50/+50.
+/// </summary>
+public sealed record MoveCheck(
     string MoveId,
-    int Roll,
-    int Total,
-    MoveOutcome Outcome,
-    IReadOnlyList<MoveModifier> Modifiers);
-
-/// <summary>Bandes d'issue sur un D100 (valeurs par défaut, réglables par GAMEPLAY).</summary>
-public sealed record MoveBands(int CompromiseFrom = 40, int SuccessFrom = 70)
+    int Characteristic,
+    int Skill,
+    int Difficulty,
+    IReadOnlyList<MoveModifier> Context)
 {
-    public MoveOutcome Classify(int total) =>
-        total >= SuccessFrom ? MoveOutcome.Success
-        : total >= CompromiseFrom ? MoveOutcome.Compromise
-        : MoveOutcome.Failure;
+    public const int ContextLimit = 50;
+
+    /// <summary>Somme des modificateurs de contexte, bornée à ±50.</summary>
+    public int ContextTotal => Math.Clamp(Context.Sum(m => m.Value), -ContextLimit, ContextLimit);
+
+    /// <summary>Seuil du D100 : 50 + caractéristique + compétence − difficulté + contexte (n° 487).</summary>
+    public int Target => 50 + Characteristic + Skill - Difficulty + ContextTotal;
 }
 
-/// <summary>Tout jet issu d'un personnage passe par ce point d'entrée (règle de JB, D100).</summary>
+/// <summary>Résultat complet d'un move.</summary>
+public sealed record MoveResult(
+    MoveCheck Check,
+    int Roll,
+    MoveOutcome Outcome,
+    bool Critical)
+{
+    /// <summary>Marge positive quand le jet passe sous le seuil.</summary>
+    public int Margin => Check.Target - Roll;
+}
+
+/// <summary>
+/// Découpage des issues autour du seuil. Avec une demi-largeur de 25, un jet à 50 %
+/// donne 25 % de réussites, 50 % de compromis et 25 % d'échecs (n° 474, à tester).
+/// Les critiques 01-05 et 96-100 (n° 475) priment sur le seuil.
+/// </summary>
+public sealed record MoveBands(int HalfWidth = 25, int CriticalSuccessMax = 5, int CriticalFailureMin = 96)
+{
+    public (MoveOutcome Outcome, bool Critical) Classify(int roll, int target)
+    {
+        if (roll <= CriticalSuccessMax) return (MoveOutcome.Success, true);
+        if (roll >= CriticalFailureMin) return (MoveOutcome.Failure, true);
+        if (roll <= target - HalfWidth) return (MoveOutcome.Success, false);
+        if (roll <= target + HalfWidth) return (MoveOutcome.Compromise, false);
+        return (MoveOutcome.Failure, false);
+    }
+}
+
+/// <summary>Tout jet issu d'un personnage passe par ce point d'entrée : D100 sous le seuil.</summary>
 public static class Moves
 {
-    public static MoveResult Roll(
-        string moveId, ulong seed, int round, int actor, IReadOnlyList<MoveModifier> modifiers, MoveBands? bands = null)
+    public static MoveResult Roll(MoveCheck check, ulong seed, int round, int actor, MoveBands? bands = null)
     {
         bands ??= new MoveBands();
-        int roll = Rng.Below(seed, DrawPurpose.Move, round, actor, StableHash(moveId), 100) + 1; // 1 à 100
-        int total = roll + modifiers.Sum(m => m.Value);
-        return new MoveResult(moveId, roll, total, bands.Classify(total), modifiers);
+        int roll = Rng.Below(seed, DrawPurpose.Move, round, actor, StableHash(check.MoveId), 100) + 1; // 1 à 100
+        var (outcome, critical) = bands.Classify(roll, check.Target);
+        return new MoveResult(check, roll, outcome, critical);
     }
 
     /// <summary>Hachage FNV-1a stable d'une chaîne (string.GetHashCode varie d'un processus à l'autre).</summary>
