@@ -67,4 +67,14 @@ public class GroundTests
         Assert.True(Breakthrough.ReachesRear(10, 50, Companies(1, 4)));   // 1 sur 5 < 1/4
         Assert.False(Breakthrough.ReachesRear(10, 50, Companies(1, 3)));  // 1 sur 4 = 1/4
     }
+
+    [Fact]
+    public void Shaken_unit_needs_an_order_and_rolls_at_minus_10()
+    {
+        var rules = GroundRules.Default;
+        Assert.True(rules.AttacksOnItsOwn(60));
+        Assert.Null(rules.CohesionModifier(60));
+        Assert.False(rules.AttacksOnItsOwn(40));
+        Assert.Equal(-10, rules.CohesionModifier(40)!.Value);
+    }
 }

@@ -1,5 +1,7 @@
 namespace SpaceOpera.Core.Ground;
 
+using SpaceOpera.Core.Moves;
+
 /// <summary>Arme de base d'une unité, qui fixe sa compétence (n° 524, 540).</summary>
 public enum Arm { Artillery, Cavalry, Infantry }
 
@@ -11,7 +13,7 @@ public enum CohesionState
 {
     /// <summary>Tient sa position.</summary>
     Steady,
-    /// <summary>Sous le premier seuil : ébranlée (effets à préciser par GAMEPLAY).</summary>
+    /// <summary>Sous le premier seuil : ébranlée. Ne prend plus l'offensive d'elle-même, jets à −10 (n° 572).</summary>
     Shaken,
     /// <summary>Sous le seuil de repli : se replie.</summary>
     Withdrawing,
@@ -30,6 +32,19 @@ public sealed record Company(string DotationId, CompanyPosition Position);
 public sealed record GroundRules(double ShakenBelow = 50, double WithdrawBelow = 25, double BreakBelow = 5, double ForceShare = 1.0 / 3)
 {
     public static GroundRules Default { get; } = new();
+
+    /// <summary>Contexte appliqué aux jets d'une unité ébranlée ou plus bas (n° 572).</summary>
+    public const int ShakenContext = -10;
+
+    /// <summary>
+    /// Vrai si l'unité peut attaquer sans ordre : une unité ébranlée exige un move de l'officier (n° 572),
+    /// une unité en repli ou en déroute n'attaque pas.
+    /// </summary>
+    public bool AttacksOnItsOwn(double cohesion) => StateOf(cohesion) == CohesionState.Steady;
+
+    /// <summary>Modificateur de contexte des jets de l'unité selon sa Cohésion (n° 572).</summary>
+    public MoveModifier? CohesionModifier(double cohesion) =>
+        StateOf(cohesion) == CohesionState.Steady ? null : new MoveModifier("Cohésion", ShakenContext);
 
     public CohesionState StateOf(double cohesion) =>
         cohesion < BreakBelow ? CohesionState.Broken
