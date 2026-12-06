@@ -1,0 +1,78 @@
+namespace SpaceOpera.Core.Ground;
+
+/// <summary>Arme de base d'une unité, qui fixe sa compétence (n° 524, 540).</summary>
+public enum Arm { Artillery, Cavalry, Infantry }
+
+/// <summary>Position d'une compagnie dans l'unité (n° 528) : le front encaisse en priorité.</summary>
+public enum CompanyPosition { Front, Rear }
+
+/// <summary>Conduite de l'unité selon sa Cohésion (n° 534).</summary>
+public enum CohesionState
+{
+    /// <summary>Tient sa position.</summary>
+    Steady,
+    /// <summary>Sous le seuil de repli : se replie.</summary>
+    Withdrawing,
+    /// <summary>Sous le seuil de rupture : se débande ou se rend.</summary>
+    Broken,
+}
+
+/// <summary>Compagnie : emplacement d'une unité, une dotation servie par sa troupe (n° 531).</summary>
+public sealed record Company(string DotationId, CompanyPosition Position);
+
+/// <summary>
+/// Paramètres des indicateurs terrestres. Valeurs de départ : repli sous 25, rupture sous 10 (n° 534),
+/// dégâts pour un tiers sur la Force et deux tiers sur la Cohésion (n° 537, à équilibrer).
+/// </summary>
+public sealed record GroundRules(double WithdrawBelow = 25, double BreakBelow = 10, double ForceShare = 1.0 / 3)
+{
+    public static GroundRules Default { get; } = new();
+
+    public CohesionState StateOf(double cohesion) =>
+        cohesion < BreakBelow ? CohesionState.Broken
+        : cohesion < WithdrawBelow ? CohesionState.Withdrawing
+        : CohesionState.Steady;
+}
+
+/// <summary>
+/// Indicateurs d'une unité terrestre sur 100 (n° 530). La Force est le plus faible des états du matériel
+/// et de la troupe ; la Cohésion ne dépasse jamais la Force.
+/// </summary>
+public sealed class GroundUnitState
+{
+    public const double Full = 100;
+
+    public double Materiel { get; private set; } = Full;
+    public double Troop { get; private set; } = Full;
+    public double Cohesion { get; private set; } = Full;
+
+    public double Force => Math.Min(Materiel, Troop);
+
+    public GroundUnitState(double materiel = Full, double troop = Full, double cohesion = Full)
+    {
+        Materiel = Clamp(materiel);
+        Troop = Clamp(troop);
+        Cohesion = Math.Min(Clamp(cohesion), Force);
+    }
+
+    /// <summary>
+    /// Applique des dégâts (n° 537) : la part Force frappe hommes et matériel à parts égales,
+    /// le reste frappe la Cohésion, puis la Cohésion est ramenée sous la Force.
+    /// </summary>
+    public void TakeDamage(double amount, GroundRules? rules = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        rules ??= GroundRules.Default;
+        double forceLoss = amount * rules.ForceShare;
+        Materiel = Clamp(Materiel - forceLoss);
+        Troop = Clamp(Troop - forceLoss);
+        Cohesion = Math.Min(Clamp(Cohesion - (amount - forceLoss)), Force);
+    }
+
+    /// <summary>Variation de Cohésion hors dégâts (repos, victoire, encerclement…), bornée par la Force.</summary>
+    public void ChangeCohesion(double delta) => Cohesion = Math.Min(Clamp(Cohesion + delta), Force);
+
+    public CohesionState State(GroundRules? rules = null) => (rules ?? GroundRules.Default).StateOf(Cohesion);
+
+    private static double Clamp(double v) => Math.Clamp(v, 0, Full);
+}
