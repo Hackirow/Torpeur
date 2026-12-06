@@ -41,10 +41,12 @@ public class GroundTests
     }
 
     [Theory]
-    [InlineData(25, CohesionState.Steady)]
+    [InlineData(50, CohesionState.Steady)]
+    [InlineData(49.9, CohesionState.Shaken)]
+    [InlineData(25, CohesionState.Shaken)]
     [InlineData(24.9, CohesionState.Withdrawing)]
-    [InlineData(10, CohesionState.Withdrawing)]
-    [InlineData(9.9, CohesionState.Broken)]
+    [InlineData(5, CohesionState.Withdrawing)]
+    [InlineData(4.9, CohesionState.Broken)]
     public void Cohesion_thresholds(double cohesion, CohesionState expected)
         => Assert.Equal(expected, GroundRules.Default.StateOf(cohesion));
 

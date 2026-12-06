@@ -6,11 +6,13 @@ public enum Arm { Artillery, Cavalry, Infantry }
 /// <summary>Position d'une compagnie dans l'unité (n° 528) : le front encaisse en priorité.</summary>
 public enum CompanyPosition { Front, Rear }
 
-/// <summary>Conduite de l'unité selon sa Cohésion (n° 534).</summary>
+/// <summary>Conduite de l'unité selon sa Cohésion (n° 534, seuils 50 / 25 / 5 fixés par JB le 6/12).</summary>
 public enum CohesionState
 {
     /// <summary>Tient sa position.</summary>
     Steady,
+    /// <summary>Sous le premier seuil : ébranlée (effets à préciser par GAMEPLAY).</summary>
+    Shaken,
     /// <summary>Sous le seuil de repli : se replie.</summary>
     Withdrawing,
     /// <summary>Sous le seuil de rupture : se débande ou se rend.</summary>
@@ -21,16 +23,18 @@ public enum CohesionState
 public sealed record Company(string DotationId, CompanyPosition Position);
 
 /// <summary>
-/// Paramètres des indicateurs terrestres. Valeurs de départ : repli sous 25, rupture sous 10 (n° 534),
+/// Paramètres des indicateurs terrestres. Seuils communs à tout le jeu (JB, 6/12) : ébranlée sous 50,
+/// repli sous 25, rupture sous 5 (remplacent 25 / 10 du n° 534) ;
 /// dégâts pour un tiers sur la Force et deux tiers sur la Cohésion (n° 537, à équilibrer).
 /// </summary>
-public sealed record GroundRules(double WithdrawBelow = 25, double BreakBelow = 10, double ForceShare = 1.0 / 3)
+public sealed record GroundRules(double ShakenBelow = 50, double WithdrawBelow = 25, double BreakBelow = 5, double ForceShare = 1.0 / 3)
 {
     public static GroundRules Default { get; } = new();
 
     public CohesionState StateOf(double cohesion) =>
         cohesion < BreakBelow ? CohesionState.Broken
         : cohesion < WithdrawBelow ? CohesionState.Withdrawing
+        : cohesion < ShakenBelow ? CohesionState.Shaken
         : CohesionState.Steady;
 }
 
