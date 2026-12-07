@@ -27,9 +27,10 @@ public sealed record Company(string DotationId, CompanyPosition Position);
 /// <summary>
 /// Paramètres des indicateurs terrestres. Seuils communs à tout le jeu (JB, 6/12) : ébranlée sous 50,
 /// repli sous 25, rupture sous 5 (remplacent 25 / 10 du n° 534) ;
-/// dégâts pour un tiers sur la Force et deux tiers sur la Cohésion (n° 537, à équilibrer).
+/// dégâts pour un tiers (33 %) sur la Force et le reste sur la Cohésion (n° 537, à équilibrer).
+/// Tout est en entiers sur 100 (n° 590).
 /// </summary>
-public sealed record GroundRules(double ShakenBelow = 50, double WithdrawBelow = 25, double BreakBelow = 5, double ForceShare = 1.0 / 3)
+public sealed record GroundRules(int ShakenBelow = 50, int WithdrawBelow = 25, int BreakBelow = 5, int ForceSharePercent = 33)
 {
     public static GroundRules Default { get; } = new();
 
@@ -40,13 +41,13 @@ public sealed record GroundRules(double ShakenBelow = 50, double WithdrawBelow =
     /// Vrai si l'unité peut attaquer sans ordre : une unité ébranlée exige un move de l'officier (n° 572),
     /// une unité en repli ou en déroute n'attaque pas.
     /// </summary>
-    public bool AttacksOnItsOwn(double cohesion) => StateOf(cohesion) == CohesionState.Steady;
+    public bool AttacksOnItsOwn(int cohesion) => StateOf(cohesion) == CohesionState.Steady;
 
     /// <summary>Modificateur de contexte des jets de l'unité selon sa Cohésion (n° 572).</summary>
-    public MoveModifier? CohesionModifier(double cohesion) =>
+    public MoveModifier? CohesionModifier(int cohesion) =>
         StateOf(cohesion) == CohesionState.Steady ? null : new MoveModifier("Cohésion", ShakenContext);
 
-    public CohesionState StateOf(double cohesion) =>
+    public CohesionState StateOf(int cohesion) =>
         cohesion < BreakBelow ? CohesionState.Broken
         : cohesion < WithdrawBelow ? CohesionState.Withdrawing
         : cohesion < ShakenBelow ? CohesionState.Shaken
@@ -59,15 +60,15 @@ public sealed record GroundRules(double ShakenBelow = 50, double WithdrawBelow =
 /// </summary>
 public sealed class GroundUnitState
 {
-    public const double Full = 100;
+    public const int Full = 100;
 
-    public double Materiel { get; private set; } = Full;
-    public double Troop { get; private set; } = Full;
-    public double Cohesion { get; private set; } = Full;
+    public int Materiel { get; private set; } = Full;
+    public int Troop { get; private set; } = Full;
+    public int Cohesion { get; private set; } = Full;
 
-    public double Force => Math.Min(Materiel, Troop);
+    public int Force => Math.Min(Materiel, Troop);
 
-    public GroundUnitState(double materiel = Full, double troop = Full, double cohesion = Full)
+    public GroundUnitState(int materiel = Full, int troop = Full, int cohesion = Full)
     {
         Materiel = Clamp(materiel);
         Troop = Clamp(troop);
@@ -78,20 +79,20 @@ public sealed class GroundUnitState
     /// Applique des dégâts (n° 537) : la part Force frappe hommes et matériel à parts égales,
     /// le reste frappe la Cohésion, puis la Cohésion est ramenée sous la Force.
     /// </summary>
-    public void TakeDamage(double amount, GroundRules? rules = null)
+    public void TakeDamage(int amount, GroundRules? rules = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
         rules ??= GroundRules.Default;
-        double forceLoss = amount * rules.ForceShare;
+        int forceLoss = (amount * rules.ForceSharePercent + 50) / 100; // arrondi au plus proche
         Materiel = Clamp(Materiel - forceLoss);
         Troop = Clamp(Troop - forceLoss);
         Cohesion = Math.Min(Clamp(Cohesion - (amount - forceLoss)), Force);
     }
 
     /// <summary>Variation de Cohésion hors dégâts (repos, victoire, encerclement…), bornée par la Force.</summary>
-    public void ChangeCohesion(double delta) => Cohesion = Math.Min(Clamp(Cohesion + delta), Force);
+    public void ChangeCohesion(int delta) => Cohesion = Math.Min(Clamp(Cohesion + delta), Force);
 
     public CohesionState State(GroundRules? rules = null) => (rules ?? GroundRules.Default).StateOf(Cohesion);
 
-    private static double Clamp(double v) => Math.Clamp(v, 0, Full);
+    private static int Clamp(int v) => Math.Clamp(v, 0, Full);
 }

@@ -26,8 +26,8 @@ public class GroundTests
     {
         var unit = new GroundUnitState();
         unit.TakeDamage(30);
-        Assert.Equal(90, unit.Force, 9);
-        Assert.Equal(80, unit.Cohesion, 9);
+        Assert.Equal(90, unit.Force);
+        Assert.Equal(80, unit.Cohesion);
     }
 
     [Fact]
@@ -42,12 +42,12 @@ public class GroundTests
 
     [Theory]
     [InlineData(50, CohesionState.Steady)]
-    [InlineData(49.9, CohesionState.Shaken)]
+    [InlineData(49, CohesionState.Shaken)]
     [InlineData(25, CohesionState.Shaken)]
-    [InlineData(24.9, CohesionState.Withdrawing)]
+    [InlineData(24, CohesionState.Withdrawing)]
     [InlineData(5, CohesionState.Withdrawing)]
-    [InlineData(4.9, CohesionState.Broken)]
-    public void Cohesion_thresholds(double cohesion, CohesionState expected)
+    [InlineData(4, CohesionState.Broken)]
+    public void Cohesion_thresholds(int cohesion, CohesionState expected)
         => Assert.Equal(expected, GroundRules.Default.StateOf(cohesion));
 
     private static Company[] Companies(int front, int rear) =>

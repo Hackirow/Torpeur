@@ -13,8 +13,8 @@ public enum SectorCondition
     Destroyed,
 }
 
-/// <summary>Seuils de l'état d'un secteur. Valeur de départ 0,5 (n° 551, à équilibrer).</summary>
-public sealed record SectorConditionRule(double CriticalFrom = 0.5)
+/// <summary>Seuils de l'état d'un secteur, en pourcentage entier (n° 551, 590). Valeur de départ 50 %, à équilibrer.</summary>
+public sealed record SectorConditionRule(int CriticalFromPercent = 50)
 {
     public SectorCondition Of(int destroyedCells, int totalCells)
     {
@@ -22,6 +22,6 @@ public sealed record SectorConditionRule(double CriticalFrom = 0.5)
         ArgumentOutOfRangeException.ThrowIfGreaterThan(destroyedCells, totalCells);
         if (totalCells == 0 || destroyedCells == totalCells) return totalCells == 0 ? SectorCondition.Intact : SectorCondition.Destroyed;
         if (destroyedCells == 0) return SectorCondition.Intact;
-        return destroyedCells >= CriticalFrom * totalCells ? SectorCondition.Critical : SectorCondition.Damaged;
+        return destroyedCells * 100 >= CriticalFromPercent * totalCells ? SectorCondition.Critical : SectorCondition.Damaged;
     }
 }
