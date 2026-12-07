@@ -8,7 +8,7 @@ La spécification fait foi : onglet « Spécification tranche 1 » de la base do
 
 | Projet | Rôle |
 |---|---|
-| `src/SpaceOpera.Core` | Règles, état de bataille, aléa à clés, journal causal, moves D100, statistiques. Aucune dépendance. |
+| `src/SpaceOpera.Core` | Règles, état de bataille, état des secteurs, unité terrestre (Force, Cohésion, percée), aléa à clés, journal causal, moves D100, statistiques. Aucune dépendance. |
 | `src/SpaceOpera.Data` | Chargement et validation des fichiers JSON de `data/`, caractéristiques des plans. |
 | `src/SpaceOpera.Ai` | IA de combat (couches flotte, escadre, vaisseau). |
 | `src/SpaceOpera.Runner` | Console : tableau des plans, bataille de démonstration, puis duels d'équilibrage. |
