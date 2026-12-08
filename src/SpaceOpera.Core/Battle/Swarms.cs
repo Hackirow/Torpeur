@@ -16,8 +16,11 @@ public sealed class SwarmState
     public bool IsMissile => Missile is not null;
 
     public int Count { get; set; }
-    /// <summary>Rang d'une sortie de parasites selon son nombre (n° 702) ; sans objet pour une salve.</summary>
-    public NavalEchelon? Echelon => Parasite is null ? null : ParasiteEchelons.Default.Of(Count);
+    /// <summary>
+    /// Rang d'une sortie de parasites (n° 702, 709) : fixé au lancement par l'effectif initial, il ne baisse pas avec les
+    /// pertes (JB, Q45). Null pour une salve de missiles.
+    /// </summary>
+    public NavalEchelon? Echelon { get; init; }
     /// <summary>Points de résistance de l'unité de tête ; les autres sont intactes.</summary>
     public int LeadHitPoints { get; set; }
     public Vec2 Position { get; set; }

@@ -64,8 +64,12 @@ public sealed class SquadronState
     /// <summary>Ordres retardés par un échec : ils passent au round suivant sans nouveau jet.</summary>
     public List<ISquadronCommand> Delayed { get; set; } = [];
 
+    /// <summary>Capacité de chaque rang de parasites, tirée de la doctrine (n° 709).</summary>
+    public ParasiteEchelons ParasiteEchelons { get; set; } = ParasiteEchelons.Default;
+
     public void ApplyDoctrine(Doctrine doctrine)
     {
+        ParasiteEchelons = doctrine.ParasiteEchelons ?? ParasiteEchelons.Default;
         InterceptSharePercent = doctrine.InterceptSharePercent;
         RiskAcceptedPercent = doctrine.RiskAcceptedPercent;
         EnergyPriority = doctrine.EnergyPriority;

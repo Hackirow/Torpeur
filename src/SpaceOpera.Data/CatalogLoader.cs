@@ -62,11 +62,15 @@ public static class CatalogLoader
                 EnergyPriority: order,
                 InterceptSharePercent: d.GetProperty("interceptSharePercent").GetInt32(),
                 RiskAcceptedPercent: d.GetProperty("riskAcceptedPercent").GetInt32(),
-                Posture: Enum.Parse<Posture>(d.GetProperty("posture").GetString()!));
+                Posture: Enum.Parse<Posture>(d.GetProperty("posture").GetString()!),
+                ParasiteEchelons: d.TryGetProperty("parasiteEchelons", out var pe)
+                    ? new ParasiteEchelons(pe.GetProperty("aileMax").GetInt32(), pe.GetProperty("escadrilleMax").GetInt32()) : null);
             var errors = new List<string>();
             if (order.Distinct().Count() != order.Count) errors.Add($"{def.Id} : usage d'énergie en double");
             if (def.InterceptSharePercent is < 0 or > 100) errors.Add($"{def.Id} : part d'interception hors de 0 à 100");
             if (def.RiskAcceptedPercent is < 0 or > 100) errors.Add($"{def.Id} : risque accepté hors de 0 à 100");
+            if (def.ParasiteEchelons is { } e && (e.AileMax < 1 || e.EscadrilleMax <= e.AileMax))
+                errors.Add($"{def.Id} : seuils de rangs de parasites invalides");
             if (!result.TryAdd(def.Id, def)) errors.Add($"Doctrine en double : {def.Id}");
             if (errors.Count > 0) throw new CatalogException(errors);
         }

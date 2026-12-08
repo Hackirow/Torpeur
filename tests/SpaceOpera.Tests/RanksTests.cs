@@ -1,6 +1,10 @@
 namespace SpaceOpera.Tests;
 
+using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Data;
 
 public class RanksTests
 {
@@ -91,21 +95,33 @@ public class ParasiteEchelonTests
     }
 
     [Fact]
-    public void Swarm_rank_drops_with_losses_and_salvos_have_none()
+    public void Launched_sortie_keeps_the_rank_of_its_initial_strength()
     {
-        var swarm = new SpaceOpera.Core.Battle.SwarmState
-        {
-            Id = new SpaceOpera.Core.Battle.SwarmId(0), Side = new SpaceOpera.Core.Battle.SideId(0),
-            Parasite = TestData.Catalog.Parasite("fighter.mk1"), Count = 10,
-        };
+        var carrier = ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "carrier.ref2", Vec2.Zero, 0);
+        var state = new BattleState { Seed = 1, Ships = [carrier] };
+        state.Squadrons.Add(new SquadronState { Id = new SquadronId(0), Side = new SideId(0) });
+        foreach (var m in carrier.Modules) m.Powered = true;
+        carrier.LaunchOrders.Add(new LaunchParasites(carrier.Id, "fighter.mk1", 6, ParasiteMission.Protect));
+        Launch.Apply(state, state.Ships, new BattleJournal());
+        var swarm = Assert.Single(state.Swarms);
         Assert.Equal(NavalEchelon.Escadrille, swarm.Echelon);
-        swarm.Count = 3;
-        Assert.Equal(NavalEchelon.Aile, swarm.Echelon);
-        var salvo = new SpaceOpera.Core.Battle.SwarmState
-        {
-            Id = new SpaceOpera.Core.Battle.SwarmId(1), Side = new SpaceOpera.Core.Battle.SideId(0),
-            Missile = TestData.Catalog.Missiles.Values.First(), Count = 4,
-        };
-        Assert.Null(salvo.Echelon);
+        swarm.Count = 2;
+        Assert.Equal(NavalEchelon.Escadrille, swarm.Echelon);
     }
+
+    [Fact]
+    public void Doctrine_sets_the_capacity_of_each_rank()
+    {
+        var doctrines = CatalogLoader.LoadDoctrines("""
+            { "doctrines": [ { "id": "d", "energyPriority": ["Thrust"], "interceptSharePercent": 34, "riskAcceptedPercent": 50,
+              "posture": "Balanced", "parasiteEchelons": { "aileMax": 2, "escadrilleMax": 6 } } ] }
+            """);
+        var sq = new SquadronState { Id = new SquadronId(0), Side = new SideId(0) };
+        sq.ApplyDoctrine(doctrines["d"]);
+        Assert.Equal(NavalEchelon.Escadrille, sq.ParasiteEchelons.Of(3));
+        Assert.Equal(NavalEchelon.Flottille, sq.ParasiteEchelons.Of(7));
+        sq.ApplyDoctrine(Doctrine.Standard);
+        Assert.Equal(ParasiteEchelons.Default, sq.ParasiteEchelons);
+    }
+
 }

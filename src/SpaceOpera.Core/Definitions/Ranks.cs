@@ -107,10 +107,11 @@ public static class Ranks
 }
 
 /// <summary>
-/// Rang d'une sortie de parasites (n° 695, 699, 702) : aile, escadrille ou flottille, commandées par un capitaine de
-/// corvette, de frégate ou de vaisseau. Retenu (CODE), valeurs de départ en attente de GAMEPLAY : le rang se lit sur le
-/// nombre de parasites encore en vol, jusqu'à <see cref="AileMax"/> une aile, jusqu'à <see cref="EscadrilleMax"/>
-/// une escadrille, au-delà une flottille.
+/// Rang d'une sortie de parasites (n° 695, 699, 702, 709) : aile, escadrille ou flottille, commandées par un capitaine
+/// de corvette, de frégate ou de vaisseau. Le rang est fixé par l'effectif initial de la sortie et ne baisse pas avec les
+/// pertes (JB, Q45) ; la capacité de chaque rang vient d'une technologie ou d'une doctrine. Valeurs par défaut
+/// (Retenu CODE) : jusqu'à <see cref="AileMax"/> une aile, jusqu'à <see cref="EscadrilleMax"/> une escadrille, au-delà
+/// une flottille.
 /// </summary>
 public sealed record ParasiteEchelons(int AileMax = 4, int EscadrilleMax = 12)
 {
