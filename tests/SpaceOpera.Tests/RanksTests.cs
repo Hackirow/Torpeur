@@ -20,6 +20,17 @@ public class RanksTests
         Assert.Null(Ranks.CommandOf(NavalEchelon.Escadrille));
         var ranks = Enum.GetValues<NavalEchelon>().Skip(1).Select(e => (int)Ranks.CommandOf(e)!.Value).ToList();
         Assert.Equal([5, 6, 7, 8, 9], ranks);
-        Assert.Equal("contre-amiral", Ranks.NavalName(Ranks.CommandOf(NavalEchelon.Detachement)!.Value));
+        Assert.Equal("contre-amiral", Ranks.Name(Ranks.CommandOf(NavalEchelon.Division)!.Value, MilitaryBranch.Navy));
+    }
+
+    [Fact]
+    public void Empire_can_rename_common_terms()
+    {
+        Assert.Empty(MilitaryTerms.Common.Validate());
+        var custom = MilitaryTerms.Common with { NavalEchelons = ["essaim", "flottille", "escadre", "division", "flotte", "grande flotte"] };
+        Assert.Equal("grande flotte", custom.Echelon(NavalEchelon.Armada));
+        Assert.Equal("division", MilitaryTerms.Common.Echelon(NavalEchelon.Division));
+        Assert.NotEmpty((custom with { ArmyRanks = ["soldat"] }).Validate());
     }
 }
+
