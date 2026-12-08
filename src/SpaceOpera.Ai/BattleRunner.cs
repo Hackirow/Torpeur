@@ -1,0 +1,67 @@
+namespace SpaceOpera.Ai;
+
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Data;
+
+/// <summary>Joue une bataille avec l'IA à trois couches pour chaque camp présent.</summary>
+public static class BattleRunner
+{
+    /// <param name="afterRound">Appelé après chaque round avec l'état et le journal (export, suivi).</param>
+    public static BattleReplay Play(BattleState state, bool keepSnapshots = true, Action<BattleState, BattleJournal>? afterRound = null)
+    {
+        var ais = state.Ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value)
+            .Select(side => (IBattleAi)new SideAi(side)).ToList();
+        var rules = new BattleRules();
+        var journal = new BattleJournal();
+        var snapshots = new List<BattleState>();
+        if (keepSnapshots) snapshots.Add(state.Clone());
+        afterRound?.Invoke(state, journal);
+        BattleOutcome? outcome = null;
+        while (outcome is null)
+        {
+            var commands = ais.SelectMany(ai => ai.Decide(state)).ToList();
+            outcome = rules.Step(state, commands, journal);
+            if (keepSnapshots) snapshots.Add(state.Clone());
+            afterRound?.Invoke(state, journal);
+        }
+        return new BattleReplay(outcome, journal, snapshots);
+    }
+
+    public static BattleReplay Play(Catalog catalog, ScenarioDef scenario, ulong seed,
+        IReadOnlyDictionary<int, string>? doctrineBySide = null, bool keepSnapshots = true,
+        Action<BattleState, BattleJournal>? afterRound = null) =>
+        Play(ScenarioBuilder.Build(catalog, scenario, seed, doctrineBySide), keepSnapshots, afterRound);
+}
+
+/// <summary>
+/// Duel de démonstration : le scénario « duel.patrouille-escorte » de scenarios.json, deux patrouilleurs
+/// (camp 0, arrivant) face à deux escorteurs (camp 1, défenseur).
+/// </summary>
+public static class DemoBattle
+{
+    public const string ScenarioId = "duel.patrouille-escorte";
+
+    private static Dictionary<int, string> Doctrines(string attacker, string defender) => new() { [0] = attacker, [1] = defender };
+
+    public static BattleState Setup(ulong seed, Catalog catalog, int maxRounds = 60,
+        string attackerDoctrine = "standard", string defenderDoctrine = "standard") =>
+        ScenarioBuilder.Build(catalog, catalog.Scenario(ScenarioId) with { MaxRounds = maxRounds }, seed,
+            Doctrines(attackerDoctrine, defenderDoctrine));
+
+    public static (BattleOutcome Outcome, BattleJournal Journal) Run(ulong seed, Catalog catalog, int maxRounds = 60,
+        string attackerDoctrine = "standard", string defenderDoctrine = "standard")
+    {
+        var replay = Record(seed, catalog, maxRounds, attackerDoctrine, defenderDoctrine, keepSnapshots: false);
+        return (replay.Outcome, replay.Journal);
+    }
+
+    /// <summary>Joue la bataille et garde une copie de l'état à la fin de chaque round, pour le rejeu (n° 315).</summary>
+    public static BattleReplay Record(ulong seed, Catalog catalog, int maxRounds = 60,
+        string attackerDoctrine = "standard", string defenderDoctrine = "standard", bool keepSnapshots = true) =>
+        BattleRunner.Play(Setup(seed, catalog, maxRounds, attackerDoctrine, defenderDoctrine), keepSnapshots);
+}
+
+/// <summary>Bataille jouée : issue, journal causal et état à la fin de chaque round (l'indice 0 est le départ).</summary>
+public sealed record BattleReplay(BattleOutcome Outcome, BattleJournal Journal, IReadOnlyList<BattleState> Snapshots);

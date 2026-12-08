@@ -15,15 +15,18 @@ public static class CatalogLoader
         string missilesPath = Path.Combine(directory, "missiles.json");
         string parasitesPath = Path.Combine(directory, "parasites.json");
         string doctrinesPath = Path.Combine(directory, "doctrines.json");
+        string scenariosPath = Path.Combine(directory, "scenarios.json");
         var catalog = new Catalog
         {
             Modules = modules, Designs = designs, Weapons = weapons,
             Missiles = File.Exists(missilesPath) ? LoadMissiles(File.ReadAllText(missilesPath)) : new Dictionary<string, MissileDef>(),
             Parasites = File.Exists(parasitesPath) ? LoadParasites(File.ReadAllText(parasitesPath)) : new Dictionary<string, ParasiteDef>(),
             Doctrines = File.Exists(doctrinesPath) ? LoadDoctrines(File.ReadAllText(doctrinesPath)) : new Dictionary<string, Doctrine>(),
+            Scenarios = File.Exists(scenariosPath) ? LoadScenarios(File.ReadAllText(scenariosPath)) : new Dictionary<string, ScenarioDef>(),
         };
         var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog))
-            .Concat(DesignValidator.ValidateReferences(catalog)).ToList();
+            .Concat(DesignValidator.ValidateReferences(catalog))
+            .Concat(catalog.Scenarios.Values.SelectMany(sc => ScenarioBuilder.Validate(sc, catalog))).ToList();
         if (errors.Count > 0) throw new CatalogException(errors);
         return catalog;
     }
@@ -66,6 +69,44 @@ public static class CatalogLoader
             if (def.RiskAcceptedPercent is < 0 or > 100) errors.Add($"{def.Id} : risque accepté hors de 0 à 100");
             if (!result.TryAdd(def.Id, def)) errors.Add($"Doctrine en double : {def.Id}");
             if (errors.Count > 0) throw new CatalogException(errors);
+        }
+        return result;
+    }
+
+    public static IReadOnlyDictionary<string, ScenarioDef> LoadScenarios(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        static Core.Geometry.Vec2 Point(JsonElement e) => new(e[0].GetDouble(), e[1].GetDouble());
+        static int? OptInt(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;
+        var result = new Dictionary<string, ScenarioDef>(StringComparer.Ordinal);
+        foreach (var s in doc.RootElement.GetProperty("scenarios").EnumerateArray())
+        {
+            var map = s.GetProperty("map");
+            ScenarioEmergence? emergence = s.TryGetProperty("emergence", out var em) && em.ValueKind == JsonValueKind.Object
+                ? new ScenarioEmergence(em.GetProperty("side").GetInt32(), Point(em.GetProperty("center")), em.GetProperty("radius").GetDouble())
+                : null;
+            var squadrons = s.GetProperty("squadrons").EnumerateArray().Select(q => new ScenarioSquadron(
+                Id: q.GetProperty("id").GetInt32(),
+                Side: q.GetProperty("side").GetInt32(),
+                Doctrine: q.TryGetProperty("doctrine", out var d) ? d.GetString()! : Doctrine.Standard.Id,
+                Mission: Enum.Parse<Mission>(q.GetProperty("mission").GetString()!),
+                Waypoints: q.TryGetProperty("waypoints", out var w) ? w.EnumerateArray().Select(Point).ToList() : [],
+                Ships: q.GetProperty("ships").EnumerateArray().Select(sh => new ScenarioShip(
+                    sh.GetProperty("design").GetString()!, Point(sh.GetProperty("position")),
+                    sh.TryGetProperty("heading", out var h) ? h.GetDouble() : 0)).ToList())).ToList();
+            var def = new ScenarioDef(
+                Id: s.GetProperty("id").GetString()!,
+                Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
+                MaxRounds: OptInt(s, "maxRounds") ?? 60,
+                Seeds: OptInt(s, "seeds") ?? 1000,
+                Defender: OptInt(s, "defender"),
+                Budget: OptInt(s, "budget"),
+                ExitPoints: map.TryGetProperty("exitPoints", out var ex) ? ex.EnumerateArray().Select(Point).ToList() : [],
+                ExitRadius: map.TryGetProperty("exitRadius", out var r) ? r.GetDouble() : 20,
+                Emergence: emergence,
+                Squadrons: squadrons);
+            if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Scénario en double : {def.Id}"]);
         }
         return result;
     }

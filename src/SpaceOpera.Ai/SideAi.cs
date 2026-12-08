@@ -133,6 +133,9 @@ public sealed class SideAi(SideId side) : IBattleAi
             double radial = Math.Clamp((d - standoff) / 3, -vmax, vmax);
             desired = target.LastVelocity + unit * radial;
             if (maneuver == Maneuver.CrossT) desired += new Vec2(-unit.Y, unit.X) * (vmax * 0.5);
+            // Plafond de vitesse : sans lui, deux escadres qui recopient chacune la vitesse de l'autre
+            // s'emballent (rétroaction) et sortent de la carte sans jamais se battre.
+            if (desired.Length > vmax) desired = desired * (vmax / desired.Length);
             aim = predicted;
         }
         else if (goal is { } g)
@@ -170,10 +173,17 @@ public sealed class SideAi(SideId side) : IBattleAi
                     yield return new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, target.TrackId);
                 else if (entry.Def.Role == ParasiteRole.Fighter && distance <= reach)
                     yield return new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready,
-                        maneuver == Maneuver.Close ? target.TrackId : null);
+                        FightersStrike(view, ship) ? target.TrackId : null);
             }
         }
     }
+
+    /// <summary>
+    /// Chasseurs (Retenu CODE) : ils accompagnent la frappe sur la piste visée, sauf en posture prudente
+    /// où ils restent en escorte autour du porteur pour intercepter ce qui approche.
+    /// </summary>
+    private static bool FightersStrike(SideView view, ShipState ship) =>
+        view.Squadrons.FirstOrDefault(q => q.Id == ship.Squadron) is not { Posture: Posture.Cautious };
 
     /// <summary>Cap qui présente les armes : le flanc le mieux armé si le vaisseau en porte, sinon la proue.</summary>
     private static double FacingFor(ShipState ship, Vec2 aim)
