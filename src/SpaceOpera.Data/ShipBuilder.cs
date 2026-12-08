@@ -10,11 +10,13 @@ public static class ShipBuilder
     {
         var design = catalog.Designs[designId];
         var stats = DesignStats.Compute(design, catalog);
-        return new ShipState
+        var ship = new ShipState
         {
             Id = new ShipId(id), Side = new SideId(side), Squadron = new SquadronId(squadron), Design = design,
             Position = position, Heading = heading, Mass = stats.Mass,
-            Modules = ModuleState.FromDesign(design, catalog.Module),
+            Modules = ModuleState.FromDesign(design, catalog.Module, catalog.Weapons.Count > 0 ? catalog.Weapon : null),
         };
+        ship.ResetShields();
+        return ship;
     }
 }

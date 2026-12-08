@@ -7,7 +7,8 @@ public sealed record BattleOutcome(SideId? Winner, string Reason);
 
 /// <summary>
 /// Déroulement d'un round en dix phases, dans un ordre fixe (onglet Spécification tranche 1).
-/// En place : commandes, énergie, mouvement newtonien (n° 45) et détection (n° 297, 370).
+/// En place : commandes, énergie, mouvement newtonien (n° 45), détection (n° 297, 370),
+/// tirs directs (n° 289, 291) et dégâts (n° 292).
 /// Les autres phases sont à remplir dans cet ordre.
 /// À l'intérieur d'une phase, les vaisseaux sont traités par identifiant croissant.
 /// </summary>
@@ -24,7 +25,10 @@ public sealed class BattleRules
         Energy.Apply(state, ships, orders, journal);                  // 2. Énergie
         Move(state, ships, orders, journal);                          // 3. Mouvement
         Detection.Apply(state, ships, journal);                       // 4. Détection
-        // 5. Tirs directs, 6. Lancements, 7. Vecteurs, 8. Dégâts, 9. Entretien : à venir.
+        var hits = Fire.Apply(state, ships, journal);                  // 5. Tirs directs
+        // 6. Lancements, 7. Vecteurs : à venir.
+        Damage.Apply(state, hits, journal);                           // 8. Dégâts (tirs simultanés)
+        // 9. Entretien : à venir.
         return CheckEnd(state);                                       // 10. Fin
     }
 
@@ -54,6 +58,12 @@ public sealed class BattleRules
                     ship.Rolled = !ship.Rolled;
                     ship.FlippedThisRound = true;
                     journal.Add(state.Round, "Commands", "FlankFlipped", id.Value, -1, null);
+                    break;
+                case FireAt f:
+                    ship.TargetTrack = f.TrackId;
+                    break;
+                case EngageFlank e when e.Flank is Definitions.Sector.Port or Definitions.Sector.Starboard:
+                    ship.EngagedFlank = e.Flank;
                     break;
                 default:
                     journal.Add(state.Round, "Commands", "CommandRejected", id.Value, -1, null);

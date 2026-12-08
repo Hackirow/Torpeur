@@ -10,7 +10,9 @@ public static class CatalogLoader
     {
         var modules = LoadModules(File.ReadAllText(Path.Combine(directory, "modules.json")));
         var designs = LoadDesigns(File.ReadAllText(Path.Combine(directory, "designs.json")));
-        var catalog = new Catalog { Modules = modules, Designs = designs };
+        string weaponsPath = Path.Combine(directory, "weapons.json");
+        var weapons = File.Exists(weaponsPath) ? LoadWeapons(File.ReadAllText(weaponsPath)) : new Dictionary<string, WeaponDef>();
+        var catalog = new Catalog { Modules = modules, Designs = designs, Weapons = weapons };
         var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog)).ToList();
         if (errors.Count > 0) throw new CatalogException(errors);
         return catalog;
@@ -31,6 +33,31 @@ public static class CatalogLoader
                 Volatile: m.TryGetProperty("volatile", out var v) && v.GetBoolean(),
                 Effects: m.GetProperty("effects").EnumerateArray().Select(ReadEffect).ToList());
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Module en double : {def.Id}"]);
+        }
+        return result;
+    }
+
+    public static IReadOnlyDictionary<string, WeaponDef> LoadWeapons(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var result = new Dictionary<string, WeaponDef>(StringComparer.Ordinal);
+        foreach (var w in doc.RootElement.GetProperty("weapons").EnumerateArray())
+        {
+            var def = new WeaponDef(
+                Id: w.GetProperty("id").GetString()!,
+                Family: Enum.Parse<WeaponFamily>(w.GetProperty("family").GetString()!),
+                ModuleDamage: w.GetProperty("moduleDamage").GetInt32(),
+                ShieldDamage: w.GetProperty("shieldDamage").GetInt32(),
+                Penetration: w.GetProperty("penetration").GetInt32(),
+                Range: w.GetProperty("range").GetDouble(),
+                Accuracy: w.GetProperty("accuracy").GetDouble(),
+                Falloff: w.GetProperty("falloff").GetDouble(),
+                AmmoPerShot: w.GetProperty("ammoPerShot").GetInt32(),
+                ShotsPerRound: w.GetProperty("shotsPerRound").GetInt32(),
+                RoundsBetweenSalvos: w.GetProperty("roundsBetweenSalvos").GetInt32(),
+                CanIntercept: w.GetProperty("canIntercept").GetBoolean(),
+                MissileId: w.TryGetProperty("missile", out var m) ? m.GetString() : null);
+            if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Arme en double : {def.Id}"]);
         }
         return result;
     }

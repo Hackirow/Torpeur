@@ -1,0 +1,151 @@
+namespace SpaceOpera.Core.Battle;
+
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Core.Random;
+
+/// <summary>
+/// Phase 8 : dégâts. Pour chaque coup au but, dans l'ordre des tirs : secteur touché selon l'angle d'arrivée (n° 291),
+/// bouclier puis armure (n° 292), puis chaque point restant détruit une case vivante du secteur, tirée au hasard.
+/// Avant chaque case, le cœur est atteint avec la probabilité cases détruites ÷ cases du secteur (n° 33).
+/// </summary>
+public static class Damage
+{
+    /// <summary>Profondeur maximale des explosions en chaîne, pour borner le calcul.</summary>
+    public const int MaxChain = 8;
+
+    public static void Apply(BattleState state, IReadOnlyList<PendingHit> hits, BattleJournal journal)
+    {
+        var byId = state.Ships.ToDictionary(s => s.Id);
+        var counters = new Dictionary<ShipId, int>();
+        foreach (var hit in hits)
+        {
+            var target = byId[hit.Target];
+            if (target.Status == ShipStatus.Destroyed) continue;
+            int n = counters.GetValueOrDefault(hit.Target);
+            var rng = new RngStream(state.Seed, DrawPurpose.Damage, state.Round, hit.Target.Value * 1024 + Math.Min(n, 1023));
+            counters[hit.Target] = n + 1;
+            Resolve(state, target, hit, ref rng, journal);
+        }
+    }
+
+    /// <summary>Bouclier : absorbe tout si ses dégâts aux boucliers tiennent dans le stock ; sinon le stock tombe à 0
+    /// et seule la part excédentaire des dégâts aux modules passe (arrondie au plus proche).</summary>
+    public static int AfterShield(int moduleDamage, int shieldDamage, ref int stock)
+    {
+        if (shieldDamage <= 0 || stock <= 0) return moduleDamage;
+        if (shieldDamage <= stock) { stock -= shieldDamage; return 0; }
+        int excess = shieldDamage - stock;
+        stock = 0;
+        return (2 * moduleDamage * excess + shieldDamage) / (2 * shieldDamage);
+    }
+
+    /// <summary>Armure : max(0, dégâts − max(0, armure − pénétration)), coup par coup.</summary>
+    public static int AfterArmor(int damage, int armor, int penetration) => Math.Max(0, damage - Math.Max(0, armor - penetration));
+
+    private static void Resolve(BattleState state, ShipState target, PendingHit hit, ref RngStream rng, BattleJournal journal)
+    {
+        var sector = Arcs.ExposedSector(target.Position, target.Heading, target.Rolled, hit.From);
+        int stock = target.ShieldOf(sector);
+        int before = stock;
+        int damage = AfterShield(hit.ModuleDamage, hit.Weapon.ShieldDamage, ref stock);
+        target.SetShield(sector, stock);
+        if (before != stock)
+            journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, before - stock, stock);
+        if (damage == 0) return;
+
+        int armor = target.Design.Sectors.TryGetValue(sector, out var layout) ? layout.Armor : 0;
+        int through = AfterArmor(damage, armor, hit.Weapon.Penetration);
+        if (through < damage)
+            journal.Add(state.Round, "Damage", "ArmorStopped", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, damage - through);
+        for (int i = 0; i < through && target.Status != ShipStatus.Destroyed; i++)
+            DestroyCell(state, target, sector, ref rng, journal, hit.Cause, chain: 0);
+    }
+
+    /// <summary>Détruit une case du secteur, ou du cœur si le coup y pénètre ou si le secteur est vide.</summary>
+    public static void DestroyCell(BattleState state, ShipState target, Sector sector, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
+    {
+        if (sector != Sector.Core)
+        {
+            int cells = target.Design.Sectors.TryGetValue(sector, out var layout) ? layout.Cells : 0;
+            int destroyed = target.DestroyedCells.GetValueOrDefault(sector);
+            bool empty = LiveCells(target, sector) == 0;
+            if (empty || (cells > 0 && rng.NextBelow(cells) < destroyed))
+            {
+                journal.Add(state.Round, "Damage", "CorePenetration", -1, target.Id.Value, cause, (int)sector);
+                sector = Sector.Core;
+            }
+        }
+
+        int live = LiveCells(target, sector);
+        if (live == 0)
+        {
+            // Plus aucune case au cœur : le vaisseau est détruit.
+            target.Status = ShipStatus.Destroyed;
+            journal.Add(state.Round, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
+            return;
+        }
+
+        int pick = rng.NextBelow(live);
+        ModuleState? module = null;
+        int moduleIndex = -1;
+        for (int i = 0; i < target.Modules.Length; i++)
+        {
+            var m = target.Modules[i];
+            if (m.Sector != sector || m.CellsAlive == 0) continue;
+            if (pick < m.CellsAlive) { module = m; moduleIndex = i; break; }
+            pick -= m.CellsAlive;
+        }
+
+        module!.CellsAlive--;
+        target.DestroyedCells[sector] = target.DestroyedCells.GetValueOrDefault(sector) + 1;
+        // Pertes d'équipage : postes ÷ volume par case, moitié tués, moitié blessés (P7).
+        int loss = Math.Min(module.CrewPresent, module.Def.Volume == 0 ? 0 : (module.Def.Crew + module.Def.Volume - 1) / module.Def.Volume);
+        int wounded = loss / 2;
+        module.CrewPresent -= loss;
+        module.CrewWounded += wounded;
+        var cellEvent = journal.Add(state.Round, "Damage", "CellDestroyed", -1, target.Id.Value, cause, (int)sector, moduleIndex, loss - wounded, wounded);
+
+        if (module.CellsAlive > 0) { CheckCore(state, target, sector, journal, cellEvent); return; }
+
+        journal.Add(state.Round, "Damage", "ModuleDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
+        if (module.Def.Effects.OfType<Shield>().Any()) target.SetShield(sector, Math.Min(target.ShieldOf(sector), target.ShieldCapacity(sector)));
+        if (module.Def.Volatile && chain < MaxChain) Explode(state, target, module, moduleIndex, ref rng, journal, cellEvent, chain);
+        CheckCore(state, target, sector, journal, cellEvent);
+    }
+
+    /// <summary>Un module volatil détruit explose avec la probabilité stock ÷ capacité et inflige stock ÷ 10 dégâts
+    /// à son secteur, sans bouclier ni armure (P6).</summary>
+    private static void Explode(BattleState state, ShipState target, ModuleState module, int moduleIndex, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
+    {
+        int capacity = module.Def.EffectsOf<Storage>().Sum(s => s.Capacity);
+        if (capacity == 0 || module.Stock == 0) return;
+        var boom = new RngStream(state.Seed, DrawPurpose.Explosion, state.Round, target.Id.Value * 1024 + moduleIndex);
+        if (boom.NextBelow(capacity) >= module.Stock) return;
+        int damage = module.Stock / 10;
+        module.Stock = 0;
+        var e = journal.Add(state.Round, "Damage", "Explosion", -1, target.Id.Value, cause, (int)module.Sector, moduleIndex, damage);
+        for (int i = 0; i < damage && target.Status != ShipStatus.Destroyed; i++)
+            DestroyCell(state, target, module.Sector, ref rng, journal, e, chain + 1);
+    }
+
+    /// <summary>Plus de case au cœur : détruit. Plus de réacteur vivant : épave (n° 48).</summary>
+    private static void CheckCore(BattleState state, ShipState target, Sector sector, BattleJournal journal, EventId cause)
+    {
+        if (target.Status != ShipStatus.Active) return;
+        if (LiveCells(target, Sector.Core) == 0 && target.Design.Sectors.ContainsKey(Sector.Core))
+        {
+            target.Status = ShipStatus.Destroyed;
+            journal.Add(state.Round, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
+        }
+        else if (!target.Modules.Any(m => m.Alive && m.Def.EffectsOf<EnergyProduction>().Any()))
+        {
+            target.Status = ShipStatus.Wreck;
+            journal.Add(state.Round, "Damage", "ShipWrecked", -1, target.Id.Value, cause);
+        }
+    }
+
+    public static int LiveCells(ShipState ship, Sector sector) =>
+        ship.Modules.Where(m => m.Sector == sector).Sum(m => m.CellsAlive);
+}
