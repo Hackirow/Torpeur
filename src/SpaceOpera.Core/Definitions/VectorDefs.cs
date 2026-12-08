@@ -17,6 +17,7 @@ public sealed record MissileDef(
 /// <summary>
 /// Parasite embarqué (n° 125, 295). Une place en baie par unité de <see cref="BaySlots"/>.
 /// <see cref="ShotsPerSortie"/> borne les salves d'une sortie : le parasite rentre quand il n'en a plus.
+/// <see cref="Sensors"/> : force de senseurs de chaque unité, comme un module senseur (parasite de reconnaissance, n° 655).
 /// </summary>
 public sealed record ParasiteDef(
     string Id,
@@ -32,7 +33,8 @@ public sealed record ParasiteDef(
     int FuelPerSortie,
     int AmmoPerSortie,
     int ShotsPerSortie,
-    int Points)
+    int Points,
+    double Sensors = 0)
 {
     /// <summary>Vitesse de croisière par round : accélération × 10 (Retenu CODE).</summary>
     public double Speed => Acceleration * 10;

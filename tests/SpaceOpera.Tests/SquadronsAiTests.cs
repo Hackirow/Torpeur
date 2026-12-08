@@ -218,3 +218,19 @@ public class SquadronsAiTests
             }
     }
 }
+
+public class ParasiteMissionAiTests
+{
+    [Fact]
+    public void Carrier_sends_recon_protects_against_a_cruiser_and_strikes_with_bombers()
+    {
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("duel.porteur-croiseur") with { RoundLimit = 60 }, 1);
+        var launches = replay.Journal.Events.Where(e => e.Type == "ParasitesLaunched").ToList();
+        var missions = launches.Select(e => (ParasiteMission)(int)e.Values[2]).ToHashSet();
+        Assert.Contains(ParasiteMission.Recon, missions);
+        Assert.Contains(ParasiteMission.Protect, missions);
+        Assert.Contains(ParasiteMission.Strike, missions);
+        // Face à un croiseur, sans parasites ennemis à chasser, pas de supériorité (n° 655).
+        Assert.DoesNotContain(ParasiteMission.Superiority, missions);
+    }
+}

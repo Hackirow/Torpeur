@@ -3,16 +3,16 @@
     {
       "id": "duel.patrouille-escorte",
       "description": "Deux patrouilleurs émergent et attaquent deux escorteurs qui défendent leur présence dans le système (n° 294).",
-      "maxRounds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
-        { "id": 0, "side": 0, "doctrine": "standard",
+        { "id": 0, "side": 0, "echelon": "Flottille", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
           "mission": "Engage", "waypoints": [],
           "ships": [ { "design": "patrol.ref2", "position": [0, 0], "heading": 0 },
                      { "design": "patrol.ref2", "position": [0, 10], "heading": 0 } ] },
-        { "id": 1, "side": 1, "doctrine": "standard",
+        { "id": 1, "side": 1, "echelon": "Flottille", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
           "mission": "Defend", "waypoints": [[300, 5]],
           "ships": [ { "design": "escort.ref1", "position": [300, 0], "heading": 180 },
@@ -22,7 +22,7 @@
     {
       "id": "duel.porteur-croiseur",
       "description": "Un porteur et son escorteur émergent face à un croiseur défenseur : triangle avec parasites (n° 125, 295).",
-      "maxRounds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
@@ -38,9 +38,28 @@
       ]
     },
     {
+      "id": "poursuite.rupture",
+      "description": "Deux patrouilleurs à la doctrine prudente rompent vite ; deux escorteurs en mission de poursuite tentent de les retenir avant la sortie (n° 642, 651).",
+      "durationHours": 24, "roundSeconds": 60, "seeds": 500, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
+      "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Flottille", "doctrine": "prudente",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "patrol.ref2", "position": [0, 0], "heading": 0 },
+                     { "design": "patrol.ref2", "position": [0, 10], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Flottille", "doctrine": "offensive",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Pursue", "waypoints": [[200, 5]],
+          "ships": [ { "design": "escort.ref1", "position": [200, 0], "heading": 180 },
+                     { "design": "escort.ref1", "position": [200, 10], "heading": 180 } ] }
+      ]
+    },
+    {
       "id": "patrouille.recherche",
       "description": "Une escorte patrouille entre trois points pendant qu'un patrouilleur émerge à l'écart (n° 371).",
-      "maxRounds": 60, "seeds": 200, "defender": 1, "budget": null,
+      "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-80, 150]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [-40, 150], "radius": 30 },
       "squadrons": [

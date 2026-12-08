@@ -45,12 +45,12 @@ public static class DemoBattle
 
     private static Dictionary<int, string> Doctrines(string attacker, string defender) => new() { [0] = attacker, [1] = defender };
 
-    public static BattleState Setup(ulong seed, Catalog catalog, int maxRounds = 60,
+    public static BattleState Setup(ulong seed, Catalog catalog, int? maxRounds = null,
         string attackerDoctrine = "standard", string defenderDoctrine = "standard") =>
-        ScenarioBuilder.Build(catalog, catalog.Scenario(ScenarioId) with { MaxRounds = maxRounds }, seed,
+        ScenarioBuilder.Build(catalog, catalog.Scenario(ScenarioId) with { RoundLimit = maxRounds }, seed,
             Doctrines(attackerDoctrine, defenderDoctrine));
 
-    public static (BattleOutcome Outcome, BattleJournal Journal) Run(ulong seed, Catalog catalog, int maxRounds = 60,
+    public static (BattleOutcome Outcome, BattleJournal Journal) Run(ulong seed, Catalog catalog, int? maxRounds = null,
         string attackerDoctrine = "standard", string defenderDoctrine = "standard")
     {
         var replay = Record(seed, catalog, maxRounds, attackerDoctrine, defenderDoctrine, keepSnapshots: false);
@@ -58,7 +58,7 @@ public static class DemoBattle
     }
 
     /// <summary>Joue la bataille et garde une copie de l'état à la fin de chaque round, pour le rejeu (n° 315).</summary>
-    public static BattleReplay Record(ulong seed, Catalog catalog, int maxRounds = 60,
+    public static BattleReplay Record(ulong seed, Catalog catalog, int? maxRounds = null,
         string attackerDoctrine = "standard", string defenderDoctrine = "standard", bool keepSnapshots = true) =>
         BattleRunner.Play(Setup(seed, catalog, maxRounds, attackerDoctrine, defenderDoctrine), keepSnapshots);
 }

@@ -15,6 +15,8 @@ public sealed class SideView
     public required IReadOnlyList<ShipState> OwnShips { get; init; }
     public required IReadOnlyList<SquadronState> Squadrons { get; init; }
     public required ContactTable Contacts { get; init; }
+    /// <summary>Salves et essaims du camp en vol : il connaît ses propres sorties.</summary>
+    public IReadOnlyList<SwarmState> OwnSwarms { get; init; } = [];
     public required IReadOnlyList<Vec2> ExitPoints { get; init; }
     public EmergenceZone? Emergence { get; init; }
 
@@ -26,6 +28,7 @@ public sealed class SideView
         OwnShips = [.. state.Ships.Where(s => s.Side == side && s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value)],
         Squadrons = [.. state.Squadrons.Where(s => s.Side == side).OrderBy(s => s.Id.Value)],
         Contacts = state.ContactsOf(side).Clone(),
+        OwnSwarms = [.. state.Swarms.Where(s => s.Side == side && s.Count > 0).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
         ExitPoints = [.. state.ExitPoints],
         Emergence = state.Emergence is { } z && (state.Defender == side || z.Side == side) ? z : null,
     };

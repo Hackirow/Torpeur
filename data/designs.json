@@ -1,5 +1,5 @@
 {
-  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5.",
+  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5. Redondance militaire (n° 656, Retenu CODE) : au moins deux réacteurs, deux senseurs, deux conduites de tir et deux ponts (à partir de l'escorteur), chacun dans deux secteurs, et 10 % de marge d'énergie sur la demande à un flanc.",
   "designs": [
     {
       "id": "patrol.ref1",
@@ -21,7 +21,7 @@
           ]
         },
         "stern": {
-          "cells": 3,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -31,6 +31,15 @@
             {
               "module": "satcannon.mk1",
               "mount": "Retreat"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
             }
           ]
         },
@@ -108,7 +117,7 @@
           ]
         },
         "stern": {
-          "cells": 3,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -118,6 +127,15 @@
             {
               "module": "satcannon.mk1",
               "mount": "Retreat"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
             }
           ]
         },
@@ -185,7 +203,7 @@
       "hull": "Escort",
       "sectors": {
         "bow": {
-          "cells": 4,
+          "cells": 5,
           "armor": 1,
           "modules": [
             {
@@ -200,11 +218,14 @@
             {
               "module": "satcannon.mk1",
               "mount": "Chase"
+            },
+            {
+              "module": "lightbridge.mk1"
             }
           ]
         },
         "stern": {
-          "cells": 4,
+          "cells": 8,
           "armor": 1,
           "modules": [
             {
@@ -214,6 +235,15 @@
             {
               "module": "satcannon.mk1",
               "mount": "Retreat"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
             }
           ]
         },
@@ -314,7 +344,7 @@
           ]
         },
         "stern": {
-          "cells": 8,
+          "cells": 14,
           "armor": 2,
           "modules": [
             {
@@ -325,6 +355,18 @@
               "module": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "bridge.mk1"
             }
           ]
         },
@@ -379,12 +421,11 @@
           ]
         },
         "core": {
-          "cells": 24,
+          "cells": 22,
           "armor": 2,
           "modules": [
             {
-              "module": "bridge.mk1",
-              "count": 2
+              "module": "bridge.mk1"
             },
             {
               "module": "reactor.mk1",
@@ -420,11 +461,14 @@
     },
     {
       "id": "carrier.ref1",
-      "hangar": { "fighter.mk1": 16, "bomber.mk1": 4 },
+      "hangar": {
+        "fighter.mk1": 16,
+        "bomber.mk1": 4
+      },
       "hull": "Carrier",
       "sectors": {
         "bow": {
-          "cells": 6,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -438,11 +482,14 @@
             {
               "module": "jammer.mk1",
               "count": 2
+            },
+            {
+              "module": "lightbridge.mk1"
             }
           ]
         },
         "stern": {
-          "cells": 10,
+          "cells": 16,
           "armor": 1,
           "modules": [
             {
@@ -453,6 +500,18 @@
               "module": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "bridge.mk1"
             }
           ]
         },
@@ -495,12 +554,11 @@
           ]
         },
         "core": {
-          "cells": 28,
+          "cells": 26,
           "armor": 1,
           "modules": [
             {
-              "module": "bridge.mk1",
-              "count": 2
+              "module": "bridge.mk1"
             },
             {
               "module": "reactor.mk1",
@@ -540,7 +598,12 @@
     },
     {
       "id": "carrier.ref2",
-      "hangar": { "fighter.mk1": 12, "bomber.mk1": 2, "shuttle.mk1": 1 },
+      "hangar": {
+        "fighter.mk1": 10,
+        "bomber.mk1": 2,
+        "recon.mk1": 2,
+        "shuttle.mk1": 1
+      },
       "hull": "Carrier",
       "sectors": {
         "bow": {
@@ -562,7 +625,7 @@
           ]
         },
         "stern": {
-          "cells": 10,
+          "cells": 16,
           "armor": 1,
           "modules": [
             {
@@ -573,6 +636,18 @@
               "module": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "bridge.mk1"
             }
           ]
         },
@@ -631,16 +706,15 @@
           ]
         },
         "core": {
-          "cells": 28,
+          "cells": 24,
           "armor": 1,
           "modules": [
             {
-              "module": "bridge.mk1",
-              "count": 2
+              "module": "bridge.mk1"
             },
             {
               "module": "reactor.mk1",
-              "count": 3
+              "count": 2
             },
             {
               "module": "hyperdrive.medium"
@@ -701,7 +775,7 @@
           ]
         },
         "stern": {
-          "cells": 14,
+          "cells": 20,
           "armor": 4,
           "modules": [
             {
@@ -712,6 +786,18 @@
               "module": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
+            },
+            {
+              "module": "reactor.mk1"
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "bridge.mk1"
             }
           ]
         },
@@ -776,12 +862,12 @@
           ]
         },
         "core": {
-          "cells": 44,
+          "cells": 39,
           "armor": 4,
           "modules": [
             {
               "module": "bridge.mk1",
-              "count": 4
+              "count": 3
             },
             {
               "module": "reactor.mk1",
@@ -792,7 +878,7 @@
             },
             {
               "module": "quarters.mk1",
-              "count": 8
+              "count": 5
             },
             {
               "module": "fueltank.mk1",

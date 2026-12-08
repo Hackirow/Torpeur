@@ -7,12 +7,18 @@ using SpaceOpera.Core.Random;
 
 /// <summary>
 /// Phase 7 : vecteurs. Les salves et essaims se déplacent ; les tirs gardés pour l'interception et les chasseurs
-/// d'escorte tirent sur les salves et essaims à portée, chaque dégât détruisant un missile ou retirant un point
-/// de résistance à un parasite (n° 47, 103). Les salves arrivées frappent ; les parasites tirent, puis rentrent
-/// quand leur endurance ou leurs salves s'épuisent. Un parasite qui n'a pas regagné une baie à temps est perdu.
+/// en protection ou en supériorité tirent sur les salves et essaims à portée, chaque dégât détruisant un missile
+/// ou retirant un point de résistance à un parasite (n° 47, 103). Les salves arrivées frappent ; les parasites en
+/// frappe tirent sur leur vaisseau ; tous rentrent quand leur endurance ou leurs salves s'épuisent (n° 655).
+/// Un parasite qui n'a pas regagné une baie à temps est perdu.
 /// </summary>
 public static class Vectors
 {
+    /// <summary>Distance à laquelle la reconnaissance se tient de la piste ou du point éclairé (Retenu CODE).</summary>
+    public const double ReconStandoff = 100;
+    /// <summary>La supériorité se tient à ce multiple de sa portée devant la piste, entre elle et son porteur (Retenu CODE).</summary>
+    public const double SuperiorityStandoffRanges = 2;
+
     public static List<PendingHit> Apply(BattleState state, BattleJournal journal)
     {
         var hits = new List<PendingHit>();
@@ -63,14 +69,30 @@ public static class Vectors
         }
 
         var parasite = swarm.Parasite!;
+        bool carrierAlive = Alive(ships, swarm.Carrier, out var carrier);
         Vec2? destination = null;
-        if (!swarm.Returning && Alive(ships, swarm.Target, out var t))
+        double range = swarm.Weapons.Count > 0 ? swarm.Weapons.Min(w => w.Range) : 0;
+        if (swarm.Returning) destination = carrierAlive ? carrier.Position : null;
+        else switch (swarm.Mission)
         {
-            double standoff = swarm.Weapons.Count > 0 ? swarm.Weapons.Min(w => w.Range) / 2 : 0;
-            var d = t.Position - swarm.Position;
-            destination = d.Length > standoff ? t.Position - d * (standoff / d.Length) : swarm.Position;
+            case ParasiteMission.Strike when Alive(ships, swarm.Target, out var t):
+                destination = Standoff(swarm.Position, t.Position, range / 2);
+                break;
+            case ParasiteMission.Protect:
+                destination = swarm.Area ?? (carrierAlive ? carrier.Position : null);
+                break;
+            case ParasiteMission.Superiority when TrackPosition(state, swarm) is { } prey:
+                // Devant la piste, côté porteur : les parasites ennemis qui en sortent passent par là.
+                var anchor = carrierAlive ? carrier.Position : swarm.Position;
+                destination = Standoff(anchor, prey, range * SuperiorityStandoffRanges);
+                break;
+            case ParasiteMission.Recon when (TrackPosition(state, swarm) ?? swarm.Area) is { } spot:
+                destination = Standoff(swarm.Position, spot, ReconStandoff);
+                break;
+            default:
+                destination = carrierAlive ? carrier.Position : null;
+                break;
         }
-        else if (Alive(ships, swarm.Carrier, out var carrier)) destination = carrier.Position;
         if (destination is { } dest)
         {
             var next = Toward(swarm.Position, dest, parasite.Speed);
@@ -78,6 +100,18 @@ public static class Vectors
             swarm.Position = next;
         }
     }
+
+    /// <summary>Point à la distance voulue de la cible, sur la droite qui vient de l'origine.</summary>
+    private static Vec2 Standoff(Vec2 from, Vec2 to, double standoff)
+    {
+        var d = to - from;
+        return d.Length > standoff ? to - d * (standoff / d.Length) : from;
+    }
+
+    /// <summary>Dernière position connue de la piste suivie, lue dans la table de contacts du camp (pas l'état vrai).</summary>
+    private static Vec2? TrackPosition(BattleState state, SwarmState swarm) =>
+        swarm.TrackId is { } id && state.ContactsOf(swarm.Side).Find(id) is { LastSeenRound: > 0 } c && !c.IsGhost(state.Round)
+            ? c.LastPosition : null;
 
     private static void Intercept(BattleState state, Dictionary<ShipId, ShipState> ships, BattleJournal journal)
     {
@@ -96,8 +130,10 @@ public static class Vectors
                 }
             }
         }
-        // Chasseurs d'escorte : sans cible, ils interceptent ce qui approche.
-        foreach (var escort in state.Swarms.Where(s => !s.IsMissile && s.Target is null && !s.Returning && s.Count > 0 && s.ShotsLeft > 0)
+        // Chasseurs en protection ou en supériorité (n° 655) : ils interceptent ce qui passe à portée ;
+        // la supériorité tire d'abord sur les parasites, la protection sur le plus proche.
+        foreach (var escort in state.Swarms.Where(s => !s.IsMissile && s.Mission is ParasiteMission.Protect or ParasiteMission.Superiority
+                                                       && !s.Returning && s.Count > 0 && s.ShotsLeft > 0)
                      .OrderBy(s => s.Id.Value).ToList())
         {
             var rng = new RngStream(state.Seed, DrawPurpose.Interception, state.Round, 1_000_000 + escort.Id.Value);
@@ -105,7 +141,9 @@ public static class Vectors
             foreach (var w in escort.Weapons.Where(w => w.CanIntercept))
                 for (int unit = 0; unit < escort.Count * w.ShotsPerRound; unit++)
                 {
-                    var prey = Nearest(state, escort.Side, escort.Position, w.Range, _ => true);
+                    var prey = (escort.Mission == ParasiteMission.Superiority
+                                   ? Nearest(state, escort.Side, escort.Position, w.Range, _ => true, parasitesOnly: true) : null)
+                               ?? Nearest(state, escort.Side, escort.Position, w.Range, _ => true);
                     if (prey is null) break;
                     Shoot(state, w, escort.Position, prey, ref rng, journal, -1 - escort.Id.Value);
                     fired = true;
@@ -114,8 +152,10 @@ public static class Vectors
         }
     }
 
-    private static SwarmState? Nearest(BattleState state, SideId side, Vec2 from, double range, Func<Vec2, bool> inArc) =>
-        state.Swarms.Where(s => s.Side != side && s.Count > 0 && (s.Position - from).Length <= range && inArc(s.Position))
+    private static SwarmState? Nearest(BattleState state, SideId side, Vec2 from, double range, Func<Vec2, bool> inArc,
+        bool parasitesOnly = false) =>
+        state.Swarms.Where(s => s.Side != side && s.Count > 0 && (s.Position - from).Length <= range && inArc(s.Position)
+                                && (!parasitesOnly || !s.IsMissile))
             .OrderBy(s => (s.Position - from).Length).ThenBy(s => s.Id.Value).FirstOrDefault();
 
     private static void Shoot(BattleState state, WeaponDef w, Vec2 from, SwarmState prey, ref RngStream rng, BattleJournal journal, int source)
@@ -162,20 +202,25 @@ public static class Vectors
     private static void Attack(BattleState state, SwarmState swarm, Dictionary<ShipId, ShipState> ships, List<PendingHit> hits, BattleJournal journal)
     {
         var parasite = swarm.Parasite!;
-        // Retour : munitions épuisées, cible perdue, ou juste assez d'endurance pour rentrer.
+        // Retour : juste assez d'endurance pour rentrer ; frappe sans cible ou sans salves ; chasseurs sans salves.
         bool carrierAlive = Alive(ships, swarm.Carrier, out var carrier);
-        if (!swarm.Returning && swarm.Target is not null)
+        if (!swarm.Returning)
         {
-            bool targetGone = !Alive(ships, swarm.Target, out _);
             int roundsHome = carrierAlive ? (int)Math.Ceiling((carrier.Position - swarm.Position).Length / parasite.Speed) : 0;
-            if (targetGone || swarm.ShotsLeft <= 0 || swarm.RoundsLeft <= roundsHome + 1)
+            bool spent = swarm.Mission switch
+            {
+                ParasiteMission.Strike => !Alive(ships, swarm.Target, out _) || swarm.ShotsLeft <= 0,
+                ParasiteMission.Protect or ParasiteMission.Superiority => parasite.ShotsPerSortie > 0 && swarm.ShotsLeft <= 0,
+                _ => false,
+            };
+            if (spent || swarm.RoundsLeft <= roundsHome + 1)
             {
                 swarm.Returning = true;
                 journal.Add(state.Round, "Vectors", "ParasitesReturning", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
             }
         }
 
-        if (!swarm.Returning && swarm.ShotsLeft > 0 && Alive(ships, swarm.Target, out var target))
+        if (swarm.Mission == ParasiteMission.Strike && !swarm.Returning && swarm.ShotsLeft > 0 && Alive(ships, swarm.Target, out var target))
         {
             var table = state.ContactsOf(swarm.Side);
             var level = table.Find(target.Id.Value) is { } c && !c.IsGhost(state.Round) ? c.Level : ContactLevel.Detected;
@@ -200,8 +245,7 @@ public static class Vectors
         }
 
         // Appontage : au contact du porteur, l'essaim rentre en baie et se réarme.
-        if ((swarm.Returning || swarm.Target is null) && carrierAlive && (carrier.Position - swarm.Position).Length <= parasite.Speed
-            && (swarm.Returning || swarm.RoundsLeft <= 1))
+        if (swarm.Returning && carrierAlive && (carrier.Position - swarm.Position).Length <= parasite.Speed)
         {
             var entry = carrier.Hangar.FirstOrDefault(h => h.Def.Id == parasite.Id);
             if (entry is not null)
@@ -212,7 +256,6 @@ public static class Vectors
                 return;
             }
         }
-        if (swarm.Target is null && !swarm.Returning && swarm.RoundsLeft <= 1) swarm.Returning = true;
         if (swarm.RoundsLeft <= 0)
         {
             journal.Add(state.Round, "Vectors", "ParasitesLost", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);

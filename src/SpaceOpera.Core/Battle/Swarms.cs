@@ -21,8 +21,14 @@ public sealed class SwarmState
     public Vec2 Position { get; set; }
     public Vec2 Velocity { get; set; }
     public int RoundsLeft { get; set; }
-    /// <summary>Vaisseau visé ; null pour des chasseurs en escorte, qui interceptent.</summary>
+    /// <summary>Vaisseau visé par une frappe ; null pour les autres missions.</summary>
     public ShipId? Target { get; set; }
+    /// <summary>Mission de la sortie (n° 655) ; sans objet pour une salve de missiles.</summary>
+    public ParasiteMission Mission { get; init; }
+    /// <summary>Piste suivie par la supériorité ou la reconnaissance : position lue dans la table de contacts du camp.</summary>
+    public int? TrackId { get; init; }
+    /// <summary>Point à tenir (protection) ou à éclairer (reconnaissance).</summary>
+    public Vec2? Area { get; init; }
     public ShipId? Carrier { get; init; }
     public ShipId? GuidedBy { get; set; }
     public bool Returning { get; set; }

@@ -29,8 +29,12 @@ public sealed record EngageFlank(ShipId Target, Definitions.Sector Flank) : ICom
     public ShipId? Ship => Target;
 }
 
-/// <summary>Lance des parasites prêts d'un modèle vers une piste, ou en escorte si TrackId est null.</summary>
-public sealed record LaunchParasites(ShipId Target, string ParasiteId, int Count, int? TrackId) : ICommand
+/// <summary>
+/// Lance des parasites prêts d'un modèle pour une mission (n° 655) : piste visée (frappe, supériorité,
+/// reconnaissance) ou point à tenir ou à éclairer (protection, reconnaissance). Sans point, la protection tient le porteur.
+/// </summary>
+public sealed record LaunchParasites(ShipId Target, string ParasiteId, int Count, Definitions.ParasiteMission Mission,
+    int? TrackId = null, Geometry.Vec2? Area = null) : ICommand
 {
     public ShipId? Ship => Target;
 }

@@ -27,7 +27,7 @@ public static class ScenarioBuilder
             var state = new SquadronState
             {
                 Id = new SquadronId(sq.Id), Side = new SideId(sq.Side), Mission = sq.Mission, Waypoints = [.. sq.Waypoints],
-                Commander = sq.Commander ?? new Commander(),
+                Commander = sq.Commander ?? new Commander(), Echelon = sq.Echelon,
             };
             string doctrine = doctrineBySide is not null && doctrineBySide.TryGetValue(sq.Side, out var d) ? d : sq.Doctrine;
             state.ApplyDoctrine(catalog.Doctrine(doctrine));
@@ -40,6 +40,7 @@ public static class ScenarioBuilder
         {
             Seed = seed,
             MaxRounds = scenario.MaxRounds,
+            RoundSeconds = scenario.RoundSeconds,
             Ships = ships,
             Squadrons = squadrons,
             Defender = scenario.Defender is { } def ? new SideId(def) : null,
@@ -57,7 +58,10 @@ public static class ScenarioBuilder
     public static IEnumerable<string> Validate(ScenarioDef scenario, Catalog catalog)
     {
         string id = scenario.Id;
-        if (scenario.MaxRounds <= 0) yield return $"{id} : maxRounds doit être positif";
+        if (scenario.DurationHours is < ScenarioDef.MinDurationHours or > ScenarioDef.MaxDurationHours)
+            yield return $"{id} : durationHours doit être entre {ScenarioDef.MinDurationHours} et {ScenarioDef.MaxDurationHours} h (n° 654)";
+        if (scenario.RoundSeconds <= 0) yield return $"{id} : roundSeconds doit être positif";
+        if (scenario.MaxRounds <= 0) yield return $"{id} : la limite de rounds doit être positive";
         if (scenario.Seeds <= 0) yield return $"{id} : seeds doit être positif";
         if (scenario.Squadrons.Count == 0) yield return $"{id} : aucune escadre";
         foreach (var dup in scenario.Squadrons.GroupBy(q => q.Id).Where(g => g.Count() > 1))
@@ -68,6 +72,8 @@ public static class ScenarioBuilder
         foreach (var sq in scenario.Squadrons)
         {
             if (sq.Ships.Count == 0) yield return $"{id} : escadre {sq.Id} sans vaisseau";
+            if (sq.Commander is { Rank: { } rank } && rank is < MilitaryRank.Rank1 or > MilitaryRank.Rank9)
+                yield return $"{id} : escadre {sq.Id}, grade {(int)rank} hors de 1 à 9";
             if (sq.Commander is { } c && new[] { c.Charisma, c.Squadron, c.Perception, c.Astrogation }.Any(v => v is < 0 or > 100))
                 yield return $"{id} : commandant de l'escadre {sq.Id} hors de 0 à 100";
             if (!catalog.Doctrines.ContainsKey(sq.Doctrine) && sq.Doctrine != Doctrine.Standard.Id)

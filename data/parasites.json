@@ -8,6 +8,9 @@
       "fuelPerSortie": 1, "ammoPerSortie": 1, "shotsPerSortie": 2, "points": 12 },
     { "id": "shuttle.mk1", "role": "Shuttle", "baySlots": 4, "hitPoints": 3, "acceleration": 1.5,
       "enduranceRounds": 30, "evasion": 0.1, "weapons": [], "crew": 2, "rearmRounds": 2,
-      "fuelPerSortie": 1, "ammoPerSortie": 0, "shotsPerSortie": 0, "points": 8 }
+      "fuelPerSortie": 1, "ammoPerSortie": 0, "shotsPerSortie": 0, "points": 8 },
+    { "id": "recon.mk1", "role": "Recon", "baySlots": 1, "hitPoints": 1, "acceleration": 3,
+      "enduranceRounds": 40, "evasion": 0.35, "weapons": [], "crew": 1, "rearmRounds": 2,
+      "fuelPerSortie": 2, "ammoPerSortie": 0, "shotsPerSortie": 0, "points": 5, "sensors": 2 }
   ]
 }

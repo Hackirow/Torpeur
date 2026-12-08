@@ -95,18 +95,20 @@ public static class CatalogLoader
                 Ships: q.GetProperty("ships").EnumerateArray().Select(sh => new ScenarioShip(
                     sh.GetProperty("design").GetString()!, Point(sh.GetProperty("position")),
                     sh.TryGetProperty("heading", out var h) ? h.GetDouble() : 0)).ToList(),
-                Commander: q.TryGetProperty("commander", out var cmd) ? ReadCommander(cmd) : null)).ToList();
+                Commander: q.TryGetProperty("commander", out var cmd) ? ReadCommander(cmd) : null,
+                Echelon: q.TryGetProperty("echelon", out var ech) ? Enum.Parse<NavalEchelon>(ech.GetString()!) : NavalEchelon.Escadre)).ToList();
             var def = new ScenarioDef(
                 Id: s.GetProperty("id").GetString()!,
                 Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
-                MaxRounds: OptInt(s, "maxRounds") ?? 60,
+                DurationHours: OptInt(s, "durationHours") ?? ScenarioDef.MinDurationHours,
+                RoundSeconds: OptInt(s, "roundSeconds") ?? ScenarioDef.DefaultRoundSeconds,
                 Seeds: OptInt(s, "seeds") ?? 1000,
                 Defender: OptInt(s, "defender"),
                 Budget: OptInt(s, "budget"),
                 ExitPoints: map.TryGetProperty("exitPoints", out var ex) ? ex.EnumerateArray().Select(Point).ToList() : [],
                 ExitRadius: map.TryGetProperty("exitRadius", out var r) ? r.GetDouble() : 20,
                 Emergence: emergence,
-                Squadrons: squadrons);
+                Squadrons: squadrons) { RoundLimit = OptInt(s, "roundLimit") };
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Scénario en double : {def.Id}"]);
         }
         return result;
@@ -117,7 +119,8 @@ public static class CatalogLoader
     {
         int Get(string name) => c.TryGetProperty(name, out var v) ? v.GetInt32() : 50;
         return new Core.Battle.Commander(Get("charisma"), Get("squadron"), Get("perception"), Get("astrogation"),
-            c.TryGetProperty("temperament", out var t) ? Enum.Parse<Core.Battle.Temperament>(t.GetString()!) : Core.Battle.Temperament.Prudent);
+            c.TryGetProperty("temperament", out var t) ? Enum.Parse<Core.Battle.Temperament>(t.GetString()!) : Core.Battle.Temperament.Prudent,
+            c.TryGetProperty("rank", out var rk) ? (MilitaryRank)rk.GetInt32() : null);
     }
 
     public static IReadOnlyDictionary<string, WeaponDef> LoadWeapons(string json)
@@ -175,7 +178,8 @@ public static class CatalogLoader
                 p.GetProperty("weapons").EnumerateArray().Select(w => w.GetString()!).ToList(),
                 p.GetProperty("crew").GetInt32(), p.GetProperty("rearmRounds").GetInt32(),
                 p.GetProperty("fuelPerSortie").GetInt32(), p.GetProperty("ammoPerSortie").GetInt32(),
-                p.GetProperty("shotsPerSortie").GetInt32(), p.GetProperty("points").GetInt32());
+                p.GetProperty("shotsPerSortie").GetInt32(), p.GetProperty("points").GetInt32(),
+                p.TryGetProperty("sensors", out var sensors) ? sensors.GetDouble() : 0);
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Parasite en double : {def.Id}"]);
         }
         return result;

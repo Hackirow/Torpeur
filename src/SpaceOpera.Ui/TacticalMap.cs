@@ -70,6 +70,33 @@ public sealed class TacticalMap : Control
                 filled: true, selected: ship.Id == Selected);
         }
         if (Viewpoint is { } me) DrawContacts(context, me);
+        DrawFormations(context);
+    }
+
+    /// <summary>
+    /// Écu de chaque formation visible au-dessus de ses vaisseaux, à partir de l'escadre (n° 683, 688, 691, 702) :
+    /// numéro arabe, chevron mobile, points de taille sous l'écu. Une flottille de vaisseaux se montre par ses vaisseaux.
+    /// Le pavillon porte sa marque, un point sur le bord gauche (n° 545).
+    /// </summary>
+    private void DrawFormations(DrawingContext context)
+    {
+        foreach (var sq in State!.Squadrons.Where(q => Visible(q.Side)).OrderBy(q => q.Id.Value))
+        {
+            var ships = State.Ships.Where(s => s.Side == sq.Side && s.Squadron == sq.Id && s.Status == ShipStatus.Active).ToList();
+            if (ships.Count == 0) continue;
+            var top = ships.Select(s => ToScreen(s.Position)).OrderBy(p => p.Y).First();
+            var centroid = ships.Aggregate(Vec2.Zero, (a, s) => a + s.Position) * (1.0 / ships.Count);
+            var anchor = new Point(ToScreen(centroid).X, top.Y - 5.5 * Unit);
+            if (Symbols.HasShield(sq.Echelon))
+                Symbols.DrawNavalFormation(context, new Point(anchor.X, anchor.Y - 2), Palette.OfSide(sq.Side), Palette.FauxNoir,
+                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 0.9);
+            if (sq.Flagship is { } f && State.Ships.FirstOrDefault(s => s.Id == f) is { Status: ShipStatus.Active } flag)
+            {
+                var c = ToScreen(flag.Position);
+                context.DrawEllipse(Palette.Brush(Palette.FauxBlanc), new Pen(Palette.Brush(Palette.FauxNoir), 1.3),
+                    new Point(c.X - 2 * Unit, c.Y), 3.4, 3.4);
+            }
+        }
     }
 
     private bool Visible(SideId side) => Viewpoint is null || Viewpoint == side;
