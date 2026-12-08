@@ -1,0 +1,20 @@
+namespace SpaceOpera.Data;
+
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Geometry;
+
+/// <summary>Instancie un vaisseau de bataille à partir d'un plan du catalogue.</summary>
+public static class ShipBuilder
+{
+    public static ShipState Create(Catalog catalog, int id, int side, int squadron, string designId, Vec2 position, double heading)
+    {
+        var design = catalog.Designs[designId];
+        var stats = DesignStats.Compute(design, catalog);
+        return new ShipState
+        {
+            Id = new ShipId(id), Side = new SideId(side), Squadron = new SquadronId(squadron), Design = design,
+            Position = position, Heading = heading, Mass = stats.Mass,
+            Modules = ModuleState.FromDesign(design, catalog.Module),
+        };
+    }
+}
