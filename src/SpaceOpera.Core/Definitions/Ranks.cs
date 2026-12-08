@@ -12,23 +12,33 @@ public enum MilitaryRank
 public enum MilitaryBranch { Navy, Army }
 
 /// <summary>
-/// Échelons navals, du plus petit au plus grand (n° 694, 695) : l'escadrille groupe des parasites, sous la flottille ;
-/// la division est l'échelon pivot. La patrouille est une mission, pas un échelon.
+/// Rangs de formation navals, du plus petit au plus grand (n° 699) : aile, escadrille, flottille, escadre, division,
+/// flotte, armada. Aile et escadrille ne groupent que des parasites ; la flottille groupe des parasites ou des
+/// vaisseaux. Ce sont des termes de rang : la formation elle-même est un groupe ou une force (n° 701, 703).
+/// La patrouille est une mission, pas un échelon.
 /// </summary>
-public enum NavalEchelon { Escadrille, Flottille, Escadre, Division, Flotte, Armada }
+public enum NavalEchelon { Aile, Escadrille, Flottille, Escadre, Division, Flotte, Armada }
 
-/// <summary>Échelons terrestres, du plus petit au plus grand (n° 679, 681) ; corps et brigade sont les pivots (n° 682).</summary>
+/// <summary>Rangs de formation terrestres, du plus petit au plus grand (n° 700) : compagnie à armée.</summary>
 public enum ArmyEchelon { Compagnie, Bataillon, Regiment, Brigade, Division, Corps, Armee }
 
 /// <summary>
-/// Termes militaires affichés. <see cref="Common"/> est le glossaire de la culture commune ; chaque empire ou nation
+/// Nature d'une formation, la même pour les deux branches (n° 701, 703) : un groupe est fait d'unités (vaisseaux,
+/// parasites, troupes), une force est faite de groupes.
+/// </summary>
+public enum FormationKind { Group, Force }
+
+/// <summary>
+/// Termes militaires affichés (branches Marine et Armée, n° 705). <see cref="Common"/> est le glossaire de la culture commune ; chaque empire ou nation
 /// peut le personnaliser (JB, 8/12) en remplaçant une liste par <c>with</c>. Chaque liste suit l'ordre de son enum.
 /// </summary>
 public sealed record MilitaryTerms(
     IReadOnlyList<string> NavalRanks,
     IReadOnlyList<string> ArmyRanks,
     IReadOnlyList<string> NavalEchelons,
-    IReadOnlyList<string> ArmyEchelons)
+    IReadOnlyList<string> ArmyEchelons,
+    IReadOnlyList<string> Branches,
+    IReadOnlyList<string> Formations)
 {
     public static readonly MilitaryTerms Common = new(
         NavalRanks:
@@ -37,8 +47,14 @@ public sealed record MilitaryTerms(
             "commodore", "contre-amiral", "vice-amiral", "amiral",
         ],
         ArmyRanks: ["cadet", "lieutenant", "capitaine", "major", "colonel", "brigadier", "divisionnaire", "général", "maréchal"],
-        NavalEchelons: ["escadrille", "flottille", "escadre", "division", "flotte", "armada"],
-        ArmyEchelons: ["compagnie", "bataillon", "régiment", "brigade", "division", "corps", "armée"]);
+        NavalEchelons: ["aile", "escadrille", "flottille", "escadre", "division", "flotte", "armada"],
+        ArmyEchelons: ["compagnie", "bataillon", "régiment", "brigade", "division", "corps", "armée"],
+        Branches: ["Marine", "Armée"],
+        Formations: ["groupe", "force"]);
+
+    public string Branch(MilitaryBranch branch) => Branches[(int)branch];
+
+    public string Formation(FormationKind kind) => Formations[(int)kind];
 
     public string Rank(MilitaryRank rank, MilitaryBranch branch) =>
         (branch == MilitaryBranch.Navy ? NavalRanks : ArmyRanks)[(int)rank - 1];
@@ -54,6 +70,8 @@ public sealed record MilitaryTerms(
         if (ArmyRanks.Count != 9) yield return "9 grades d'armée attendus";
         if (NavalEchelons.Count != Enum.GetValues<NavalEchelon>().Length) yield return "échelons navals incomplets";
         if (ArmyEchelons.Count != Enum.GetValues<ArmyEchelon>().Length) yield return "échelons terrestres incomplets";
+        if (Branches.Count != 2) yield return "2 branches attendues";
+        if (Formations.Count != 2) yield return "groupe et force attendus";
     }
 }
 
@@ -62,16 +80,28 @@ public static class Ranks
     public static string Name(MilitaryRank rank, MilitaryBranch branch) => MilitaryTerms.Common.Rank(rank, branch);
 
     /// <summary>
-    /// Rang qui commande un échelon naval (n° 694) : flottille capitaine de vaisseau, escadre commodore, division
-    /// contre-amiral, flotte vice-amiral, armada amiral. L'escadrille n'a pas de rang acté : null.
+    /// Grade qui commande un rang de formation naval (n° 699) : capitaine de corvette l'aile, de frégate l'escadrille,
+    /// de vaisseau la flottille, commodore l'escadre, contre-amiral la division, vice-amiral la flotte, amiral l'armada.
     /// </summary>
-    public static MilitaryRank? CommandOf(NavalEchelon echelon) => echelon switch
+    public static MilitaryRank CommandOf(NavalEchelon echelon) => (MilitaryRank)((int)echelon + 3);
+
+    /// <summary>
+    /// Grade qui commande un rang de formation terrestre (n° 700) : capitaine la compagnie, major le bataillon,
+    /// colonel le régiment, brigadier la brigade, divisionnaire la division, général le corps, maréchal l'armée.
+    /// </summary>
+    public static MilitaryRank CommandOf(ArmyEchelon echelon) => (MilitaryRank)((int)echelon + 3);
+
+    /// <summary>
+    /// Grade du commandant d'un vaisseau (n° 699) : capitaine de corvette pour l'escorteur et le patrouilleur,
+    /// de frégate pour le croiseur, de vaisseau pour le porteur et le cuirassé (batailleur) ; lieutenant pour un parasite
+    /// (pilote, n° 704). Null pour les coques civiles, hors échelle militaire.
+    /// </summary>
+    public static MilitaryRank? CaptainOf(HullCategory hull) => hull switch
     {
-        NavalEchelon.Flottille => MilitaryRank.Rank5,
-        NavalEchelon.Escadre => MilitaryRank.Rank6,
-        NavalEchelon.Division => MilitaryRank.Rank7,
-        NavalEchelon.Flotte => MilitaryRank.Rank8,
-        NavalEchelon.Armada => MilitaryRank.Rank9,
+        HullCategory.Patrol or HullCategory.Escort => MilitaryRank.Rank3,
+        HullCategory.Cruiser => MilitaryRank.Rank4,
+        HullCategory.Carrier or HullCategory.Battleship => MilitaryRank.Rank5,
+        HullCategory.Fighter or HullCategory.Bomber or HullCategory.Shuttle => MilitaryRank.Rank2,
         _ => null,
     };
 }

@@ -14,20 +14,43 @@ public class RanksTests
         Assert.Equal(army, Ranks.Name(rank, MilitaryBranch.Army));
     }
 
+    [Theory]
+    [InlineData(NavalEchelon.Aile, "capitaine de corvette")]
+    [InlineData(NavalEchelon.Escadrille, "capitaine de frégate")]
+    [InlineData(NavalEchelon.Flottille, "capitaine de vaisseau")]
+    [InlineData(NavalEchelon.Escadre, "commodore")]
+    [InlineData(NavalEchelon.Division, "contre-amiral")]
+    [InlineData(NavalEchelon.Flotte, "vice-amiral")]
+    [InlineData(NavalEchelon.Armada, "amiral")]
+    public void Naval_echelons_follow_n699(NavalEchelon echelon, string rank) =>
+        Assert.Equal(rank, Ranks.Name(Ranks.CommandOf(echelon), MilitaryBranch.Navy));
+
+    [Theory]
+    [InlineData(ArmyEchelon.Compagnie, "capitaine")]
+    [InlineData(ArmyEchelon.Bataillon, "major")]
+    [InlineData(ArmyEchelon.Regiment, "colonel")]
+    [InlineData(ArmyEchelon.Brigade, "brigadier")]
+    [InlineData(ArmyEchelon.Division, "divisionnaire")]
+    [InlineData(ArmyEchelon.Corps, "général")]
+    [InlineData(ArmyEchelon.Armee, "maréchal")]
+    public void Army_echelons_follow_n700(ArmyEchelon echelon, string rank) =>
+        Assert.Equal(rank, Ranks.Name(Ranks.CommandOf(echelon), MilitaryBranch.Army));
+
     [Fact]
-    public void Naval_echelons_rise_with_rank()
+    public void Ship_captains_follow_hull()
     {
-        Assert.Null(Ranks.CommandOf(NavalEchelon.Escadrille));
-        var ranks = Enum.GetValues<NavalEchelon>().Skip(1).Select(e => (int)Ranks.CommandOf(e)!.Value).ToList();
-        Assert.Equal([5, 6, 7, 8, 9], ranks);
-        Assert.Equal("contre-amiral", Ranks.Name(Ranks.CommandOf(NavalEchelon.Division)!.Value, MilitaryBranch.Navy));
+        Assert.Equal(MilitaryRank.Rank3, Ranks.CaptainOf(HullCategory.Escort));
+        Assert.Equal(MilitaryRank.Rank4, Ranks.CaptainOf(HullCategory.Cruiser));
+        Assert.Equal(MilitaryRank.Rank5, Ranks.CaptainOf(HullCategory.Carrier));
+        Assert.Equal(MilitaryRank.Rank2, Ranks.CaptainOf(HullCategory.Fighter));
+        Assert.Null(Ranks.CaptainOf(HullCategory.Liner));
     }
 
     [Fact]
     public void Empire_can_rename_common_terms()
     {
         Assert.Empty(MilitaryTerms.Common.Validate());
-        var custom = MilitaryTerms.Common with { NavalEchelons = ["essaim", "flottille", "escadre", "division", "flotte", "grande flotte"] };
+        var custom = MilitaryTerms.Common with { NavalEchelons = ["aile", "essaim", "flottille", "escadre", "division", "flotte", "grande flotte"] };
         Assert.Equal("grande flotte", custom.Echelon(NavalEchelon.Armada));
         Assert.Equal("division", MilitaryTerms.Common.Echelon(NavalEchelon.Division));
         Assert.NotEmpty((custom with { ArmyRanks = ["soldat"] }).Validate());
