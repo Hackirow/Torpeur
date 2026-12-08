@@ -3,6 +3,9 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\SpaceOpera.Core\SpaceOpera.Core.csproj" />
     <ProjectReference Include="..\SpaceOpera.Data\SpaceOpera.Data.csproj" />
     <ProjectReference Include="..\SpaceOpera.Ai\SpaceOpera.Ai.csproj" />

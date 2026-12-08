@@ -1,0 +1,79 @@
+namespace SpaceOpera.Data;
+
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
+
+/// <summary>
+/// Construit l'état de départ d'une bataille à partir d'un scénario. Les vaisseaux sont numérotés dans l'ordre
+/// du fichier (escadres puis vaisseaux), pour que deux variantes d'un même scénario gardent les mêmes tirages.
+/// </summary>
+public static class ScenarioBuilder
+{
+    /// <summary>
+    /// <paramref name="doctrineBySide"/> remplace la doctrine du fichier pour toutes les escadres d'un camp
+    /// (balayages de doctrines dans les lots de duels).
+    /// </summary>
+    public static BattleState Build(Catalog catalog, ScenarioDef scenario, ulong seed,
+        IReadOnlyDictionary<int, string>? doctrineBySide = null)
+    {
+        var ships = new List<ShipState>();
+        var squadrons = new List<SquadronState>();
+        int next = 0;
+        foreach (var sq in scenario.Squadrons)
+        {
+            foreach (var ship in sq.Ships)
+                ships.Add(ShipBuilder.Create(catalog, next++, sq.Side, sq.Id, ship.Design, ship.Position,
+                    ship.HeadingDegrees * Math.PI / 180));
+            var state = new SquadronState
+            {
+                Id = new SquadronId(sq.Id), Side = new SideId(sq.Side), Mission = sq.Mission, Waypoints = [.. sq.Waypoints],
+            };
+            string doctrine = doctrineBySide is not null && doctrineBySide.TryGetValue(sq.Side, out var d) ? d : sq.Doctrine;
+            state.ApplyDoctrine(catalog.Doctrine(doctrine));
+            squadrons.Add(state);
+        }
+        EmergenceZone? emergence = scenario.Emergence is { } e
+            ? new EmergenceZone(e.Center, e.Radius, new SideId(e.Side), ships.Where(s => s.Side.Value == e.Side).Sum(s => s.Mass))
+            : null;
+        return new BattleState
+        {
+            Seed = seed,
+            MaxRounds = scenario.MaxRounds,
+            Ships = ships,
+            Squadrons = squadrons,
+            Defender = scenario.Defender is { } def ? new SideId(def) : null,
+            ExitPoints = [.. scenario.ExitPoints],
+            ExitRadius = scenario.ExitRadius,
+            Emergence = emergence,
+        };
+    }
+
+    /// <summary>Points engagés par camp, pour le budget et l'export.</summary>
+    public static IReadOnlyDictionary<int, int> PointsBySide(Catalog catalog, ScenarioDef scenario) =>
+        scenario.Squadrons.GroupBy(q => q.Side).OrderBy(g => g.Key).ToDictionary(g => g.Key,
+            g => g.SelectMany(q => q.Ships).Sum(s => (int)Math.Round(DesignStats.Compute(catalog.Designs[s.Design], catalog).Points)));
+
+    public static IEnumerable<string> Validate(ScenarioDef scenario, Catalog catalog)
+    {
+        string id = scenario.Id;
+        if (scenario.MaxRounds <= 0) yield return $"{id} : maxRounds doit être positif";
+        if (scenario.Seeds <= 0) yield return $"{id} : seeds doit être positif";
+        if (scenario.Squadrons.Count == 0) yield return $"{id} : aucune escadre";
+        foreach (var dup in scenario.Squadrons.GroupBy(q => q.Id).Where(g => g.Count() > 1))
+            yield return $"{id} : escadre {dup.Key} en double";
+        var sides = scenario.Squadrons.Select(q => q.Side).ToHashSet();
+        if (scenario.Defender is { } def && !sides.Contains(def)) yield return $"{id} : défenseur {def} sans escadre";
+        if (scenario.Emergence is { } e && !sides.Contains(e.Side)) yield return $"{id} : camp émergent {e.Side} sans escadre";
+        foreach (var sq in scenario.Squadrons)
+        {
+            if (sq.Ships.Count == 0) yield return $"{id} : escadre {sq.Id} sans vaisseau";
+            if (!catalog.Doctrines.ContainsKey(sq.Doctrine) && sq.Doctrine != Doctrine.Standard.Id)
+                yield return $"{id} : doctrine inconnue {sq.Doctrine}";
+            foreach (var ship in sq.Ships.Where(s => !catalog.Designs.ContainsKey(s.Design)))
+                yield return $"{id} : modèle inconnu {ship.Design}";
+        }
+        if (scenario.Budget is { } budget && scenario.Squadrons.SelectMany(q => q.Ships).All(s => catalog.Designs.ContainsKey(s.Design)))
+            foreach (var (side, points) in PointsBySide(catalog, scenario).Where(kv => kv.Value > budget))
+                yield return $"{id} : camp {side} engage {points} points pour un budget de {budget}";
+    }
+}

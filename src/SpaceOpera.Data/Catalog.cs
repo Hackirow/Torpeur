@@ -11,6 +11,10 @@ public sealed class Catalog
     public IReadOnlyDictionary<string, MissileDef> Missiles { get; init; } = new Dictionary<string, MissileDef>();
     public IReadOnlyDictionary<string, ParasiteDef> Parasites { get; init; } = new Dictionary<string, ParasiteDef>();
     public IReadOnlyDictionary<string, Doctrine> Doctrines { get; init; } = new Dictionary<string, Doctrine>();
+    public IReadOnlyDictionary<string, ScenarioDef> Scenarios { get; init; } = new Dictionary<string, ScenarioDef>();
+
+    public ScenarioDef Scenario(string id) =>
+        Scenarios.TryGetValue(id, out var s) ? s : throw new KeyNotFoundException($"Scénario inconnu : {id}");
 
     public ModuleDef Module(string id) =>
         Modules.TryGetValue(id, out var m) ? m : throw new KeyNotFoundException($"Module inconnu : {id}");
