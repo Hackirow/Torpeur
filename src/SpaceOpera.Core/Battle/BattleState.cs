@@ -119,6 +119,8 @@ public sealed class BattleState
     public double ExitRadius { get; init; } = 20;
     /// <summary>Zone d'émersion de l'arrivant : le défenseur en voit le centre et la masse dès le départ (n° 67, 372).</summary>
     public EmergenceZone? Emergence { get; init; }
+    /// <summary>Le move « Émerger » a été lancé (avant le premier round).</summary>
+    public bool EmergenceResolved { get; set; }
 
     public SquadronState? SquadronOf(ShipState ship) =>
         Squadrons.FirstOrDefault(s => s.Id == ship.Squadron && s.Side == ship.Side);
@@ -144,5 +146,6 @@ public sealed class BattleState
         ExitPoints = [.. ExitPoints],
         ExitRadius = ExitRadius,
         Emergence = Emergence,
+        EmergenceResolved = EmergenceResolved,
     };
 }

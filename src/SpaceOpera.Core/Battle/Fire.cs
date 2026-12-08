@@ -43,13 +43,14 @@ public static class Fire
     public static bool InArc(ShipState shooter, ModuleState weapon, Vec2 targetPosition) =>
         Arcs.ExposedSector(shooter.Position, shooter.Heading, shooter.Rolled, targetPosition) == ArcOf(weapon);
 
-    public static double HitChance(ShipState shooter, ModuleState weapon, ShipState target, ContactLevel level)
+    public static double HitChance(ShipState shooter, ModuleState weapon, ShipState target, ContactLevel level, int squadronPenaltyPercent = 0)
     {
         var w = weapon.Weapon!;
         double distance = (target.Position - shooter.Position).Length;
         double attenuation = w.Family == WeaponFamily.Cannon ? 1 - w.Falloff * distance / w.Range : 1;
         double sensors = 1 + 0.1 * Detection.SensorStrength(shooter);
-        double commandPenalty = CommandPenalty.PercentOf(shooter) / 100.0;
+        // Malus du vaisseau et malus d'escadre s'ajoutent (n° 648).
+        double commandPenalty = Math.Min(100, CommandPenalty.PercentOf(shooter) + squadronPenaltyPercent) / 100.0;
         double p = w.Accuracy * attenuation * SizeFactor(target) * sensors * (1 - commandPenalty)
                  * (1 - Evasion(target)) * ContactFactor(level);
         return Math.Clamp(p, MinChance, MaxChance);
@@ -96,7 +97,7 @@ public static class Fire
                         break;
                     }
                     fired = true;
-                    double p = HitChance(shooter, weapon, ship, contact.Level);
+                    double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter));
                     bool hit = rng.Chance(p);
                     var shotId = journal.Add(state.Round, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p);
                     if (hit)

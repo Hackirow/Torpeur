@@ -94,7 +94,8 @@ public static class CatalogLoader
                 Waypoints: q.TryGetProperty("waypoints", out var w) ? w.EnumerateArray().Select(Point).ToList() : [],
                 Ships: q.GetProperty("ships").EnumerateArray().Select(sh => new ScenarioShip(
                     sh.GetProperty("design").GetString()!, Point(sh.GetProperty("position")),
-                    sh.TryGetProperty("heading", out var h) ? h.GetDouble() : 0)).ToList())).ToList();
+                    sh.TryGetProperty("heading", out var h) ? h.GetDouble() : 0)).ToList(),
+                Commander: q.TryGetProperty("commander", out var cmd) ? ReadCommander(cmd) : null)).ToList();
             var def = new ScenarioDef(
                 Id: s.GetProperty("id").GetString()!,
                 Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
@@ -109,6 +110,14 @@ public static class CatalogLoader
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Scénario en double : {def.Id}"]);
         }
         return result;
+    }
+
+    /// <summary>Commandant d'un scénario (n° 649) : valeurs sur 100, 50 par défaut ; tempérament Prudent ou Bold.</summary>
+    private static Core.Battle.Commander ReadCommander(JsonElement c)
+    {
+        int Get(string name) => c.TryGetProperty(name, out var v) ? v.GetInt32() : 50;
+        return new Core.Battle.Commander(Get("charisma"), Get("squadron"), Get("perception"), Get("astrogation"),
+            c.TryGetProperty("temperament", out var t) ? Enum.Parse<Core.Battle.Temperament>(t.GetString()!) : Core.Battle.Temperament.Prudent);
     }
 
     public static IReadOnlyDictionary<string, WeaponDef> LoadWeapons(string json)

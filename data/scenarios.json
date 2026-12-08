@@ -7,10 +7,14 @@
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
-        { "id": 0, "side": 0, "doctrine": "standard", "mission": "Engage", "waypoints": [],
+        { "id": 0, "side": 0, "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
           "ships": [ { "design": "patrol.ref2", "position": [0, 0], "heading": 0 },
                      { "design": "patrol.ref2", "position": [0, 10], "heading": 0 } ] },
-        { "id": 1, "side": 1, "doctrine": "standard", "mission": "Defend", "waypoints": [[300, 5]],
+        { "id": 1, "side": 1, "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 5]],
           "ships": [ { "design": "escort.ref1", "position": [300, 0], "heading": 180 },
                      { "design": "escort.ref1", "position": [300, 10], "heading": 180 } ] }
       ]
@@ -22,10 +26,14 @@
       "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
-        { "id": 0, "side": 0, "doctrine": "standard", "mission": "Engage", "waypoints": [],
+        { "id": 0, "side": 0, "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
           "ships": [ { "design": "carrier.ref2", "position": [0, 0], "heading": 0 },
                      { "design": "escort.ref1", "position": [0, 12], "heading": 0 } ] },
-        { "id": 1, "side": 1, "doctrine": "standard", "mission": "Defend", "waypoints": [[300, 5]],
+        { "id": 1, "side": 1, "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 5]],
           "ships": [ { "design": "cruiser.ref1", "position": [300, 5], "heading": 180 } ] }
       ]
     },
@@ -36,9 +44,13 @@
       "map": { "exitPoints": [[-80, 150]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [-40, 150], "radius": 30 },
       "squadrons": [
-        { "id": 0, "side": 0, "doctrine": "prudente", "mission": "Scout", "waypoints": [[200, 0]],
+        { "id": 0, "side": 0, "doctrine": "prudente",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Scout", "waypoints": [[200, 0]],
           "ships": [ { "design": "patrol.ref2", "position": [-40, 150], "heading": 0 } ] },
-        { "id": 1, "side": 1, "doctrine": "standard", "mission": "Patrol", "waypoints": [[200, 0], [200, 200], [400, 100]],
+        { "id": 1, "side": 1, "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Patrol", "waypoints": [[200, 0], [200, 200], [400, 100]],
           "ships": [ { "design": "escort.ref1", "position": [300, 100], "heading": 180 } ] }
       ]
     }

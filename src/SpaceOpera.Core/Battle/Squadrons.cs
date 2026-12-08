@@ -30,6 +30,29 @@ public sealed class SquadronState
     /// <summary>Pertes en % des points engagés (arrondi vers le bas).</summary>
     public int LossPercent => PointsCommitted == 0 ? 0 : 100 * PointsLost / PointsCommitted;
 
+    /// <summary>Commandant (n° 649) : charisme et Escadre pour commander, perception et Astrogation pour émerger.</summary>
+    public Commander Commander { get; set; } = new();
+    /// <summary>Points de Cohésion payés par les compromis d'un chef audacieux (n° 646).</summary>
+    public int CohesionCost { get; set; }
+    /// <summary>
+    /// Cohésion d'escadre sur 100 (Retenu CODE) : 100 − pertes en % des points − coûts des compromis.
+    /// Seuils 50/25/5 (n° 562) : ébranlée, repli, débandade.
+    /// </summary>
+    public int Cohesion => Math.Max(0, 100 - LossPercent - CohesionCost);
+    /// <summary>Le premier jet d'engagement a eu lieu (n° 645).</summary>
+    public bool Engaged { get; set; }
+    /// <summary>Le jet de passage sous 50 de Cohésion a eu lieu.</summary>
+    public bool ShakenRolled { get; set; }
+    /// <summary>Pavillon connu au dernier entretien : sa perte donne un jet de succession.</summary>
+    public ShipId? Flagship { get; set; }
+    public int LostAtLastRoll { get; set; }
+    public int LastRollRound { get; set; } = -1;
+    public Moves.MoveOutcome? LastOutcome { get; set; }
+    /// <summary>Round où l'escadre n'a pas l'initiative (compromis d'un chef prudent).</summary>
+    public int InitiativeLostRound { get; set; } = -1;
+    /// <summary>Ordres retardés par un échec : ils passent au round suivant sans nouveau jet.</summary>
+    public List<ISquadronCommand> Delayed { get; set; } = [];
+
     public void ApplyDoctrine(Doctrine doctrine)
     {
         InterceptSharePercent = doctrine.InterceptSharePercent;
@@ -42,6 +65,7 @@ public sealed class SquadronState
     {
         var copy = (SquadronState)MemberwiseClone();
         copy.Waypoints = [.. Waypoints];
+        copy.Delayed = [.. Delayed];
         return copy;
     }
 }
@@ -60,8 +84,10 @@ public static class Squadrons
     }
 
     /// <summary>
-    /// Entretien : pertes en points (vaisseaux détruits ou épaves) et rupture quand elles dépassent strictement
-    /// le risque accepté. Une escadre rompue passe en Disengage, sans commande à part.
+    /// Entretien : pertes en points (vaisseaux détruits ou épaves), Cohésion et jets de commandement hors ordres
+    /// (passage sous 50, succession au pavillon, n° 645). Rupture quand les pertes dépassent strictement le risque
+    /// accepté, ou repli sous 25 et débandade sous 5 de Cohésion, automatiques (n° 646). Une escadre rompue passe
+    /// en Disengage, sans commande à part. Un échec hors ordre fait perdre l'initiative au round suivant (Retenu CODE).
     /// </summary>
     public static void UpdateLosses(BattleState state, BattleJournal journal)
     {
@@ -70,12 +96,34 @@ public static class Squadrons
             var ships = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side).ToList();
             sq.PointsCommitted = ships.Sum(s => s.Points);
             sq.PointsLost = ships.Where(s => s.Status is ShipStatus.Destroyed or ShipStatus.Wreck).Sum(s => s.Points);
-            if (sq.Broken || sq.LossPercent <= sq.RiskAcceptedPercent) continue;
             if (!ships.Any(s => s.Status == ShipStatus.Active)) continue;
+
+            var flagship = SquadronCommand.Flagship(state, sq);
+            bool succession = sq.Flagship is { } old && flagship is not null && flagship.Id != old;
+            sq.Flagship = flagship?.Id;
+            if (succession) RollOutsideOrder(state, sq, "succession", journal);
+            if (!sq.ShakenRolled && sq.Cohesion < CohesionThresholds.Shaken)
+            {
+                sq.ShakenRolled = true;
+                RollOutsideOrder(state, sq, "shaken", journal);
+            }
+
+            if (sq.Broken) continue;
+            bool overRisk = sq.LossPercent > sq.RiskAcceptedPercent;
+            bool withdraw = sq.Cohesion < CohesionThresholds.Withdraw;
+            if (!overRisk && !withdraw) continue;
             sq.Broken = true;
             sq.Maneuver = Maneuver.Disengage;
-            journal.Add(state.Round, "Upkeep", "SquadronBroken", sq.Id.Value, -1, null, sq.LossPercent, sq.RiskAcceptedPercent);
+            sq.Delayed.Clear();
+            string type = sq.Cohesion < CohesionThresholds.Rout ? "SquadronRouted" : "SquadronBroken";
+            journal.Add(state.Round, "Upkeep", type, sq.Id.Value, -1, null, sq.LossPercent, sq.RiskAcceptedPercent, sq.Cohesion);
         }
+    }
+
+    private static void RollOutsideOrder(BattleState state, SquadronState sq, string reason, BattleJournal journal)
+    {
+        var outcome = SquadronCommand.Roll(state, sq, reason, engagement: false, initiativeRound: state.Round + 1, journal);
+        if (outcome == Moves.MoveOutcome.Failure) sq.InitiativeLostRound = state.Round + 1;
     }
 
     /// <summary>
