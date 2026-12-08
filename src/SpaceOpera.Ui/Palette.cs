@@ -57,7 +57,7 @@ public static class HullLetters
     {
         ParasiteRole.Fighter => "C",
         ParasiteRole.Bomber => "B",
-        ParasiteRole.Recon => "E", // éclaireur : lettre à confirmer par ART (n° 334)
+        ParasiteRole.Recon => "R", // reconnaissance (JB, 8/12 : R plutôt que E, pris par l'escorteur)
         _ => "N",
     };
 }
