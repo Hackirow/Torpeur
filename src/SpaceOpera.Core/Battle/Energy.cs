@@ -11,22 +11,31 @@ using SpaceOpera.Core.Journal;
 public static class Energy
 {
     /// <summary>Rang de priorité d'un module ; plus petit = servi d'abord.</summary>
-    public static int Priority(ModuleState module, Sector engagedFlank)
+    public static int Priority(ModuleState module, Sector engagedFlank) =>
+        Priority(module, engagedFlank, Doctrine.DefaultEnergyPriority);
+
+    /// <summary>Rang selon l'ordre de la doctrine ; un usage absent de l'ordre passe après tous les autres.</summary>
+    public static int Priority(ModuleState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order)
     {
+        int Rank(EnergyUse use)
+        {
+            for (int i = 0; i < order.Count; i++) if (order[i] == use) return i;
+            return order.Count;
+        }
         foreach (var effect in module.Def.Effects)
             switch (effect)
             {
-                case Thrust: return 0;
-                case WeaponMount when module.Mount != Mount.Flank || module.Sector == engagedFlank: return 1;
+                case Thrust: return Rank(EnergyUse.Thrust);
+                case WeaponMount when module.Mount != Mount.Flank || module.Sector == engagedFlank: return Rank(EnergyUse.Weapons);
                 case WeaponMount: return int.MaxValue; // flanc non engagé : pas servi
-                case Shield: return 2;
-                case Sensor: return 3;
-                case Jammer: return 4;
-                case FireControl: return 5;
-                case Bay: return 6;
-                case DamageControl: return 7;
+                case Shield: return Rank(EnergyUse.Shields);
+                case Sensor: return Rank(EnergyUse.Sensors);
+                case Jammer: return Rank(EnergyUse.Jammers);
+                case FireControl: return Rank(EnergyUse.FireControl);
+                case Bay: return Rank(EnergyUse.Bays);
+                case DamageControl: return Rank(EnergyUse.DamageControl);
             }
-        return 8;
+        return order.Count + 1;
     }
 
     public static void Apply(BattleState state, IReadOnlyList<ShipState> ships, IReadOnlyDictionary<ShipId, SetThrust> orders, BattleJournal journal)
@@ -43,7 +52,7 @@ public static class Energy
                 .Select((m, index) => (m, index))
                 .Where(x => x.m.Alive && x.m.Def.EnergyDemand > 0)
                 .Where(x => thrusting || !x.m.Def.EffectsOf<Thrust>().Any())
-                .Select(x => (x.m, x.index, rank: Priority(x.m, ship.EngagedFlank)))
+                .Select(x => (x.m, x.index, rank: Priority(x.m, ship.EngagedFlank, ship.EnergyPriority)))
                 .Where(x => x.rank != int.MaxValue)
                 .OrderBy(x => x.rank).ThenBy(x => x.index);
 

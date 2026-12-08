@@ -49,7 +49,7 @@ public static class Fire
         double distance = (target.Position - shooter.Position).Length;
         double attenuation = w.Family == WeaponFamily.Cannon ? 1 - w.Falloff * distance / w.Range : 1;
         double sensors = 1 + 0.1 * Detection.SensorStrength(shooter);
-        double commandPenalty = 0; // malus de commandement : branché avec les escadres (PR 7)
+        double commandPenalty = CommandPenalty.PercentOf(shooter) / 100.0;
         double p = w.Accuracy * attenuation * SizeFactor(target) * sensors * (1 - commandPenalty)
                  * (1 - Evasion(target)) * ContactFactor(level);
         return Math.Clamp(p, MinChance, MaxChance);

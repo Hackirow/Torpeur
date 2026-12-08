@@ -14,11 +14,13 @@ public static class CatalogLoader
         var weapons = File.Exists(weaponsPath) ? LoadWeapons(File.ReadAllText(weaponsPath)) : new Dictionary<string, WeaponDef>();
         string missilesPath = Path.Combine(directory, "missiles.json");
         string parasitesPath = Path.Combine(directory, "parasites.json");
+        string doctrinesPath = Path.Combine(directory, "doctrines.json");
         var catalog = new Catalog
         {
             Modules = modules, Designs = designs, Weapons = weapons,
             Missiles = File.Exists(missilesPath) ? LoadMissiles(File.ReadAllText(missilesPath)) : new Dictionary<string, MissileDef>(),
             Parasites = File.Exists(parasitesPath) ? LoadParasites(File.ReadAllText(parasitesPath)) : new Dictionary<string, ParasiteDef>(),
+            Doctrines = File.Exists(doctrinesPath) ? LoadDoctrines(File.ReadAllText(doctrinesPath)) : new Dictionary<string, Doctrine>(),
         };
         var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog))
             .Concat(DesignValidator.ValidateReferences(catalog)).ToList();
@@ -41,6 +43,29 @@ public static class CatalogLoader
                 Volatile: m.TryGetProperty("volatile", out var v) && v.GetBoolean(),
                 Effects: m.GetProperty("effects").EnumerateArray().Select(ReadEffect).ToList());
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Module en double : {def.Id}"]);
+        }
+        return result;
+    }
+
+    public static IReadOnlyDictionary<string, Doctrine> LoadDoctrines(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var result = new Dictionary<string, Doctrine>(StringComparer.Ordinal);
+        foreach (var d in doc.RootElement.GetProperty("doctrines").EnumerateArray())
+        {
+            var order = d.GetProperty("energyPriority").EnumerateArray().Select(e => Enum.Parse<EnergyUse>(e.GetString()!)).ToList();
+            var def = new Doctrine(
+                Id: d.GetProperty("id").GetString()!,
+                EnergyPriority: order,
+                InterceptSharePercent: d.GetProperty("interceptSharePercent").GetInt32(),
+                RiskAcceptedPercent: d.GetProperty("riskAcceptedPercent").GetInt32(),
+                Posture: Enum.Parse<Posture>(d.GetProperty("posture").GetString()!));
+            var errors = new List<string>();
+            if (order.Distinct().Count() != order.Count) errors.Add($"{def.Id} : usage d'énergie en double");
+            if (def.InterceptSharePercent is < 0 or > 100) errors.Add($"{def.Id} : part d'interception hors de 0 à 100");
+            if (def.RiskAcceptedPercent is < 0 or > 100) errors.Add($"{def.Id} : risque accepté hors de 0 à 100");
+            if (!result.TryAdd(def.Id, def)) errors.Add($"Doctrine en double : {def.Id}");
+            if (errors.Count > 0) throw new CatalogException(errors);
         }
         return result;
     }
