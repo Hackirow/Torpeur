@@ -51,6 +51,12 @@ public sealed class SideAi(SideId side) : IBattleAi
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
 
+            // Les vaisseaux exécutent l'ordre accepté par l'escadre, pas celui qui vient d'être donné : un ordre
+            // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'un round.
+            var acceptedManeuver = sq.Broken ? Maneuver.Disengage : sq.Maneuver;
+            var acceptedTarget = sq.TargetTrack is { } t ? threats.FirstOrDefault(c => c.TrackId == t) : null;
+            maneuver = acceptedManeuver;
+            target = acceptedTarget;
             Vec2? goal = target is null && !sq.Broken ? MissionGoal(view, sq, centroid, _patrolLeg) : null;
 
             // Couches escadre et vaisseau.

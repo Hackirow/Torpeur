@@ -27,7 +27,8 @@ public sealed record ScenarioSquadron(
     string Doctrine,
     Mission Mission,
     IReadOnlyList<Vec2> Waypoints,
-    IReadOnlyList<ScenarioShip> Ships);
+    IReadOnlyList<ScenarioShip> Ships,
+    Battle.Commander? Commander = null);
 
 /// <summary>Cap en degrés dans le fichier, 0 = proue vers +X.</summary>
 public sealed record ScenarioShip(string Design, Vec2 Position, double HeadingDegrees);

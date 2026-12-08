@@ -18,6 +18,7 @@ public sealed class BattleRules
 
     public BattleOutcome? Step(BattleState state, IReadOnlyList<ICommand> commands, BattleJournal journal)
     {
+        if (state.Round == 0) Navigation.Emerge(state, journal);       // « Émerger » avant le premier round (n° 651)
         state.Round++;
         var ships = state.Ships.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).ToList();
         var orders = ApplyCommands(state, ships, commands, journal);  // 1. Commandes
@@ -39,9 +40,16 @@ public sealed class BattleRules
         foreach (var ship in ships) { ship.FlippedThisRound = false; ship.LaunchOrders.Clear(); }
         var byId = ships.ToDictionary(s => s.Id);
 
-        // Couches mission et escadre d'abord, puis la doctrine de l'escadre descend sur ses vaisseaux.
+        // Couches mission et escadre d'abord : les ordres retardés au round précédent passent sans nouveau jet,
+        // puis les nouveaux ordres ; enfin la doctrine de l'escadre descend sur ses vaisseaux.
+        foreach (var sq in state.Squadrons.OrderBy(q => q.Id.Value))
+        {
+            var delayed = sq.Delayed.ToList();
+            sq.Delayed.Clear();
+            foreach (var command in delayed) ApplySquadronCommand(state, command, journal, rolled: true);
+        }
         foreach (var command in commands.OfType<ISquadronCommand>())
-            ApplySquadronCommand(state, command, journal);
+            ApplySquadronCommand(state, command, journal, rolled: false);
         Squadrons.PushDoctrine(state, ships);
 
         foreach (var command in commands)
@@ -82,10 +90,23 @@ public sealed class BattleRules
         return orders;
     }
 
-    private static void ApplySquadronCommand(BattleState state, ISquadronCommand command, BattleJournal journal)
+    private static void ApplySquadronCommand(BattleState state, ISquadronCommand command, BattleJournal journal, bool rolled)
     {
         var sq = state.Squadrons.FirstOrDefault(s => s.Id == command.Squadron);
         bool ok = sq is not null;
+        // Jet de commandement (n° 645) : changement d'ordre (mission, posture, manœuvre) ou engagement.
+        // Un simple changement de piste n'est pas un nouvel ordre (Retenu CODE).
+        if (sq is not null && !rolled && NeedsRoll(sq, command, out bool engagement))
+        {
+            var outcome = SquadronCommand.Roll(state, sq, engagement ? "engagement" : "order", engagement, state.Round, journal);
+            if (engagement) sq.Engaged = true;
+            if (outcome == Moves.MoveOutcome.Failure)
+            {
+                sq.Delayed.Add(command);
+                journal.Add(state.Round, "Commands", "OrderDelayed", sq.Id.Value, sq.Side.Value, null);
+                return;
+            }
+        }
         if (sq is not null)
             switch (command)
             {
@@ -112,6 +133,23 @@ public sealed class BattleRules
                     break;
             }
         if (!ok) journal.Add(state.Round, "Commands", "CommandRejected", -1, command.Squadron.Value, null);
+    }
+
+    private static bool NeedsRoll(SquadronState sq, ISquadronCommand command, out bool engagement)
+    {
+        engagement = false;
+        switch (command)
+        {
+            case SetMission m:
+                return m.Mission != sq.Mission || !m.Waypoints.SequenceEqual(sq.Waypoints);
+            case SetPosture p:
+                return p.Posture != sq.Posture;
+            case SetManeuver m:
+                engagement = !sq.Engaged && m.TrackId is not null;
+                return engagement || (!sq.Broken && m.Maneuver != sq.Maneuver);
+            default:
+                return false;
+        }
     }
 
     /// <summary>Euler semi-implicite : la vitesse d'abord, puis la position. Pas de mécanique orbitale.</summary>

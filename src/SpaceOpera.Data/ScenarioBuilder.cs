@@ -27,6 +27,7 @@ public static class ScenarioBuilder
             var state = new SquadronState
             {
                 Id = new SquadronId(sq.Id), Side = new SideId(sq.Side), Mission = sq.Mission, Waypoints = [.. sq.Waypoints],
+                Commander = sq.Commander ?? new Commander(),
             };
             string doctrine = doctrineBySide is not null && doctrineBySide.TryGetValue(sq.Side, out var d) ? d : sq.Doctrine;
             state.ApplyDoctrine(catalog.Doctrine(doctrine));
@@ -67,6 +68,8 @@ public static class ScenarioBuilder
         foreach (var sq in scenario.Squadrons)
         {
             if (sq.Ships.Count == 0) yield return $"{id} : escadre {sq.Id} sans vaisseau";
+            if (sq.Commander is { } c && new[] { c.Charisma, c.Squadron, c.Perception, c.Astrogation }.Any(v => v is < 0 or > 100))
+                yield return $"{id} : commandant de l'escadre {sq.Id} hors de 0 à 100";
             if (!catalog.Doctrines.ContainsKey(sq.Doctrine) && sq.Doctrine != Doctrine.Standard.Id)
                 yield return $"{id} : doctrine inconnue {sq.Doctrine}";
             foreach (var ship in sq.Ships.Where(s => !catalog.Designs.ContainsKey(s.Design)))
