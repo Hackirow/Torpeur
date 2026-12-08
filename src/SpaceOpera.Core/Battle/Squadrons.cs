@@ -35,9 +35,8 @@ public sealed class SquadronState
     /// <summary>Échelon naval de la formation (n° 694, 695) : escadre par défaut.</summary>
     public Definitions.NavalEchelon Echelon { get; set; } = Definitions.NavalEchelon.Escadre;
 
-    /// <summary>Grade du commandant : celui du scénario, sinon le grade qui commande l'échelon (n° 694), commodore à défaut.</summary>
-    public Definitions.MilitaryRank CommanderRank =>
-        Commander.Rank ?? Definitions.Ranks.CommandOf(Echelon) ?? Definitions.MilitaryRank.Rank6;
+    /// <summary>Grade du commandant : celui du scénario, sinon le grade qui commande le rang de la formation (n° 699).</summary>
+    public Definitions.MilitaryRank CommanderRank => Commander.Rank ?? Definitions.Ranks.CommandOf(Echelon);
     /// <summary>Points de Cohésion payés par les compromis d'un chef audacieux (n° 646).</summary>
     public int CohesionCost { get; set; }
     /// <summary>

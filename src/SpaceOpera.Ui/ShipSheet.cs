@@ -56,10 +56,13 @@ public sealed class SectorDiagram : Control
         if (Squadron is { } sq)
         {
             var color = Palette.OfSide(sq.Side);
-            Symbols.DrawNavalFormation(context, new Point(2.5 * c, 0.55 * c), color, Palette.FauxNoir,
-                (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 1.4);
-            if (sq.Flagship == Ship.Id)
-                Symbols.DrawInsignia(context, new Point(0.5 * c, 0.5 * c), sq.CommanderRank, MilitaryBranch.Navy, color, 1.4);
+            if (Symbols.HasShield(sq.Echelon))
+                Symbols.DrawNavalFormation(context, new Point(2.5 * c, 0.45 * c), color, Palette.FauxNoir,
+                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 1.2);
+            // Coin haut gauche : le commandant de la formation sur le pavillon, sinon le commandant du vaisseau (n° 699).
+            var rank = sq.Flagship == Ship.Id ? sq.CommanderRank : Ranks.CaptainOf(Ship.Design.Hull);
+            if (rank is { } r)
+                Symbols.DrawInsignia(context, new Point(0.5 * c, 0.5 * c), r, MilitaryBranch.Navy, color, 1.4);
         }
     }
 }
@@ -84,6 +87,8 @@ public static class ShipSheetText
             sb.AppendLine(squadron.Flagship == ship.Id
                 ? $"Pavillon de la {echelon} {number} : {MilitaryTerms.Common.Rank(squadron.CommanderRank, MilitaryBranch.Navy)}"
                 : char.ToUpperInvariant(echelon[0]) + echelon[1..] + " " + number);
+            if (squadron.Flagship != ship.Id && Ranks.CaptainOf(ship.Design.Hull) is { } captain)
+                sb.AppendLine("Commandant : " + MilitaryTerms.Common.Rank(captain, MilitaryBranch.Navy));
         }
         sb.AppendLine(CultureInfo.InvariantCulture, $"État : {Status(ship.Status)}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"Boucliers : bâbord {ship.ShieldPort}/{ship.ShieldCapacity(Sector.Port)}, tribord {ship.ShieldStarboard}/{ship.ShieldCapacity(Sector.Starboard)}");

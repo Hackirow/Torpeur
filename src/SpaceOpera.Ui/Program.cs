@@ -1,6 +1,6 @@
 // IHM de base de Torpeur (n° 441, Avalonia). Usage :
 //   SpaceOpera.Ui [graine] [doctrine attaquant] [doctrine défenseur]
-//   SpaceOpera.Ui --screenshot fichier.png [graine] [round] [vue 0|1|2] [vaisseau]   rendu sans écran
+//   SpaceOpera.Ui --screenshot fichier.png [graine] [round] [vue 0|1|2] [vaisseau] [--scenario id]   rendu sans écran
 using System.Globalization;
 using Avalonia;
 using Avalonia.Headless;
@@ -15,9 +15,13 @@ var catalog = CatalogLoader.LoadFromDirectory(Path.Combine(AppContext.BaseDirect
 
 if (args.Length > 0 && args[0] == "--screenshot")
 {
+    // --scenario id en dernière position : autre scénario que le duel de démonstration.
+    int at = Array.IndexOf(args, "--scenario");
+    string? scenarioId = at > 0 && at + 1 < args.Length ? args[at + 1] : null;
+    if (at > 0) args = args[..at];
     string path = args[1];
     ulong seed = args.Length > 2 ? ulong.Parse(args[2], CultureInfo.InvariantCulture) : 1UL;
-    App.Replay = DemoBattle.Record(seed, catalog);
+    App.Replay = scenarioId is null ? DemoBattle.Record(seed, catalog) : BattleRunner.Play(catalog, catalog.Scenario(scenarioId), seed);
     AppBuilder.Configure<App>().UseSkia()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
         .SetupWithoutStarting();
