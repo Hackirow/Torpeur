@@ -47,7 +47,13 @@ public sealed class SquadronState
     public ShipId? Flagship { get; set; }
     public int LostAtLastRoll { get; set; }
     public int LastRollRound { get; set; } = -1;
-    public Moves.MoveOutcome? LastOutcome { get; set; }
+    public Moves.MoveOutcome? LastOutcome => LastResult?.Outcome;
+    /// <summary>Dernier jet de commandement, réutilisé pour un second ordre du même round.</summary>
+    public Moves.MoveResult? LastResult { get; set; }
+    /// <summary>Départage gagné contre les poursuivants : l'escadre peut sortir (n° 651).</summary>
+    public bool EscapeGranted { get; set; }
+    /// <summary>Après un départage perdu, round à partir duquel l'escadre peut retenter de sortir.</summary>
+    public int NextContestRound { get; set; }
     /// <summary>Round où l'escadre n'a pas l'initiative (compromis d'un chef prudent).</summary>
     public int InitiativeLostRound { get; set; } = -1;
     /// <summary>Ordres retardés par un échec : ils passent au round suivant sans nouveau jet.</summary>
@@ -132,10 +138,12 @@ public static class Squadrons
     public static void CheckExits(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
     {
         if (state.ExitPoints.Count == 0) return;
+        var blocked = new HashSet<SquadronId>();
         foreach (var ship in ships)
         {
-            if (ship.Status != ShipStatus.Active || state.SquadronOf(ship) is not { Maneuver: Maneuver.Disengage }) continue;
+            if (ship.Status != ShipStatus.Active || state.SquadronOf(ship) is not { Maneuver: Maneuver.Disengage } sq) continue;
             if (!state.ExitPoints.Any(p => (p - ship.Position).Length <= state.ExitRadius)) continue;
+            if (blocked.Contains(sq.Id) || !Pursuit.MayEscape(state, sq, journal)) { blocked.Add(sq.Id); continue; }
             ship.Status = ShipStatus.Escaped;
             journal.Add(state.Round, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
         }
@@ -163,3 +171,42 @@ public static class CommandPenalty
         return Math.Min(Cap, PerStep * ((excess + StepSize - 1) / StepSize));
     }
 }
+
+/// <summary>
+/// Désengager contre Poursuivre (n° 642, 651) : quand une escadre en Disengage atteint un point de sortie alors
+/// qu'une escadre adverse en mission de poursuite vise l'un de ses vaisseaux, chaque commandant fait son jet de
+/// commandement et la meilleure issue l'emporte (puis la plus grande marge ; à égalité, celui qui se désengage).
+/// Gagné : l'escadre sort. Perdu : elle est retenue et ne peut retenter qu'après 3 rounds (Retenu CODE).
+/// </summary>
+public static class Pursuit
+{
+    public const int RetryRounds = 3;
+
+    public static IEnumerable<SquadronState> PursuersOf(BattleState state, SquadronState sq)
+    {
+        var ownShips = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side).Select(s => s.Id.Value).ToHashSet();
+        return state.Squadrons
+            .Where(p => p.Side != sq.Side && p.Mission == Mission.Pursue && !p.Broken && p.TargetTrack is { } t && ownShips.Contains(t))
+            .Where(p => state.Ships.Any(s => s.Squadron == p.Id && s.Side == p.Side && s.Status == ShipStatus.Active))
+            .OrderBy(p => p.Id.Value);
+    }
+
+    public static bool MayEscape(BattleState state, SquadronState sq, BattleJournal journal)
+    {
+        if (sq.EscapeGranted) return true;
+        var pursuers = PursuersOf(state, sq).ToList();
+        if (pursuers.Count == 0) return true;
+        if (state.Round < sq.NextContestRound) return false;
+
+        var mine = SquadronCommand.RollResult(state, sq, "contest", false, state.Round + 1, journal);
+        var best = pursuers.Select(p => SquadronCommand.RollResult(state, p, "contest", false, state.Round + 1, journal))
+            .OrderByDescending(r => r.Outcome).ThenByDescending(r => r.Margin).First();
+        bool escapes = mine.Outcome > best.Outcome || (mine.Outcome == best.Outcome && mine.Margin >= best.Margin);
+        journal.Add(state.Round, "Movement", "PursuitContest", sq.Id.Value, pursuers[0].Id.Value, null,
+            (int)mine.Outcome, mine.Margin, (int)best.Outcome, best.Margin, escapes ? 1 : 0);
+        if (escapes) sq.EscapeGranted = true;
+        else sq.NextContestRound = state.Round + RetryRounds;
+        return escapes;
+    }
+}
+

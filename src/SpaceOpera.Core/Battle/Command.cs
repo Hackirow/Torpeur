@@ -79,14 +79,17 @@ public static class SquadronCommand
     /// l'inscrit au journal (n° 650) et applique le coût d'un compromis.
     /// <paramref name="initiativeRound"/> est le round où un chef prudent cède l'initiative.
     /// </summary>
-    public static MoveOutcome Roll(BattleState state, SquadronState sq, string reason, bool engagement, int initiativeRound, BattleJournal journal)
+    public static MoveOutcome Roll(BattleState state, SquadronState sq, string reason, bool engagement, int initiativeRound, BattleJournal journal) =>
+        RollResult(state, sq, reason, engagement, initiativeRound, journal).Outcome;
+
+    public static MoveResult RollResult(BattleState state, SquadronState sq, string reason, bool engagement, int initiativeRound, BattleJournal journal)
     {
-        if (sq.LastRollRound == state.Round && sq.LastOutcome is { } already) return already;
+        if (sq.LastRollRound == state.Round && sq.LastResult is { } already) return already;
         var c = sq.Commander;
         var check = new MoveCheck(MoveId, c.Charisma, c.Squadron, Difficulty(state, sq), Context(state, sq, engagement));
         var result = Moves.Roll(check, state.Seed, state.Round, 1_000_000 + sq.Side.Value * 1000 + sq.Id.Value);
         sq.LastRollRound = state.Round;
-        sq.LastOutcome = result.Outcome;
+        sq.LastResult = result;
         sq.LostAtLastRoll = LostShips(state, sq);
         journal.Add(state.Round, "Commands", "CommandMove", sq.Id.Value, sq.Side.Value, null,
             result.Roll, check.Target, (int)result.Outcome, result.Critical ? 1 : 0, check.Difficulty, check.ContextTotal, ReasonCode(reason));
@@ -95,15 +98,16 @@ public static class SquadronCommand
             if (c.Temperament == Temperament.Prudent) sq.InitiativeLostRound = initiativeRound;
             else sq.CohesionCost += BoldCohesionCost;
         }
-        return result.Outcome;
+        return result;
     }
 
-    /// <summary>Codes des raisons dans le journal : 0 ordre, 1 engagement, 2 ébranlée, 3 succession.</summary>
+    /// <summary>Codes des raisons dans le journal : 0 ordre, 1 engagement, 2 ébranlée, 3 succession, 4 départage.</summary>
     public static int ReasonCode(string reason) => reason switch
     {
         "engagement" => 1,
         "shaken" => 2,
         "succession" => 3,
+        "contest" => 4,
         _ => 0,
     };
 

@@ -18,8 +18,8 @@ public enum StockKind { Ammo, Fuel, Rations, Parts }
 /// <summary>Cinq manœuvres tactiques (n° 11). La rupture est une manœuvre, pas une commande à part.</summary>
 public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage }
 
-/// <summary>Missions de recherche et de combat (n° 371).</summary>
-public enum Mission { Screen, Patrol, Scout, Engage, Defend }
+/// <summary>Missions de recherche et de combat (n° 371) ; la poursuite est un ordre et une mission (n° 642).</summary>
+public enum Mission { Screen, Patrol, Scout, Engage, Defend, Pursue }
 
 public enum ContactLevel { None, Detected, Classified, Identified }
 

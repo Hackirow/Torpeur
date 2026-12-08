@@ -47,6 +47,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             var target = PickTarget(sq, threats, centroid);
             Maneuver maneuver = sq.Broken ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
+                : sq.Mission == Mission.Pursue ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
@@ -102,7 +103,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             case Mission.Screen when threat is { } th:
                 var home = anchor ?? centroid;
                 return home + (th - home) * 0.5;
-            case Mission.Scout or Mission.Engage:
+            case Mission.Scout or Mission.Engage or Mission.Pursue:
                 return threat ?? anchor;
             default:
                 return anchor;
