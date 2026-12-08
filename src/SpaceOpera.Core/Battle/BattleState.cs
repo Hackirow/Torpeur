@@ -40,6 +40,37 @@ public sealed class ShipState
     public int EnergyProduced { get; set; }
     public int EnergySpent { get; set; }
 
+    /// <summary>Stock de bouclier de chaque flanc, alimenté par les déflecteurs du secteur (n° 292).</summary>
+    public int ShieldPort { get; set; }
+    public int ShieldStarboard { get; set; }
+    /// <summary>Cases détruites par secteur, pour la pénétration au cœur et l'état du secteur (n° 551).</summary>
+    public Dictionary<Sector, int> DestroyedCells { get; init; } = [];
+    /// <summary>Piste visée, fixée par la commande FireAt ; à défaut, la plus proche dans l'arc.</summary>
+    public int? TargetTrack { get; set; }
+
+    public int ShieldOf(Sector sector) => sector switch
+    {
+        Sector.Port => ShieldPort,
+        Sector.Starboard => ShieldStarboard,
+        _ => 0,
+    };
+
+    public void SetShield(Sector sector, int value)
+    {
+        if (sector == Sector.Port) ShieldPort = value;
+        else if (sector == Sector.Starboard) ShieldStarboard = value;
+    }
+
+    /// <summary>Stock maximal de bouclier d'un flanc : déflecteurs vivants du secteur.</summary>
+    public int ShieldCapacity(Sector sector) =>
+        Modules.Where(m => m.Sector == sector && m.Alive).Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Stock));
+
+    public void ResetShields()
+    {
+        ShieldPort = ShieldCapacity(Sector.Port);
+        ShieldStarboard = ShieldCapacity(Sector.Starboard);
+    }
+
     public ShipState Clone()
     {
         return new ShipState
@@ -49,6 +80,8 @@ public sealed class ShipState
             FlippedThisRound = FlippedThisRound, Mass = Mass, Thrust = Thrust, Status = Status,
             Modules = [.. Modules.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent,
+            ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard,
+            DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
         };
     }
 }

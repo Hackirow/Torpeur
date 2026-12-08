@@ -16,3 +16,15 @@ public sealed record FlipFlank(ShipId Target) : ICommand
 {
     public ShipId? Ship => Target;
 }
+
+/// <summary>Désigne la piste que les armes du vaisseau visent en priorité.</summary>
+public sealed record FireAt(ShipId Target, int TrackId) : ICommand
+{
+    public ShipId? Ship => Target;
+}
+
+/// <summary>Choisit le flanc dont les armes sont servies en énergie (bâbord ou tribord).</summary>
+public sealed record EngageFlank(ShipId Target, Definitions.Sector Flank) : ICommand
+{
+    public ShipId? Ship => Target;
+}

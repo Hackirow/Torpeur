@@ -21,6 +21,10 @@ public static class DesignValidator
                 bool isWeapon = m.EffectsOf<WeaponMount>().Any();
                 if (isWeapon && !MountFits(sector, p.Mount))
                     yield return $"{design.Id} : montage {p.Mount?.ToString() ?? "absent"} impossible en {sector} pour {p.ModuleId}";
+                if (catalog.Weapons.Count > 0)
+                    foreach (var w in m.EffectsOf<WeaponMount>())
+                        if (!catalog.Weapons.ContainsKey(w.WeaponId))
+                            yield return $"{design.Id} : arme inconnue {w.WeaponId} pour {p.ModuleId}";
                 if (!isWeapon && p.Mount is not null)
                     yield return $"{design.Id} : {p.ModuleId} n'est pas une arme et ne prend pas de montage";
             }

@@ -11,6 +11,8 @@ public sealed class ModuleState
     public required ModuleDef Def { get; init; }
     public required Sector Sector { get; init; }
     public Mount? Mount { get; init; }
+    /// <summary>Arme portée par le module, s'il en porte une.</summary>
+    public WeaponDef? Weapon { get; init; }
 
     public int CellsAlive { get; set; }
     public int CrewPresent { get; set; }
@@ -39,7 +41,7 @@ public sealed class ModuleState
     public ModuleState Clone() => (ModuleState)MemberwiseClone();
 
     /// <summary>Instancie les modules d'un plan : un état par exemplaire, dans l'ordre des secteurs puis des placements.</summary>
-    public static ModuleState[] FromDesign(ShipDesign design, Func<string, ModuleDef> lookup)
+    public static ModuleState[] FromDesign(ShipDesign design, Func<string, ModuleDef> lookup, Func<string, WeaponDef>? weapons = null)
     {
         var list = new List<ModuleState>();
         foreach (var (sector, layout) in design.Sectors.OrderBy(kv => kv.Key))
@@ -47,10 +49,11 @@ public sealed class ModuleState
             {
                 var def = lookup(placement.ModuleId);
                 int stock = def.EffectsOf<Storage>().Sum(s => s.Capacity);
+                var weapon = weapons is null ? null : def.EffectsOf<WeaponMount>().Select(w => weapons(w.WeaponId)).FirstOrDefault();
                 for (int i = 0; i < placement.Count; i++)
                     list.Add(new ModuleState
                     {
-                        Def = def, Sector = sector, Mount = placement.Mount,
+                        Def = def, Sector = sector, Mount = placement.Mount, Weapon = weapon,
                         CellsAlive = def.Volume, CrewPresent = def.Crew, Stock = stock,
                     });
             }
