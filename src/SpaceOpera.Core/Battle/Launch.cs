@@ -1,0 +1,99 @@
+namespace SpaceOpera.Core.Battle;
+
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+
+/// <summary>
+/// Phase 6 : lancements. Un lanceur prêt tire une salve d'un missile vers une piste dans son arc et à portée ;
+/// une conduite de tir guide une salve en vol. Une baie lance au plus 2 places par round ; chaque sortie consomme
+/// carburant et munitions par place, pris dans les soutes du porteur (n° 125).
+/// </summary>
+public static class Launch
+{
+    public const int PlacesPerBayPerRound = 2;
+
+    public static void Apply(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
+    {
+        var byId = ships.ToDictionary(s => s.Id.Value);
+        foreach (var ship in ships)
+        {
+            LaunchMissiles(state, ship, byId, journal);
+            LaunchParasites(state, ship, byId, journal);
+        }
+    }
+
+    public static int GuidanceCapacity(ShipState ship) =>
+        ship.Modules.Where(m => m.Powered && m.Alive).Sum(m => m.Def.EffectsOf<FireControl>().Sum(f => f.GuidedSalvos));
+
+    private static void LaunchMissiles(BattleState state, ShipState ship, Dictionary<int, ShipState> byId, BattleJournal journal)
+    {
+        var table = state.ContactsOf(ship.Side);
+        for (int index = 0; index < ship.Modules.Length; index++)
+        {
+            var launcher = ship.Modules[index];
+            if (launcher.Weapon is not { Family: WeaponFamily.Launcher, MissileId: not null } w || launcher.Missile is not { } missile) continue;
+            if (!launcher.Powered || !launcher.Alive || launcher.Cooldown > 0) continue;
+            var target = Fire.ChooseTarget(ship, launcher, table, byId, state.Round);
+            if (target is null) continue;
+            // Un missile ne prend que des munitions en bataille ; son carburant compte pour la logistique (Retenu CODE).
+            if (!Fire.TakeStock(ship, StockKind.Ammo, missile.Ammo))
+            {
+                journal.Add(state.Round, "Launch", "OutOfAmmo", ship.Id.Value, target.Value.Ship.Id.Value, null, index);
+                continue;
+            }
+
+            var targetShip = target.Value.Ship;
+            bool guided = state.Swarms.Count(s => s.GuidedBy == ship.Id) < GuidanceCapacity(ship);
+            var direction = targetShip.Position - ship.Position;
+            var swarm = new SwarmState
+            {
+                Id = new SwarmId(state.NextSwarmId++), Side = ship.Side, Missile = missile,
+                Count = 1, LeadHitPoints = missile.HitPoints, Position = ship.Position,
+                Velocity = direction.Length > 0 ? direction * (missile.Speed / direction.Length) : Vec2.Zero,
+                RoundsLeft = missile.EnduranceRounds, Target = targetShip.Id, Carrier = ship.Id,
+                GuidedBy = guided ? ship.Id : null,
+            };
+            state.Swarms.Add(swarm);
+            launcher.Cooldown = w.RoundsBetweenSalvos;
+            ship.EnergySpent += launcher.Def.EnergyDemand;
+            journal.Add(state.Round, "Launch", "MissileLaunched", ship.Id.Value, targetShip.Id.Value, null, swarm.Id.Value, guided ? 1 : 0);
+        }
+    }
+
+    private static void LaunchParasites(BattleState state, ShipState ship, Dictionary<int, ShipState> byId, BattleJournal journal)
+    {
+        if (ship.LaunchOrders.Count == 0) return;
+        int places = ship.Modules.Count(m => m.Powered && m.Alive && m.Def.EffectsOf<Bay>().Any()) * PlacesPerBayPerRound;
+        foreach (var order in ship.LaunchOrders)
+        {
+            var entry = ship.Hangar.FirstOrDefault(h => h.Def.Id == order.ParasiteId);
+            if (entry is null) { journal.Add(state.Round, "Launch", "CommandRejected", ship.Id.Value, -1, null); continue; }
+            var def = entry.Def;
+            int count = Math.Min(order.Count, Math.Min(entry.Ready, def.BaySlots == 0 ? 0 : places / def.BaySlots));
+            while (count > 0 && !(HasStock(ship, StockKind.Fuel, def.FuelPerSortie * def.BaySlots * count)
+                                  && HasStock(ship, StockKind.Ammo, def.AmmoPerSortie * def.BaySlots * count)))
+                count--;
+            if (count == 0) { journal.Add(state.Round, "Launch", "LaunchBlocked", ship.Id.Value, -1, null); continue; }
+
+            Fire.TakeStock(ship, StockKind.Fuel, def.FuelPerSortie * def.BaySlots * count);
+            Fire.TakeStock(ship, StockKind.Ammo, def.AmmoPerSortie * def.BaySlots * count);
+            entry.Ready -= count;
+            places -= count * def.BaySlots;
+
+            ShipId? target = order.TrackId is { } track && state.ContactsOf(ship.Side).Find(track) is { } c
+                             && !c.IsGhost(state.Round) && byId.ContainsKey(track) ? new ShipId(track) : null;
+            var swarm = new SwarmState
+            {
+                Id = new SwarmId(state.NextSwarmId++), Side = ship.Side, Parasite = def, Weapons = entry.Weapons,
+                Count = count, LeadHitPoints = def.HitPoints, Position = ship.Position, Velocity = Vec2.Zero,
+                RoundsLeft = def.EnduranceRounds, Target = target, Carrier = ship.Id, ShotsLeft = def.ShotsPerSortie,
+            };
+            state.Swarms.Add(swarm);
+            journal.Add(state.Round, "Launch", "ParasitesLaunched", ship.Id.Value, target?.Value ?? -1, null, swarm.Id.Value, count);
+        }
+    }
+
+    private static bool HasStock(ShipState ship, StockKind kind, int amount) =>
+        amount <= 0 || ship.Modules.Where(m => m.Alive && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).Sum(m => m.Stock) >= amount;
+}

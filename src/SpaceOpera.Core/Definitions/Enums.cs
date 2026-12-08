@@ -8,7 +8,10 @@ public enum Mount { Chase, Flank, Retreat }
 /// <summary>Référentiel des coques (n° 82).</summary>
 public enum HullCategory { Patrol, Escort, Cruiser, Carrier, Battleship, Transport, Fighter, Bomber, Shuttle, Cargo, Liner, Station }
 
-public enum WeaponFamily { Cannon, Ray, Launcher }
+public enum WeaponFamily { Cannon, Ray, Launcher, Torpedo }
+
+/// <summary>Rôle d'un parasite (n° 125, 295).</summary>
+public enum ParasiteRole { Fighter, Bomber, Shuttle }
 
 public enum StockKind { Ammo, Fuel, Rations, Parts }
 

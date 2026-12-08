@@ -5,11 +5,15 @@ public sealed record ModulePlacement(string ModuleId, int Count = 1, Mount? Moun
 
 public sealed record SectorLayout(int Cells, int Armor, IReadOnlyList<ModulePlacement> Modules);
 
-/// <summary>Un modèle ne stocke que les choix de conception ; le reste est calculé (n° 78).</summary>
+/// <summary>
+/// Un modèle ne stocke que les choix de conception ; le reste est calculé (n° 78).
+/// <see cref="Hangar"/> : parasites embarqués par modèle (identifiant → nombre).
+/// </summary>
 public sealed record ShipDesign(
     string Id,
     HullCategory Hull,
-    IReadOnlyDictionary<Sector, SectorLayout> Sectors)
+    IReadOnlyDictionary<Sector, SectorLayout> Sectors,
+    IReadOnlyDictionary<string, int>? Hangar = null)
 {
     public int Cells => Sectors.Values.Sum(s => s.Cells);
 }

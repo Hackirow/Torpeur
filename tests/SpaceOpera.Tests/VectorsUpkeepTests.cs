@@ -1,0 +1,159 @@
+namespace SpaceOpera.Tests;
+
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Data;
+
+/// <summary>Lancements, vecteurs, entretien et fin de bataille.</summary>
+public class VectorsUpkeepTests
+{
+    private static ShipState Ship(int id, string design, int side, Vec2 pos, double heading = 0)
+        => ShipBuilder.Create(TestData.Catalog, id, side, side, design, pos, heading);
+
+    private static BattleJournal Run(BattleState state, int rounds, Func<BattleState, IReadOnlyList<ICommand>>? orders = null)
+    {
+        var rules = new BattleRules();
+        var journal = new BattleJournal();
+        for (int i = 0; i < rounds; i++)
+            if (rules.Step(state, orders?.Invoke(state) ?? [], journal) is not null) break;
+        return journal;
+    }
+
+    [Fact]
+    public void Swarm_takes_hits_unit_by_unit()
+    {
+        var swarm = new SwarmState { Id = new SwarmId(0), Side = new SideId(0), Parasite = TestData.Catalog.Parasite("bomber.mk1"), Count = 3, LeadHitPoints = 2 };
+        Assert.Equal(0, swarm.TakeHits(1));
+        Assert.Equal(1, swarm.TakeHits(2));
+        Assert.Equal(2, swarm.Count);
+        Assert.Equal(1, swarm.LeadHitPoints);
+    }
+
+    [Fact]
+    public void Launchers_fire_a_salvo_every_other_round_and_missiles_strike()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+        b.InterceptReservePercent = 0;
+        var journal = Run(new BattleState { Seed = 5, Ships = [a, b] }, 12);
+        var launches = journal.Events.Where(e => e.Type == "MissileLaunched" && e.Source == 0).Select(e => e.Round).Distinct().ToList();
+        Assert.True(launches.Count >= 3);
+        Assert.All(launches.Zip(launches.Skip(1)), p => Assert.True(p.Second - p.First >= 2));
+        Assert.Contains(journal.Events, e => e.Type is "MissileHit" or "MissileMiss");
+    }
+
+    [Fact]
+    public void Reserved_shots_intercept_incoming_missiles()
+    {
+        int intercepts = 0;
+        for (ulong seed = 1; seed <= 5; seed++)
+        {
+            var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+            var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+            b.InterceptReservePercent = 100;
+            var journal = Run(new BattleState { Seed = seed, Ships = [a, b] }, 15,
+                _ => [new EngageFlank(b.Id, Sector.Starboard)]);
+            intercepts += journal.Events.Count(e => e.Type == "Intercepted" && e.Source == 1);
+        }
+        Assert.True(intercepts > 0);
+    }
+
+    [Fact]
+    public void Fighters_launch_attack_return_and_dock()
+    {
+        var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
+        var enemy = Ship(1, "patrol.ref2", 1, new Vec2(60, 0));
+        enemy.InterceptReservePercent = 0;
+        int initial = carrier.Hangar.Sum(h => h.Ready);
+        var state = new BattleState { Seed = 2, Ships = [carrier, enemy] };
+        var journal = Run(state, 30, s => s.Round == 0 ? [new LaunchParasites(carrier.Id, "fighter.mk1", 4, enemy.Id.Value)] : []);
+
+        Assert.Contains(journal.Events, e => e.Type == "ParasitesLaunched");
+        Assert.Contains(journal.Events, e => e.Type is "ParasiteHit" or "ParasiteMiss");
+        Assert.Contains(journal.Events, e => e.Type is "ParasitesDocked" or "ParasitesLost");
+        int aboard = carrier.Hangar.Sum(h => h.Ready + h.Rearming.Count);
+        int flying = state.Swarms.Where(s => s.Side == carrier.Side).Sum(s => s.Count);
+        int lost = journal.Events.Where(e => e.Type == "ParasitesLost").Sum(e => (int)e.Values[0]);
+        int shot = journal.Events.Where(e => e.Type == "Intercepted" && e.Source == 1).Sum(e => (int)e.Values[0]);
+        Assert.Equal(initial, aboard + flying + lost + shot);
+    }
+
+    [Fact]
+    public void Bays_launch_at_most_two_places_each_per_round()
+    {
+        var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
+        int bays = carrier.Modules.Count(m => m.Def.EffectsOf<Bay>().Any());
+        var state = new BattleState { Seed = 1, Ships = [carrier] };
+        var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, null)]);
+        int launched = journal.Events.Where(e => e.Type == "ParasitesLaunched").Sum(e => (int)e.Values[1]);
+        Assert.Equal(Math.Min(16, bays * Launch.PlacesPerBayPerRound), launched);
+    }
+
+    [Fact]
+    public void Shields_regenerate_and_damage_control_repairs()
+    {
+        var ship = Ship(0, "escort.ref1", 0, Vec2.Zero);
+        ship.ShieldPort = 0;
+        var damaged = ship.Modules.First(m => m.Sector == Sector.Bow);
+        damaged.CellsAlive--;
+        ship.DestroyedCells[Sector.Bow] = 1;
+        var state = new BattleState { Seed = 1, Ships = [ship] };
+        var journal = Run(state, 3);
+        Assert.True(ship.ShieldPort > 0);
+        Assert.True(ship.ShieldPort <= ship.ShieldCapacity(Sector.Port));
+        if (ship.Modules.Any(m => m.Def.EffectsOf<DamageControl>().Any()))
+        {
+            Assert.Contains(journal.Events, e => e.Type == "CellRepaired");
+            Assert.Equal(0, ship.DestroyedCells[Sector.Bow]);
+        }
+    }
+
+    [Fact]
+    public void Defender_wins_at_round_limit_and_attacker_wins_when_defender_is_disarmed()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var d = Ship(1, "patrol.ref2", 1, new Vec2(1_000_000, 0));
+        var state = new BattleState { Seed = 1, Ships = [a, d], Defender = d.Side, MaxRounds = 3 };
+        var rules = new BattleRules();
+        BattleOutcome? outcome = null;
+        while (outcome is null) outcome = rules.Step(state, [], new BattleJournal());
+        Assert.Equal(d.Side, outcome.Winner);
+        Assert.Equal("RoundLimit", outcome.Reason);
+
+        var a2 = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var d2 = Ship(1, "patrol.ref2", 1, new Vec2(1_000_000, 0));
+        foreach (var m in d2.Modules.Where(m => m.Weapon is not null)) m.CellsAlive = 0;
+        outcome = rules.Step(new BattleState { Seed = 1, Ships = [a2, d2], Defender = d2.Side }, [], new BattleJournal());
+        Assert.Equal(a2.Side, outcome!.Winner);
+        Assert.Equal("DefenderEliminated", outcome.Reason);
+    }
+
+    [Fact]
+    public void Defender_wins_when_attackers_are_gone()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var d = Ship(1, "patrol.ref2", 1, new Vec2(1_000_000, 0));
+        a.Status = ShipStatus.Destroyed;
+        var outcome = new BattleRules().Step(new BattleState { Seed = 1, Ships = [a, d], Defender = d.Side }, [], new BattleJournal());
+        Assert.Equal(d.Side, outcome!.Winner);
+        Assert.Equal("AttackerRepelled", outcome.Reason);
+    }
+
+    [Fact]
+    public void Full_battle_with_carriers_is_replayable()
+    {
+        BattleJournal Play(ulong seed)
+        {
+            var state = new BattleState
+            {
+                Seed = seed, Defender = new SideId(1), MaxRounds = 40,
+                Ships = [Ship(0, "carrier.ref1", 0, Vec2.Zero), Ship(1, "escort.ref1", 0, new Vec2(0, 20)),
+                         Ship(2, "cruiser.ref1", 1, new Vec2(120, 0), Math.PI), Ship(3, "patrol.ref2", 1, new Vec2(120, 20), Math.PI)],
+            };
+            return Run(state, 40, s => s.Round % 5 == 0 ? [new LaunchParasites(new ShipId(0), "fighter.mk1", 4, 2)] : []);
+        }
+        Assert.Equal(Play(9).Fingerprint(), Play(9).Fingerprint());
+    }
+}

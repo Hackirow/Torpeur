@@ -14,9 +14,15 @@ public static class ShipBuilder
         {
             Id = new ShipId(id), Side = new SideId(side), Squadron = new SquadronId(squadron), Design = design,
             Position = position, Heading = heading, Mass = stats.Mass,
-            Modules = ModuleState.FromDesign(design, catalog.Module, catalog.Weapons.Count > 0 ? catalog.Weapon : null),
+            Modules = ModuleState.FromDesign(design, catalog.Module, catalog.Weapons.Count > 0 ? catalog.Weapon : null,
+                catalog.Missiles.Count > 0 ? catalog.Missile : null),
         };
         ship.ResetShields();
+        foreach (var (parasiteId, count) in (design.Hangar ?? new Dictionary<string, int>()).OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            {
+            var def = catalog.Parasite(parasiteId);
+            ship.Hangar.Add(new HangarEntry { Def = def, Weapons = [.. def.WeaponIds.Select(catalog.Weapon)], Ready = count });
+        }
         return ship;
     }
 }

@@ -28,3 +28,9 @@ public sealed record EngageFlank(ShipId Target, Definitions.Sector Flank) : ICom
 {
     public ShipId? Ship => Target;
 }
+
+/// <summary>Lance des parasites prêts d'un modèle vers une piste, ou en escorte si TrackId est null.</summary>
+public sealed record LaunchParasites(ShipId Target, string ParasiteId, int Count, int? TrackId) : ICommand
+{
+    public ShipId? Ship => Target;
+}

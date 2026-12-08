@@ -1,16 +1,10 @@
 {
   "weapons": [
-    { "id": "heavycannon.w1", "family": "Cannon", "moduleDamage": 4, "shieldDamage": 3, "penetration": 3,
-      "range": 80, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerRound": 1,
-      "roundsBetweenSalvos": 0, "canIntercept": false },
-    { "id": "satcannon.w1", "family": "Cannon", "moduleDamage": 1, "shieldDamage": 2, "penetration": 0,
-      "range": 60, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerRound": 3,
-      "roundsBetweenSalvos": 0, "canIntercept": true },
-    { "id": "ray.w1", "family": "Ray", "moduleDamage": 3, "shieldDamage": 2, "penetration": 2,
-      "range": 100, "accuracy": 0.7, "falloff": 0.5, "ammoPerShot": 0, "shotsPerRound": 1,
-      "roundsBetweenSalvos": 0, "canIntercept": false },
-    { "id": "launcher.w1", "family": "Launcher", "moduleDamage": 4, "shieldDamage": 4, "penetration": 2,
-      "range": 300, "accuracy": 0.7, "falloff": 0, "ammoPerShot": 1, "shotsPerRound": 1,
-      "roundsBetweenSalvos": 2, "canIntercept": false, "missile": "missile.m1" }
+    {"id": "heavycannon.w1", "family": "Cannon", "moduleDamage": 4, "shieldDamage": 3, "penetration": 3, "range": 80, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerRound": 1, "roundsBetweenSalvos": 0, "canIntercept": false},
+    {"id": "satcannon.w1", "family": "Cannon", "moduleDamage": 1, "shieldDamage": 2, "penetration": 0, "range": 60, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerRound": 3, "roundsBetweenSalvos": 0, "canIntercept": true},
+    {"id": "ray.w1", "family": "Ray", "moduleDamage": 3, "shieldDamage": 2, "penetration": 2, "range": 100, "accuracy": 0.7, "falloff": 0.5, "ammoPerShot": 0, "shotsPerRound": 1, "roundsBetweenSalvos": 0, "canIntercept": false},
+    {"id": "launcher.w1", "family": "Launcher", "moduleDamage": 4, "shieldDamage": 4, "penetration": 2, "range": 200, "accuracy": 0.7, "falloff": 0, "ammoPerShot": 1, "shotsPerRound": 1, "roundsBetweenSalvos": 2, "canIntercept": false, "missile": "missile.mk1"},
+    {"id": "lightsat.w1", "family": "Cannon", "moduleDamage": 1, "shieldDamage": 2, "penetration": 0, "range": 20, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 0, "shotsPerRound": 1, "roundsBetweenSalvos": 0, "canIntercept": true},
+    {"id": "torpedo.w1", "family": "Torpedo", "moduleDamage": 6, "shieldDamage": 4, "penetration": 4, "range": 10, "accuracy": 0.8, "falloff": 0, "ammoPerShot": 0, "shotsPerRound": 1, "roundsBetweenSalvos": 0, "canIntercept": false}
   ]
 }

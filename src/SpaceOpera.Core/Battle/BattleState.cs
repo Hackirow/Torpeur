@@ -47,6 +47,12 @@ public sealed class ShipState
     public Dictionary<Sector, int> DestroyedCells { get; init; } = [];
     /// <summary>Piste visée, fixée par la commande FireAt ; à défaut, la plus proche dans l'arc.</summary>
     public int? TargetTrack { get; set; }
+    /// <summary>Part des tirs des armes d'interception gardée contre salves et essaims, en % (doctrine ; 34 par défaut).</summary>
+    public int InterceptReservePercent { get; set; } = 34;
+    /// <summary>Parasites à bord.</summary>
+    public List<HangarEntry> Hangar { get; init; } = [];
+    /// <summary>Ordres de lancement de parasites reçus ce round (phase 1 vers phase 6).</summary>
+    public List<LaunchParasites> LaunchOrders { get; init; } = [];
 
     public int ShieldOf(Sector sector) => sector switch
     {
@@ -82,6 +88,8 @@ public sealed class ShipState
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
+            InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
+            LaunchOrders = [.. LaunchOrders],
         };
     }
 }
@@ -92,6 +100,10 @@ public sealed class BattleState
     public int Round { get; set; }
     public required List<ShipState> Ships { get; init; }
     public int MaxRounds { get; init; } = 60;
+    /// <summary>Camp défenseur : il gagne à la limite de rounds ou si l'attaquant n'a plus rien en ligne (n° 71, 122).</summary>
+    public SideId? Defender { get; init; }
+    public List<SwarmState> Swarms { get; init; } = [];
+    public int NextSwarmId { get; set; }
     /// <summary>Table de contacts de chaque camp (n° 370) : les IA ne lisent qu'elle.</summary>
     public Dictionary<SideId, ContactTable> Contacts { get; init; } = [];
 
@@ -109,5 +121,8 @@ public sealed class BattleState
         MaxRounds = MaxRounds,
         Ships = Ships.Select(s => s.Clone()).ToList(),
         Contacts = Contacts.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
+        Defender = Defender,
+        Swarms = [.. Swarms.Select(s => s.Clone())],
+        NextSwarmId = NextSwarmId,
     };
 }

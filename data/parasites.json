@@ -1,0 +1,13 @@
+{
+  "parasites": [
+    { "id": "fighter.mk1", "role": "Fighter", "baySlots": 1, "hitPoints": 1, "acceleration": 3,
+      "enduranceRounds": 20, "evasion": 0.3, "weapons": [ "lightsat.w1" ], "crew": 1, "rearmRounds": 2,
+      "fuelPerSortie": 1, "ammoPerSortie": 1, "shotsPerSortie": 10, "points": 6 },
+    { "id": "bomber.mk1", "role": "Bomber", "baySlots": 2, "hitPoints": 2, "acceleration": 2,
+      "enduranceRounds": 20, "evasion": 0.15, "weapons": [ "torpedo.w1" ], "crew": 2, "rearmRounds": 3,
+      "fuelPerSortie": 1, "ammoPerSortie": 1, "shotsPerSortie": 2, "points": 12 },
+    { "id": "shuttle.mk1", "role": "Shuttle", "baySlots": 4, "hitPoints": 3, "acceleration": 1.5,
+      "enduranceRounds": 30, "evasion": 0.1, "weapons": [], "crew": 2, "rearmRounds": 2,
+      "fuelPerSortie": 1, "ammoPerSortie": 0, "shotsPerSortie": 0, "points": 8 }
+  ]
+}

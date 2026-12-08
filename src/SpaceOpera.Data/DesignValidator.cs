@@ -32,11 +32,36 @@ public static class DesignValidator
                 yield return $"{design.Id} : le secteur {sector} occupe {used} cases pour un budget de {layout.Cells}";
         }
 
+        if (design.Hangar is { } hangar)
+        {
+            int slots = design.Sectors.Values.SelectMany(l => l.Modules)
+                .Sum(p => catalog.Modules.TryGetValue(p.ModuleId, out var m) ? m.EffectsOf<Bay>().Sum(b => b.Slots) * p.Count : 0);
+            int used = 0;
+            foreach (var (id, count) in hangar)
+            {
+                if (!catalog.Parasites.TryGetValue(id, out var parasite)) { yield return $"{design.Id} : parasite inconnu {id}"; continue; }
+                used += parasite.BaySlots * count;
+            }
+            if (used > slots) yield return $"{design.Id} : {used} places de parasites pour {slots} places en baie";
+        }
+
         var stats = DesignStats.Compute(design, catalog);
         if (stats.Crew > stats.CommandCapacity)
             yield return $"{design.Id} : équipage {stats.Crew} pour une capacité de pont de {stats.CommandCapacity}";
         if (stats.HyperMaxMass is { } max && stats.Mass > max)
             yield return $"{design.Id} : masse {stats.Mass} au-delà des {max} que supporte le distorpeur";
+    }
+
+    /// <summary>Références croisées : missile d'un lanceur, armes d'un parasite.</summary>
+    public static IEnumerable<string> ValidateReferences(Catalog catalog)
+    {
+        foreach (var w in catalog.Weapons.Values)
+            if (w.MissileId is { } missile && catalog.Missiles.Count > 0 && !catalog.Missiles.ContainsKey(missile))
+                yield return $"{w.Id} : missile inconnu {missile}";
+        foreach (var p in catalog.Parasites.Values)
+            foreach (var weapon in p.WeaponIds)
+                if (!catalog.Weapons.ContainsKey(weapon))
+                    yield return $"{p.Id} : arme inconnue {weapon}";
     }
 
     /// <summary>Chasse en proue, retraite en poupe, flanc sur un flanc. Pas d'arme au cœur.</summary>
