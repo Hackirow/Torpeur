@@ -12,8 +12,16 @@ public static class CatalogLoader
         var designs = LoadDesigns(File.ReadAllText(Path.Combine(directory, "designs.json")));
         string weaponsPath = Path.Combine(directory, "weapons.json");
         var weapons = File.Exists(weaponsPath) ? LoadWeapons(File.ReadAllText(weaponsPath)) : new Dictionary<string, WeaponDef>();
-        var catalog = new Catalog { Modules = modules, Designs = designs, Weapons = weapons };
-        var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog)).ToList();
+        string missilesPath = Path.Combine(directory, "missiles.json");
+        string parasitesPath = Path.Combine(directory, "parasites.json");
+        var catalog = new Catalog
+        {
+            Modules = modules, Designs = designs, Weapons = weapons,
+            Missiles = File.Exists(missilesPath) ? LoadMissiles(File.ReadAllText(missilesPath)) : new Dictionary<string, MissileDef>(),
+            Parasites = File.Exists(parasitesPath) ? LoadParasites(File.ReadAllText(parasitesPath)) : new Dictionary<string, ParasiteDef>(),
+        };
+        var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog))
+            .Concat(DesignValidator.ValidateReferences(catalog)).ToList();
         if (errors.Count > 0) throw new CatalogException(errors);
         return catalog;
     }
@@ -62,6 +70,42 @@ public static class CatalogLoader
         return result;
     }
 
+    public static IReadOnlyDictionary<string, MissileDef> LoadMissiles(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var result = new Dictionary<string, MissileDef>(StringComparer.Ordinal);
+        foreach (var m in doc.RootElement.GetProperty("missiles").EnumerateArray())
+        {
+            var def = new MissileDef(
+                m.GetProperty("id").GetString()!,
+                m.GetProperty("moduleDamage").GetInt32(), m.GetProperty("shieldDamage").GetInt32(), m.GetProperty("penetration").GetInt32(),
+                m.GetProperty("speed").GetDouble(), m.GetProperty("enduranceRounds").GetInt32(), m.GetProperty("accuracy").GetDouble(),
+                m.GetProperty("unguidedFactor").GetDouble(), m.GetProperty("hitPoints").GetInt32(),
+                m.GetProperty("fuel").GetInt32(), m.GetProperty("ammo").GetInt32());
+            if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Missile en double : {def.Id}"]);
+        }
+        return result;
+    }
+
+    public static IReadOnlyDictionary<string, ParasiteDef> LoadParasites(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var result = new Dictionary<string, ParasiteDef>(StringComparer.Ordinal);
+        foreach (var p in doc.RootElement.GetProperty("parasites").EnumerateArray())
+        {
+            var def = new ParasiteDef(
+                p.GetProperty("id").GetString()!, Enum.Parse<ParasiteRole>(p.GetProperty("role").GetString()!),
+                p.GetProperty("baySlots").GetInt32(), p.GetProperty("hitPoints").GetInt32(), p.GetProperty("acceleration").GetDouble(),
+                p.GetProperty("enduranceRounds").GetInt32(), p.GetProperty("evasion").GetDouble(),
+                p.GetProperty("weapons").EnumerateArray().Select(w => w.GetString()!).ToList(),
+                p.GetProperty("crew").GetInt32(), p.GetProperty("rearmRounds").GetInt32(),
+                p.GetProperty("fuelPerSortie").GetInt32(), p.GetProperty("ammoPerSortie").GetInt32(),
+                p.GetProperty("shotsPerSortie").GetInt32(), p.GetProperty("points").GetInt32());
+            if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Parasite en double : {def.Id}"]);
+        }
+        return result;
+    }
+
     public static IReadOnlyDictionary<string, ShipDesign> LoadDesigns(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -81,7 +125,10 @@ public static class CatalogLoader
                     s.Value.TryGetProperty("armor", out var a) ? a.GetInt32() : 0,
                     placements);
             }
-            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors);
+            Dictionary<string, int>? hangar = null;
+            if (d.TryGetProperty("hangar", out var h))
+                hangar = h.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetInt32(), StringComparer.Ordinal);
+            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors, hangar);
             if (!result.TryAdd(design.Id, design)) throw new CatalogException([$"Modèle en double : {design.Id}"]);
         }
         return result;

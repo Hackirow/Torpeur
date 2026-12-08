@@ -13,6 +13,8 @@ public sealed class ModuleState
     public Mount? Mount { get; init; }
     /// <summary>Arme portée par le module, s'il en porte une.</summary>
     public WeaponDef? Weapon { get; init; }
+    /// <summary>Missile tiré par un lanceur.</summary>
+    public MissileDef? Missile { get; init; }
 
     public int CellsAlive { get; set; }
     public int CrewPresent { get; set; }
@@ -23,6 +25,8 @@ public sealed class ModuleState
     public int Stock { get; set; }
     /// <summary>Servi en énergie ce round (phase 2).</summary>
     public bool Powered { get; set; }
+    /// <summary>Tirs gardés pour l'interception ce round (phase 5 vers phase 7).</summary>
+    public int ReservedShots { get; set; }
 
     public bool Alive => CellsAlive > 0;
 
@@ -41,7 +45,7 @@ public sealed class ModuleState
     public ModuleState Clone() => (ModuleState)MemberwiseClone();
 
     /// <summary>Instancie les modules d'un plan : un état par exemplaire, dans l'ordre des secteurs puis des placements.</summary>
-    public static ModuleState[] FromDesign(ShipDesign design, Func<string, ModuleDef> lookup, Func<string, WeaponDef>? weapons = null)
+    public static ModuleState[] FromDesign(ShipDesign design, Func<string, ModuleDef> lookup, Func<string, WeaponDef>? weapons = null, Func<string, MissileDef>? missiles = null)
     {
         var list = new List<ModuleState>();
         foreach (var (sector, layout) in design.Sectors.OrderBy(kv => kv.Key))
@@ -50,10 +54,11 @@ public sealed class ModuleState
                 var def = lookup(placement.ModuleId);
                 int stock = def.EffectsOf<Storage>().Sum(s => s.Capacity);
                 var weapon = weapons is null ? null : def.EffectsOf<WeaponMount>().Select(w => weapons(w.WeaponId)).FirstOrDefault();
+                var missile = weapon?.MissileId is { } mid && missiles is not null ? missiles(mid) : null;
                 for (int i = 0; i < placement.Count; i++)
                     list.Add(new ModuleState
                     {
-                        Def = def, Sector = sector, Mount = placement.Mount, Weapon = weapon,
+                        Def = def, Sector = sector, Mount = placement.Mount, Weapon = weapon, Missile = missile,
                         CellsAlive = def.Volume, CrewPresent = def.Crew, Stock = stock,
                     });
             }

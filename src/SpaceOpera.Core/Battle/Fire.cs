@@ -73,13 +73,21 @@ public static class Fire
             for (int index = 0; index < shooter.Modules.Length; index++)
             {
                 var weapon = shooter.Modules[index];
+                weapon.ReservedShots = 0;
                 if (weapon.Weapon is not { IsDirect: true } w || !weapon.Powered || !weapon.Alive || weapon.Cooldown > 0) continue;
+
+                int shots = (w.ShotsPerRound * weapon.EfficiencyPercent + 99) / 100;
+                if (w.CanIntercept)
+                {
+                    // La doctrine garde une part des tirs contre salves et essaims (arrondi au plus proche).
+                    weapon.ReservedShots = (shots * shooter.InterceptReservePercent + 50) / 100;
+                    shots -= weapon.ReservedShots;
+                }
 
                 var target = ChooseTarget(shooter, weapon, table, byId, state.Round);
                 if (target is null) continue;
                 var (ship, contact) = target.Value;
 
-                int shots = (w.ShotsPerRound * weapon.EfficiencyPercent + 99) / 100;
                 for (int shot = 0; shot < shots; shot++)
                 {
                     if (w.AmmoPerShot > 0 && !TakeAmmo(shooter, w.AmmoPerShot))
@@ -107,7 +115,7 @@ public static class Fire
     }
 
     /// <summary>La piste désignée si elle est valable, sinon la plus proche dans l'arc et à portée.</summary>
-    private static (ShipState Ship, Contact Contact)? ChooseTarget(
+    internal static (ShipState Ship, Contact Contact)? ChooseTarget(
         ShipState shooter, ModuleState weapon, ContactTable table, Dictionary<int, ShipState> byId, int round)
     {
         (ShipState, Contact)? best = null;
@@ -124,13 +132,21 @@ public static class Fire
         return best;
     }
 
-    private static bool TakeAmmo(ShipState ship, int amount)
+    private static bool TakeAmmo(ShipState ship, int amount) => TakeStock(ship, StockKind.Ammo, amount);
+
+    /// <summary>Prélève un stock dans les soutes vivantes du vaisseau, soute par soute ; rien si le total manque.</summary>
+    public static bool TakeStock(ShipState ship, StockKind kind, int amount)
     {
-        foreach (var store in ship.Modules)
+        if (amount <= 0) return true;
+        var stores = ship.Modules.Where(m => m.Alive && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).ToList();
+        if (stores.Sum(s => s.Stock) < amount) return false;
+        foreach (var store in stores)
         {
-            if (!store.Alive || !store.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Ammo)) continue;
-            if (store.Stock >= amount) { store.Stock -= amount; return true; }
+            int take = Math.Min(store.Stock, amount);
+            store.Stock -= take;
+            amount -= take;
+            if (amount == 0) break;
         }
-        return false;
+        return true;
     }
 }

@@ -420,6 +420,7 @@
     },
     {
       "id": "carrier.ref1",
+      "hangar": { "fighter.mk1": 16, "bomber.mk1": 4 },
       "hull": "Carrier",
       "sectors": {
         "bow": {
@@ -539,6 +540,7 @@
     },
     {
       "id": "carrier.ref2",
+      "hangar": { "fighter.mk1": 12, "bomber.mk1": 2, "shuttle.mk1": 1 },
       "hull": "Carrier",
       "sectors": {
         "bow": {

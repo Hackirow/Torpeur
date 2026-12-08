@@ -21,4 +21,6 @@ public sealed record WeaponDef(
     string? MissileId = null)
 {
     public bool IsDirect => Family is WeaponFamily.Cannon or WeaponFamily.Ray;
+    /// <summary>Arme portée par un parasite ou tirée à bout portant (torpille).</summary>
+    public bool IsShortRange => Family == WeaponFamily.Torpedo;
 }

@@ -7,9 +7,8 @@ public sealed record BattleOutcome(SideId? Winner, string Reason);
 
 /// <summary>
 /// Déroulement d'un round en dix phases, dans un ordre fixe (onglet Spécification tranche 1).
-/// En place : commandes, énergie, mouvement newtonien (n° 45), détection (n° 297, 370),
-/// tirs directs (n° 289, 291) et dégâts (n° 292).
-/// Les autres phases sont à remplir dans cet ordre.
+/// Les dix phases sont en place : commandes, énergie, mouvement newtonien (n° 45), détection (n° 297, 370),
+/// tirs directs (n° 289, 291), lancements, vecteurs, dégâts (n° 292), entretien et fin (n° 71, 122).
 /// À l'intérieur d'une phase, les vaisseaux sont traités par identifiant croissant.
 /// </summary>
 public sealed class BattleRules
@@ -26,17 +25,18 @@ public sealed class BattleRules
         Move(state, ships, orders, journal);                          // 3. Mouvement
         Detection.Apply(state, ships, journal);                       // 4. Détection
         var hits = Fire.Apply(state, ships, journal);                  // 5. Tirs directs
-        // 6. Lancements, 7. Vecteurs : à venir.
-        Damage.Apply(state, hits, journal);                           // 8. Dégâts (tirs simultanés)
-        // 9. Entretien : à venir.
-        return CheckEnd(state);                                       // 10. Fin
+        Launch.Apply(state, ships, journal);                          // 6. Lancements
+        hits.AddRange(Vectors.Apply(state, journal));                 // 7. Vecteurs
+        Damage.Apply(state, hits, journal);                           // 8. Dégâts (coups simultanés)
+        Upkeep.Apply(state, journal);                                 // 9. Entretien
+        return CheckEnd(state, journal);                              // 10. Fin
     }
 
     private static Dictionary<ShipId, SetThrust> ApplyCommands(
         BattleState state, List<ShipState> ships, IReadOnlyList<ICommand> commands, BattleJournal journal)
     {
         var orders = new Dictionary<ShipId, SetThrust>();
-        foreach (var ship in ships) ship.FlippedThisRound = false;
+        foreach (var ship in ships) { ship.FlippedThisRound = false; ship.LaunchOrders.Clear(); }
         var byId = ships.ToDictionary(s => s.Id);
 
         foreach (var command in commands)
@@ -58,6 +58,9 @@ public sealed class BattleRules
                     ship.Rolled = !ship.Rolled;
                     ship.FlippedThisRound = true;
                     journal.Add(state.Round, "Commands", "FlankFlipped", id.Value, -1, null);
+                    break;
+                case LaunchParasites l when l.Count > 0:
+                    ship.LaunchOrders.Add(l);
                     break;
                 case FireAt f:
                     ship.TargetTrack = f.TrackId;
@@ -91,9 +94,38 @@ public sealed class BattleRules
         }
     }
 
-    private static BattleOutcome? CheckEnd(BattleState state)
+    /// <summary>
+    /// Fin (n° 71, 122, P15). Avec un défenseur : l'attaquant gagne quand plus aucun vaisseau armé du défenseur
+    /// n'est en ligne ; le défenseur gagne quand l'attaquant n'a plus de vaisseau en ligne, ou à la limite de rounds.
+    /// Sans défenseur désigné : le dernier camp en ligne gagne ; à la limite, pas de vainqueur.
+    /// </summary>
+    private static BattleOutcome? CheckEnd(BattleState state, BattleJournal journal)
     {
-        // Règle complète : l'attaquant gagne quand plus aucune formation armée adverse n'est présente (n° 71).
-        return state.Round >= state.MaxRounds ? new BattleOutcome(null, "RoundLimit") : null;
+        var active = state.Ships.Where(s => s.Status == ShipStatus.Active).ToList();
+        BattleOutcome? outcome = null;
+        if (state.Defender is { } defender)
+        {
+            bool defenderArmed = active.Any(s => s.Side == defender && IsArmed(s));
+            bool attackerPresent = active.Any(s => s.Side != defender);
+            if (!attackerPresent) outcome = new BattleOutcome(defender, "AttackerRepelled");
+            else if (!defenderArmed) outcome = new BattleOutcome(active.First(s => s.Side != defender).Side, "DefenderEliminated");
+            else if (state.Round >= state.MaxRounds) outcome = new BattleOutcome(defender, "RoundLimit");
+        }
+        else
+        {
+            var sides = active.Select(s => s.Side).Distinct().ToList();
+            if (sides.Count == 1 && state.Ships.Select(s => s.Side).Distinct().Count() > 1)
+                outcome = new BattleOutcome(sides[0], "LastSideStanding");
+            else if (sides.Count == 0) outcome = new BattleOutcome(null, "MutualDestruction");
+            else if (state.Round >= state.MaxRounds) outcome = new BattleOutcome(null, "RoundLimit");
+        }
+        if (outcome is not null)
+            journal.Add(state.Round, "End", "BattleEnded", outcome.Winner?.Value ?? -1, -1, null);
+        return outcome;
     }
+
+    /// <summary>Armé : au moins une arme vivante, ou une baie vivante avec des parasites à bord.</summary>
+    public static bool IsArmed(ShipState ship) =>
+        ship.Modules.Any(m => m.Alive && m.Weapon is not null)
+        || (ship.Hangar.Any(h => h.Ready + h.Rearming.Count > 0) && ship.Modules.Any(m => m.Alive && m.Def.EffectsOf<Definitions.Bay>().Any()));
 }
