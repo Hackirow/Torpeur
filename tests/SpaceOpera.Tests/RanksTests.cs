@@ -74,6 +74,32 @@ public class RanksTests
 }
 
 
+/// <summary>Capacité de commandement (n° 714) et commandants des stations (n° 715).</summary>
+public class CommandCapacityTests
+{
+    [Theory]
+    [InlineData(MilitaryRank.Rank2, 1)]
+    [InlineData(MilitaryRank.Rank5, 8)]
+    [InlineData(MilitaryRank.Rank6, 16)]
+    [InlineData(MilitaryRank.Rank7, 32)]
+    [InlineData(MilitaryRank.Rank8, 64)]
+    [InlineData(MilitaryRank.Rank9, 128)]
+    public void Each_rank_doubles_the_one_below(MilitaryRank rank, int expected) =>
+        Assert.Equal(expected, Ranks.CommandCapacity(rank));
+
+    [Fact]
+    public void Coefficient_is_a_parameter() =>
+        Assert.Equal(27, Ranks.CommandCapacity(MilitaryRank.Rank5, factor: 3));
+
+    [Theory]
+    [InlineData("bastion.ref1", MilitaryRank.Rank3)]
+    [InlineData("fort.ref1", MilitaryRank.Rank4)]
+    [InlineData("citadelle.ref1", MilitaryRank.Rank5)]
+    [InlineData("cruiser.ref1", MilitaryRank.Rank4)]
+    public void Captains_command_ships_and_stations(string design, MilitaryRank expected) =>
+        Assert.Equal(expected, Ranks.CaptainOf(TestData.Catalog.Designs[design]));
+}
+
 /// <summary>Rangs des sorties de parasites (n° 695, 699, 702).</summary>
 public class ParasiteEchelonTests
 {

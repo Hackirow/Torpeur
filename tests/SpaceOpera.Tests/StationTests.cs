@@ -133,14 +133,16 @@ public class StationTests
     }
 
     [Theory]
-    [InlineData("siege.fort")]
-    [InlineData("siege.citadelle")]
-    public void Siege_scenarios_run_and_stations_never_move(string id)
+    [InlineData("siege.bastion", 1)]
+    [InlineData("siege.fort", 1)]
+    [InlineData("siege.citadelle", 1)]
+    [InlineData("siege.fortification", 3)]
+    public void Siege_scenarios_run_and_stations_never_move(string id, int stations)
     {
         var scenario = TestData.Catalog.Scenario(id) with { RoundLimit = 60 };
         var start = ScenarioBuilder.Build(TestData.Catalog, scenario, 2).Ships
             .Where(s => s.Design.IsStation).ToDictionary(s => s.Id, s => s.Position);
-        Assert.Equal(3, start.Count);
+        Assert.Equal(stations, start.Count);
         var replay = BattleRunner.Play(TestData.Catalog, scenario, 2, keepSnapshots: true);
         var last = replay.Snapshots[^1];
         foreach (var (shipId, position) in start)

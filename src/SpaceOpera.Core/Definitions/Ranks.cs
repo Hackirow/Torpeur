@@ -91,6 +91,34 @@ public static class Ranks
     /// </summary>
     public static MilitaryRank CommandOf(ArmyEchelon echelon) => (MilitaryRank)((int)echelon + 3);
 
+    /// <summary>Coefficient entre deux rangs successifs de la capacité de commandement (n° 714, Retenu CODE : 2).</summary>
+    public const int CommandCapacityFactor = 2;
+
+    /// <summary>
+    /// Capacité de commandement d'un grade (n° 714) : chaque rang vaut <see cref="CommandCapacityFactor"/> fois le rang
+    /// inférieur, à partir de 1 pour le lieutenant ; avec 2 : capitaine de corvette 2, de frégate 4, de vaisseau 8,
+    /// commodore 16, contre-amiral 32, vice-amiral 64, amiral 128 vaisseaux en ligne sans malus.
+    /// </summary>
+    public static int CommandCapacity(MilitaryRank rank, int factor = CommandCapacityFactor)
+    {
+        int capacity = 1;
+        for (int r = (int)MilitaryRank.Rank2; r < (int)rank; r++) capacity *= factor;
+        return capacity;
+    }
+
+    /// <summary>
+    /// Commandant d'une unité (n° 715) : un capitaine commande un vaisseau ou une station ; la station prend le grade de
+    /// sa taille (Retenu CODE) : capitaine de corvette au Bastion, de frégate au Fort, de vaisseau à la Citadelle.
+    /// Commodore et au-dessus ne commandent que des formations, dont Fortifications et Grilles.
+    /// </summary>
+    public static MilitaryRank? CaptainOf(ShipDesign design) => design.Station switch
+    {
+        StationClass.Bastion => MilitaryRank.Rank3,
+        StationClass.Fort => MilitaryRank.Rank4,
+        StationClass.Citadelle => MilitaryRank.Rank5,
+        _ => CaptainOf(design.Hull),
+    };
+
     /// <summary>
     /// Grade du commandant d'un vaisseau (n° 699) : capitaine de corvette pour l'escorteur et le patrouilleur,
     /// de frégate pour le croiseur, de vaisseau pour le porteur et le cuirassé (batailleur) ; lieutenant pour un parasite

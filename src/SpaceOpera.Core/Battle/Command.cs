@@ -29,7 +29,7 @@ public sealed record Commander(
 public static class SquadronCommand
 {
     public const string MoveId = "command.squadron";
-    public const int BaseDifficulty = 100, ShipsBeforeDifficulty = 5, DifficultyPerShip = 10;
+    public const int BaseDifficulty = 100, DifficultyPerShip = 10;
     public const int ContextStep = 10, BoldCohesionCost = 5;
     /// <summary>Sans l'initiative, le malus de commandement de l'escadre augmente de 10 points ce round (Retenu CODE).</summary>
     public const int InitiativeLossPenalty = 10;
@@ -42,11 +42,14 @@ public static class SquadronCommand
     public static int LostShips(BattleState state, SquadronState sq) =>
         state.Ships.Count(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status is ShipStatus.Destroyed or ShipStatus.Wreck);
 
-    /// <summary>Difficulté : 100, plus 10 par vaisseau en ligne au-delà de 5 (n° 647).</summary>
+    /// <summary>
+    /// Difficulté : 100, plus 10 par vaisseau en ligne au-delà de la capacité de commandement du chef (n° 647, 714) ;
+    /// la capacité suit son grade (commodore 16, capitaine de vaisseau 8…), elle remplace le seuil fixe de 5.
+    /// </summary>
     public static int Difficulty(BattleState state, SquadronState sq)
     {
         int ships = state.Ships.Count(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status == ShipStatus.Active);
-        return BaseDifficulty + DifficultyPerShip * Math.Max(0, ships - ShipsBeforeDifficulty);
+        return BaseDifficulty + DifficultyPerShip * Math.Max(0, ships - Definitions.Ranks.CommandCapacity(sq.CommanderRank));
     }
 
     /// <summary>

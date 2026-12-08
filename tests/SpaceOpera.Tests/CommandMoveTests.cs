@@ -28,11 +28,15 @@ public class CommandMoveTests
     }
 
     [Fact]
-    public void Difficulty_rises_by_10_per_ship_beyond_five()
+    public void Difficulty_rises_by_10_per_ship_beyond_the_commander_capacity()
     {
-        var ships = Enumerable.Range(0, 7).Select(i => Ship(i, "patrol.ref2", 0, new Vec2(0, 10 * i))).ToList();
+        var ships = Enumerable.Range(0, 10).Select(i => Ship(i, "patrol.ref2", 0, new Vec2(0, 10 * i))).ToList();
         var sq = Squadron(0);
         var state = new BattleState { Seed = 1, Ships = ships, Squadrons = [sq] };
+        // Escadre : commodore, 16 vaisseaux sans malus (n° 714).
+        Assert.Equal(100, SquadronCommand.Difficulty(state, sq));
+        // Flottille : capitaine de vaisseau, 8 vaisseaux ; 10 en ligne = +20.
+        sq.Echelon = NavalEchelon.Flottille;
         Assert.Equal(120, SquadronCommand.Difficulty(state, sq));
     }
 

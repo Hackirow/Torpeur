@@ -72,7 +72,7 @@ public sealed class SectorDiagram : Control
                 Symbols.DrawNavalFormation(context, new Point(5.9 * u, 1.1 * u), color, Palette.FauxNoir,
                     (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: !Ship.Design.IsStation, scale: 1.0);
             // Coin haut gauche : le commandant de la formation sur le pavillon, sinon le commandant du vaisseau (n° 699).
-            var rank = sq.Flagship == Ship.Id ? sq.CommanderRank : Ranks.CaptainOf(Ship.Design.Hull);
+            var rank = sq.Flagship == Ship.Id ? sq.CommanderRank : Ranks.CaptainOf(Ship.Design);
             if (rank is { } r)
                 Symbols.DrawInsignia(context, new Point(1.1 * u, 1 * u), r, MilitaryBranch.Navy, color, 0.8);
         }
@@ -104,7 +104,7 @@ public static class ShipSheetText
             sb.AppendLine(squadron.Flagship == ship.Id
                 ? $"Pavillon de la {echelon} {number} : {MilitaryTerms.Common.Rank(squadron.CommanderRank, MilitaryBranch.Navy)}"
                 : char.ToUpperInvariant(echelon[0]) + echelon[1..] + " " + number);
-            if (squadron.Flagship != ship.Id && Ranks.CaptainOf(ship.Design.Hull) is { } captain)
+            if (squadron.Flagship != ship.Id && Ranks.CaptainOf(ship.Design) is { } captain)
                 sb.AppendLine("Commandant : " + MilitaryTerms.Common.Rank(captain, MilitaryBranch.Navy));
         }
         sb.AppendLine(CultureInfo.InvariantCulture, $"État : {Status(ship.Status)}");
