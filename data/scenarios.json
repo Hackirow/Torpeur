@@ -2,21 +2,24 @@
   "scenarios": [
     {
       "id": "duel.patrouille-escorte",
-      "description": "Deux patrouilleurs émergent et attaquent deux escorteurs qui défendent leur présence dans le système (n° 294).",
+      "description": "Trois escorteurs (336 points) émergent et attaquent quatre patrouilleurs (344) qui défendent leur présence dans le système (n° 294) ; un patrouilleur ne plonge pas (n° 92), il est le défenseur local.",
       "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
-      "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
+      "emergence": { "side": 0, "center": [0, 10], "radius": 30 },
       "squadrons": [
         { "id": 0, "side": 0, "echelon": "Flottille", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
           "mission": "Engage", "waypoints": [],
-          "ships": [ { "design": "patrol.ref2", "position": [0, 0], "heading": 0 },
-                     { "design": "patrol.ref2", "position": [0, 10], "heading": 0 } ] },
+          "ships": [ { "design": "escort.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "escort.ref1", "position": [0, 10], "heading": 0 },
+                     { "design": "escort.ref1", "position": [0, 20], "heading": 0 } ] },
         { "id": 1, "side": 1, "echelon": "Flottille", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
-          "mission": "Defend", "waypoints": [[300, 5]],
-          "ships": [ { "design": "escort.ref1", "position": [300, 0], "heading": 180 },
-                     { "design": "escort.ref1", "position": [300, 10], "heading": 180 } ] }
+          "mission": "Defend", "waypoints": [[300, 15]],
+          "ships": [ { "design": "patrol.ref2", "position": [300, 0], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 10], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 20], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 30], "heading": 180 } ] }
       ]
     },
     {

@@ -3,7 +3,7 @@ namespace SpaceOpera.Core.Definitions;
 /// <summary>
 /// Doctrine d'un empire (doctrines.json) : priorité énergétique, part de tirs réservée à l'interception,
 /// risque accepté (pertes en % des points engagés avant rupture) et posture par défaut. Valeurs de départ.
-/// <see cref="ParasiteEchelons"/> : capacité de chaque rang de parasites (n° 709, JB : technologie ou doctrine) ;
+/// <see cref="ParasiteEchelons"/> : capacité de chaque rang de parasites (n° 710, JB : technologie ou doctrine) ;
 /// les seuils par défaut s'appliquent quand la doctrine n'en donne pas.
 /// </summary>
 public sealed record Doctrine(

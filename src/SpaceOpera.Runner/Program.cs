@@ -98,6 +98,11 @@ switch (command)
             : sh.Design.Cells == 0 ? 0 : sh.Points * sh.DestroyedCells.Values.Sum() / sh.Design.Cells;
         var lossWhenWin = new Dictionary<int, long>();
         var lossWhenLose = new Dictionary<int, long>();
+        // Combats au point mort (fil TEST) : bataille close à la limite de rounds alors que plus aucun coup n'a porté
+        // (bouclier ou case) depuis plus d'une heure de jeu, les deux camps ayant perdu le contact sans le rechercher.
+        // Ils sont comptés à part pour ne pas gonfler le taux du défenseur, qui gagne à la limite de rounds.
+        int stallRounds = 3600 / scenario.RoundSeconds;
+        int phantoms = 0, phantomWins = 0;
         bool full = export is not null && args.Contains("--full");
         // Les duels sont indépendants et déterministes par graine : on les joue en parallèle par paquets,
         // puis on les compte et on les exporte dans l'ordre des graines (engagements de 1 440 à 4 320 rounds, n° 654).
@@ -120,6 +125,12 @@ switch (command)
                 var (state, replay, perRound) = results[i];
                 bool won = replay.Outcome.Winner == focus;
                 if (won) wins++;
+                int lastBlow = replay.Journal.Events.Where(e => e.Type is "ShieldHit" or "CellDestroyed").Select(e => e.Round).DefaultIfEmpty(0).Max();
+                if (replay.Outcome.Reason == "RoundLimit" && state.Round - lastBlow > stallRounds)
+                {
+                    phantoms++;
+                    if (won) phantomWins++;
+                }
                 foreach (var g in state.Ships.GroupBy(sh => sh.Side.Value))
                 {
                     int total = g.Sum(sh => sh.Points), lost = g.Sum(LostPoints);
@@ -140,6 +151,11 @@ switch (command)
         Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : {wins}/{n} = {100.0 * wins / n:0.0} % [{100 * ci.Low:0.0} ; {100 * ci.High:0.0}]");
         Console.WriteLine($"durée moyenne : {(double)rounds / n:0.0} rounds ({(double)rounds / n * scenario.RoundSeconds / 3600:0.0} h sur {scenario.MaxRounds * scenario.RoundSeconds / 3600.0:0.#} h, round de {scenario.RoundSeconds} s)");
         foreach (var (reason, count) in reasons) Console.WriteLine($"  {reason,-20} {count}");
+        if (phantoms > 0)
+        {
+            var real = SpaceOpera.Core.Statistics.WinRate.Wilson(wins - phantomWins, n - phantoms);
+            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'une heure à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {(n == phantoms ? 0 : 100.0 * (wins - phantomWins) / (n - phantoms)):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
+        }
         string Losses(Dictionary<int, long> bucket, int battles) => battles == 0 ? "-" :
             string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
         Console.WriteLine($"pertes en valeur quand le camp {focus.Value} gagne : {Losses(lossWhenWin, wins)} ; quand il perd : {Losses(lossWhenLose, n - wins)}");

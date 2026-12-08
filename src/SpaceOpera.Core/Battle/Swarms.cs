@@ -17,7 +17,7 @@ public sealed class SwarmState
 
     public int Count { get; set; }
     /// <summary>
-    /// Rang d'une sortie de parasites (n° 702, 709) : fixé au lancement par l'effectif initial, il ne baisse pas avec les
+    /// Rang d'une sortie de parasites (n° 702, 710) : fixé au lancement par l'effectif initial, il ne baisse pas avec les
     /// pertes (JB, Q45). Null pour une salve de missiles.
     /// </summary>
     public NavalEchelon? Echelon { get; init; }

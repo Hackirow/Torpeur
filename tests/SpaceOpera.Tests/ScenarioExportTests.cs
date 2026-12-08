@@ -64,7 +64,7 @@ public class ScenarioExportTests
         var errors = ScenarioBuilder.Validate(bad, TestData.Catalog).ToList();
         Assert.Contains(errors, e => e.Contains("modèle inconnu nope"));
         var overBudget = ScenarioBuilder.Validate(sc with { Budget = 150 }, TestData.Catalog).ToList();
-        Assert.Contains(overBudget, e => e.Contains("camp 1 engage 224 points"));
+        Assert.Contains(overBudget, e => e.Contains("camp 1 engage 344 points"));
         Assert.Empty(ScenarioBuilder.Validate(sc, TestData.Catalog));
     }
 
@@ -93,7 +93,7 @@ public class ScenarioExportTests
             }
             Assert.Equal(1, Count("battles"));
             Assert.True(Count("events") > 0);
-            Assert.Equal(6 * 4, Count("snapshots")); // départ + 5 rounds, 4 vaisseaux
+            Assert.Equal(6 * 7, Count("snapshots")); // départ + 5 rounds, 7 vaisseaux
             using var reason = db.CreateCommand();
             reason.CommandText = "SELECT reason, rounds FROM battles";
             using var row = reason.ExecuteReader();
