@@ -4,6 +4,7 @@
     <Project Path="src/SpaceOpera.Data/SpaceOpera.Data.csproj" />
     <Project Path="src/SpaceOpera.Ai/SpaceOpera.Ai.csproj" />
     <Project Path="src/SpaceOpera.Runner/SpaceOpera.Runner.csproj" />
+    <Project Path="src/SpaceOpera.Ui/SpaceOpera.Ui.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SpaceOpera.Tests/SpaceOpera.Tests.csproj" />

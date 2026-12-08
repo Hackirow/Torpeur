@@ -1,0 +1,42 @@
+// IHM de base de Torpeur (n° 441, Avalonia). Usage :
+//   SpaceOpera.Ui [graine] [doctrine attaquant] [doctrine défenseur]
+//   SpaceOpera.Ui --screenshot fichier.png [graine] [round] [vue 0|1|2] [vaisseau]   rendu sans écran
+using System.Globalization;
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using SpaceOpera.Ai;
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Data;
+using SpaceOpera.Ui;
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+var catalog = CatalogLoader.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "data"));
+
+if (args.Length > 0 && args[0] == "--screenshot")
+{
+    string path = args[1];
+    ulong seed = args.Length > 2 ? ulong.Parse(args[2], CultureInfo.InvariantCulture) : 1UL;
+    App.Replay = DemoBattle.Record(seed, catalog);
+    AppBuilder.Configure<App>().UseSkia()
+        .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+        .SetupWithoutStarting();
+    var window = new MainWindow(App.Replay);
+    if (args.Length > 3) window.Round = int.Parse(args[3], CultureInfo.InvariantCulture);
+    if (args.Length > 4) window.SetView(int.Parse(args[4], CultureInfo.InvariantCulture));
+    if (args.Length > 5) window.Select(new ShipId(int.Parse(args[5], CultureInfo.InvariantCulture)));
+    window.Show();
+    Dispatcher.UIThread.RunJobs();
+    var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Aucune image rendue.");
+    frame.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    Console.WriteLine($"{path} : round {window.Round}, issue {App.Replay.Outcome.Reason}");
+    return 0;
+}
+
+{
+    ulong seed = args.Length > 0 ? ulong.Parse(args[0], CultureInfo.InvariantCulture) : 1UL;
+    string att = args.Length > 1 ? args[1] : "standard";
+    string def = args.Length > 2 ? args[2] : "standard";
+    App.Replay = DemoBattle.Record(seed, catalog, attackerDoctrine: att, defenderDoctrine: def);
+    return AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace().StartWithClassicDesktopLifetime(args);
+}
