@@ -38,25 +38,15 @@ switch (command)
         return 1;
 }
 
-/// <summary>Duel de démonstration : deux patrouilleurs face à deux escorteurs, sans tirs pour l'instant.</summary>
+/// <summary>Duel de démonstration : deux patrouilleurs face à deux escorteurs, avec énergie et détection, sans tirs pour l'instant.</summary>
 public static class DemoBattle
 {
     public static (BattleOutcome Outcome, BattleJournal Journal) Run(ulong seed, Catalog catalog, int maxRounds = 60)
     {
         var state = new BattleState { Seed = seed, MaxRounds = maxRounds, Ships = [] };
         int next = 0;
-        void Add(string designId, int side, Vec2 position, double heading)
-        {
-            var design = catalog.Designs[designId];
-            var stats = DesignStats.Compute(design, catalog);
-            state.Ships.Add(new ShipState
-            {
-                Id = new ShipId(next++), Side = new SideId(side), Squadron = new SquadronId(side), Design = design,
-                Position = position, Heading = heading, Mass = stats.Mass,
-                Thrust = design.Sectors.Values.SelectMany(l => l.Modules)
-                    .Sum(p => catalog.Module(p.ModuleId).EffectsOf<SpaceOpera.Core.Definitions.Thrust>().Sum(t => t.Amount) * p.Count),
-            });
-        }
+        void Add(string designId, int side, Vec2 position, double heading) =>
+            state.Ships.Add(ShipBuilder.Create(catalog, next++, side, side, designId, position, heading));
         Add("patrol.ref2", 0, new Vec2(0, 0), 0);
         Add("patrol.ref2", 0, new Vec2(0, 10), 0);
         Add("escort.ref1", 1, new Vec2(500, 0), Math.PI);

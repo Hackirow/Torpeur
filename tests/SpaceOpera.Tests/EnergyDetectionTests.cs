@@ -1,0 +1,156 @@
+namespace SpaceOpera.Tests;
+
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Data;
+
+/// <summary>Phase d'énergie et phase de détection (n° 297, 370).</summary>
+public class EnergyDetectionTests
+{
+    private static ShipState Ship(int id, string design, int side, Vec2 pos)
+        => ShipBuilder.Create(TestData.Catalog, id, side, side, design, pos, 0);
+
+    private static BattleState State(params ShipState[] ships) => new() { Seed = 1, Ships = [.. ships] };
+
+    [Fact]
+    public void Production_matches_design_stats_when_intact()
+    {
+        var ship = Ship(0, "escort.ref1", 0, Vec2.Zero);
+        var state = State(ship);
+        new BattleRules().Step(state, [], new BattleJournal());
+        Assert.Equal(DesignStats.Compute(ship.Design, TestData.Catalog).EnergyProduced, ship.EnergyProduced);
+    }
+
+    [Fact]
+    public void Thrusters_draw_power_only_when_ordered()
+    {
+        var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var state = State(ship);
+        var rules = new BattleRules();
+        rules.Step(state, [], new BattleJournal());
+        Assert.Equal(0, ship.Thrust);
+        int idle = ship.EnergySpent;
+
+        rules.Step(state, [new SetThrust(ship.Id, 1, 0)], new BattleJournal());
+        Assert.True(ship.Thrust > 0);
+        Assert.True(ship.EnergySpent > idle);
+        Assert.True(ship.Velocity.X > 0);
+    }
+
+    [Fact]
+    public void Losing_the_reactor_cuts_everything_and_is_journaled()
+    {
+        var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<EnergyProduction>().Any())) m.CellsAlive = 0;
+        var journal = new BattleJournal();
+        new BattleRules().Step(State(ship), [new SetThrust(ship.Id, 1, 0)], journal);
+        Assert.Equal(0, ship.EnergyProduced);
+        Assert.Equal(0, ship.Thrust);
+        Assert.Contains(journal.Events, e => e.Type == "EnergyShortfall");
+    }
+
+    [Fact]
+    public void Propulsion_is_served_before_sensors()
+    {
+        var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var sensor = ship.Modules.First(m => m.Def.EffectsOf<Sensor>().Any());
+        var thruster = ship.Modules.First(m => m.Def.EffectsOf<Thrust>().Any());
+        Assert.True(Energy.Priority(thruster, Sector.Port) < Energy.Priority(sensor, Sector.Port));
+    }
+
+    [Fact]
+    public void Weapons_of_the_other_flank_are_not_served()
+    {
+        var weapon = new ModuleState
+        {
+            Def = TestData.Catalog.Module("heavycannon.mk1"), Sector = Sector.Starboard, Mount = Mount.Flank,
+            CellsAlive = 2, CrewPresent = 3,
+        };
+        Assert.Equal(int.MaxValue, Energy.Priority(weapon, Sector.Port));
+        Assert.Equal(1, Energy.Priority(weapon, Sector.Starboard));
+    }
+
+    [Theory]
+    [InlineData(0.99, ContactLevel.None)]
+    [InlineData(1, ContactLevel.Detected)]
+    [InlineData(2, ContactLevel.Classified)]
+    [InlineData(4, ContactLevel.Identified)]
+    public void Ratio_thresholds(double ratio, ContactLevel level) => Assert.Equal(level, Detection.LevelOf(ratio));
+
+    [Fact]
+    public void Ratio_follows_signal_over_noise()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "escort.ref1", 1, new Vec2(1000, 0));
+        new BattleRules().Step(State(a, b), [], new BattleJournal());
+        double expected = Detection.SensorStrength(a) * Math.Max(4, b.EnergySpent)
+                        / ((1 + Detection.JammerCount(b)) * 1000 / 100.0);
+        Assert.Equal(expected, Detection.Ratio(a, b), 9);
+    }
+
+    [Fact]
+    public void Close_enemy_is_identified_and_far_enemy_is_unseen()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var near = Ship(1, "escort.ref1", 1, new Vec2(50, 0));
+        var far = Ship(2, "escort.ref1", 1, new Vec2(1_000_000, 0));
+        var state = State(a, near, far);
+        new BattleRules().Step(state, [], new BattleJournal());
+
+        var table = state.ContactsOf(a.Side);
+        var c = table.Find(near.Id.Value)!;
+        Assert.Equal(ContactLevel.Identified, c.Level);
+        Assert.Equal("escort.ref1", c.DesignId);
+        Assert.Null(table.Find(far.Id.Value));
+    }
+
+    [Fact]
+    public void Lost_contact_becomes_a_ghost_and_keeps_what_was_learned()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "escort.ref1", 1, new Vec2(50, 0));
+        var state = State(a, b);
+        var rules = new BattleRules();
+        rules.Step(state, [], new BattleJournal());
+        var seenAt = b.Position;
+
+        b.Position = new Vec2(1_000_000, 0);
+        var journal = new BattleJournal();
+        rules.Step(state, [], journal);
+
+        var c = state.ContactsOf(a.Side).Find(b.Id.Value)!;
+        Assert.True(c.IsGhost(state.Round));
+        Assert.Equal(ContactLevel.None, c.Level);
+        Assert.Equal(ContactLevel.Identified, c.BestLevel);
+        Assert.Equal(seenAt, c.LastPosition);
+        Assert.Equal("escort.ref1", c.DesignId);
+        Assert.Contains(journal.Events, e => e.Type == "ContactLost");
+    }
+
+    [Fact]
+    public void Jammers_shorten_detection()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "escort.ref1", 1, new Vec2(1000, 0));
+        new BattleRules().Step(State(a, b), [], new BattleJournal());
+        double withJammers = Detection.Ratio(a, b);
+        foreach (var m in b.Modules.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
+        Assert.True(Detection.Ratio(a, b) > withJammers);
+    }
+
+    [Fact]
+    public void Clone_copies_modules_and_contacts_deeply()
+    {
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "escort.ref1", 1, new Vec2(50, 0));
+        var state = State(a, b);
+        new BattleRules().Step(state, [], new BattleJournal());
+        var clone = state.Clone();
+        clone.Ships[0].Modules[0].CellsAlive = 0;
+        clone.ContactsOf(a.Side).Find(1)!.Level = ContactLevel.None;
+        Assert.NotEqual(0, state.Ships[0].Modules[0].CellsAlive);
+        Assert.Equal(ContactLevel.Identified, state.ContactsOf(a.Side).Find(1)!.Level);
+    }
+}

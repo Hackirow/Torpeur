@@ -7,8 +7,8 @@ public sealed record BattleOutcome(SideId? Winner, string Reason);
 
 /// <summary>
 /// Déroulement d'un round en dix phases, dans un ordre fixe (onglet Spécification tranche 1).
-/// Squelette : commandes et mouvement newtonien (n° 45) sont en place ; les autres phases
-/// sont des étapes vides, à remplir dans cet ordre.
+/// En place : commandes, énergie, mouvement newtonien (n° 45) et détection (n° 297, 370).
+/// Les autres phases sont à remplir dans cet ordre.
 /// À l'intérieur d'une phase, les vaisseaux sont traités par identifiant croissant.
 /// </summary>
 public sealed class BattleRules
@@ -21,9 +21,10 @@ public sealed class BattleRules
         state.Round++;
         var ships = state.Ships.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).ToList();
         var orders = ApplyCommands(state, ships, commands, journal);  // 1. Commandes
-        // 2. Énergie : à venir (priorité de la doctrine).
+        Energy.Apply(state, ships, orders, journal);                  // 2. Énergie
         Move(state, ships, orders, journal);                          // 3. Mouvement
-        // 4. Détection, 5. Tirs directs, 6. Lancements, 7. Vecteurs, 8. Dégâts, 9. Entretien : à venir.
+        Detection.Apply(state, ships, journal);                       // 4. Détection
+        // 5. Tirs directs, 6. Lancements, 7. Vecteurs, 8. Dégâts, 9. Entretien : à venir.
         return CheckEnd(state);                                       // 10. Fin
     }
 

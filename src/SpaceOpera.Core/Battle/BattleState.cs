@@ -11,7 +11,6 @@ public enum ShipStatus { Active, Wreck, Destroyed, Escaped }
 
 /// <summary>
 /// État d'un vaisseau en bataille. Classe mutable : <see cref="BattleRules.Step"/> la modifie en place.
-/// Les phases de dégâts, d'énergie et de détection viendront compléter ce squelette.
 /// </summary>
 public sealed class ShipState
 {
@@ -29,10 +28,29 @@ public sealed class ShipState
     public bool FlippedThisRound { get; set; }
 
     public double Mass { get; init; }
-    public double Thrust { get; init; }
+    /// <summary>Poussée disponible ce round. Recalculée par la phase d'énergie quand le vaisseau a des modules.</summary>
+    public double Thrust { get; set; }
     public ShipStatus Status { get; set; } = ShipStatus.Active;
 
-    public ShipState Clone() => (ShipState)MemberwiseClone();
+    /// <summary>Modules instanciés. Vide pour un vaisseau de test réduit à sa masse et sa poussée.</summary>
+    public ModuleState[] Modules { get; init; } = [];
+    /// <summary>Flanc dont les armes sont servies en énergie (Retenu CODE : bâbord par défaut).</summary>
+    public Sector EngagedFlank { get; set; } = Sector.Port;
+    /// <summary>Énergie produite et dépensée ce round (phase 2) ; la dépense nourrit la détection adverse.</summary>
+    public int EnergyProduced { get; set; }
+    public int EnergySpent { get; set; }
+
+    public ShipState Clone()
+    {
+        return new ShipState
+        {
+            Id = Id, Side = Side, Squadron = Squadron, Design = Design,
+            Position = Position, Velocity = Velocity, Heading = Heading, Rolled = Rolled,
+            FlippedThisRound = FlippedThisRound, Mass = Mass, Thrust = Thrust, Status = Status,
+            Modules = [.. Modules.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
+            EnergyProduced = EnergyProduced, EnergySpent = EnergySpent,
+        };
+    }
 }
 
 public sealed class BattleState
@@ -41,6 +59,14 @@ public sealed class BattleState
     public int Round { get; set; }
     public required List<ShipState> Ships { get; init; }
     public int MaxRounds { get; init; } = 60;
+    /// <summary>Table de contacts de chaque camp (n° 370) : les IA ne lisent qu'elle.</summary>
+    public Dictionary<SideId, ContactTable> Contacts { get; init; } = [];
+
+    public ContactTable ContactsOf(SideId side)
+    {
+        if (!Contacts.TryGetValue(side, out var table)) Contacts[side] = table = new ContactTable();
+        return table;
+    }
 
     /// <summary>Copie profonde, pour les tests et les balayages.</summary>
     public BattleState Clone() => new()
@@ -49,5 +75,6 @@ public sealed class BattleState
         Round = Round,
         MaxRounds = MaxRounds,
         Ships = Ships.Select(s => s.Clone()).ToList(),
+        Contacts = Contacts.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
     };
 }

@@ -81,15 +81,7 @@ public class DeterminismTests
     {
         var catalog = TestData.Catalog;
         ShipState Ship(int id, string design, int side, Vec2 pos, double heading)
-        {
-            var d = catalog.Designs[design];
-            var stats = DesignStats.Compute(d, catalog);
-            return new ShipState
-            {
-                Id = new ShipId(id), Side = new SideId(side), Squadron = new SquadronId(side), Design = d,
-                Position = pos, Heading = heading, Mass = stats.Mass, Thrust = stats.Acceleration * stats.Mass,
-            };
-        }
+            => ShipBuilder.Create(catalog, id, side, side, design, pos, heading);
         var state = new BattleState
         {
             Seed = seed, MaxRounds = maxRounds,
