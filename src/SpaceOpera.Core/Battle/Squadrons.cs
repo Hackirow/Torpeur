@@ -32,6 +32,12 @@ public sealed class SquadronState
 
     /// <summary>Commandant (n° 649) : charisme et Escadre pour commander, perception et Astrogation pour émerger.</summary>
     public Commander Commander { get; set; } = new();
+    /// <summary>Échelon naval de la formation (n° 694, 695) : escadre par défaut.</summary>
+    public Definitions.NavalEchelon Echelon { get; set; } = Definitions.NavalEchelon.Escadre;
+
+    /// <summary>Grade du commandant : celui du scénario, sinon le grade qui commande l'échelon (n° 694), commodore à défaut.</summary>
+    public Definitions.MilitaryRank CommanderRank =>
+        Commander.Rank ?? Definitions.Ranks.CommandOf(Echelon) ?? Definitions.MilitaryRank.Rank6;
     /// <summary>Points de Cohésion payés par les compromis d'un chef audacieux (n° 646).</summary>
     public int CohesionCost { get; set; }
     /// <summary>

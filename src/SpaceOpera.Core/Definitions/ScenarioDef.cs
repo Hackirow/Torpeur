@@ -43,7 +43,8 @@ public sealed record ScenarioSquadron(
     Mission Mission,
     IReadOnlyList<Vec2> Waypoints,
     IReadOnlyList<ScenarioShip> Ships,
-    Battle.Commander? Commander = null);
+    Battle.Commander? Commander = null,
+    NavalEchelon Echelon = NavalEchelon.Escadre);
 
 /// <summary>Cap en degrés dans le fichier, 0 = proue vers +X.</summary>
 public sealed record ScenarioShip(string Design, Vec2 Position, double HeadingDegrees);

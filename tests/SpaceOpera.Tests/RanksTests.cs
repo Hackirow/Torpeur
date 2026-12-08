@@ -32,5 +32,17 @@ public class RanksTests
         Assert.Equal("division", MilitaryTerms.Common.Echelon(NavalEchelon.Division));
         Assert.NotEmpty((custom with { ArmyRanks = ["soldat"] }).Validate());
     }
+
+    [Fact]
+    public void Scenario_echelon_sets_commander_rank()
+    {
+        var state = SpaceOpera.Data.ScenarioBuilder.Build(TestData.Catalog, TestData.Catalog.Scenario("duel.patrouille-escorte"), 1);
+        Assert.All(state.Squadrons, sq => Assert.Equal(NavalEchelon.Flottille, sq.Echelon));
+        Assert.All(state.Squadrons, sq => Assert.Equal(MilitaryRank.Rank5, sq.CommanderRank)); // capitaine de vaisseau
+        var carrier = SpaceOpera.Data.ScenarioBuilder.Build(TestData.Catalog, TestData.Catalog.Scenario("duel.porteur-croiseur"), 1);
+        Assert.All(carrier.Squadrons, sq => Assert.Equal(MilitaryRank.Rank6, sq.CommanderRank)); // escadre : commodore
+        var promoted = new SpaceOpera.Core.Battle.SquadronState { Id = new(0), Side = new(0), Commander = new() { Rank = MilitaryRank.Rank7 } };
+        Assert.Equal(MilitaryRank.Rank7, promoted.CommanderRank);
+    }
 }
 

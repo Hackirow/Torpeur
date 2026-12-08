@@ -15,6 +15,8 @@ using SpaceOpera.Core.Definitions;
 public sealed class SectorDiagram : Control
 {
     public ShipState? Ship { get; set; }
+    /// <summary>Formation du vaisseau : son écu dans le coin haut droit, et l'insigne du commandant à bord du pavillon.</summary>
+    public SquadronState? Squadron { get; set; }
     private static readonly SectorConditionRule Rule = new();
     private static readonly Typeface Face = new(FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
 
@@ -51,6 +53,14 @@ public sealed class SectorDiagram : Control
             var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.FauxBlanc));
             context.DrawText(text, new Point(rect.Center.X - text.Width / 2, rect.Center.Y - text.Height / 2));
         }
+        if (Squadron is { } sq)
+        {
+            var color = Palette.OfSide(sq.Side);
+            Symbols.DrawNavalFormation(context, new Point(2.5 * c, 0.55 * c), color, Palette.FauxNoir,
+                (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 1.4);
+            if (sq.Flagship == Ship.Id)
+                Symbols.DrawInsignia(context, new Point(0.5 * c, 0.5 * c), sq.CommanderRank, MilitaryBranch.Navy, color, 1.4);
+        }
     }
 }
 
@@ -63,10 +73,18 @@ public static class ShipSheetText
         [Sector.Starboard] = "Tribord", [Sector.Stern] = "Poupe",
     };
 
-    public static string Of(ShipState ship)
+    public static string Of(ShipState ship, SquadronState? squadron = null)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(CultureInfo.InvariantCulture, $"{ship.Design.Id}  ({HullLetters.Of(ship.Design.Hull)}, camp {ship.Side.Value}, escadre {ship.Squadron.Value})");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"{ship.Design.Id}  ({HullLetters.Of(ship.Design.Hull)}, camp {ship.Side.Value}, formation {ship.Squadron.Value + 1})");
+        if (squadron is not null)
+        {
+            string echelon = MilitaryTerms.Common.Echelon(squadron.Echelon);
+            string number = (squadron.Id.Value + 1).ToString(CultureInfo.InvariantCulture);
+            sb.AppendLine(squadron.Flagship == ship.Id
+                ? $"Pavillon de la {echelon} {number} : {MilitaryTerms.Common.Rank(squadron.CommanderRank, MilitaryBranch.Navy)}"
+                : char.ToUpperInvariant(echelon[0]) + echelon[1..] + " " + number);
+        }
         sb.AppendLine(CultureInfo.InvariantCulture, $"État : {Status(ship.Status)}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"Boucliers : bâbord {ship.ShieldPort}/{ship.ShieldCapacity(Sector.Port)}, tribord {ship.ShieldStarboard}/{ship.ShieldCapacity(Sector.Starboard)}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"Énergie : {ship.EnergySpent} dépensée / {ship.EnergyProduced} produite ; flanc engagé {Names[ship.EngagedFlank].ToLowerInvariant()}");

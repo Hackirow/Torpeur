@@ -17,7 +17,8 @@ public sealed record Commander(
     int Squadron = 50,
     int Perception = 50,
     int Astrogation = 50,
-    Temperament Temperament = Temperament.Prudent);
+    Temperament Temperament = Temperament.Prudent,
+    Definitions.MilitaryRank? Rank = null);
 
 /// <summary>
 /// « Commander l'escadre » (n° 644 à 650), lancé depuis le vaisseau pavillon : à l'engagement, à chaque changement

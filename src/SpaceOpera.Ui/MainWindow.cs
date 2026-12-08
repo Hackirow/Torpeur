@@ -129,12 +129,14 @@ public sealed class MainWindow : Window
             // Vaisseau ennemi : la fiche ne montre que ce que la table de contacts sait (n° 370).
             var contact = state.ContactsOf(v).Find(ship.Id.Value);
             _diagram.Ship = null;
+            _diagram.Squadron = null;
             _sheet.Text = contact is null ? "Aucun contact." : ShipSheetText.Of(contact, state.Round);
         }
         else
         {
             _diagram.Ship = ship;
-            _sheet.Text = ship is null ? "Cliquer sur un vaisseau pour ouvrir sa fiche." : ShipSheetText.Of(ship);
+            _diagram.Squadron = ship is null ? null : state.SquadronOf(ship);
+            _sheet.Text = ship is null ? "Cliquer sur un vaisseau pour ouvrir sa fiche." : ShipSheetText.Of(ship, state.SquadronOf(ship));
         }
         _diagram.InvalidateVisual();
     }
