@@ -36,14 +36,16 @@ public sealed class SectorDiagram : Control
     public override void Render(DrawingContext context)
     {
         if (Ship is null) return;
-        double c = 60; // côté d'une case du schéma
+        // Formes rectangulaires (JB, 8/12), hauteur × largeur en cases : proue et poupe 1 × 1, bâbord et tribord 2 × 1,
+        // cœur 2 × 2 ; tout est centré sur le cœur. Les coins restent libres pour l'écu et l'insigne.
+        double c = 45; // côté d'une case du schéma
         var cells = new (Sector Sector, Rect Rect, string Label)[]
         {
-            (Sector.Bow, new Rect(c, 0, c, c), "PROUE"),
-            (Sector.Port, new Rect(0, c, c, c), "BÂB."),
-            (Sector.Core, new Rect(c, c, c, c), "CŒUR"),
-            (Sector.Starboard, new Rect(2 * c, c, c, c), "TRIB."),
-            (Sector.Stern, new Rect(c, 2 * c, c, c), "POUPE"),
+            (Sector.Bow, new Rect(1.5 * c, 0, c, c), "PROUE"),
+            (Sector.Port, new Rect(0, c, c, 2 * c), "BÂB."),
+            (Sector.Core, new Rect(c, c, 2 * c, 2 * c), "CŒUR"),
+            (Sector.Starboard, new Rect(3 * c, c, c, 2 * c), "TRIB."),
+            (Sector.Stern, new Rect(1.5 * c, 3 * c, c, c), "POUPE"),
         };
         var border = new Pen(Palette.Brush(Palette.FauxBlanc), 1);
         foreach (var (sector, rect, label) in cells)
@@ -57,12 +59,12 @@ public sealed class SectorDiagram : Control
         {
             var color = Palette.OfSide(sq.Side);
             if (Symbols.HasShield(sq.Echelon))
-                Symbols.DrawNavalFormation(context, new Point(2.5 * c, 0.45 * c), color, Palette.FauxNoir,
-                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 1.2);
+                Symbols.DrawNavalFormation(context, new Point(3.5 * c, 0.5 * c), color, Palette.FauxNoir,
+                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 1.0);
             // Coin haut gauche : le commandant de la formation sur le pavillon, sinon le commandant du vaisseau (n° 699).
             var rank = sq.Flagship == Ship.Id ? sq.CommanderRank : Ranks.CaptainOf(Ship.Design.Hull);
             if (rank is { } r)
-                Symbols.DrawInsignia(context, new Point(0.5 * c, 0.5 * c), r, MilitaryBranch.Navy, color, 1.4);
+                Symbols.DrawInsignia(context, new Point(0.65 * c, 0.5 * c), r, MilitaryBranch.Navy, color, 0.8);
         }
     }
 }
