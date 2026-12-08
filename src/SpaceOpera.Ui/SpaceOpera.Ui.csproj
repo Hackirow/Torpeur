@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- IHM de base (n° 441 : Avalonia). Vue des capteurs, fiche vaisseau, rejeu du journal. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SpaceOpera.Core\SpaceOpera.Core.csproj" />
+    <ProjectReference Include="..\SpaceOpera.Data\SpaceOpera.Data.csproj" />
+    <ProjectReference Include="..\SpaceOpera.Ai\SpaceOpera.Ai.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\data\**\*.json" Link="data\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

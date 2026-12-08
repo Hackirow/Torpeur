@@ -1,0 +1,188 @@
+namespace SpaceOpera.Ui;
+
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+
+/// <summary>
+/// Carte tactique, vue des capteurs sur fond faux-noir (n° 389). Icônes de coques (n° 332, 334) : carré et triangle
+/// fusionnés dans un rectangle 2×1, pointe vers le cap, lettre du type au centre, couleur de l'empire (n° 390).
+/// Vue d'un camp : ses vaisseaux vrais, et l'ennemi tel que le voit sa table de contacts, plein si détecté ce round,
+/// creux si fantôme (n° 405). Vue « vérité » : tout l'état vrai, pour le débogage et le rejeu.
+/// </summary>
+public sealed class TacticalMap : Control
+{
+    private const double Unit = 9; // demi-hauteur d'icône en pixels : l'icône garde sa taille au zoom (n° 325)
+
+    public BattleState? State { get; set; }
+    public IReadOnlyList<BattleEvent> RoundEvents { get; set; } = [];
+    /// <summary>Camp dont on affiche la perception ; null = vérité.</summary>
+    public SideId? Viewpoint { get; set; }
+    public ShipId? Selected { get; set; }
+    /// <summary>Emprise de la carte en UDT, fixée pour tout le rejeu afin que l'échelle ne saute pas.</summary>
+    public (Vec2 Min, Vec2 Max) Extent { get; set; } = (new Vec2(-100, -100), new Vec2(100, 100));
+
+    public event Action<ShipId?>? ShipClicked;
+
+    private static readonly Typeface Face = new(FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
+
+    private double _scale = 1;
+    private Point _origin;
+
+    private Point ToScreen(Vec2 p) => new(_origin.X + (p.X - Extent.Min.X) * _scale, _origin.Y + (Extent.Max.Y - p.Y) * _scale);
+
+    public override void Render(DrawingContext context)
+    {
+        var size = Extent.Max - Extent.Min;
+        double w = Math.Max(1, Bounds.Width), h = Math.Max(1, Bounds.Height);
+        _scale = Math.Min((w - 40) / Math.Max(1, size.X), (h - 40) / Math.Max(1, size.Y));
+        _origin = new Point((w - size.X * _scale) / 2, (h - size.Y * _scale) / 2);
+        context.FillRectangle(Palette.Brush(Palette.FauxNoir), new Rect(0, 0, w, h));
+        if (State is null) return;
+
+        DrawScale(context, h);
+        var faint = new Pen(Palette.Brush(Color.FromArgb(90, Palette.FauxBlanc.R, Palette.FauxBlanc.G, Palette.FauxBlanc.B)), 1, new DashStyle([4, 4], 0));
+        if (State.Emergence is { } z && (Viewpoint is null || Viewpoint == State.Defender || Viewpoint == z.Side))
+            context.DrawEllipse(null, faint, ToScreen(z.Center), z.Radius * _scale, z.Radius * _scale);
+        foreach (var exit in State.ExitPoints)
+        {
+            var c = ToScreen(exit);
+            context.DrawRectangle(null, new Pen(Palette.Brush(Palette.FauxBlanc), 1), new Rect(c.X - 5, c.Y - 5, 10, 10));
+        }
+
+        DrawFire(context);
+        foreach (var swarm in State.Swarms.Where(s => s.Count > 0 && Visible(s.Side)).OrderBy(s => s.Id.Value))
+            DrawSwarm(context, swarm);
+
+        foreach (var ship in State.Ships.OrderBy(s => s.Id.Value))
+        {
+            if (Viewpoint is { } side && ship.Side != side) continue;
+            if (ship.Status is ShipStatus.Destroyed or ShipStatus.Escaped) continue;
+            // Épave : couleur de l'empire éteinte, pour ne pas la confondre avec un fantôme (creux, n° 405).
+            var color = Palette.OfSide(ship.Side);
+            if (ship.Status == ShipStatus.Wreck) color = Color.FromArgb(110, color.R, color.G, color.B);
+            DrawShip(context, ship.Position, ship.Heading, color, HullLetters.Of(ship.Design.Hull),
+                filled: true, selected: ship.Id == Selected);
+        }
+        if (Viewpoint is { } me) DrawContacts(context, me);
+    }
+
+    private bool Visible(SideId side) => Viewpoint is null || Viewpoint == side;
+
+    /// <summary>Ennemis vus par la table de contacts du camp : plein si revus ce round, creux sinon (n° 405).</summary>
+    private void DrawContacts(DrawingContext context, SideId me)
+    {
+        var table = State!.ContactsOf(me);
+        foreach (var c in table.Tracks)
+        {
+            if (c.BestLevel == Core.Definitions.ContactLevel.None) continue;
+            var enemy = State.Ships.FirstOrDefault(s => s.Id.Value == c.TrackId);
+            var color = enemy is null ? Palette.Barbarians : Palette.OfSide(enemy.Side);
+            string letter = c.Hull is { } hull ? HullLetters.Of(hull) : "?";
+            double heading = c.LastVelocity.Length > 1e-6 ? Math.Atan2(c.LastVelocity.Y, c.LastVelocity.X) : 0;
+            DrawShip(context, c.LastPosition, heading, color, letter, filled: !c.IsGhost(State.Round),
+                selected: enemy is not null && enemy.Id == Selected);
+        }
+    }
+
+    private void DrawShip(DrawingContext context, Vec2 position, double heading, Color color, string letter, bool filled, bool selected)
+    {
+        var center = ToScreen(position);
+        // Repère écran : y vers le bas, donc le cap s'inverse.
+        double cos = Math.Cos(-heading), sin = Math.Sin(-heading);
+        Point P(double x, double y) => new(center.X + (x * cos - y * sin) * Unit, center.Y + (x * sin + y * cos) * Unit);
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(P(-2, -1), true);
+            g.LineTo(P(0, -1));
+            g.LineTo(P(2, 0));
+            g.LineTo(P(0, 1));
+            g.LineTo(P(-2, 1));
+            g.EndFigure(true);
+        }
+        var brush = Palette.Brush(color);
+        context.DrawGeometry(filled ? brush : null, new Pen(brush, 2), geometry);
+        if (selected) context.DrawEllipse(null, new Pen(Palette.Brush(Palette.Chartreuse), 2), center, 3 * Unit, 3 * Unit);
+        var text = new FormattedText(letter, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 11,
+            Palette.Brush(filled ? Palette.FauxBlanc : color));
+        context.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
+    }
+
+    /// <summary>Parasite = triangle et lettre (n° 332) ; salve de missiles = point et nombre.</summary>
+    private void DrawSwarm(DrawingContext context, SwarmState swarm)
+    {
+        var c = ToScreen(swarm.Position);
+        var brush = Palette.Brush(Palette.OfSide(swarm.Side));
+        string label;
+        if (swarm.Parasite is { } p)
+        {
+            double heading = swarm.Velocity.Length > 1e-6 ? Math.Atan2(swarm.Velocity.Y, swarm.Velocity.X) : 0;
+            double cos = Math.Cos(-heading), sin = Math.Sin(-heading);
+            Point P(double x, double y) => new(c.X + (x * cos - y * sin) * 6, c.Y + (x * sin + y * cos) * 6);
+            var tri = new StreamGeometry();
+            using (var g = tri.Open())
+            {
+                g.BeginFigure(P(1.2, 0), true);
+                g.LineTo(P(-0.8, -0.9));
+                g.LineTo(P(-0.8, 0.9));
+                g.EndFigure(true);
+            }
+            context.DrawGeometry(brush, null, tri);
+            label = $"{HullLetters.Of(p.Role)}{swarm.Count}";
+        }
+        else
+        {
+            context.DrawEllipse(brush, null, c, 3, 3);
+            label = swarm.Count.ToString(CultureInfo.InvariantCulture);
+        }
+        var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(Palette.FauxBlanc));
+        context.DrawText(text, new Point(c.X + 7, c.Y - 6));
+    }
+
+    /// <summary>Traits de tir du round : faux-blanc pour un coup au but, discret pour un raté.</summary>
+    private void DrawFire(DrawingContext context)
+    {
+        var hit = new Pen(Palette.Brush(Palette.Rose), 1.5);
+        var miss = new Pen(Palette.Brush(Color.FromArgb(70, Palette.FauxBlanc.R, Palette.FauxBlanc.G, Palette.FauxBlanc.B)), 1);
+        foreach (var e in RoundEvents.Where(e => e.Type is "Hit" or "Miss"))
+        {
+            var from = State!.Ships.FirstOrDefault(s => s.Id.Value == e.Source);
+            var to = State.Ships.FirstOrDefault(s => s.Id.Value == e.Target);
+            if (from is null || to is null || !Visible(from.Side) && !Visible(to.Side)) continue;
+            context.DrawLine(e.Type == "Hit" ? hit : miss, ToScreen(from.Position), ToScreen(to.Position));
+        }
+    }
+
+    private void DrawScale(DrawingContext context, double h)
+    {
+        double udt = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(1, 120 / _scale))));
+        var pen = new Pen(Palette.Brush(Palette.FauxBlanc), 1);
+        var start = new Point(16, h - 16);
+        context.DrawLine(pen, start, new Point(16 + udt * _scale, h - 16));
+        var text = new FormattedText($"{udt:0} UDT", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.FauxBlanc));
+        context.DrawText(text, new Point(16, h - 32));
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (State is null) return;
+        var p = e.GetPosition(this);
+        var hit = State.Ships
+            .Where(s => s.Status is ShipStatus.Active or ShipStatus.Wreck && (Viewpoint is null || s.Side == Viewpoint
+                || State.ContactsOf(Viewpoint.Value).Find(s.Id.Value) is { BestLevel: > Core.Definitions.ContactLevel.None }))
+            .Select(s => (s, d: Distance(p, ToScreen(Viewpoint is { } v && s.Side != v
+                ? State.ContactsOf(v).Find(s.Id.Value)!.LastPosition : s.Position))))
+            .Where(x => x.d <= 3 * Unit)
+            .OrderBy(x => x.d).Select(x => (ShipId?)x.s.Id).FirstOrDefault();
+        ShipClicked?.Invoke(hit);
+    }
+
+    private static double Distance(Point a, Point b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+}
