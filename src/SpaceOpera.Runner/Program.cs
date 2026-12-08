@@ -54,6 +54,19 @@ switch (command)
             Console.WriteLine($"  {g.Key,-20} {g.Count()}");
         return 0;
     }
+    case "events":
+    {
+        // events scénario graine [type...] : liste les événements d'une bataille, filtrés par type.
+        var positional = Positional(args);
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        var scenario = catalog.Scenario(positional[0]);
+        ulong seed = ulong.Parse(positional[1], CultureInfo.InvariantCulture);
+        var types = positional.Skip(2).ToHashSet(StringComparer.Ordinal);
+        var replay = BattleRunner.Play(catalog, scenario, seed, Doctrines(args), keepSnapshots: false);
+        foreach (var e in replay.Journal.Events.Where(e => types.Count == 0 || types.Contains(e.Type)))
+            Console.WriteLine($"R{e.Round,-3} #{e.Id.Value,-5} {e.Phase,-9} {e.Type,-18} {e.Source,3} -> {e.Target,3} [{string.Join(" ", e.Values.Select(v => v.ToString("0.##", CultureInfo.InvariantCulture)))}]{(e.Cause is { } c ? $" cause #{c.Value}" : "")}");
+        return 0;
+    }
     case "duels":
     {
         var positional = Positional(args);

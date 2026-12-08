@@ -201,4 +201,20 @@ public class SquadronsAiTests
         Assert.Equal(Math.PI / 2, thrust.Heading, 6);
         Assert.True(thrust.Throttle > 0);
     }
+
+    [Fact]
+    public void Ai_ships_do_not_run_away_past_cruise_speed()
+    {
+        // Deux escadres qui recopiaient la vitesse l'une de l'autre s'emballaient (impasse porteur contre croiseur).
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("duel.porteur-croiseur"), 1);
+        // Accélération intacte : un vaisseau qui perd ses propulseurs garde la vitesse acquise.
+        var start = replay.Snapshots[0].Ships.ToDictionary(s => s.Id, SideAi.MaxAcceleration);
+        foreach (var state in replay.Snapshots)
+            foreach (var ship in state.Ships.Where(s => s.Status == ShipStatus.Active))
+            {
+                double accel = start[ship.Id];
+                Assert.True(ship.Velocity.Length <= accel * (SideAi.CruiseRounds + 1) + 1e-6,
+                    $"round {state.Round}, vaisseau {ship.Id.Value} : {ship.Velocity.Length:0.00}");
+            }
+    }
 }
