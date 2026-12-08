@@ -167,7 +167,7 @@ public sealed class TacticalMap : Control
         context.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
     }
 
-    /// <summary>Parasite = triangle et lettre (n° 332) ; salve de missiles = point et nombre.</summary>
+    /// <summary>Parasites = 1 à 3 triangles à lettre selon le rang, et leur nombre (n° 332, 702) ; salve de missiles = point et nombre.</summary>
     private void DrawSwarm(DrawingContext context, SwarmState swarm)
     {
         var c = ToScreen(swarm.Position);
@@ -176,18 +176,9 @@ public sealed class TacticalMap : Control
         if (swarm.Parasite is { } p)
         {
             double heading = swarm.Velocity.Length > 1e-6 ? Math.Atan2(swarm.Velocity.Y, swarm.Velocity.X) : 0;
-            double cos = Math.Cos(-heading), sin = Math.Sin(-heading);
-            Point P(double x, double y) => new(c.X + (x * cos - y * sin) * 6, c.Y + (x * sin + y * cos) * 6);
-            var tri = new StreamGeometry();
-            using (var g = tri.Open())
-            {
-                g.BeginFigure(P(1.2, 0), true);
-                g.LineTo(P(-0.8, -0.9));
-                g.LineTo(P(-0.8, 0.9));
-                g.EndFigure(true);
-            }
-            context.DrawGeometry(brush, null, tri);
-            label = $"{HullLetters.Of(p.Role)}{swarm.Count}";
+            Symbols.DrawParasites(context, c, heading, Palette.OfSide(swarm.Side), Palette.FauxNoir, HullLetters.Of(p.Role),
+                swarm.Echelon ?? NavalEchelon.Aile, filled: true, scale: 1.0);
+            label = swarm.Count.ToString(CultureInfo.InvariantCulture);
         }
         else
         {
@@ -195,7 +186,8 @@ public sealed class TacticalMap : Control
             label = swarm.Count.ToString(CultureInfo.InvariantCulture);
         }
         var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(Palette.FauxBlanc));
-        context.DrawText(text, new Point(c.X + 7, c.Y - 6));
+        double dx = swarm.Parasite is null ? 7 : 7 + 9 * ((swarm.Echelon is NavalEchelon.Aile or null) ? 0 : 1);
+        context.DrawText(text, new Point(c.X + dx, c.Y - 6));
     }
 
     /// <summary>Traits de tir du round : faux-blanc pour un coup au but, discret pour un raté.</summary>

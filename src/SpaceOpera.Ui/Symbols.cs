@@ -205,4 +205,50 @@ public static class Symbols
         context.DrawGeometry(filled ? brush : null, new Pen(brush, 1.4, lineJoin: PenLineJoin.Miter), geometry);
         context.DrawEllipse(filled ? new SolidColorBrush(background) : brush, null, center, radius * 0.22, radius * 0.22);
     }
+
+    /// <summary>Nombre de triangles d'une sortie de parasites : 1 aile, 2 escadrille, 3 flottille (n° 702).</summary>
+    public static int TrianglesOf(NavalEchelon echelon) => echelon switch
+    {
+        NavalEchelon.Aile => 1,
+        NavalEchelon.Escadrille => 2,
+        _ => 3,
+    };
+
+    /// <summary>
+    /// Sortie de parasites (n° 332, 702, planche 10) : triangles pointe vers le cap (M8 0 L-6 -6,5 V6,5), lettre de
+    /// classe dans chacun. Une aile = un triangle ; une escadrille = deux côte à côte (±9) ; une flottille = trois en
+    /// tri-force, un en haut (0, −9,3) et deux en bas (±9, 4,7). Plein = détecté, creux = fantôme (n° 405).
+    /// </summary>
+    public static void DrawParasites(DrawingContext context, Point center, double heading, Color color, Color background,
+        string letter, NavalEchelon echelon, bool filled, double scale)
+    {
+        Point[] offsets = TrianglesOf(echelon) switch
+        {
+            1 => [new(0, 0)],
+            2 => [new(-9, 0), new(9, 0)],
+            _ => [new(0, -9.3), new(-9, 4.7), new(9, 4.7)],
+        };
+        var brush = new SolidColorBrush(color);
+        // Repère écran : y vers le bas, donc le cap s'inverse.
+        double cos = Math.Cos(-heading), sin = Math.Sin(-heading);
+        foreach (var o in offsets)
+        {
+            var c = new Point(center.X + o.X * scale, center.Y + o.Y * scale);
+            Point P(double x, double y) => new(c.X + (x * cos - y * sin) * scale, c.Y + (x * sin + y * cos) * scale);
+            var tri = new StreamGeometry();
+            using (var g = tri.Open())
+            {
+                g.BeginFigure(P(8, 0), true);
+                g.LineTo(P(-6, -6.5));
+                g.LineTo(P(-6, 6.5));
+                g.EndFigure(true);
+            }
+            context.DrawGeometry(filled ? brush : null, new Pen(brush, 1.4 * scale, lineJoin: PenLineJoin.Miter), tri);
+            var text = new FormattedText(letter, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, 7 * scale,
+                filled ? new SolidColorBrush(background) : brush);
+            var l = P(-1, 0);
+            context.DrawText(text, new Point(l.X - text.Width / 2, l.Y - text.Height / 2));
+        }
+    }
 }
+

@@ -16,6 +16,8 @@ public sealed class SwarmState
     public bool IsMissile => Missile is not null;
 
     public int Count { get; set; }
+    /// <summary>Rang d'une sortie de parasites selon son nombre (n° 702) ; sans objet pour une salve.</summary>
+    public NavalEchelon? Echelon => Parasite is null ? null : ParasiteEchelons.Default.Of(Count);
     /// <summary>Points de résistance de l'unité de tête ; les autres sont intactes.</summary>
     public int LeadHitPoints { get; set; }
     public Vec2 Position { get; set; }

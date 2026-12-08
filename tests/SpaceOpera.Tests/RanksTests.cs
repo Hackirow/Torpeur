@@ -69,3 +69,43 @@ public class RanksTests
     }
 }
 
+
+/// <summary>Rangs des sorties de parasites (n° 695, 699, 702).</summary>
+public class ParasiteEchelonTests
+{
+    [Theory]
+    [InlineData(1, NavalEchelon.Aile)]
+    [InlineData(4, NavalEchelon.Aile)]
+    [InlineData(5, NavalEchelon.Escadrille)]
+    [InlineData(12, NavalEchelon.Escadrille)]
+    [InlineData(13, NavalEchelon.Flottille)]
+    public void Sortie_rank_follows_the_number_of_parasites(int count, NavalEchelon expected) =>
+        Assert.Equal(expected, ParasiteEchelons.Default.Of(count));
+
+    [Fact]
+    public void Sortie_is_commanded_by_a_corvette_frigate_or_ship_captain()
+    {
+        Assert.Equal(MilitaryRank.Rank3, Ranks.CommandOf(ParasiteEchelons.Default.Of(1)));
+        Assert.Equal(MilitaryRank.Rank4, Ranks.CommandOf(ParasiteEchelons.Default.Of(8)));
+        Assert.Equal(MilitaryRank.Rank5, Ranks.CommandOf(ParasiteEchelons.Default.Of(20)));
+    }
+
+    [Fact]
+    public void Swarm_rank_drops_with_losses_and_salvos_have_none()
+    {
+        var swarm = new SpaceOpera.Core.Battle.SwarmState
+        {
+            Id = new SpaceOpera.Core.Battle.SwarmId(0), Side = new SpaceOpera.Core.Battle.SideId(0),
+            Parasite = TestData.Catalog.Parasite("fighter.mk1"), Count = 10,
+        };
+        Assert.Equal(NavalEchelon.Escadrille, swarm.Echelon);
+        swarm.Count = 3;
+        Assert.Equal(NavalEchelon.Aile, swarm.Echelon);
+        var salvo = new SpaceOpera.Core.Battle.SwarmState
+        {
+            Id = new SpaceOpera.Core.Battle.SwarmId(1), Side = new SpaceOpera.Core.Battle.SideId(0),
+            Missile = TestData.Catalog.Missiles.Values.First(), Count = 4,
+        };
+        Assert.Null(salvo.Echelon);
+    }
+}
