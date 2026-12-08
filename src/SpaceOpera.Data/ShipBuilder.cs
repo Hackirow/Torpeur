@@ -1,6 +1,7 @@
 namespace SpaceOpera.Data;
 
 using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
 
 /// <summary>Instancie un vaisseau de bataille à partir d'un plan du catalogue.</summary>
@@ -13,7 +14,7 @@ public static class ShipBuilder
         var ship = new ShipState
         {
             Id = new ShipId(id), Side = new SideId(side), Squadron = new SquadronId(squadron), Design = design,
-            Position = position, Heading = heading, Mass = stats.Mass, Points = (int)Math.Round(stats.Points),
+            Position = position, Heading = design.IsStation ? Stations.Heading : heading, Mass = stats.Mass, Points = (int)Math.Round(stats.Points),
             Modules = ModuleState.FromDesign(design, catalog.Module, catalog.Weapons.Count > 0 ? catalog.Weapon : null,
                 catalog.Missiles.Count > 0 ? catalog.Missile : null),
         };

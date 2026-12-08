@@ -19,7 +19,7 @@ public static class DesignValidator
                 }
                 used += m.Volume * p.Count;
                 bool isWeapon = m.EffectsOf<WeaponMount>().Any();
-                if (isWeapon && !MountFits(sector, p.Mount))
+                if (isWeapon && !MountFits(sector, p.Mount ?? (design.IsStation ? Stations.MountOf(sector) : null)))
                     yield return $"{design.Id} : montage {p.Mount?.ToString() ?? "absent"} impossible en {sector} pour {p.ModuleId}";
                 if (catalog.Weapons.Count > 0)
                     foreach (var w in m.EffectsOf<WeaponMount>())
@@ -45,11 +45,33 @@ public static class DesignValidator
             if (used > slots) yield return $"{design.Id} : {used} places de parasites pour {slots} places en baie";
         }
 
+        foreach (var issue in ValidateStation(design, catalog)) yield return issue;
+
         var stats = DesignStats.Compute(design, catalog);
         if (stats.Crew > stats.CommandCapacity)
             yield return $"{design.Id} : équipage {stats.Crew} pour une capacité de pont de {stats.CommandCapacity}";
         if (stats.HyperMaxMass is { } max && stats.Mass > max)
             yield return $"{design.Id} : masse {stats.Mass} au-delà des {max} que supporte le distorpeur";
+    }
+
+    /// <summary>
+    /// Station (n° 671, 687) : une classe Bastion, Fort ou Citadelle, pas de propulsion ni de distorpeur,
+    /// un déflecteur au moins de chaque côté. Inversement, seule une station a une classe de station.
+    /// </summary>
+    public static IEnumerable<string> ValidateStation(ShipDesign design, Catalog catalog)
+    {
+        if (!design.IsStation)
+        {
+            if (design.Station is not null) yield return $"{design.Id} : classe de station sur une coque {design.Hull}";
+            yield break;
+        }
+        if (design.Station is null) yield return $"{design.Id} : station sans classe (Bastion, Fort ou Citadelle)";
+        var modules = design.Sectors.Values.SelectMany(l => l.Modules).Select(p => catalog.Module(p.ModuleId)).ToList();
+        if (modules.Any(m => m.EffectsOf<Thrust>().Any())) yield return $"{design.Id} : une station n'a pas de propulseur";
+        if (modules.Any(m => m.EffectsOf<HyperDrive>().Any())) yield return $"{design.Id} : une station n'a pas de distorpeur";
+        foreach (var side in new[] { Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port })
+            if (!design.Sectors.TryGetValue(side, out var layout) || !layout.Modules.Any(p => catalog.Module(p.ModuleId).EffectsOf<Shield>().Any()))
+                yield return $"{design.Id} : pas de déflecteur au {Stations.CardinalName(side).ToLowerInvariant()}";
     }
 
     /// <summary>Références croisées : missile d'un lanceur, armes d'un parasite.</summary>

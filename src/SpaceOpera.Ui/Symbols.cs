@@ -173,4 +173,36 @@ public static class Symbols
         for (int q = 0; q < points; q++)
             context.DrawEllipse(brush, null, P((q - (points - 1) / 2.0) * 5.2, ym + 1.5), 1.9 * scale, 1.9 * scale);
     }
+
+    /// <summary>Rayon de l'icône d'une station en unités de la planche (n° 671 : taille de l'icône = taille du modèle).</summary>
+    public static double FortRadius(StationClass c) => c switch
+    {
+        StationClass.Bastion => 14,
+        StationClass.Fort => 18,
+        _ => 22,
+    };
+
+    /// <summary>
+    /// Station militaire = fort à la Vauban (n° 671, window.fortG) : étoile de 2k sommets, pointes au rayon r et
+    /// rentrants à 0,7 r, première pointe en haut ; cour centrale de 0,22 r. Plein = détecté ; creux = fantôme (n° 405),
+    /// alors la cour est pleine.
+    /// </summary>
+    public static void DrawFort(DrawingContext context, Point center, Color color, Color background, int bastions,
+        double radius, bool filled)
+    {
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            for (int q = 0; q < 2 * bastions; q++)
+            {
+                double a = -Math.PI / 2 + q * Math.PI / bastions, r = q % 2 == 1 ? radius * 0.7 : radius;
+                var pt = new Point(center.X + r * Math.Cos(a), center.Y + r * Math.Sin(a));
+                if (q == 0) g.BeginFigure(pt, true); else g.LineTo(pt);
+            }
+            g.EndFigure(true);
+        }
+        var brush = new SolidColorBrush(color);
+        context.DrawGeometry(filled ? brush : null, new Pen(brush, 1.4, lineJoin: PenLineJoin.Miter), geometry);
+        context.DrawEllipse(filled ? new SolidColorBrush(background) : brush, null, center, radius * 0.22, radius * 0.22);
+    }
 }

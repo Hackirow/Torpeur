@@ -194,7 +194,9 @@ public static class CatalogLoader
             var sectors = new Dictionary<Sector, SectorLayout>();
             foreach (var s in d.GetProperty("sectors").EnumerateObject())
             {
-                var sector = Enum.Parse<Sector>(s.Name, ignoreCase: true);
+                // Une station nomme ses secteurs north, east, south, west (n° 687) ; une arme sans montage prend celui de son côté.
+                var cardinal = Stations.FromCardinal(s.Name);
+                var sector = cardinal ?? Enum.Parse<Sector>(s.Name, ignoreCase: true);
                 var placements = s.Value.GetProperty("modules").EnumerateArray().Select(p => new ModulePlacement(
                     p.GetProperty("module").GetString()!,
                     p.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
@@ -207,7 +209,8 @@ public static class CatalogLoader
             Dictionary<string, int>? hangar = null;
             if (d.TryGetProperty("hangar", out var h))
                 hangar = h.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetInt32(), StringComparer.Ordinal);
-            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors, hangar);
+            StationClass? station = d.TryGetProperty("station", out var st) ? Enum.Parse<StationClass>(st.GetString()!) : null;
+            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors, hangar, station);
             if (!result.TryAdd(design.Id, design)) throw new CatalogException([$"Modèle en double : {design.Id}"]);
         }
         return result;

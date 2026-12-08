@@ -41,7 +41,15 @@ public sealed class SectorDiagram : Control
         // Formes rectangulaires (JB, 8/12), hauteur × largeur en unités : proue et poupe 2 × 2, flancs 4 × 2,
         // cœur 4 × 3 ; tout est centré sur le cœur. Les coins restent libres pour l'écu et l'insigne.
         double u = Unit;
-        var cells = new (Sector Sector, Rect Rect, string Label)[]
+        // Station (n° 707) : nord et sud 2 × 3, cœur 3 × 3, ouest et est 3 × 2, centrés sur le cœur.
+        var cells = Ship.Design.IsStation ? new (Sector Sector, Rect Rect, string Label)[]
+        {
+            (Sector.Bow, new Rect(2 * u, 0.5 * u, 3 * u, 2 * u), "NORD"),
+            (Sector.Port, new Rect(0, 2.5 * u, 2 * u, 3 * u), "OUEST"),
+            (Sector.Core, new Rect(2 * u, 2.5 * u, 3 * u, 3 * u), "CŒUR"),
+            (Sector.Starboard, new Rect(5 * u, 2.5 * u, 2 * u, 3 * u), "EST"),
+            (Sector.Stern, new Rect(2 * u, 5.5 * u, 3 * u, 2 * u), "SUD"),
+        } : new (Sector Sector, Rect Rect, string Label)[]
         {
             (Sector.Bow, new Rect(2.5 * u, 0, 2 * u, 2 * u), "PROUE"),
             (Sector.Port, new Rect(0, 2 * u, 2 * u, 4 * u), "BÂB."),
@@ -62,7 +70,7 @@ public sealed class SectorDiagram : Control
             var color = Palette.OfSide(sq.Side);
             if (Symbols.HasShield(sq.Echelon))
                 Symbols.DrawNavalFormation(context, new Point(5.9 * u, 1.1 * u), color, Palette.FauxNoir,
-                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 1.0);
+                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: !Ship.Design.IsStation, scale: 1.0);
             // Coin haut gauche : le commandant de la formation sur le pavillon, sinon le commandant du vaisseau (n° 699).
             var rank = sq.Flagship == Ship.Id ? sq.CommanderRank : Ranks.CaptainOf(Ship.Design.Hull);
             if (rank is { } r)
@@ -80,10 +88,15 @@ public static class ShipSheetText
         [Sector.Starboard] = "Tribord", [Sector.Stern] = "Poupe",
     };
 
+    /// <summary>Nom d'un secteur : cardinal pour une station (n° 687), de vaisseau sinon.</summary>
+    public static string SectorName(ShipState ship, Sector sector) =>
+        ship.Design.IsStation ? Stations.CardinalName(sector) : Names[sector];
+
     public static string Of(ShipState ship, SquadronState? squadron = null)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(CultureInfo.InvariantCulture, $"{ship.Design.Id}  ({HullLetters.Of(ship.Design.Hull)}, camp {ship.Side.Value}, formation {ship.Squadron.Value + 1})");
+        string kind = ship.Design.Station is { } sc ? $"{sc}, {Stations.Bastions(sc)} bastions" : HullLetters.Of(ship.Design.Hull);
+        sb.AppendLine(CultureInfo.InvariantCulture, $"{ship.Design.Id}  ({kind}, camp {ship.Side.Value}, formation {ship.Squadron.Value + 1})");
         if (squadron is not null)
         {
             string echelon = MilitaryTerms.Common.Echelon(squadron.Echelon);
@@ -95,13 +108,16 @@ public static class ShipSheetText
                 sb.AppendLine("Commandant : " + MilitaryTerms.Common.Rank(captain, MilitaryBranch.Navy));
         }
         sb.AppendLine(CultureInfo.InvariantCulture, $"État : {Status(ship.Status)}");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Boucliers : bâbord {ship.ShieldPort}/{ship.ShieldCapacity(Sector.Port)}, tribord {ship.ShieldStarboard}/{ship.ShieldCapacity(Sector.Starboard)}");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"Énergie : {ship.EnergySpent} dépensée / {ship.EnergyProduced} produite ; flanc engagé {Names[ship.EngagedFlank].ToLowerInvariant()}");
+        var sides = ship.Design.IsStation ? ShipState.ShieldSides : [Sector.Port, Sector.Starboard];
+        sb.AppendLine("Boucliers : " + string.Join(", ", sides.Select(side =>
+            string.Create(CultureInfo.InvariantCulture, $"{SectorName(ship, side).ToLowerInvariant()} {ship.ShieldOf(side)}/{ship.ShieldCapacity(side)}"))));
+        string served = ship.Design.IsStation ? "tous les côtés servis" : "flanc engagé " + Names[ship.EngagedFlank].ToLowerInvariant();
+        sb.AppendLine(CultureInfo.InvariantCulture, $"Énergie : {ship.EnergySpent} dépensée / {ship.EnergyProduced} produite ; {served}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"Équipage : {CommandPenalty.CrewAboard(ship)} pour {CommandPenalty.CrewCapacity(ship)} au pont ; malus de commandement {CommandPenalty.PercentOf(ship)} %");
         foreach (var group in ship.Modules.GroupBy(m => m.Sector).OrderBy(g => g.Key))
         {
             sb.AppendLine();
-            sb.AppendLine(CultureInfo.InvariantCulture, $"{Names[group.Key]} — {Condition(SectorDiagram.ConditionOf(ship, group.Key))}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"{SectorName(ship, group.Key)} — {Condition(SectorDiagram.ConditionOf(ship, group.Key))}");
             foreach (var m in group.GroupBy(m => m.Def.Id).OrderBy(g => g.Key, StringComparer.Ordinal))
             {
                 int alive = m.Count(x => x.Alive);
