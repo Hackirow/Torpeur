@@ -5,7 +5,7 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Phase 9 : entretien. Régénération des boucliers servis en énergie, délais des lanceurs, réarmement en baie,
-/// PC avaries (une case hors cœur tous les N rounds). Le malus de commandement viendra avec les escadres (PR 7).
+/// PC avaries (une case hors cœur tous les N rounds). Pertes des escadres et rupture (risque accepté de la doctrine).
 /// </summary>
 public static class Upkeep
 {
@@ -35,6 +35,7 @@ public static class Upkeep
                     if (effect.RoundsPerRepair > 0 && state.Round % effect.RoundsPerRepair == 0)
                         Repair(state, ship, journal);
         }
+        Squadrons.UpdateLosses(state, journal);
     }
 
     /// <summary>Remet une case au premier module endommagé hors cœur, dans l'ordre des modules.</summary>

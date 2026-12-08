@@ -7,6 +7,9 @@ public readonly record struct ShipId(int Value);
 public readonly record struct SideId(int Value);
 public readonly record struct SquadronId(int Value);
 
+/// <summary>Zone d'émersion : centre, rayon, camp arrivant et masse totale visible du défenseur (n° 372).</summary>
+public sealed record EmergenceZone(Vec2 Center, double Radius, SideId Side, double Mass);
+
 public enum ShipStatus { Active, Wreck, Destroyed, Escaped }
 
 /// <summary>
@@ -53,6 +56,10 @@ public sealed class ShipState
     public List<HangarEntry> Hangar { get; init; } = [];
     /// <summary>Ordres de lancement de parasites reçus ce round (phase 1 vers phase 6).</summary>
     public List<LaunchParasites> LaunchOrders { get; init; } = [];
+    /// <summary>Valeur en points du vaisseau, pour les pertes de l'escadre et la rupture.</summary>
+    public int Points { get; init; }
+    /// <summary>Ordre de service de l'énergie (doctrine de l'escadre).</summary>
+    public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
 
     public int ShieldOf(Sector sector) => sector switch
     {
@@ -89,7 +96,7 @@ public sealed class ShipState
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
-            LaunchOrders = [.. LaunchOrders],
+            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority,
         };
     }
 }
@@ -106,6 +113,15 @@ public sealed class BattleState
     public int NextSwarmId { get; set; }
     /// <summary>Table de contacts de chaque camp (n° 370) : les IA ne lisent qu'elle.</summary>
     public Dictionary<SideId, ContactTable> Contacts { get; init; } = [];
+    public List<SquadronState> Squadrons { get; init; } = [];
+    /// <summary>Points de sortie (n° 122) et rayon dans lequel un vaisseau en Disengage quitte le combat.</summary>
+    public List<Vec2> ExitPoints { get; init; } = [];
+    public double ExitRadius { get; init; } = 20;
+    /// <summary>Zone d'émersion de l'arrivant : le défenseur en voit le centre et la masse dès le départ (n° 67, 372).</summary>
+    public EmergenceZone? Emergence { get; init; }
+
+    public SquadronState? SquadronOf(ShipState ship) =>
+        Squadrons.FirstOrDefault(s => s.Id == ship.Squadron && s.Side == ship.Side);
 
     public ContactTable ContactsOf(SideId side)
     {
@@ -124,5 +140,9 @@ public sealed class BattleState
         Defender = Defender,
         Swarms = [.. Swarms.Select(s => s.Clone())],
         NextSwarmId = NextSwarmId,
+        Squadrons = [.. Squadrons.Select(s => s.Clone())],
+        ExitPoints = [.. ExitPoints],
+        ExitRadius = ExitRadius,
+        Emergence = Emergence,
     };
 }

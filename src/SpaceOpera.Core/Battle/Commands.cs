@@ -34,3 +34,36 @@ public sealed record LaunchParasites(ShipId Target, string ParasiteId, int Count
 {
     public ShipId? Ship => Target;
 }
+
+/// <summary>Commande d'escadre (couches mission et escadre) : elle ne vise pas un vaisseau.</summary>
+public interface ISquadronCommand : ICommand
+{
+    SquadronId Squadron { get; }
+}
+
+public sealed record SetMission(SquadronId Squadron, Definitions.Mission Mission, IReadOnlyList<Geometry.Vec2> Waypoints) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
+public sealed record SetPosture(SquadronId Squadron, Definitions.Posture Posture) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
+/// <summary>Manœuvre de l'escadre et piste visée par tous ses vaisseaux.</summary>
+public sealed record SetManeuver(SquadronId Squadron, Definitions.Maneuver Maneuver, int? TrackId) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
+/// <summary>Part des tirs d'interception réservée, en % entier.</summary>
+public sealed record SetInterceptShare(SquadronId Squadron, int Percent) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
+public sealed record SetEnergyPriority(SquadronId Squadron, IReadOnlyList<Definitions.EnergyUse> Order) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}

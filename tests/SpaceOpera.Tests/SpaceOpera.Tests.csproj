@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\src\SpaceOpera.Core\SpaceOpera.Core.csproj" />
     <ProjectReference Include="..\..\src\SpaceOpera.Data\SpaceOpera.Data.csproj" />
     <ProjectReference Include="..\..\src\SpaceOpera.Ai\SpaceOpera.Ai.csproj" />
+    <ProjectReference Include="..\..\src\SpaceOpera.Runner\SpaceOpera.Runner.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

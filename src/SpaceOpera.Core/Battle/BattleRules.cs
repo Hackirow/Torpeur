@@ -39,8 +39,14 @@ public sealed class BattleRules
         foreach (var ship in ships) { ship.FlippedThisRound = false; ship.LaunchOrders.Clear(); }
         var byId = ships.ToDictionary(s => s.Id);
 
+        // Couches mission et escadre d'abord, puis la doctrine de l'escadre descend sur ses vaisseaux.
+        foreach (var command in commands.OfType<ISquadronCommand>())
+            ApplySquadronCommand(state, command, journal);
+        Squadrons.PushDoctrine(state, ships);
+
         foreach (var command in commands)
         {
+            if (command is ISquadronCommand) continue;
             if (command.Ship is not { } id || !byId.TryGetValue(id, out var ship))
             {
                 journal.Add(state.Round, "Commands", "CommandRejected", command.Ship?.Value ?? -1, -1, null);
@@ -76,6 +82,38 @@ public sealed class BattleRules
         return orders;
     }
 
+    private static void ApplySquadronCommand(BattleState state, ISquadronCommand command, BattleJournal journal)
+    {
+        var sq = state.Squadrons.FirstOrDefault(s => s.Id == command.Squadron);
+        bool ok = sq is not null;
+        if (sq is not null)
+            switch (command)
+            {
+                case SetMission m:
+                    sq.Mission = m.Mission;
+                    sq.Waypoints = [.. m.Waypoints];
+                    break;
+                case SetPosture p:
+                    sq.Posture = p.Posture;
+                    break;
+                // Une escadre rompue garde Disengage (n° 122) mais peut encore choisir sa cible.
+                case SetManeuver m:
+                    if (!sq.Broken) sq.Maneuver = m.Maneuver;
+                    sq.TargetTrack = m.TrackId;
+                    break;
+                case SetInterceptShare i when i.Percent is >= 0 and <= 100:
+                    sq.InterceptSharePercent = i.Percent;
+                    break;
+                case SetEnergyPriority e when e.Order.Distinct().Count() == e.Order.Count:
+                    sq.EnergyPriority = [.. e.Order];
+                    break;
+                default:
+                    ok = false;
+                    break;
+            }
+        if (!ok) journal.Add(state.Round, "Commands", "CommandRejected", -1, command.Squadron.Value, null);
+    }
+
     /// <summary>Euler semi-implicite : la vitesse d'abord, puis la position. Pas de mécanique orbitale.</summary>
     private static void Move(BattleState state, List<ShipState> ships, Dictionary<ShipId, SetThrust> orders, BattleJournal journal)
     {
@@ -92,6 +130,7 @@ public sealed class BattleRules
             journal.Add(state.Round, "Movement", "Moved", ship.Id.Value, -1, null,
                 ship.Position.X, ship.Position.Y, ship.Velocity.X, ship.Velocity.Y, ship.Heading);
         }
+        Squadrons.CheckExits(state, ships, journal);
     }
 
     /// <summary>

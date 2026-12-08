@@ -1,0 +1,117 @@
+namespace SpaceOpera.Core.Battle;
+
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+
+/// <summary>
+/// Escadre en bataille : mission, posture et manœuvre fixées par l'IA (ou le joueur) par commandes ;
+/// part d'interception et priorité énergétique transmises à ses vaisseaux ; rupture quand ses pertes
+/// dépassent le risque accepté de sa doctrine.
+/// </summary>
+public sealed class SquadronState
+{
+    public required SquadronId Id { get; init; }
+    public required SideId Side { get; init; }
+    public Mission Mission { get; set; } = Mission.Engage;
+    public Posture Posture { get; set; } = Posture.Balanced;
+    public Maneuver Maneuver { get; set; } = Maneuver.Close;
+    /// <summary>Piste visée par toute l'escadre (tir concentré).</summary>
+    public int? TargetTrack { get; set; }
+    public List<Vec2> Waypoints { get; set; } = [];
+    public int InterceptSharePercent { get; set; } = Doctrine.Standard.InterceptSharePercent;
+    public int RiskAcceptedPercent { get; set; } = Doctrine.Standard.RiskAcceptedPercent;
+    public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
+    public int PointsCommitted { get; set; }
+    public int PointsLost { get; set; }
+    /// <summary>Rompue : manœuvre forcée à Disengage vers le point de sortie le plus proche.</summary>
+    public bool Broken { get; set; }
+
+    /// <summary>Pertes en % des points engagés (arrondi vers le bas).</summary>
+    public int LossPercent => PointsCommitted == 0 ? 0 : 100 * PointsLost / PointsCommitted;
+
+    public void ApplyDoctrine(Doctrine doctrine)
+    {
+        InterceptSharePercent = doctrine.InterceptSharePercent;
+        RiskAcceptedPercent = doctrine.RiskAcceptedPercent;
+        EnergyPriority = doctrine.EnergyPriority;
+        Posture = doctrine.Posture;
+    }
+
+    public SquadronState Clone()
+    {
+        var copy = (SquadronState)MemberwiseClone();
+        copy.Waypoints = [.. Waypoints];
+        return copy;
+    }
+}
+
+public static class Squadrons
+{
+    /// <summary>Recopie la doctrine de chaque escadre sur ses vaisseaux (début de la phase 1).</summary>
+    public static void PushDoctrine(BattleState state, IReadOnlyList<ShipState> ships)
+    {
+        foreach (var ship in ships)
+            if (state.SquadronOf(ship) is { } sq)
+            {
+                ship.InterceptReservePercent = sq.InterceptSharePercent;
+                ship.EnergyPriority = sq.EnergyPriority;
+            }
+    }
+
+    /// <summary>
+    /// Entretien : pertes en points (vaisseaux détruits ou épaves) et rupture quand elles dépassent strictement
+    /// le risque accepté. Une escadre rompue passe en Disengage, sans commande à part.
+    /// </summary>
+    public static void UpdateLosses(BattleState state, BattleJournal journal)
+    {
+        foreach (var sq in state.Squadrons.OrderBy(s => s.Id.Value))
+        {
+            var ships = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side).ToList();
+            sq.PointsCommitted = ships.Sum(s => s.Points);
+            sq.PointsLost = ships.Where(s => s.Status is ShipStatus.Destroyed or ShipStatus.Wreck).Sum(s => s.Points);
+            if (sq.Broken || sq.LossPercent <= sq.RiskAcceptedPercent) continue;
+            if (!ships.Any(s => s.Status == ShipStatus.Active)) continue;
+            sq.Broken = true;
+            sq.Maneuver = Maneuver.Disengage;
+            journal.Add(state.Round, "Upkeep", "SquadronBroken", sq.Id.Value, -1, null, sq.LossPercent, sq.RiskAcceptedPercent);
+        }
+    }
+
+    /// <summary>
+    /// Sortie (n° 122) : un vaisseau dont l'escadre est en Disengage et qui atteint un point de sortie quitte le combat.
+    /// </summary>
+    public static void CheckExits(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
+    {
+        if (state.ExitPoints.Count == 0) return;
+        foreach (var ship in ships)
+        {
+            if (ship.Status != ShipStatus.Active || state.SquadronOf(ship) is not { Maneuver: Maneuver.Disengage }) continue;
+            if (!state.ExitPoints.Any(p => (p - ship.Position).Length <= state.ExitRadius)) continue;
+            ship.Status = ShipStatus.Escaped;
+            journal.Add(state.Round, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
+        }
+    }
+}
+
+/// <summary>
+/// Malus de commandement, en % entier : 5 % par tranche de 4 membres d'équipage au-delà de la capacité des ponts
+/// vivants (arrondi au-dessus), plafonné à 35 %. Recalculé à chaque usage, donc sur les pertes.
+/// </summary>
+public static class CommandPenalty
+{
+    public const int PerStep = 5, StepSize = 4, Cap = 35;
+
+    public static int CrewCapacity(ShipState ship) =>
+        ship.Modules.Where(m => m.Alive).Sum(m => m.Def.EffectsOf<Command>().Sum(c => c.CrewCapacity) * m.EfficiencyPercent / 100);
+
+    public static int CrewAboard(ShipState ship) => ship.Modules.Sum(m => m.CrewPresent);
+
+    public static int PercentOf(ShipState ship)
+    {
+        if (ship.Modules.Length == 0) return 0;
+        int excess = CrewAboard(ship) - CrewCapacity(ship);
+        if (excess <= 0) return 0;
+        return Math.Min(Cap, PerStep * ((excess + StepSize - 1) / StepSize));
+    }
+}

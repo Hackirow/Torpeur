@@ -22,3 +22,9 @@ public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage }
 public enum Mission { Screen, Patrol, Scout, Engage, Defend }
 
 public enum ContactLevel { None, Detected, Classified, Identified }
+
+/// <summary>Posture d'une escadre : distance à laquelle elle referme sur un contact (n° 371 ; valeurs Retenu CODE).</summary>
+public enum Posture { Cautious, Balanced, Aggressive }
+
+/// <summary>Usages de l'énergie, dans l'ordre de priorité de la doctrine (phase 2).</summary>
+public enum EnergyUse { Thrust, Weapons, Shields, Sensors, Jammers, FireControl, Bays, DamageControl }
