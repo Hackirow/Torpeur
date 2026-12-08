@@ -107,6 +107,8 @@ public sealed class BattleState
     public int Round { get; set; }
     public required List<ShipState> Ships { get; init; }
     public int MaxRounds { get; init; } = 60;
+    /// <summary>Durée d'un round en secondes (n° 654, paramètre, 60 par défaut) : sert à afficher l'heure de l'engagement.</summary>
+    public int RoundSeconds { get; init; } = Definitions.ScenarioDef.DefaultRoundSeconds;
     /// <summary>Camp défenseur : il gagne à la limite de rounds ou si l'attaquant n'a plus rien en ligne (n° 71, 122).</summary>
     public SideId? Defender { get; init; }
     public List<SwarmState> Swarms { get; init; } = [];
@@ -137,6 +139,7 @@ public sealed class BattleState
         Seed = Seed,
         Round = Round,
         MaxRounds = MaxRounds,
+        RoundSeconds = RoundSeconds,
         Ships = Ships.Select(s => s.Clone()).ToList(),
         Contacts = Contacts.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
         Defender = Defender,

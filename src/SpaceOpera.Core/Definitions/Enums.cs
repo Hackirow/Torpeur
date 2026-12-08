@@ -11,7 +11,27 @@ public enum HullCategory { Patrol, Escort, Cruiser, Carrier, Battleship, Transpo
 public enum WeaponFamily { Cannon, Ray, Launcher, Torpedo }
 
 /// <summary>Rôle d'un parasite (n° 125, 295).</summary>
-public enum ParasiteRole { Fighter, Bomber, Shuttle }
+public enum ParasiteRole { Fighter, Bomber, Shuttle, Recon }
+
+/// <summary>
+/// Mission d'une sortie de parasites (n° 655) : chaque catégorie a les siennes (<see cref="ParasiteMissions"/>).
+/// Protect : tenir un espace (le porteur, ou un point) et y intercepter salves et parasites ;
+/// Superiority : balayer vers la piste visée et y détruire les parasites ennemis, jamais les vaisseaux ;
+/// Strike : frapper un vaisseau ; Recon : s'approcher d'une piste ou d'un point pour la détecter.
+/// </summary>
+public enum ParasiteMission { Protect, Superiority, Strike, Recon }
+
+public static class ParasiteMissions
+{
+    /// <summary>Missions permises par catégorie (n° 655). La navette n'en a pas en tranche 1 (abordage hors tranche).</summary>
+    public static IReadOnlyList<ParasiteMission> For(ParasiteRole role) => role switch
+    {
+        ParasiteRole.Fighter => [ParasiteMission.Protect, ParasiteMission.Superiority],
+        ParasiteRole.Bomber => [ParasiteMission.Strike],
+        ParasiteRole.Recon => [ParasiteMission.Recon],
+        _ => [],
+    };
+}
 
 public enum StockKind { Ammo, Fuel, Rations, Parts }
 

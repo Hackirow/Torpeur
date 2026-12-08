@@ -2,18 +2,18 @@ namespace SpaceOpera.Tests;
 
 using SpaceOpera.Data;
 
-/// <summary>Les valeurs dérivées retrouvent celles du catalogue et de calc.py (tests dorés).</summary>
+/// <summary>Les valeurs dérivées retrouvent celles du catalogue (tests dorés, calc.py puis redondance n° 656).</summary>
 public class DesignStatsTests
 {
     [Theory]
     //          modèle            masse  accél  prod  dem  1 flanc  équip  capacité  points
-    [InlineData("patrol.ref1",     33,   0.61,   24,  27,  22,      27,    40,       70)]
-    [InlineData("patrol.ref2",     33,   0.61,   24,  28,  22,      24,    30,       71)]
-    [InlineData("escort.ref1",     48,   0.62,   24,  31,  25,      30,    40,       95)]
-    [InlineData("cruiser.ref1",   111,   0.54,   48,  61,  48,      65,    80,      203)]
-    [InlineData("carrier.ref1",   107,   0.75,   48,  62,  58,      78,    80,      209)]
-    [InlineData("carrier.ref2",   117,   0.68,   72,  56,  54,      75,    80,      207)]
-    [InlineData("battleship.ref1",273,   0.44,   96, 114,  90,     136,   160,      455)]
+    [InlineData("patrol.ref1",     40,   0.50,   48,  29,  24,      32,    40,       85)]
+    [InlineData("patrol.ref2",     40,   0.50,   48,  30,  24,      29,    30,       86)]
+    [InlineData("escort.ref1",     56,   0.54,   48,  34,  28,      37,    70,      112)]
+    [InlineData("cruiser.ref1",   119,   0.51,   72,  63,  50,      70,    80,      219)]
+    [InlineData("carrier.ref1",   115,   0.70,   72,  65,  61,      85,   110,      226)]
+    [InlineData("carrier.ref2",   119,   0.67,   72,  58,  56,      77,    80,      213)]
+    [InlineData("battleship.ref1",277,   0.43,  120, 116,  92,     141,   160,      467)]
     public void Reference_hulls_match_catalogue(string id, double mass, double accel, int prod, int demand,
         int oneFlank, int crew, int capacity, double points)
     {
@@ -32,7 +32,7 @@ public class DesignStatsTests
     public void Upkeep_is_mass_to_the_power_1_2()
     {
         var s = DesignStats.Compute(TestData.Catalog.Designs["battleship.ref1"], TestData.Catalog);
-        Assert.Equal(838, s.Upkeep, 1.0);
+        Assert.Equal(852, s.Upkeep, 1.0);
     }
 
     [Fact]
@@ -41,5 +41,25 @@ public class DesignStatsTests
         // calc.py affichait 0 : le pont léger n'y était pas compté.
         var s = DesignStats.Compute(TestData.Catalog.Designs["patrol.ref2"], TestData.Catalog);
         Assert.Equal(30, s.CommandCapacity);
+    }
+
+    [Fact]
+    public void Reference_military_hulls_are_redundant()
+    {
+        foreach (var design in TestData.Catalog.Designs.Values.Where(d => Redundancy.IsMilitary(d.Hull)))
+            Assert.Empty(Redundancy.Shortfalls(design, TestData.Catalog));
+    }
+
+    [Fact]
+    public void Single_reactor_hull_is_flagged()
+    {
+        var cruiser = TestData.Catalog.Designs["cruiser.ref1"];
+        var stern = cruiser.Sectors[Core.Definitions.Sector.Stern];
+        var thinned = cruiser with
+        {
+            Sectors = cruiser.Sectors.ToDictionary(kv => kv.Key, kv => kv.Key == Core.Definitions.Sector.Stern
+                ? kv.Value with { Modules = [.. stern.Modules.Where(p => p.ModuleId != "reactor.mk1")] } : kv.Value),
+        };
+        Assert.Contains("réacteurs", Redundancy.Shortfalls(thinned, TestData.Catalog));
     }
 }

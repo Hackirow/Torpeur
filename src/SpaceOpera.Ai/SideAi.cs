@@ -10,7 +10,7 @@ using SpaceOpera.Core.Geometry;
 /// <item>mission : sans contact, l'escadre suit sa mission (écran, patrouille, éclairage, engagement, défense) ;
 /// avec un contact, elle choisit sa manœuvre selon sa posture ;</item>
 /// <item>escadre : piste commune (tir concentré) et vitesse voulue de chaque vaisseau selon la manœuvre ;</item>
-/// <item>vaisseau : poussée et cap, flanc engagé, piste visée, lancement des parasites.</item>
+/// <item>vaisseau : poussée et cap, flanc engagé, piste visée, sorties de parasites par mission (n° 655).</item>
 /// </list>
 /// Elle ne lit que la vue de son camp. Toutes les décisions sont déterministes (aucun tirage).
 /// </summary>
@@ -62,7 +62,10 @@ public sealed class SideAi(SideId side) : IBattleAi
 
             // Couches escadre et vaisseau.
             foreach (var ship in ships)
+            {
                 commands.AddRange(ShipOrders(view, ship, maneuver, target, goal, threats));
+                if (!sq.Broken) commands.AddRange(ParasiteOrders(view, sq, ship, target));
+            }
         }
         return commands;
     }
@@ -171,26 +174,47 @@ public sealed class SideAi(SideId side) : IBattleAi
             var flank = exposed is Sector.Port or Sector.Starboard ? exposed : BestFlank(ship);
             if (flank != ship.EngagedFlank) yield return new EngageFlank(ship.Id, flank);
             yield return new FireAt(ship.Id, target.TrackId);
-
-            double distance = (p - ship.Position).Length;
-            foreach (var entry in ship.Hangar.Where(h => h.Ready > 0))
-            {
-                double reach = entry.Def.Speed * entry.Def.EnduranceRounds / 2;
-                if (entry.Def.Role == ParasiteRole.Bomber && distance <= reach)
-                    yield return new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, target.TrackId);
-                else if (entry.Def.Role == ParasiteRole.Fighter && distance <= reach)
-                    yield return new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready,
-                        FightersStrike(view, ship) ? target.TrackId : null);
-            }
         }
     }
 
     /// <summary>
-    /// Chasseurs (Retenu CODE) : ils accompagnent la frappe sur la piste visée, sauf en posture prudente
-    /// où ils restent en escorte autour du porteur pour intercepter ce qui approche.
+    /// Sorties de parasites, par catégorie (n° 655, Retenu CODE). Bombardiers : frappe sur la piste visée à portée.
+    /// Chasseurs : supériorité face à un porteur classé (ses parasites sortiront de là), sinon protection du porteur ;
+    /// toujours protection en posture prudente. Reconnaissance : une sortie à la fois, vers la piste visée tant
+    /// qu'elle n'est pas identifiée, sinon vers la menace supposée (zone d'émersion, dernier contact).
     /// </summary>
-    private static bool FightersStrike(SideView view, ShipState ship) =>
-        view.Squadrons.FirstOrDefault(q => q.Id == ship.Squadron) is not { Posture: Posture.Cautious };
+    private static IEnumerable<ICommand> ParasiteOrders(SideView view, SquadronState sq, ShipState ship, Contact? target)
+    {
+        foreach (var entry in ship.Hangar.Where(h => h.Ready > 0))
+        {
+            double reach = entry.Def.Speed * entry.Def.EnduranceRounds / 2;
+            double? distance = target is null ? null : (target.LastPosition - ship.Position).Length;
+            switch (entry.Def.Role)
+            {
+                case ParasiteRole.Bomber when distance <= reach:
+                    yield return new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Strike, target!.TrackId);
+                    break;
+                case ParasiteRole.Fighter when distance <= reach:
+                    bool superiority = sq.Posture != Posture.Cautious && target!.Hull == HullCategory.Carrier;
+                    yield return superiority
+                        ? new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Superiority, target!.TrackId)
+                        : new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Protect);
+                    break;
+                case ParasiteRole.Recon when !view.OwnSwarms.Any(s => s.Carrier == ship.Id && s.Mission == ParasiteMission.Recon):
+                    if (target is { Level: < ContactLevel.Identified } && distance <= reach)
+                        yield return new LaunchParasites(ship.Id, entry.Def.Id, 1, ParasiteMission.Recon, target.TrackId);
+                    else if (target is null && SuspectedThreat(view) is { } spot && (spot - ship.Position).Length <= reach)
+                        yield return new LaunchParasites(ship.Id, entry.Def.Id, 1, ParasiteMission.Recon, Area: spot);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Menace supposée sans contact frais : zone d'émersion adverse, sinon dernier contact connu.</summary>
+    private static Vec2? SuspectedThreat(SideView view) =>
+        view.Emergence is { } z && z.Side != view.Side ? z.Center
+        : view.Contacts.Tracks.Where(c => c.LastSeenRound > 0).OrderByDescending(c => c.LastSeenRound).ThenBy(c => c.TrackId)
+            .Select(c => (Vec2?)c.LastPosition).FirstOrDefault();
 
     /// <summary>Cap qui présente les armes : le flanc le mieux armé si le vaisseau en porte, sinon la proue.</summary>
     private static double FacingFor(ShipState ship, Vec2 aim)

@@ -40,6 +40,7 @@ public static class ScenarioBuilder
         {
             Seed = seed,
             MaxRounds = scenario.MaxRounds,
+            RoundSeconds = scenario.RoundSeconds,
             Ships = ships,
             Squadrons = squadrons,
             Defender = scenario.Defender is { } def ? new SideId(def) : null,
@@ -57,7 +58,10 @@ public static class ScenarioBuilder
     public static IEnumerable<string> Validate(ScenarioDef scenario, Catalog catalog)
     {
         string id = scenario.Id;
-        if (scenario.MaxRounds <= 0) yield return $"{id} : maxRounds doit être positif";
+        if (scenario.DurationHours is < ScenarioDef.MinDurationHours or > ScenarioDef.MaxDurationHours)
+            yield return $"{id} : durationHours doit être entre {ScenarioDef.MinDurationHours} et {ScenarioDef.MaxDurationHours} h (n° 654)";
+        if (scenario.RoundSeconds <= 0) yield return $"{id} : roundSeconds doit être positif";
+        if (scenario.MaxRounds <= 0) yield return $"{id} : la limite de rounds doit être positive";
         if (scenario.Seeds <= 0) yield return $"{id} : seeds doit être positif";
         if (scenario.Squadrons.Count == 0) yield return $"{id} : aucune escadre";
         foreach (var dup in scenario.Squadrons.GroupBy(q => q.Id).Where(g => g.Count() > 1))

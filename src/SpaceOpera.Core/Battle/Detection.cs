@@ -8,6 +8,8 @@ using SpaceOpera.Core.Journal;
 /// signal = somme des senseurs servis × rendement × max(4, énergie dépensée par la cible) ;
 /// bruit = (1 + somme des brouilleurs servis × rendement) × distance ÷ 100.
 /// Rapport ≥ 1 : détecté, ≥ 2 : classé, ≥ 4 : identifié. Le camp garde le meilleur niveau du round.
+/// Les parasites à senseurs en vol (reconnaissance, n° 655) cherchent aussi : force = senseurs × nombre d'unités ;
+/// le chercheur noté dans le journal est alors −1 − numéro de l'essaim.
 /// </summary>
 public static class Detection
 {
@@ -20,10 +22,12 @@ public static class Detection
     public static double JammerCount(ShipState ship) =>
         ship.Modules.Where(m => m.Powered && m.Def.EffectsOf<Jammer>().Any()).Sum(m => m.EfficiencyPercent / 100.0);
 
-    public static double Ratio(ShipState searcher, ShipState target)
+    public static double Ratio(ShipState searcher, ShipState target) => Ratio(searcher.Position, SensorStrength(searcher), target);
+
+    public static double Ratio(Geometry.Vec2 from, double sensors, ShipState target)
     {
-        double distance = (target.Position - searcher.Position).Length;
-        double signal = SensorStrength(searcher) * Math.Max(RestingEnergy, target.EnergySpent);
+        double distance = (target.Position - from).Length;
+        double signal = sensors * Math.Max(RestingEnergy, target.EnergySpent);
         if (signal <= 0) return 0;
         double noise = (1 + JammerCount(target)) * distance / 100.0;
         return noise <= 0 ? double.PositiveInfinity : signal / noise;
@@ -40,15 +44,18 @@ public static class Detection
         foreach (var side in ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value))
         {
             var table = state.ContactsOf(side);
-            var searchers = ships.Where(s => s.Side == side).ToList();
+            var searchers = ships.Where(s => s.Side == side).Select(s => (Id: s.Id.Value, s.Position, Sensors: SensorStrength(s)))
+                .Concat(state.Swarms.Where(w => w.Side == side && w.Count > 0 && w.Parasite is { Sensors: > 0 })
+                    .OrderBy(w => w.Id.Value).Select(w => (Id: -1 - w.Id.Value, w.Position, Sensors: w.Parasite!.Sensors * w.Count)))
+                .ToList();
             foreach (var target in ships.Where(s => s.Side != side))
             {
                 var best = ContactLevel.None;
-                ShipState? by = null;
+                int by = -1;
                 foreach (var searcher in searchers)
                 {
-                    var level = LevelOf(Ratio(searcher, target));
-                    if (level > best) { best = level; by = searcher; }
+                    var level = LevelOf(Ratio(searcher.Position, searcher.Sensors, target));
+                    if (level > best) { best = level; by = searcher.Id; }
                 }
 
                 var contact = table.Find(target.Id.Value);
@@ -72,7 +79,7 @@ public static class Detection
                 if (best >= ContactLevel.Identified) contact.DesignId = target.Design.Id;
                 if (best > contact.BestLevel) contact.BestLevel = best;
                 if (best != previous)
-                    journal.Add(state.Round, "Detection", "ContactLevel", side.Value, target.Id.Value, null, (int)best, by!.Id.Value);
+                    journal.Add(state.Round, "Detection", "ContactLevel", side.Value, target.Id.Value, null, (int)best, by);
             }
         }
     }

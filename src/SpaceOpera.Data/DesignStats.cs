@@ -69,3 +69,37 @@ public sealed record DesignStats(
             Upkeep: Math.Pow(mass, UpkeepExponent));
     }
 }
+
+/// <summary>
+/// Redondance militaire (n° 656, Retenu CODE, valeurs de départ), sur le modèle des frégates modernes :
+/// au moins deux réacteurs, deux senseurs et deux conduites de tir, répartis dans au moins deux secteurs ;
+/// deux ponts dans deux secteurs à partir de l'escorteur ; production d'énergie au moins égale à
+/// 110 % de la demande à un flanc engagé. Ne s'applique qu'aux coques militaires.
+/// </summary>
+public static class Redundancy
+{
+    public const int EnergyMarginPercent = 10;
+
+    public static bool IsMilitary(HullCategory hull) =>
+        hull is HullCategory.Patrol or HullCategory.Escort or HullCategory.Cruiser or HullCategory.Carrier or HullCategory.Battleship;
+
+    /// <summary>Manques de redondance d'un modèle militaire ; vide s'il est conforme.</summary>
+    public static IReadOnlyList<string> Shortfalls(ShipDesign design, Catalog catalog)
+    {
+        var missing = new List<string>();
+        if (!IsMilitary(design.Hull)) return missing;
+        void Doubled(string what, Func<ModuleDef, bool> has)
+        {
+            var sectors = design.Sectors.Where(kv => kv.Value.Modules.Any(p => has(catalog.Module(p.ModuleId)))).Select(kv => kv.Key).ToList();
+            int count = design.Sectors.Values.SelectMany(l => l.Modules).Where(p => has(catalog.Module(p.ModuleId))).Sum(p => p.Count);
+            if (count < 2 || sectors.Count < 2) missing.Add(what);
+        }
+        Doubled("réacteurs", m => m.EffectsOf<EnergyProduction>().Any());
+        Doubled("senseurs", m => m.EffectsOf<Sensor>().Any());
+        Doubled("conduites de tir", m => m.EffectsOf<FireControl>().Any());
+        if (design.Hull != HullCategory.Patrol) Doubled("ponts", m => m.EffectsOf<Command>().Any());
+        var stats = DesignStats.Compute(design, catalog);
+        if (stats.EnergyProduced * 100 < stats.EnergyDemandOneFlank * (100 + EnergyMarginPercent)) missing.Add("marge d'énergie");
+        return missing;
+    }
+}

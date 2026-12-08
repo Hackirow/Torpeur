@@ -64,7 +64,7 @@ public class ScenarioExportTests
         var errors = ScenarioBuilder.Validate(bad, TestData.Catalog).ToList();
         Assert.Contains(errors, e => e.Contains("modèle inconnu nope"));
         var overBudget = ScenarioBuilder.Validate(sc with { Budget = 150 }, TestData.Catalog).ToList();
-        Assert.Contains(overBudget, e => e.Contains("camp 1 engage 190 points"));
+        Assert.Contains(overBudget, e => e.Contains("camp 1 engage 224 points"));
         Assert.Empty(ScenarioBuilder.Validate(sc, TestData.Catalog));
     }
 
@@ -74,7 +74,7 @@ public class ScenarioExportTests
         string path = Path.Combine(Path.GetTempPath(), $"torpeur-{Guid.NewGuid():N}.sqlite");
         try
         {
-            var sc = TestData.Catalog.Scenario(DemoBattle.ScenarioId) with { MaxRounds = 5 };
+            var sc = TestData.Catalog.Scenario(DemoBattle.ScenarioId) with { RoundLimit = 5 };
             using (var export = new SqliteExport(path, full: true))
             {
                 var state = ScenarioBuilder.Build(TestData.Catalog, sc, 1);
@@ -109,4 +109,18 @@ public class ScenarioExportTests
             File.Delete(path + "-shm");
         }
     }
+
+    [Fact]
+    public void Engagement_duration_sets_round_limit()
+    {
+        var sc = TestData.Catalog.Scenario("duel.patrouille-escorte");
+        Assert.Equal(24 * 60, sc.MaxRounds); // 24 h de rounds de 60 s (n° 654)
+        Assert.Equal(72 * 120, (sc with { DurationHours = 72, RoundSeconds = 30 }).MaxRounds);
+        Assert.Equal(5, (sc with { RoundLimit = 5 }).MaxRounds);
+        Assert.Contains(ScenarioBuilder.Validate(sc with { DurationHours = 12 }, TestData.Catalog), e => e.Contains("n° 654"));
+        var state = ScenarioBuilder.Build(TestData.Catalog, sc with { RoundSeconds = 30 }, 1);
+        Assert.Equal(48 * 60, state.MaxRounds);
+        Assert.Equal(30, state.RoundSeconds);
+    }
 }
+

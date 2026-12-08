@@ -70,6 +70,20 @@ public static class Launch
             var entry = ship.Hangar.FirstOrDefault(h => h.Def.Id == order.ParasiteId);
             if (entry is null) { journal.Add(state.Round, "Launch", "CommandRejected", ship.Id.Value, -1, null); continue; }
             var def = entry.Def;
+            if (!ParasiteMissions.For(def.Role).Contains(order.Mission))
+            {
+                journal.Add(state.Round, "Launch", "CommandRejected", ship.Id.Value, -1, null);
+                continue;
+            }
+            ShipId? target = order.Mission == ParasiteMission.Strike && order.TrackId is { } track
+                             && state.ContactsOf(ship.Side).Find(track) is { } c && !c.IsGhost(state.Round)
+                             && byId.ContainsKey(track) ? new ShipId(track) : null;
+            // Une frappe sans piste valide n'a pas de cible : elle ne part pas.
+            if (order.Mission == ParasiteMission.Strike && target is null)
+            {
+                journal.Add(state.Round, "Launch", "LaunchBlocked", ship.Id.Value, -1, null);
+                continue;
+            }
             int count = Math.Min(order.Count, Math.Min(entry.Ready, def.BaySlots == 0 ? 0 : places / def.BaySlots));
             while (count > 0 && !(HasStock(ship, StockKind.Fuel, def.FuelPerSortie * def.BaySlots * count)
                                   && HasStock(ship, StockKind.Ammo, def.AmmoPerSortie * def.BaySlots * count)))
@@ -81,16 +95,16 @@ public static class Launch
             entry.Ready -= count;
             places -= count * def.BaySlots;
 
-            ShipId? target = order.TrackId is { } track && state.ContactsOf(ship.Side).Find(track) is { } c
-                             && !c.IsGhost(state.Round) && byId.ContainsKey(track) ? new ShipId(track) : null;
             var swarm = new SwarmState
             {
                 Id = new SwarmId(state.NextSwarmId++), Side = ship.Side, Parasite = def, Weapons = entry.Weapons,
                 Count = count, LeadHitPoints = def.HitPoints, Position = ship.Position, Velocity = Vec2.Zero,
                 RoundsLeft = def.EnduranceRounds, Target = target, Carrier = ship.Id, ShotsLeft = def.ShotsPerSortie,
+                Mission = order.Mission, TrackId = order.Mission == ParasiteMission.Strike ? null : order.TrackId, Area = order.Area,
             };
             state.Swarms.Add(swarm);
-            journal.Add(state.Round, "Launch", "ParasitesLaunched", ship.Id.Value, target?.Value ?? -1, null, swarm.Id.Value, count);
+            journal.Add(state.Round, "Launch", "ParasitesLaunched", ship.Id.Value, target?.Value ?? order.TrackId ?? -1, null,
+                swarm.Id.Value, count, (int)order.Mission);
         }
     }
 

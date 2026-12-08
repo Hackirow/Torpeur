@@ -3,7 +3,7 @@
     {
       "id": "duel.patrouille-escorte",
       "description": "Deux patrouilleurs émergent et attaquent deux escorteurs qui défendent leur présence dans le système (n° 294).",
-      "maxRounds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
@@ -22,7 +22,7 @@
     {
       "id": "duel.porteur-croiseur",
       "description": "Un porteur et son escorteur émergent face à un croiseur défenseur : triangle avec parasites (n° 125, 295).",
-      "maxRounds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
@@ -40,7 +40,7 @@
     {
       "id": "poursuite.rupture",
       "description": "Deux patrouilleurs à la doctrine prudente rompent vite ; deux escorteurs en mission de poursuite tentent de les retenir avant la sortie (n° 642, 651).",
-      "maxRounds": 60, "seeds": 500, "defender": 1, "budget": null,
+      "durationHours": 24, "roundSeconds": 60, "seeds": 500, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
@@ -59,7 +59,7 @@
     {
       "id": "patrouille.recherche",
       "description": "Une escorte patrouille entre trois points pendant qu'un patrouilleur émerge à l'écart (n° 371).",
-      "maxRounds": 60, "seeds": 200, "defender": 1, "budget": null,
+      "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-80, 150]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [-40, 150], "radius": 30 },
       "squadrons": [

@@ -61,14 +61,14 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
-    public void Fighters_launch_attack_return_and_dock()
+    public void Bombers_launch_strike_return_and_dock()
     {
         var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
-        var enemy = Ship(1, "patrol.ref2", 1, new Vec2(60, 0));
+        var enemy = Ship(1, "battleship.ref1", 1, new Vec2(60, 0));
         enemy.InterceptReservePercent = 0;
         int initial = carrier.Hangar.Sum(h => h.Ready);
         var state = new BattleState { Seed = 2, Ships = [carrier, enemy] };
-        var journal = Run(state, 30, s => s.Round == 0 ? [new LaunchParasites(carrier.Id, "fighter.mk1", 4, enemy.Id.Value)] : []);
+        var journal = Run(state, 30, s => s.Round == 0 ? [new LaunchParasites(carrier.Id, "bomber.mk1", 1, ParasiteMission.Strike, enemy.Id.Value)] : []);
 
         Assert.Contains(journal.Events, e => e.Type == "ParasitesLaunched");
         Assert.Contains(journal.Events, e => e.Type is "ParasiteHit" or "ParasiteMiss");
@@ -86,7 +86,7 @@ public class VectorsUpkeepTests
         var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
         int bays = carrier.Modules.Count(m => m.Def.EffectsOf<Bay>().Any());
         var state = new BattleState { Seed = 1, Ships = [carrier] };
-        var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, null)]);
+        var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, ParasiteMission.Protect)]);
         int launched = journal.Events.Where(e => e.Type == "ParasitesLaunched").Sum(e => (int)e.Values[1]);
         Assert.Equal(Math.Min(16, bays * Launch.PlacesPerBayPerRound), launched);
     }
@@ -152,8 +152,50 @@ public class VectorsUpkeepTests
                 Ships = [Ship(0, "carrier.ref1", 0, Vec2.Zero), Ship(1, "escort.ref1", 0, new Vec2(0, 20)),
                          Ship(2, "cruiser.ref1", 1, new Vec2(120, 0), Math.PI), Ship(3, "patrol.ref2", 1, new Vec2(120, 20), Math.PI)],
             };
-            return Run(state, 40, s => s.Round % 5 == 0 ? [new LaunchParasites(new ShipId(0), "fighter.mk1", 4, 2)] : []);
+            return Run(state, 40, s => s.Round % 5 == 0 ? [new LaunchParasites(new ShipId(0), "bomber.mk1", 2, ParasiteMission.Strike, 2),
+                                                               new LaunchParasites(new ShipId(0), "fighter.mk1", 4, ParasiteMission.Protect)] : []);
         }
         Assert.Equal(Play(9).Fingerprint(), Play(9).Fingerprint());
     }
+
+    [Fact]
+    public void Each_parasite_category_keeps_to_its_missions()
+    {
+        var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
+        var enemy = Ship(1, "patrol.ref2", 1, new Vec2(60, 0));
+        var state = new BattleState { Seed = 1, Ships = [carrier, enemy] };
+        // Un chasseur ne frappe pas un vaisseau, un bombardier ne protège pas (n° 655).
+        var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 2, ParasiteMission.Strike, enemy.Id.Value),
+                                          new LaunchParasites(carrier.Id, "bomber.mk1", 2, ParasiteMission.Protect)]);
+        Assert.Equal(2, journal.Events.Count(e => e.Type == "CommandRejected"));
+        Assert.DoesNotContain(journal.Events, e => e.Type == "ParasitesLaunched");
+    }
+
+    [Fact]
+    public void Fighters_on_protect_never_fire_at_ships()
+    {
+        var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
+        var enemy = Ship(1, "patrol.ref2", 1, new Vec2(30, 0));
+        var state = new BattleState { Seed = 3, Ships = [carrier, enemy] };
+        var journal = Run(state, 10, s => s.Round == 0 ? [new LaunchParasites(carrier.Id, "fighter.mk1", 4, ParasiteMission.Protect)] : []);
+        Assert.Contains(journal.Events, e => e.Type == "ParasitesLaunched");
+        Assert.DoesNotContain(journal.Events, e => e.Type is "ParasiteHit" or "ParasiteMiss");
+    }
+
+    [Fact]
+    public void Recon_parasite_extends_side_detection()
+    {
+        // Un patrouilleur loin du porteur, qui le classe sans l'identifier : la reconnaissance l'identifie
+        // (chercheur noté −1 − numéro de l'essaim).
+        var carrier = Ship(0, "carrier.ref2", 0, Vec2.Zero);
+        var far = Ship(1, "patrol.ref2", 1, new Vec2(700, 0));
+        var state = new BattleState { Seed = 1, Ships = [carrier, far] };
+        var journal = Run(state, 25, s => s.Round == 0
+            ? [new LaunchParasites(carrier.Id, "recon.mk1", 1, ParasiteMission.Recon, Area: new Vec2(700, 0))] : []);
+        var levels = journal.Events.Where(e => e.Type == "ContactLevel" && e.Source == 0 && e.Target == far.Id.Value).ToList();
+        Assert.Equal((double)ContactLevel.Classified, levels[0].Values[0]);
+        Assert.Contains(levels, e => e.Values[0] == (double)ContactLevel.Identified && e.Values[1] < 0);
+        Assert.DoesNotContain(journal.Events, e => e.Type is "ParasiteHit" or "ParasiteMiss");
+    }
 }
+
