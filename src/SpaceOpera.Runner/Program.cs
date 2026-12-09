@@ -7,6 +7,9 @@
 //                              du défenseur avec intervalle de Wilson, issues, durée ; export SQLite avec --db
 //                              (battles ; --full ajoute events, snapshots et contacts)
 //                              --hours H (24 à 72), --round-seconds S, --rounds N : durée de l'engagement (n° 654)
+//   doctrines [scénario...] [--n N] [--doctrines a,b,c]
+//                              matrice des doctrines (n° 720, outil du fil TEST) : chaque couple (attaquant,
+//                              défenseur) joué sur N graines ; CSV sur la sortie standard
 // Option commune : --data dossier (défaut : data).
 using System.Globalization;
 using SpaceOpera.Ai;
@@ -161,6 +164,57 @@ switch (command)
         if (dbPath is not null) Console.WriteLine($"export : {dbPath}");
         return 0;
     }
+    case "doctrines":
+    {
+        // Matrice des doctrines (n° 720, besoin du fil TEST) : pour chaque scénario à défenseur et chaque couple
+        // (doctrine de l'attaquant, doctrine du défenseur), victoires du défenseur, pertes en valeur de chaque camp
+        // (en moyenne, puis selon l'issue) et part de la valeur qui s'échappe. Une ligne CSV par couple.
+        var positional = Positional(args);
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        var ids = positional.Count > 0 ? positional
+            : catalog.Scenarios.Values.Where(sc => sc.Defender is not null).Select(sc => sc.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
+        var names = Option(args, "--doctrines")?.Split(',') ?? [.. catalog.Doctrines.Keys.OrderBy(x => x, StringComparer.Ordinal)];
+        Console.WriteLine("scenario,attacker,defender,n,defender_wins,defender_pct,att_lost_pct,def_lost_pct,"
+            + "def_win_att_lost,def_win_def_lost,def_lose_att_lost,def_lose_def_lost,att_escaped_pct,def_escaped_pct");
+        foreach (var id in ids)
+        {
+            var scenario = WithDuration(catalog.Scenario(id), args);
+            if (scenario.Defender is not { } defender) continue;
+            int n = Option(args, "--n") is { } nText ? int.Parse(nText, CultureInfo.InvariantCulture) : scenario.Seeds;
+            var attackers = scenario.Squadrons.Select(q => q.Side).Where(sd => sd != defender).Distinct().ToList();
+            foreach (var att in names)
+                foreach (var def in names)
+                {
+                    var doctrines = attackers.ToDictionary(sd => sd, _ => att);
+                    doctrines[defender] = def;
+                    var rows = new (bool Won, int AttLost, int DefLost, int AttEsc, int DefEsc)[n];
+                    Parallel.For(0, n, i =>
+                    {
+                        var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(i + 1), doctrines);
+                        var replay = BattleRunner.Play(state, keepSnapshots: false);
+                        int Pct(bool defenderSide, Func<ShipState, int> value)
+                        {
+                            var ships = state.Ships.Where(sh => (sh.Side.Value == defender) == defenderSide).ToList();
+                            int total = ships.Sum(sh => sh.Points);
+                            return total == 0 ? 0 : 100 * ships.Sum(value) / total;
+                        }
+                        static int Escaped(ShipState sh) => sh.Status == ShipStatus.Escaped ? sh.Points : 0;
+                        rows[i] = (replay.Outcome.Winner?.Value == defender,
+                            Pct(false, sh => sh.LostPoints), Pct(true, sh => sh.LostPoints), Pct(false, Escaped), Pct(true, Escaped));
+                    });
+                    var won = rows.Where(r => r.Won).ToList();
+                    var lost = rows.Where(r => !r.Won).ToList();
+                    static string Avg(IEnumerable<int> values) => values.Any() ? values.Average().ToString("0.0", CultureInfo.InvariantCulture) : "";
+                    Console.WriteLine(string.Join(",", scenario.Id, att, def, n.ToString(CultureInfo.InvariantCulture),
+                        won.Count.ToString(CultureInfo.InvariantCulture), (100.0 * won.Count / n).ToString("0.0", CultureInfo.InvariantCulture),
+                        Avg(rows.Select(r => r.AttLost)), Avg(rows.Select(r => r.DefLost)),
+                        Avg(won.Select(r => r.AttLost)), Avg(won.Select(r => r.DefLost)),
+                        Avg(lost.Select(r => r.AttLost)), Avg(lost.Select(r => r.DefLost)),
+                        Avg(rows.Select(r => r.AttEsc)), Avg(rows.Select(r => r.DefEsc))));
+                }
+        }
+        return 0;
+    }
     default:
         Console.Error.WriteLine($"Commande inconnue : {command}");
         return 1;
@@ -190,7 +244,7 @@ static string? Option(string[] args, string name)
 /// <summary>Arguments hors options, après la commande.</summary>
 static List<string> Positional(string[] args)
 {
-    string[] withValue = ["--data", "--n", "--doctrine", "--db", "--hours", "--round-seconds", "--rounds"];
+    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--hours", "--round-seconds", "--rounds"];
     var result = new List<string>();
     for (int i = 1; i < args.Length; i++)
     {
