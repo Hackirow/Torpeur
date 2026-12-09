@@ -21,6 +21,9 @@ public sealed class BattleRules
         if (state.Round == 0) Navigation.Emerge(state, journal);       // « Émerger » avant le premier round (n° 651)
         state.Round++;
         var ships = state.Ships.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).ToList();
+        // Plans (n° 729) : affectations du round, puis avancement ; les ordres des étapes passent avant les autres.
+        foreach (var assign in commands.OfType<AssignPlan>()) Plans.PlanRunner.Assign(state, assign, journal);
+        commands = [.. Plans.PlanRunner.Advance(state, journal), .. commands.Where(c => c is not AssignPlan)];
         var orders = ApplyCommands(state, ships, commands, journal);  // 1. Commandes
         Energy.Apply(state, ships, orders, journal);                  // 2. Énergie
         Move(state, ships, orders, journal);                          // 3. Mouvement

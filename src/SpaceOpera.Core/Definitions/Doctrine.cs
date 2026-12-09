@@ -14,6 +14,9 @@ public sealed record Doctrine(
     Posture Posture,
     ParasiteEchelons? ParasiteEchelons = null)
 {
+    /// <summary>Plans types de la doctrine (n° 455, 728), par identifiant dans plans.json.</summary>
+    public IReadOnlyList<string> PlanTypes { get; init; } = [];
+
     public static readonly IReadOnlyList<EnergyUse> DefaultEnergyPriority =
     [
         EnergyUse.Thrust, EnergyUse.Weapons, EnergyUse.Shields, EnergyUse.Sensors,
