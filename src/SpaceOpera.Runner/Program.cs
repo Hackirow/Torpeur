@@ -153,10 +153,13 @@ switch (command)
         Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : {wins}/{n} = {100.0 * wins / n:0.0} % [{100 * ci.Low:0.0} ; {100 * ci.High:0.0}]");
         Console.WriteLine($"durée moyenne : {(double)rounds / n:0.0} rounds ({(double)rounds / n * scenario.RoundSeconds / 3600:0.0} h sur {scenario.MaxRounds * scenario.RoundSeconds / 3600.0:0.#} h, round de {scenario.RoundSeconds} s)");
         foreach (var (reason, count) in reasons) Console.WriteLine($"  {reason,-20} {count}");
-        if (phantoms > 0)
+        if (phantoms == n)
+            // Tous au point mort (par exemple deux camps silencieux, n° 752) : pas de taux hors point mort à calculer.
+            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'une heure à la limite) : {phantoms} ; aucun combat hors point mort");
+        else if (phantoms > 0)
         {
             var real = SpaceOpera.Core.Statistics.WinRate.Wilson(wins - phantomWins, n - phantoms);
-            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'une heure à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {(n == phantoms ? 0 : 100.0 * (wins - phantomWins) / (n - phantoms)):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
+            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'une heure à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {100.0 * (wins - phantomWins) / (n - phantoms):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
         }
         string Losses(Dictionary<int, long> bucket, int battles) => battles == 0 ? "-" :
             string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
