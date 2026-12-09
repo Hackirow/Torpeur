@@ -2,7 +2,7 @@
   "scenarios": [
     {
       "id": "duel.patrouille-escorte",
-      "description": "Trois escorteurs (336 points) émergent et attaquent quatre patrouilleurs (344) qui défendent leur présence dans le système (n° 294) ; un patrouilleur ne plonge pas (n° 92), il est le défenseur local.",
+      "description": "Trois escorteurs (348 points) émergent et attaquent quatre patrouilleurs (360) qui défendent leur présence dans le système (n° 294) ; un patrouilleur ne plonge pas (n° 92), il est le défenseur local.",
       "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 10], "radius": 30 },

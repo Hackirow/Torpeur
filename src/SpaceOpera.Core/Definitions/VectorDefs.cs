@@ -1,6 +1,9 @@
 namespace SpaceOpera.Core.Definitions;
 
-/// <summary>Missile : vole en ligne droite à vitesse constante ; guidé, il se recale chaque round sur sa cible.</summary>
+/// <summary>
+/// Missile : vole en ligne droite à vitesse constante ; guidé, il se recale chaque round sur sa cible.
+/// Il ne consomme que l'ordonnance (n° 723).
+/// </summary>
 public sealed record MissileDef(
     string Id,
     int ModuleDamage,
@@ -11,8 +14,7 @@ public sealed record MissileDef(
     double Accuracy,
     double UnguidedFactor,
     int HitPoints,
-    int Fuel,
-    int Ammo);
+    int Ordnance);
 
 /// <summary>
 /// Parasite embarqué (n° 125, 295). Une place en baie par unité de <see cref="BaySlots"/>.

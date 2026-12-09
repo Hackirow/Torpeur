@@ -36,10 +36,10 @@ public static class Launch
             if (!launcher.Powered || !launcher.Alive || launcher.Cooldown > 0) continue;
             var target = Fire.ChooseTarget(ship, launcher, table, byId, state.Round);
             if (target is null) continue;
-            // Un missile ne prend que des munitions en bataille ; son carburant compte pour la logistique (Retenu CODE).
-            if (!Fire.TakeStock(ship, StockKind.Ammo, missile.Ammo))
+            // Un lanceur ne consomme que l'ordonnance (n° 723).
+            if (!Fire.TakeStock(ship, StockKind.Ordnance, missile.Ordnance))
             {
-                journal.Add(state.Round, "Launch", "OutOfAmmo", ship.Id.Value, target.Value.Ship.Id.Value, null, index);
+                journal.Add(state.Round, "Launch", "OutOfOrdnance", ship.Id.Value, target.Value.Ship.Id.Value, null, index);
                 continue;
             }
 
@@ -85,13 +85,16 @@ public static class Launch
                 continue;
             }
             int count = Math.Min(order.Count, Math.Min(entry.Ready, def.BaySlots == 0 ? 0 : places / def.BaySlots));
+            // Réarmement d'une sortie (n° 723, Retenu CODE) : ordonnance pour un parasite armé de torpilles ou de missiles,
+            // munitions pour un parasite armé de canons.
+            var sortieStock = entry.Weapons.Any(w => w.Family is WeaponFamily.Launcher or WeaponFamily.Torpedo) ? StockKind.Ordnance : StockKind.Ammo;
             while (count > 0 && !(HasStock(ship, StockKind.Fuel, def.FuelPerSortie * def.BaySlots * count)
-                                  && HasStock(ship, StockKind.Ammo, def.AmmoPerSortie * def.BaySlots * count)))
+                                  && HasStock(ship, sortieStock, def.AmmoPerSortie * def.BaySlots * count)))
                 count--;
             if (count == 0) { journal.Add(state.Round, "Launch", "LaunchBlocked", ship.Id.Value, -1, null); continue; }
 
             Fire.TakeStock(ship, StockKind.Fuel, def.FuelPerSortie * def.BaySlots * count);
-            Fire.TakeStock(ship, StockKind.Ammo, def.AmmoPerSortie * def.BaySlots * count);
+            Fire.TakeStock(ship, sortieStock, def.AmmoPerSortie * def.BaySlots * count);
             entry.Ready -= count;
             places -= count * def.BaySlots;
 

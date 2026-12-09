@@ -1,6 +1,6 @@
 {
   "missiles": [
     { "id": "missile.mk1", "moduleDamage": 4, "shieldDamage": 4, "penetration": 2,
-      "speed": 40, "enduranceRounds": 5, "accuracy": 0.8, "unguidedFactor": 0.5, "hitPoints": 1, "fuel": 1, "ammo": 1 }
+      "speed": 40, "enduranceRounds": 5, "accuracy": 0.8, "unguidedFactor": 0.5, "hitPoints": 1, "ordnance": 1 }
   ]
 }
