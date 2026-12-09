@@ -11,3 +11,13 @@ dotnet run -c Release --project src/SpaceOpera.Runner -- duels eq.P4-def.E3 --n 
 - `siege_curve_scenarios.py` : courbe de siège (n° 711, règle des 3 contre 1), une défense fixe (Bastion, Fort, Citadelle, Citadelle et deux Bastions) contre 1 à 12 croiseurs.
 
 Scripts du fil TEST, intégrés par CODE (PR 19). La commande `duels` affiche les pertes en valeur de chaque camp et compte à part les combats au point mort (limite de rounds atteinte sans un coup porté depuis plus d’une heure de jeu, contact perdu des deux côtés), avec le taux du camp suivi hors point mort.
+
+## Matrice des doctrines (n° 720)
+
+`DoctrineMatrix` joue chaque couple (doctrine de l'attaquant, doctrine du défenseur) et sort un CSV : victoires du défenseur, pertes en valeur de chaque camp (épave en entier, dégâts au prorata des cases), part de la valeur qui s'échappe, et pertes selon l'issue.
+
+```sh
+dotnet run -c Release --project tools/balance/DoctrineMatrix -- /tmp/balance-data 400 duel.porteur-croiseur eq.miroir.C1 > matrice.csv
+```
+
+Hors de `Torpeur.slnx` : il ne compte pas dans les tests. Proposé à CODE pour intégration dans le Runner (commande `doctrines`).
