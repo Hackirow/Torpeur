@@ -36,8 +36,8 @@ public static class BattleRunner
 }
 
 /// <summary>
-/// Duel de démonstration : le scénario « duel.patrouille-escorte » de scenarios.json, deux patrouilleurs
-/// (camp 0, arrivant) face à deux escorteurs (camp 1, défenseur).
+/// Duel de démonstration : le scénario « duel.patrouille-escorte » de scenarios.json, trois escorteurs
+/// (camp 0, arrivant) face à quatre patrouilleurs (camp 1, défenseur local, n° 92).
 /// </summary>
 public static class DemoBattle
 {

@@ -62,11 +62,15 @@ public static class CatalogLoader
                 EnergyPriority: order,
                 InterceptSharePercent: d.GetProperty("interceptSharePercent").GetInt32(),
                 RiskAcceptedPercent: d.GetProperty("riskAcceptedPercent").GetInt32(),
-                Posture: Enum.Parse<Posture>(d.GetProperty("posture").GetString()!));
+                Posture: Enum.Parse<Posture>(d.GetProperty("posture").GetString()!),
+                ParasiteEchelons: d.TryGetProperty("parasiteEchelons", out var pe)
+                    ? new ParasiteEchelons(pe.GetProperty("aileMax").GetInt32(), pe.GetProperty("escadrilleMax").GetInt32()) : null);
             var errors = new List<string>();
             if (order.Distinct().Count() != order.Count) errors.Add($"{def.Id} : usage d'énergie en double");
             if (def.InterceptSharePercent is < 0 or > 100) errors.Add($"{def.Id} : part d'interception hors de 0 à 100");
             if (def.RiskAcceptedPercent is < 0 or > 100) errors.Add($"{def.Id} : risque accepté hors de 0 à 100");
+            if (def.ParasiteEchelons is { } e && (e.AileMax < 1 || e.EscadrilleMax <= e.AileMax))
+                errors.Add($"{def.Id} : seuils de rangs de parasites invalides");
             if (!result.TryAdd(def.Id, def)) errors.Add($"Doctrine en double : {def.Id}");
             if (errors.Count > 0) throw new CatalogException(errors);
         }
@@ -194,7 +198,9 @@ public static class CatalogLoader
             var sectors = new Dictionary<Sector, SectorLayout>();
             foreach (var s in d.GetProperty("sectors").EnumerateObject())
             {
-                var sector = Enum.Parse<Sector>(s.Name, ignoreCase: true);
+                // Une station nomme ses secteurs north, east, south, west (n° 687) ; une arme sans montage prend celui de son côté.
+                var cardinal = Stations.FromCardinal(s.Name);
+                var sector = cardinal ?? Enum.Parse<Sector>(s.Name, ignoreCase: true);
                 var placements = s.Value.GetProperty("modules").EnumerateArray().Select(p => new ModulePlacement(
                     p.GetProperty("module").GetString()!,
                     p.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
@@ -207,7 +213,8 @@ public static class CatalogLoader
             Dictionary<string, int>? hangar = null;
             if (d.TryGetProperty("hangar", out var h))
                 hangar = h.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetInt32(), StringComparer.Ordinal);
-            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors, hangar);
+            StationClass? station = d.TryGetProperty("station", out var st) ? Enum.Parse<StationClass>(st.GetString()!) : null;
+            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors, hangar, station);
             if (!result.TryAdd(design.Id, design)) throw new CatalogException([$"Modèle en double : {design.Id}"]);
         }
         return result;

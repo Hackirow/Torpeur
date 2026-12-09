@@ -1,6 +1,10 @@
 namespace SpaceOpera.Tests;
 
+using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Data;
 
 public class RanksTests
 {
@@ -69,3 +73,81 @@ public class RanksTests
     }
 }
 
+
+/// <summary>Capacité de commandement (n° 714) et commandants des stations (n° 715).</summary>
+public class CommandCapacityTests
+{
+    [Theory]
+    [InlineData(MilitaryRank.Rank2, 1)]
+    [InlineData(MilitaryRank.Rank5, 8)]
+    [InlineData(MilitaryRank.Rank6, 16)]
+    [InlineData(MilitaryRank.Rank7, 32)]
+    [InlineData(MilitaryRank.Rank8, 64)]
+    [InlineData(MilitaryRank.Rank9, 128)]
+    public void Each_rank_doubles_the_one_below(MilitaryRank rank, int expected) =>
+        Assert.Equal(expected, Ranks.CommandCapacity(rank));
+
+    [Fact]
+    public void Coefficient_is_a_parameter() =>
+        Assert.Equal(27, Ranks.CommandCapacity(MilitaryRank.Rank5, factor: 3));
+
+    [Theory]
+    [InlineData("bastion.ref1", MilitaryRank.Rank3)]
+    [InlineData("fort.ref1", MilitaryRank.Rank4)]
+    [InlineData("citadelle.ref1", MilitaryRank.Rank5)]
+    [InlineData("cruiser.ref1", MilitaryRank.Rank4)]
+    public void Captains_command_ships_and_stations(string design, MilitaryRank expected) =>
+        Assert.Equal(expected, Ranks.CaptainOf(TestData.Catalog.Designs[design]));
+}
+
+/// <summary>Rangs des sorties de parasites (n° 695, 699, 702).</summary>
+public class ParasiteEchelonTests
+{
+    [Theory]
+    [InlineData(1, NavalEchelon.Aile)]
+    [InlineData(4, NavalEchelon.Aile)]
+    [InlineData(5, NavalEchelon.Escadrille)]
+    [InlineData(12, NavalEchelon.Escadrille)]
+    [InlineData(13, NavalEchelon.Flottille)]
+    public void Sortie_rank_follows_the_number_of_parasites(int count, NavalEchelon expected) =>
+        Assert.Equal(expected, ParasiteEchelons.Default.Of(count));
+
+    [Fact]
+    public void Sortie_is_commanded_by_a_corvette_frigate_or_ship_captain()
+    {
+        Assert.Equal(MilitaryRank.Rank3, Ranks.CommandOf(ParasiteEchelons.Default.Of(1)));
+        Assert.Equal(MilitaryRank.Rank4, Ranks.CommandOf(ParasiteEchelons.Default.Of(8)));
+        Assert.Equal(MilitaryRank.Rank5, Ranks.CommandOf(ParasiteEchelons.Default.Of(20)));
+    }
+
+    [Fact]
+    public void Launched_sortie_keeps_the_rank_of_its_initial_strength()
+    {
+        var carrier = ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "carrier.ref2", Vec2.Zero, 0);
+        var state = new BattleState { Seed = 1, Ships = [carrier] };
+        state.Squadrons.Add(new SquadronState { Id = new SquadronId(0), Side = new SideId(0) });
+        foreach (var m in carrier.Modules) m.Powered = true;
+        carrier.LaunchOrders.Add(new LaunchParasites(carrier.Id, "fighter.mk1", 6, ParasiteMission.Protect));
+        Launch.Apply(state, state.Ships, new BattleJournal());
+        var swarm = Assert.Single(state.Swarms);
+        Assert.Equal(NavalEchelon.Escadrille, swarm.Echelon);
+        swarm.Count = 2;
+        Assert.Equal(NavalEchelon.Escadrille, swarm.Echelon);
+    }
+
+    [Fact]
+    public void Doctrine_sets_the_capacity_of_each_rank()
+    {
+        var doctrines = CatalogLoader.LoadDoctrines("""
+            { "doctrines": [ { "id": "d", "energyPriority": ["Thrust"], "interceptSharePercent": 34, "riskAcceptedPercent": 50,
+              "posture": "Balanced", "parasiteEchelons": { "aileMax": 2, "escadrilleMax": 6 } } ] }
+            """);
+        var sq = new SquadronState { Id = new SquadronId(0), Side = new SideId(0) };
+        sq.ApplyDoctrine(doctrines["d"]);
+        Assert.Equal(NavalEchelon.Escadrille, sq.ParasiteEchelons.Of(3));
+        Assert.Equal(NavalEchelon.Flottille, sq.ParasiteEchelons.Of(7));
+        sq.ApplyDoctrine(Doctrine.Standard);
+        Assert.Equal(ParasiteEchelons.Default, sq.ParasiteEchelons);
+    }
+
+}

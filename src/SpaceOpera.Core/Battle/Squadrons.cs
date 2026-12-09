@@ -64,8 +64,15 @@ public sealed class SquadronState
     /// <summary>Ordres retardés par un échec : ils passent au round suivant sans nouveau jet.</summary>
     public List<ISquadronCommand> Delayed { get; set; } = [];
 
+    /// <summary>Malus de dépassement de commandement du round (n° 148), fixé au début de la phase 1.</summary>
+    public int OverflowPercent { get; set; }
+
+    /// <summary>Capacité de chaque rang de parasites, tirée de la doctrine (n° 710).</summary>
+    public ParasiteEchelons ParasiteEchelons { get; set; } = ParasiteEchelons.Default;
+
     public void ApplyDoctrine(Doctrine doctrine)
     {
+        ParasiteEchelons = doctrine.ParasiteEchelons ?? ParasiteEchelons.Default;
         InterceptSharePercent = doctrine.InterceptSharePercent;
         RiskAcceptedPercent = doctrine.RiskAcceptedPercent;
         EnergyPriority = doctrine.EnergyPriority;
@@ -83,9 +90,14 @@ public sealed class SquadronState
 
 public static class Squadrons
 {
-    /// <summary>Recopie la doctrine de chaque escadre sur ses vaisseaux (début de la phase 1).</summary>
+    /// <summary>
+    /// Recopie la doctrine de chaque escadre sur ses vaisseaux et fixe son malus de dépassement de commandement
+    /// pour le round (début de la phase 1).
+    /// </summary>
     public static void PushDoctrine(BattleState state, IReadOnlyList<ShipState> ships)
     {
+        foreach (var sq in state.Squadrons)
+            sq.OverflowPercent = FormationCommand.OverflowPercent(state, sq);
         foreach (var ship in ships)
             if (state.SquadronOf(ship) is { } sq)
             {
@@ -153,6 +165,37 @@ public static class Squadrons
             journal.Add(state.Round, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
         }
     }
+}
+
+/// <summary>
+/// Charge de commandement d'une formation (n° 147, 148, 153, 156, 714). Chaque vaisseau ou station en ligne pèse son
+/// coût en points (parasite 1, escorteur 4, croiseur 8, batailleur 16) ; correctement commandé, c'est-à-dire avec son
+/// capitaine au grade requis (n° 699, toujours vrai en tranche 1) et sans dépassement au pont, il n'en pèse que la
+/// moitié (délégation, n° 153). La charge se compare à la capacité du grade du chef (commodore 16, n° 714) ; chaque
+/// tranche de 4 points au-delà coûte 5 % de précision à toute la formation, plafonné à 35 % (n° 148).
+/// Les parasites restent à la charge de leur chef d'escadrille (n° 158) et ne comptent pas ici.
+/// </summary>
+public static class FormationCommand
+{
+    public const int PerStep = 5, StepSize = 4, Cap = 35;
+
+    public static int ShipLoad(ShipState ship)
+    {
+        int cost = Ranks.CommandCost(ship.Design);
+        return CommandPenalty.PercentOf(ship) == 0 ? cost / 2 : cost;
+    }
+
+    public static int Load(BattleState state, SquadronState sq) =>
+        state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status == ShipStatus.Active).Sum(ShipLoad);
+
+    public static int Capacity(SquadronState sq) => Ranks.CommandCapacity(sq.CommanderRank);
+
+    public static int Excess(BattleState state, SquadronState sq) => Math.Max(0, Load(state, sq) - Capacity(sq));
+
+    /// <summary>Tranches de 4 points au-delà de la capacité, arrondies au-dessus.</summary>
+    public static int Bands(BattleState state, SquadronState sq) => (Excess(state, sq) + StepSize - 1) / StepSize;
+
+    public static int OverflowPercent(BattleState state, SquadronState sq) => Math.Min(Cap, PerStep * Bands(state, sq));
 }
 
 /// <summary>

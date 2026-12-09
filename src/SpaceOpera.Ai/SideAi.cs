@@ -116,6 +116,12 @@ public sealed class SideAi(SideId side) : IBattleAi
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats)
     {
+        // Une station ne bouge pas et sert tous ses côtés (n° 687) : elle ne fait que désigner sa cible.
+        if (ship.Design.IsStation)
+        {
+            if (target is not null) yield return new FireAt(ship.Id, target.TrackId);
+            yield break;
+        }
         double accel = MaxAcceleration(ship);
         double vmax = accel * CruiseRounds;
         Vec2 desired = Vec2.Zero; // arrêt par défaut

@@ -43,9 +43,17 @@ public sealed class ShipState
     public int EnergyProduced { get; set; }
     public int EnergySpent { get; set; }
 
-    /// <summary>Stock de bouclier de chaque flanc, alimenté par les déflecteurs du secteur (n° 292).</summary>
+    /// <summary>
+    /// Stock de bouclier de chaque côté, alimenté par les déflecteurs du secteur (n° 292). Un vaisseau ne porte ses
+    /// déflecteurs qu'aux flancs ; une station en a un par côté (n° 687), d'où les stocks de proue (nord) et de poupe (sud).
+    /// </summary>
     public int ShieldPort { get; set; }
     public int ShieldStarboard { get; set; }
+    public int ShieldBow { get; set; }
+    public int ShieldStern { get; set; }
+
+    /// <summary>Côtés qui peuvent porter un bouclier.</summary>
+    public static readonly Sector[] ShieldSides = [Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port];
     /// <summary>Cases détruites par secteur, pour la pénétration au cœur et l'état du secteur (n° 551).</summary>
     public Dictionary<Sector, int> DestroyedCells { get; init; } = [];
     /// <summary>Piste visée, fixée par la commande FireAt ; à défaut, la plus proche dans l'arc.</summary>
@@ -65,6 +73,8 @@ public sealed class ShipState
     {
         Sector.Port => ShieldPort,
         Sector.Starboard => ShieldStarboard,
+        Sector.Bow => ShieldBow,
+        Sector.Stern => ShieldStern,
         _ => 0,
     };
 
@@ -72,6 +82,8 @@ public sealed class ShipState
     {
         if (sector == Sector.Port) ShieldPort = value;
         else if (sector == Sector.Starboard) ShieldStarboard = value;
+        else if (sector == Sector.Bow) ShieldBow = value;
+        else if (sector == Sector.Stern) ShieldStern = value;
     }
 
     /// <summary>Stock maximal de bouclier d'un flanc : déflecteurs vivants du secteur.</summary>
@@ -80,8 +92,7 @@ public sealed class ShipState
 
     public void ResetShields()
     {
-        ShieldPort = ShieldCapacity(Sector.Port);
-        ShieldStarboard = ShieldCapacity(Sector.Starboard);
+        foreach (var side in ShieldSides) SetShield(side, ShieldCapacity(side));
     }
 
     public ShipState Clone()
@@ -93,7 +104,7 @@ public sealed class ShipState
             FlippedThisRound = FlippedThisRound, Mass = Mass, Thrust = Thrust, Status = Status,
             Modules = [.. Modules.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent,
-            ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard,
+            ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
             LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority,

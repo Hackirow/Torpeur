@@ -13,7 +13,7 @@ public static class Upkeep
     {
         foreach (var ship in state.Ships.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value))
         {
-            foreach (var flank in new[] { Sector.Port, Sector.Starboard })
+            foreach (var flank in ShipState.ShieldSides)
             {
                 int regen = ship.Modules.Where(m => m.Sector == flank && m.Powered && m.Alive)
                     .Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Regen));

@@ -29,7 +29,7 @@ public sealed record Commander(
 public static class SquadronCommand
 {
     public const string MoveId = "command.squadron";
-    public const int BaseDifficulty = 100, ShipsBeforeDifficulty = 5, DifficultyPerShip = 10;
+    public const int BaseDifficulty = 100, DifficultyPerShip = 10;
     public const int ContextStep = 10, BoldCohesionCost = 5;
     /// <summary>Sans l'initiative, le malus de commandement de l'escadre augmente de 10 points ce round (Retenu CODE).</summary>
     public const int InitiativeLossPenalty = 10;
@@ -42,12 +42,12 @@ public static class SquadronCommand
     public static int LostShips(BattleState state, SquadronState sq) =>
         state.Ships.Count(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status is ShipStatus.Destroyed or ShipStatus.Wreck);
 
-    /// <summary>Difficulté : 100, plus 10 par vaisseau en ligne au-delà de 5 (n° 647).</summary>
-    public static int Difficulty(BattleState state, SquadronState sq)
-    {
-        int ships = state.Ships.Count(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status == ShipStatus.Active);
-        return BaseDifficulty + DifficultyPerShip * Math.Max(0, ships - ShipsBeforeDifficulty);
-    }
+    /// <summary>
+    /// Difficulté : 100, plus 10 par tranche de 4 points de commandement au-delà de la capacité du chef (n° 647, 148,
+    /// 714 ; Retenu CODE : la tranche du n° 148 remplace le vaisseau du n° 647, une tranche pèse à peu près un escorteur).
+    /// </summary>
+    public static int Difficulty(BattleState state, SquadronState sq) =>
+        BaseDifficulty + DifficultyPerShip * FormationCommand.Bands(state, sq);
 
     /// <summary>
     /// Contexte (n° 647) : −10 par vaisseau perdu depuis le dernier jet, −10 si ébranlée, −10 si le pavillon est aveugle
@@ -112,9 +112,16 @@ public static class SquadronCommand
         _ => 0,
     };
 
-    /// <summary>Malus d'escadre du round, en points de pourcentage, ajouté à celui du vaisseau (n° 648).</summary>
-    public static int PenaltyPercent(BattleState state, ShipState ship) =>
-        state.SquadronOf(ship) is { } sq && sq.InitiativeLostRound == state.Round ? InitiativeLossPenalty : 0;
+    /// <summary>
+    /// Malus d'escadre du round, en points de pourcentage, ajouté à celui du vaisseau (n° 648) : dépassement de la
+    /// capacité de commandement de la formation (n° 148), plus 10 si l'escadre a perdu l'initiative.
+    /// </summary>
+    public static int PenaltyPercent(BattleState state, ShipState ship)
+    {
+        if (state.SquadronOf(ship) is not { } sq) return 0;
+        int initiative = sq.InitiativeLostRound == state.Round ? InitiativeLossPenalty : 0;
+        return sq.OverflowPercent + initiative;
+    }
 }
 
 /// <summary>Seuils de jeu partagés 50/25/5 (n° 562) appliqués à la Cohésion d'escadre.</summary>

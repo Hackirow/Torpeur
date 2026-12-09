@@ -51,11 +51,10 @@ public sealed record DesignStats(
                 thrust += m.EffectsOf<Thrust>().Sum(e => e.Amount) * n;
                 bays += m.EffectsOf<Bay>().Sum(e => e.Slots) * n;
                 foreach (var h in m.EffectsOf<HyperDrive>()) hyper = Math.Max(hyper ?? 0, h.MaxMass);
-                if (sector == Sector.Port)
-                {
+                if (sector == Sector.Port && !design.IsStation)
                     portWeaponEnergy += m.EffectsOf<WeaponMount>().Sum(e => e.Energy) * n;
+                if (sector == Sector.Port)
                     portShield += m.EffectsOf<Shield>().Sum(e => e.Stock) * n;
-                }
             }
             double armor = layout.Armor * layout.Cells / ArmorDivisor;
             mass += armor;
@@ -81,7 +80,8 @@ public static class Redundancy
     public const int EnergyMarginPercent = 10;
 
     public static bool IsMilitary(HullCategory hull) =>
-        hull is HullCategory.Patrol or HullCategory.Escort or HullCategory.Cruiser or HullCategory.Carrier or HullCategory.Battleship;
+        hull is HullCategory.Patrol or HullCategory.Escort or HullCategory.Cruiser or HullCategory.Carrier or HullCategory.Battleship
+            or HullCategory.Station;
 
     /// <summary>Manques de redondance d'un modèle militaire ; vide s'il est conforme.</summary>
     public static IReadOnlyList<string> Shortfalls(ShipDesign design, Catalog catalog)

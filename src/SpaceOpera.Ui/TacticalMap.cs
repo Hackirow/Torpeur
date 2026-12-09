@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 
@@ -66,8 +67,11 @@ public sealed class TacticalMap : Control
             // Épave : couleur de l'empire éteinte, pour ne pas la confondre avec un fantôme (creux, n° 405).
             var color = Palette.OfSide(ship.Side);
             if (ship.Status == ShipStatus.Wreck) color = Color.FromArgb(110, color.R, color.G, color.B);
-            DrawShip(context, ship.Position, ship.Heading, color, HullLetters.Of(ship.Design.Hull),
-                filled: true, selected: ship.Id == Selected);
+            if (ship.Design.IsStation)
+                DrawStation(context, ship.Position, color, ship.Design.Station ?? StationClass.Bastion, filled: true, selected: ship.Id == Selected);
+            else
+                DrawShip(context, ship.Position, ship.Heading, color, HullLetters.Of(ship.Design.Hull),
+                    filled: true, selected: ship.Id == Selected);
         }
         if (Viewpoint is { } me) DrawContacts(context, me);
         DrawFormations(context);
@@ -86,15 +90,18 @@ public sealed class TacticalMap : Control
             if (ships.Count == 0) continue;
             var top = ships.Select(s => ToScreen(s.Position)).OrderBy(p => p.Y).First();
             var centroid = ships.Aggregate(Vec2.Zero, (a, s) => a + s.Position) * (1.0 / ships.Count);
-            var anchor = new Point(ToScreen(centroid).X, top.Y - 5.5 * Unit);
+            // Une formation de stations est fixe (fortification) : trait sous l'écu au lieu du chevron (n° 683, 691).
+            bool mobile = !ships.All(s => s.Design.IsStation);
+            var anchor = new Point(ToScreen(centroid).X, top.Y - (mobile ? 5.5 : 6.5) * Unit);
             if (Symbols.HasShield(sq.Echelon))
                 Symbols.DrawNavalFormation(context, new Point(anchor.X, anchor.Y - 2), Palette.OfSide(sq.Side), Palette.FauxNoir,
-                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: true, scale: 0.9);
+                    (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile, scale: 0.9);
             if (sq.Flagship is { } f && State.Ships.FirstOrDefault(s => s.Id == f) is { Status: ShipStatus.Active } flag)
             {
                 var c = ToScreen(flag.Position);
+                double left = flag.Design.IsStation ? StationRadius(flag.Design.Station ?? StationClass.Bastion) : 2 * Unit;
                 context.DrawEllipse(Palette.Brush(Palette.FauxBlanc), new Pen(Palette.Brush(Palette.FauxNoir), 1.3),
-                    new Point(c.X - 2 * Unit, c.Y), 3.4, 3.4);
+                    new Point(c.X - left, c.Y), 3.4, 3.4);
             }
         }
     }
@@ -112,9 +119,28 @@ public sealed class TacticalMap : Control
             var color = enemy is null ? Palette.Barbarians : Palette.OfSide(enemy.Side);
             string letter = c.Hull is { } hull ? HullLetters.Of(hull) : "?";
             double heading = c.LastVelocity.Length > 1e-6 ? Math.Atan2(c.LastVelocity.Y, c.LastVelocity.X) : 0;
+            if (c.Hull == HullCategory.Station)
+            {
+                // La classe de station n'est connue qu'à l'identification ; avant, l'icône la plus petite.
+                var known = c.DesignId is not null && enemy?.Design.Station is { } k ? k : StationClass.Bastion;
+                DrawStation(context, c.LastPosition, color, known, filled: !c.IsGhost(State.Round),
+                    selected: enemy is not null && enemy.Id == Selected);
+                continue;
+            }
             DrawShip(context, c.LastPosition, heading, color, letter, filled: !c.IsGhost(State.Round),
                 selected: enemy is not null && enemy.Id == Selected);
         }
+    }
+
+    /// <summary>Rayon à l'écran de l'icône de station : unités de la planche × (Unit ÷ 9).</summary>
+    private static double StationRadius(StationClass c) => Symbols.FortRadius(c) * Unit / 9;
+
+    private void DrawStation(DrawingContext context, Vec2 position, Color color, StationClass c, bool filled, bool selected)
+    {
+        var center = ToScreen(position);
+        double r = StationRadius(c);
+        Symbols.DrawFort(context, center, color, Palette.FauxNoir, Stations.Bastions(c), r, filled);
+        if (selected) context.DrawEllipse(null, new Pen(Palette.Brush(Palette.Chartreuse), 2), center, r + Unit, r + Unit);
     }
 
     private void DrawShip(DrawingContext context, Vec2 position, double heading, Color color, string letter, bool filled, bool selected)
@@ -141,7 +167,7 @@ public sealed class TacticalMap : Control
         context.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
     }
 
-    /// <summary>Parasite = triangle et lettre (n° 332) ; salve de missiles = point et nombre.</summary>
+    /// <summary>Parasites = 1 à 3 triangles à lettre selon le rang, et leur nombre (n° 332, 702) ; salve de missiles = point et nombre.</summary>
     private void DrawSwarm(DrawingContext context, SwarmState swarm)
     {
         var c = ToScreen(swarm.Position);
@@ -150,18 +176,9 @@ public sealed class TacticalMap : Control
         if (swarm.Parasite is { } p)
         {
             double heading = swarm.Velocity.Length > 1e-6 ? Math.Atan2(swarm.Velocity.Y, swarm.Velocity.X) : 0;
-            double cos = Math.Cos(-heading), sin = Math.Sin(-heading);
-            Point P(double x, double y) => new(c.X + (x * cos - y * sin) * 6, c.Y + (x * sin + y * cos) * 6);
-            var tri = new StreamGeometry();
-            using (var g = tri.Open())
-            {
-                g.BeginFigure(P(1.2, 0), true);
-                g.LineTo(P(-0.8, -0.9));
-                g.LineTo(P(-0.8, 0.9));
-                g.EndFigure(true);
-            }
-            context.DrawGeometry(brush, null, tri);
-            label = $"{HullLetters.Of(p.Role)}{swarm.Count}";
+            Symbols.DrawParasites(context, c, heading, Palette.OfSide(swarm.Side), Palette.FauxNoir, HullLetters.Of(p.Role),
+                swarm.Echelon ?? NavalEchelon.Aile, filled: true, scale: 1.0);
+            label = swarm.Count.ToString(CultureInfo.InvariantCulture);
         }
         else
         {
@@ -169,7 +186,8 @@ public sealed class TacticalMap : Control
             label = swarm.Count.ToString(CultureInfo.InvariantCulture);
         }
         var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(Palette.FauxBlanc));
-        context.DrawText(text, new Point(c.X + 7, c.Y - 6));
+        double dx = swarm.Parasite is null ? 7 : 7 + 9 * ((swarm.Echelon is NavalEchelon.Aile or null) ? 0 : 1);
+        context.DrawText(text, new Point(c.X + dx, c.Y - 6));
     }
 
     /// <summary>Traits de tir du round : faux-blanc pour un coup au but, discret pour un raté.</summary>

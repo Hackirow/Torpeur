@@ -84,7 +84,7 @@ public sealed class SqliteExport : IDisposable
             {
                 status = ship.Status.ToString(), x = ship.Position.X, y = ship.Position.Y,
                 vx = ship.Velocity.X, vy = ship.Velocity.Y, heading = ship.Heading,
-                shieldPort = ship.ShieldPort, shieldStarboard = ship.ShieldStarboard,
+                shieldPort = ship.ShieldPort, shieldStarboard = ship.ShieldStarboard, shieldBow = ship.ShieldBow, shieldStern = ship.ShieldStern,
                 destroyedCells = ship.DestroyedCells.OrderBy(kv => kv.Key).ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
                 energyProduced = ship.EnergyProduced, energySpent = ship.EnergySpent,
             }));
