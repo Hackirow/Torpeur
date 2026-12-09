@@ -56,6 +56,17 @@ public static class Fire
         return Math.Clamp(p, MinChance, MaxChance);
     }
 
+    /// <summary>
+    /// Tirs gardés pour l'interception : part de la doctrine en centièmes de tir, reste reporté au round suivant
+    /// (Retenu CODE, n° 720), pour que 50 % de 3 tirs donnent 1 puis 2 tirs, et non 2 à chaque round.
+    /// </summary>
+    public static (int Reserved, int Carry) Reserve(int shots, int percent, int carry)
+    {
+        int total = shots * percent + carry;
+        int reserved = Math.Min(shots, total / 100);
+        return (reserved, total - 100 * reserved);
+    }
+
     /// <summary>Dégâts aux modules d'un coup : les rayons perdent en dégâts avec la distance (arrondi au plus proche).</summary>
     public static int ModuleDamageAt(WeaponDef w, double distance) =>
         w.Family == WeaponFamily.Ray
@@ -80,8 +91,9 @@ public static class Fire
                 int shots = (w.ShotsPerRound * weapon.EfficiencyPercent + 99) / 100;
                 if (w.CanIntercept)
                 {
-                    // La doctrine garde une part des tirs contre salves et essaims (arrondi au plus proche).
-                    weapon.ReservedShots = (shots * shooter.InterceptReservePercent + 50) / 100;
+                    // La doctrine garde une part des tirs contre salves et essaims. Le reste fractionnaire est reporté
+                    // au round suivant (Retenu CODE) : 50 % de 3 tirs réserve en moyenne 1,5 tir, et non 2.
+                    (weapon.ReservedShots, weapon.InterceptCarry) = Reserve(shots, shooter.InterceptReservePercent, weapon.InterceptCarry);
                     shots -= weapon.ReservedShots;
                 }
 

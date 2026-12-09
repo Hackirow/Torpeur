@@ -66,6 +66,12 @@ public sealed class ShipState
     public List<LaunchParasites> LaunchOrders { get; init; } = [];
     /// <summary>Valeur en points du vaisseau, pour les pertes de l'escadre et la rupture.</summary>
     public int Points { get; init; }
+    /// <summary>
+    /// Valeur perdue, en points : un vaisseau détruit ou en épave compte en entier, un vaisseau endommagé au prorata de
+    /// ses cases détruites (valeur neutralisée).
+    /// </summary>
+    public int LostPoints => Status is ShipStatus.Destroyed or ShipStatus.Wreck ? Points
+        : Design.Cells == 0 ? 0 : Points * DestroyedCells.Values.Sum() / Design.Cells;
     /// <summary>Ordre de service de l'énergie (doctrine de l'escadre).</summary>
     public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
 
