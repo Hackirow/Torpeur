@@ -7,13 +7,13 @@ public class DesignStatsTests
 {
     [Theory]
     //          modèle            masse  accél  prod  dem  1 flanc  équip  capacité  points
-    [InlineData("patrol.ref1",     40,   0.50,   48,  29,  24,      32,    40,       85)]
-    [InlineData("patrol.ref2",     40,   0.50,   48,  30,  24,      29,    30,       86)]
-    [InlineData("escort.ref1",     56,   0.54,   48,  34,  28,      37,    70,      112)]
-    [InlineData("cruiser.ref1",   119,   0.51,   72,  63,  50,      70,    80,      219)]
-    [InlineData("carrier.ref1",   115,   0.70,   72,  65,  61,      85,   110,      226)]
-    [InlineData("carrier.ref2",   119,   0.67,   72,  58,  56,      77,    80,      213)]
-    [InlineData("battleship.ref1",253,   0.48,  120, 116,  92,     141,   160,      443)]
+    [InlineData("patrol.ref1",     42,   0.48,   48,  29,  24,      33,    40,       89)]
+    [InlineData("patrol.ref2",     42,   0.48,   48,  30,  24,      30,    30,       90)]
+    [InlineData("escort.ref1",     58,   0.52,   48,  34,  28,      38,    70,      116)]
+    [InlineData("cruiser.ref1",   121,   0.50,   72,  63,  50,      71,    80,      225)]
+    [InlineData("carrier.ref1",   115,   0.70,   72,  65,  61,      85,   110,      228)]
+    [InlineData("carrier.ref2",   119,   0.67,   72,  58,  56,      77,    80,      217)]
+    [InlineData("battleship.ref1",255,   0.47,  120, 116,  92,     142,   160,      453)]
     public void Reference_hulls_match_catalogue(string id, double mass, double accel, int prod, int demand,
         int oneFlank, int crew, int capacity, double points)
     {
@@ -32,7 +32,7 @@ public class DesignStatsTests
     public void Upkeep_is_mass_to_the_power_1_2()
     {
         var s = DesignStats.Compute(TestData.Catalog.Designs["battleship.ref1"], TestData.Catalog);
-        Assert.Equal(764, s.Upkeep, 1.0);
+        Assert.Equal(773, s.Upkeep, 1.0);
     }
 
     [Fact]

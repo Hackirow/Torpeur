@@ -1,10 +1,10 @@
 {
   "doctrines": [
     { "id": "standard", "energyPriority": ["Thrust", "Weapons", "Shields", "Sensors", "Jammers", "FireControl", "Bays", "DamageControl"],
-      "interceptSharePercent": 34, "riskAcceptedPercent": 50, "posture": "Balanced" },
+      "interceptSharePercent": 24, "riskAcceptedPercent": 55, "posture": "Balanced" },
     { "id": "prudente", "energyPriority": ["Shields", "Thrust", "Weapons", "Sensors", "Jammers", "FireControl", "Bays", "DamageControl"],
-      "interceptSharePercent": 50, "riskAcceptedPercent": 30, "posture": "Cautious" },
+      "interceptSharePercent": 50, "riskAcceptedPercent": 20, "posture": "Cautious" },
     { "id": "offensive", "energyPriority": ["Weapons", "Thrust", "Shields", "Sensors", "FireControl", "Jammers", "Bays", "DamageControl"],
-      "interceptSharePercent": 20, "riskAcceptedPercent": 70, "posture": "Aggressive" }
+      "interceptSharePercent": 22, "riskAcceptedPercent": 70, "posture": "Aggressive" }
   ]
 }
