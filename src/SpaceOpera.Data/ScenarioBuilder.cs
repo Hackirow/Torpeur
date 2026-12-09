@@ -28,7 +28,7 @@ public static class ScenarioBuilder
             var state = new SquadronState
             {
                 Id = new SquadronId(sq.Id), Side = new SideId(sq.Side), Mission = sq.Mission, Waypoints = [.. sq.Waypoints],
-                Commander = sq.Commander ?? new Commander(), Echelon = sq.Echelon,
+                Commander = sq.Commander ?? new Commander(), Echelon = sq.Echelon, Emission = sq.Emission,
             };
             string doctrine = doctrineBySide is not null && doctrineBySide.TryGetValue(sq.Side, out var d) ? d : sq.Doctrine;
             state.ApplyDoctrine(catalog.Doctrine(doctrine));

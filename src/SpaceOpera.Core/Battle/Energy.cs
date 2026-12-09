@@ -47,8 +47,10 @@ public static class Energy
         foreach (var ship in ships)
         {
             if (ship.Modules.Length == 0) continue;
-            int produced = ship.Modules.Sum(m => m.Def.EffectsOf<EnergyProduction>().Sum(e => e.Amount) * m.EfficiencyPercent / 100);
-            bool thrusting = orders.TryGetValue(ship.Id, out var order) && order.Throttle > 0;
+            int produced = ship.Modules.Sum(m => m.Def.EffectsOf<EnergyProduction>().Sum(e => e.Amount) * m.EfficiencyPercent / 100)
+                * Infiltration.GeneratorPercent(ship.Emission) / 100;
+            bool silent = ship.Emission == Emission.Silent;
+            bool thrusting = !silent && orders.TryGetValue(ship.Id, out var order) && order.Throttle > 0;
             int available = produced, spent = 0;
 
             foreach (var module in ship.Modules) module.Powered = false;
@@ -56,13 +58,19 @@ public static class Energy
                 .Select((m, index) => (m, index))
                 .Where(x => x.m.Alive && x.m.Def.EnergyDemand > 0)
                 .Where(x => thrusting || !x.m.Def.EffectsOf<Thrust>().Any())
-                .Select(x => (x.m, x.index, rank: Priority(x.m, ship.EngagedFlank, ship.EnergyPriority, ship.Design.IsStation)))
+                .Where(x => !silent || !x.m.Def.EffectsOf<Shield>().Any())
+                .Select(x => (x.m, x.index, rank: silent || ship.Emission == Emission.Reduced
+                    ? Infiltration.Priority(x.m, Priority(x.m, ship.EngagedFlank, ship.EnergyPriority, ship.Design.IsStation))
+                    : Priority(x.m, ship.EngagedFlank, ship.EnergyPriority, ship.Design.IsStation)))
                 .Where(x => x.rank != int.MaxValue)
                 .OrderBy(x => x.rank).ThenBy(x => x.index);
 
             foreach (var (module, index, _) in demanding)
             {
-                int demand = module.Def.EnergyDemand;
+                // Propulseurs dégradés (n° 752) : la poussée et la consommation baissent ensemble.
+                int demand = module.Def.EffectsOf<Thrust>().Any()
+                    ? module.Def.EnergyDemand * Infiltration.ThrustPercent(ship.Emission) / 100
+                    : module.Def.EnergyDemand;
                 if (demand <= available)
                 {
                     module.Powered = true;
@@ -82,7 +90,8 @@ public static class Energy
             ship.EnergyProduced = produced;
             ship.EnergySpent = spent;
             ship.Thrust = ship.Modules.Where(m => m.Powered)
-                .Sum(m => (double)m.Def.EffectsOf<Thrust>().Sum(t => t.Amount) * m.EfficiencyPercent / 100);
+                .Sum(m => (double)m.Def.EffectsOf<Thrust>().Sum(t => t.Amount) * m.EfficiencyPercent / 100)
+                * Infiltration.ThrustPercent(ship.Emission) / 100;
             journal.Add(state.Round, "Energy", "EnergyBalance", ship.Id.Value, -1, null, produced, spent, available);
         }
     }

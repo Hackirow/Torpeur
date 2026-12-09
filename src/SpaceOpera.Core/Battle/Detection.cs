@@ -5,7 +5,9 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Phase 4 : détection (n° 297, 304, 370). Pour chaque chercheur et chaque cible :
-/// signal = somme des senseurs servis × rendement × max(4, énergie dépensée par la cible) ;
+/// signal = somme des senseurs servis × rendement × max(énergie au repos, énergie dépensée par la cible) ;
+/// l'énergie au repos vaut 4, moins en infiltration (n° 752, <see cref="Infiltration"/>) ; le bruit des tirs et
+/// lancements du round précédent s'y ajoute (<see cref="FireNoise(WeaponFamily)"/>) ;
 /// bruit = (1 + somme des brouilleurs servis × rendement) × distance ÷ 100.
 /// Rapport ≥ 1 : détecté, ≥ 2 : classé, ≥ 4 : identifié. Le camp garde le meilleur niveau du round.
 /// Les parasites à senseurs en vol (reconnaissance, n° 655) cherchent aussi : force = senseurs × nombre d'unités ;
@@ -15,6 +17,18 @@ public static class Detection
 {
     /// <summary>Énergie minimale vue sur une cible : son réacteur au repos.</summary>
     public const int RestingEnergy = 4;
+
+    /// <summary>
+    /// Bruit d'une arme qui tire ou lance (n° 755) : le lanceur est le plus bruyant (propulseur de l'ordonnance),
+    /// puis le rayon (flux d'énergie), puis le canon (accélération magnétique ou charge de la munition).
+    /// Par module et par round de tir, en équivalent d'énergie dépensée ; valeurs Retenu CODE, à équilibrer.
+    /// </summary>
+    public static int FireNoise(WeaponFamily family) => family switch
+    {
+        WeaponFamily.Launcher or WeaponFamily.Torpedo => 12,
+        WeaponFamily.Ray => 8,
+        _ => 4,
+    };
 
     public static double SensorStrength(ShipState ship) =>
         ship.Modules.Where(m => m.Powered).Sum(m => m.Def.EffectsOf<Sensor>().Sum(s => s.Strength) * m.EfficiencyPercent / 100.0);
@@ -27,7 +41,7 @@ public static class Detection
     public static double Ratio(Geometry.Vec2 from, double sensors, ShipState target)
     {
         double distance = (target.Position - from).Length;
-        double signal = sensors * Math.Max(RestingEnergy, target.EnergySpent);
+        double signal = sensors * (Math.Max(Infiltration.RestingEnergy(target.Emission), target.EnergySpent) + target.FireNoise);
         if (signal <= 0) return 0;
         double noise = (1 + JammerCount(target)) * distance / 100.0;
         return noise <= 0 ? double.PositiveInfinity : signal / noise;
