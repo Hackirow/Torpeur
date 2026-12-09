@@ -103,7 +103,7 @@ public sealed class BattleRules
         bool ok = sq is not null;
         // Jet de commandement (n° 645) : changement d'ordre (mission, posture, manœuvre) ou engagement.
         // Un simple changement de piste n'est pas un nouvel ordre (Retenu CODE).
-        if (sq is not null && !rolled && NeedsRoll(sq, command, out bool engagement))
+        if (sq is not null && !rolled && NeedsRoll(state, sq, command, out bool engagement))
         {
             var outcome = SquadronCommand.Roll(state, sq, engagement ? "engagement" : "order", engagement, state.Round, journal);
             if (engagement) sq.Engaged = true;
@@ -129,6 +129,11 @@ public sealed class BattleRules
                         journal.Add(state.Round, "Commands", "EmissionSet", sq.Id.Value, sq.Side.Value, null, (int)sq.Emission, (int)e.Emission);
                     sq.Emission = e.Emission;
                     break;
+                case DetachShip d when state.Ships.FirstOrDefault(x => x.Id == d.Detached && x.Squadron == sq.Id && x.Side == sq.Side) is { } detached:
+                    if (!detached.Detached)
+                        journal.Add(state.Round, "Commands", "ShipDetached", detached.Id.Value, sq.Id.Value, null);
+                    detached.Detached = true;
+                    break;
                 // Une escadre rompue garde Disengage (n° 122) mais peut encore choisir sa cible.
                 case SetManeuver m:
                     if (!sq.Broken) sq.Maneuver = m.Maneuver;
@@ -147,7 +152,7 @@ public sealed class BattleRules
         if (!ok) journal.Add(state.Round, "Commands", "CommandRejected", -1, command.Squadron.Value, null);
     }
 
-    private static bool NeedsRoll(SquadronState sq, ISquadronCommand command, out bool engagement)
+    private static bool NeedsRoll(BattleState state, SquadronState sq, ISquadronCommand command, out bool engagement)
     {
         engagement = false;
         switch (command)
@@ -158,6 +163,8 @@ public sealed class BattleRules
                 return p.Posture != sq.Posture;
             case SetEmission e:
                 return e.Emission != sq.Emission;
+            case DetachShip d:
+                return state.Ships.FirstOrDefault(x => x.Id == d.Detached) is { Detached: false };
             case SetManeuver m:
                 engagement = !sq.Engaged && m.TrackId is not null;
                 return engagement || (!sq.Broken && m.Maneuver != sq.Maneuver);

@@ -32,7 +32,7 @@ public sealed class PlanProgress
 /// Exécution des plans par les commandants (n° 452, 463, 464, 729), au début de la phase 1, avant les commandes
 /// du round. Entrer dans une étape émet ses ordres ; un changement d'ordre lance « Commander l'escadre » et l'issue
 /// choisit la suite. Abandon par défaut à 30 % de pertes ou sous 25 de Cohésion, 10 points de marge en plus pour
-/// un audacieux et en moins pour un prudent. Aucun tirage propre : seul le jet de commandement décide.
+/// un téméraire et en moins pour un prudent. Aucun tirage propre : seul le jet de commandement décide.
 /// </summary>
 public static class PlanRunner
 {

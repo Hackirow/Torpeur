@@ -55,6 +55,15 @@ public sealed record SetPosture(SquadronId Squadron, Definitions.Posture Posture
     public ShipId? Ship => null;
 }
 
+/// <summary>
+/// Détache un vaisseau de la ligne (n° 765) : il gagne le point de sortie le plus proche et quitte le combat, sans
+/// que son escadre rompe. C'est un ordre : il passe par le jet de commandement.
+/// </summary>
+public sealed record DetachShip(SquadronId Squadron, ShipId Detached) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
 /// <summary>Émission de l'escadre (n° 752, posture d'infiltration) : un changement passe par le jet de commandement.</summary>
 public sealed record SetEmission(SquadronId Squadron, Definitions.Emission Emission) : ISquadronCommand
 {

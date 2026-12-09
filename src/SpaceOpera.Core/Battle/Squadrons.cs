@@ -156,6 +156,7 @@ public static class Squadrons
 
     /// <summary>
     /// Sortie (n° 122) : un vaisseau dont l'escadre est en Disengage et qui atteint un point de sortie quitte le combat.
+    /// Un vaisseau détaché (n° 765) sort de même, seul et sans départage de poursuite (Retenu IA).
     /// </summary>
     public static void CheckExits(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
     {
@@ -163,8 +164,16 @@ public static class Squadrons
         var blocked = new HashSet<SquadronId>();
         foreach (var ship in ships)
         {
-            if (ship.Status != ShipStatus.Active || state.SquadronOf(ship) is not { Maneuver: Maneuver.Disengage } sq) continue;
-            if (!state.ExitPoints.Any(p => (p - ship.Position).Length <= state.ExitRadius)) continue;
+            if (ship.Status != ShipStatus.Active) continue;
+            bool atExit = state.ExitPoints.Any(p => (p - ship.Position).Length <= state.ExitRadius);
+            if (ship.Detached && atExit)
+            {
+                ship.Status = ShipStatus.Escaped;
+                journal.Add(state.Round, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
+                continue;
+            }
+            if (state.SquadronOf(ship) is not { Maneuver: Maneuver.Disengage } sq) continue;
+            if (!atExit) continue;
             if (blocked.Contains(sq.Id) || !Pursuit.MayEscape(state, sq, journal)) { blocked.Add(sq.Id); continue; }
             ship.Status = ShipStatus.Escaped;
             journal.Add(state.Round, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);

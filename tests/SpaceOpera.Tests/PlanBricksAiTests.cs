@@ -69,7 +69,7 @@ public class PlanBricksAiTests
         var lastPosition = Bearing(Vec2.Zero, new Vec2(100, 0));
         // Le prudent a renoncé : il reprend sa mission, vers la dernière position connue.
         Assert.Equal(lastPosition, HuntOrders(Temperament.Prudent, age)[0].Heading, 2);
-        // L'audacieux cherche encore.
+        // Le téméraire cherche encore.
         var bold = HuntOrders(Temperament.Bold, age);
         Assert.NotEqual(bold[0].Heading, bold[1].Heading, 1);
     }
