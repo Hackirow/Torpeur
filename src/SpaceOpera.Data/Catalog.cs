@@ -12,6 +12,11 @@ public sealed class Catalog
     public IReadOnlyDictionary<string, ParasiteDef> Parasites { get; init; } = new Dictionary<string, ParasiteDef>();
     public IReadOnlyDictionary<string, Doctrine> Doctrines { get; init; } = new Dictionary<string, Doctrine>();
     public IReadOnlyDictionary<string, ScenarioDef> Scenarios { get; init; } = new Dictionary<string, ScenarioDef>();
+    /// <summary>Plans types (plans.json, n° 728).</summary>
+    public IReadOnlyDictionary<string, Core.Plans.PlanDef> Plans { get; init; } = new Dictionary<string, Core.Plans.PlanDef>();
+
+    public Core.Plans.PlanDef Plan(string id) =>
+        Plans.TryGetValue(id, out var p) ? p : throw new KeyNotFoundException($"Plan inconnu : {id}");
 
     public ScenarioDef Scenario(string id) =>
         Scenarios.TryGetValue(id, out var s) ? s : throw new KeyNotFoundException($"Scénario inconnu : {id}");
