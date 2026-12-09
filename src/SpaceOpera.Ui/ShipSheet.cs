@@ -106,6 +106,8 @@ public static class ShipSheetText
                 : char.ToUpperInvariant(echelon[0]) + echelon[1..] + " " + number);
             if (squadron.Flagship != ship.Id && Ranks.CaptainOf(ship.Design) is { } captain)
                 sb.AppendLine("Commandant : " + MilitaryTerms.Common.Rank(captain, MilitaryBranch.Navy));
+            sb.AppendLine(CultureInfo.InvariantCulture,
+                $"Coût de commandement : {FormationCommand.ShipLoad(ship)} (base {Ranks.CommandCost(ship.Design)}) ; malus de dépassement de la formation {squadron.OverflowPercent} %");
         }
         sb.AppendLine(CultureInfo.InvariantCulture, $"État : {Status(ship.Status)}");
         var sides = ship.Design.IsStation ? ShipState.ShieldSides : [Sector.Port, Sector.Starboard];

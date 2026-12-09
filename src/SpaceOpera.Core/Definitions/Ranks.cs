@@ -97,7 +97,7 @@ public static class Ranks
     /// <summary>
     /// Capacité de commandement d'un grade (n° 714) : chaque rang vaut <see cref="CommandCapacityFactor"/> fois le rang
     /// inférieur, à partir de 1 pour le lieutenant ; avec 2 : capitaine de corvette 2, de frégate 4, de vaisseau 8,
-    /// commodore 16, contre-amiral 32, vice-amiral 64, amiral 128 vaisseaux en ligne sans malus.
+    /// commodore 16, contre-amiral 32, vice-amiral 64, amiral 128 points de commandement (n° 147) sans malus.
     /// </summary>
     public static int CommandCapacity(MilitaryRank rank, int factor = CommandCapacityFactor)
     {
@@ -105,6 +105,26 @@ public static class Ranks
         for (int r = (int)MilitaryRank.Rank2; r < (int)rank; r++) capacity *= factor;
         return capacity;
     }
+
+    /// <summary>
+    /// Coût de commandement d'une unité, en points (n° 147) : parasite 1, patrouilleur et escorteur 4, croiseur 8,
+    /// batailleur et porteur 16. Stations au même barème que la coque du grade de leur commandant (Retenu CODE) :
+    /// Bastion 4, Fort 8, Citadelle 16. Les coques civiles et le transporteur, hors ligne de bataille, coûtent 0.
+    /// </summary>
+    public static int CommandCost(ShipDesign design) => design.Station switch
+    {
+        StationClass.Bastion => 4,
+        StationClass.Fort => 8,
+        StationClass.Citadelle => 16,
+        _ => design.Hull switch
+        {
+            HullCategory.Fighter or HullCategory.Bomber or HullCategory.Shuttle => 1,
+            HullCategory.Patrol or HullCategory.Escort => 4,
+            HullCategory.Cruiser => 8,
+            HullCategory.Carrier or HullCategory.Battleship => 16,
+            _ => 0,
+        },
+    };
 
     /// <summary>
     /// Commandant d'une unité (n° 715) : un capitaine commande un vaisseau ou une station ; la station prend le grade de

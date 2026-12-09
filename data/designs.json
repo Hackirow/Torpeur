@@ -911,7 +911,7 @@
       "station": "Bastion",
       "sectors": {
         "north": {
-          "cells": 10,
+          "cells": 11,
           "armor": 5,
           "modules": [
             {
@@ -925,7 +925,8 @@
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -939,7 +940,7 @@
           ]
         },
         "east": {
-          "cells": 8,
+          "cells": 9,
           "armor": 5,
           "modules": [
             {
@@ -953,7 +954,8 @@
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -964,7 +966,7 @@
           ]
         },
         "south": {
-          "cells": 10,
+          "cells": 11,
           "armor": 5,
           "modules": [
             {
@@ -978,7 +980,8 @@
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -992,7 +995,7 @@
           ]
         },
         "west": {
-          "cells": 8,
+          "cells": 9,
           "armor": 5,
           "modules": [
             {
@@ -1006,7 +1009,8 @@
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -1017,12 +1021,12 @@
           ]
         },
         "core": {
-          "cells": 8,
+          "cells": 10,
           "armor": 5,
           "modules": [
             {
               "module": "reactor.mk1",
-              "count": 2
+              "count": 3
             },
             {
               "module": "bridge.mk1"
@@ -1051,14 +1055,14 @@
               "count": 3
             },
             {
-              "module": "launcher.mk1",
-              "count": 2
+              "module": "launcher.mk1"
             },
             {
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -1080,14 +1084,14 @@
               "count": 3
             },
             {
-              "module": "launcher.mk1",
-              "count": 2
+              "module": "launcher.mk1"
             },
             {
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -1106,14 +1110,14 @@
               "count": 3
             },
             {
-              "module": "launcher.mk1",
-              "count": 2
+              "module": "launcher.mk1"
             },
             {
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -1135,14 +1139,14 @@
               "count": 3
             },
             {
-              "module": "launcher.mk1",
-              "count": 2
+              "module": "launcher.mk1"
             },
             {
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "module": "jammer.mk1",
+              "count": 2
             },
             {
               "module": "sensors.mk1"
@@ -1183,23 +1187,23 @@
       "station": "Citadelle",
       "sectors": {
         "north": {
-          "cells": 13,
+          "cells": 14,
           "armor": 5,
           "modules": [
             {
               "module": "deflector.mk1",
-              "count": 3
+              "count": 2
             },
             {
               "module": "launcher.mk1",
-              "count": 3
+              "count": 4
             },
             {
               "module": "satcannon.mk1"
             },
             {
               "module": "jammer.mk1",
-              "count": 2
+              "count": 3
             },
             {
               "module": "sensors.mk1"
@@ -1213,23 +1217,23 @@
           ]
         },
         "east": {
-          "cells": 11,
+          "cells": 12,
           "armor": 5,
           "modules": [
             {
               "module": "deflector.mk1",
-              "count": 3
+              "count": 2
             },
             {
               "module": "launcher.mk1",
-              "count": 3
+              "count": 4
             },
             {
               "module": "satcannon.mk1"
             },
             {
               "module": "jammer.mk1",
-              "count": 2
+              "count": 3
             },
             {
               "module": "sensors.mk1"
@@ -1240,23 +1244,23 @@
           ]
         },
         "south": {
-          "cells": 13,
+          "cells": 14,
           "armor": 5,
           "modules": [
             {
               "module": "deflector.mk1",
-              "count": 3
+              "count": 2
             },
             {
               "module": "launcher.mk1",
-              "count": 3
+              "count": 4
             },
             {
               "module": "satcannon.mk1"
             },
             {
               "module": "jammer.mk1",
-              "count": 2
+              "count": 3
             },
             {
               "module": "sensors.mk1"
@@ -1270,23 +1274,23 @@
           ]
         },
         "west": {
-          "cells": 11,
+          "cells": 12,
           "armor": 5,
           "modules": [
             {
               "module": "deflector.mk1",
-              "count": 3
+              "count": 2
             },
             {
               "module": "launcher.mk1",
-              "count": 3
+              "count": 4
             },
             {
               "module": "satcannon.mk1"
             },
             {
               "module": "jammer.mk1",
-              "count": 2
+              "count": 3
             },
             {
               "module": "sensors.mk1"
