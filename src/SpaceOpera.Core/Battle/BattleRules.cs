@@ -27,6 +27,7 @@ public sealed class BattleRules
         var orders = ApplyCommands(state, ships, commands, journal);  // 1. Commandes
         Energy.Apply(state, ships, orders, journal);                  // 2. Énergie
         Move(state, ships, orders, journal);                          // 3. Mouvement
+        StationRotation.Advance(state, ships, journal);               //    et rotation des stations (n° 758)
         Detection.Apply(state, ships, journal);                       // 4. Détection
         var hits = Fire.Apply(state, ships, journal);                  // 5. Tirs directs
         Launch.Apply(state, ships, journal);                          // 6. Lancements
@@ -74,6 +75,10 @@ public sealed class BattleRules
                     break;
                 case FlipFlank when ship.FlippedThisRound:
                     journal.Add(state.Round, "Commands", "CommandRejected", id.Value, -1, null);
+                    break;
+                case RotateStation r:
+                    if (!StationRotation.Start(state, ship, r.Quarters, journal))
+                        journal.Add(state.Round, "Commands", "CommandRejected", id.Value, -1, null);
                     break;
                 case FlipFlank:
                     ship.Rolled = !ship.Rolled;

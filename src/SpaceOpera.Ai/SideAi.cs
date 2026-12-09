@@ -116,10 +116,17 @@ public sealed class SideAi(SideId side) : IBattleAi
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats)
     {
-        // Une station ne bouge pas et sert tous ses côtés (n° 687) : elle ne fait que désigner sa cible.
+        // Une station ne se déplace pas et sert tous ses côtés (n° 687) : elle désigne sa cible et tourne d'un quart
+        // de tour quand le côté exposé s'abîme, selon le tempérament de l'officier (n° 758).
         if (ship.Design.IsStation)
         {
-            if (target is not null) yield return new FireAt(ship.Id, target.TrackId);
+            if (target is not null)
+            {
+                yield return new FireAt(ship.Id, target.TrackId);
+                var temperament = view.Squadrons.FirstOrDefault(s => s.Id == ship.Squadron)?.Commander.Temperament ?? Temperament.Prudent;
+                int quarters = StationRotation.Advice(ship, target.LastPosition, temperament);
+                if (quarters != 0) yield return new RotateStation(ship.Id, quarters);
+            }
             yield break;
         }
         double accel = MaxAcceleration(ship);

@@ -55,6 +55,12 @@ public sealed record SetPosture(SquadronId Squadron, Definitions.Posture Posture
     public ShipId? Ship => null;
 }
 
+/// <summary>Quart de tour d'une station (n° 758) : +1 sens direct, −1 sens horaire.</summary>
+public sealed record RotateStation(ShipId StationId, int Quarters) : ICommand
+{
+    public ShipId? Ship => StationId;
+}
+
 /// <summary>Émission de l'escadre (n° 752, posture d'infiltration) : un changement passe par le jet de commandement.</summary>
 public sealed record SetEmission(SquadronId Squadron, Definitions.Emission Emission) : ISquadronCommand
 {

@@ -19,6 +19,11 @@ public sealed record Command(int CrewCapacity, int Energy) : ModuleEffect(Energy
 public sealed record DamageControl(int RoundsPerRepair, int Energy) : ModuleEffect(Energy);
 public sealed record Infirmary(int Energy) : ModuleEffect(Energy);
 public sealed record HyperDrive(double MaxMass, int Energy) : ModuleEffect(Energy);
+/// <summary>
+/// Moteur de station (n° 756), obligatoire au cœur : tient l'orbite, positionne la station et la fait tourner par quarts
+/// de tour (n° 758). Durée d'un quart de tour = masse ÷ puissance, arrondie au round supérieur.
+/// </summary>
+public sealed record StationDrive(int Power, int Energy) : ModuleEffect(Energy);
 public sealed record Storage(StockKind Kind, int Capacity) : ModuleEffect;
 /// <summary>Couchettes : autonomie stratégique, inertes en tranche 1 (n° 109).</summary>
 public sealed record Quarters(int Beds) : ModuleEffect;
