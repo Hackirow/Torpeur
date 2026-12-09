@@ -8,15 +8,18 @@ using SpaceOpera.Core.Journal;
 /// Rotation des stations (n° 756, 758). Une station tourne par quarts de tour de 90°, grâce au moteur de son cœur ;
 /// le pivot libre reste réservé aux vaisseaux. Un quart de tour dure masse ÷ puissance des moteurs vivants, arrondi au
 /// round supérieur. Pendant la rotation, le moteur consomme son énergie (il n'avance que s'il est servi), les tirs de la
-/// station ont un malus et ses déflecteurs ne couvrent qu'à moitié le côté exposé : le déflecteur n'est plein qu'à la fin.
+/// station ont un malus et le côté exposé perd son déflecteur, qui ne reprend qu'à la fin du quart de tour.
 /// Sans moteur vivant, la station ne peut plus tourner. Valeurs Retenu CODE, à équilibrer.
 /// </summary>
 public static class StationRotation
 {
     /// <summary>Malus de tir pendant la rotation, en points de pourcentage.</summary>
-    public const int FirePenaltyPercent = 25;
-    /// <summary>Part du stock de déflecteur utilisable sur le côté exposé pendant la rotation.</summary>
-    public const int ShieldSharePercent = 50;
+    public const int FirePenaltyPercent = 50;
+    /// <summary>
+    /// Part du stock de déflecteur utilisable sur le côté exposé pendant la rotation : aucune. Recalage des sièges sur le
+    /// repère des 3 contre 1 (n° 711, 749) : le déflecteur ne reprend qu'à la fin du quart de tour.
+    /// </summary>
+    public const int ShieldSharePercent = 0;
 
     public static int DrivePower(ShipState ship) =>
         ship.Modules.Where(m => m.Alive).Sum(m => m.Def.EffectsOf<StationDrive>().Sum(d => d.Power) * m.EfficiencyPercent / 100);

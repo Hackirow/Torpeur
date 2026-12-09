@@ -63,7 +63,7 @@ public class StationRotationTests
     }
 
     [Fact]
-    public void While_turning_the_exposed_deflector_only_covers_half()
+    public void While_turning_the_exposed_deflector_does_not_cover()
     {
         var fort = Fort();
         fort.RotationQuarters = 1;
