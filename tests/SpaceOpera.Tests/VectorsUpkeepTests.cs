@@ -45,6 +45,19 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
+    public void Intercept_share_carries_its_remainder_to_the_next_round()
+    {
+        // 50 % de 3 tirs : 1, 2, 1, 2… soit 1,5 en moyenne ; 34 % : 1 par round ; 20 % : 0, 1, 0, 1, 1…
+        int carry = 0, total = 0;
+        for (int round = 0; round < 10; round++) { (int r, carry) = Fire.Reserve(3, 50, carry); total += r; }
+        Assert.Equal(15, total);
+        carry = 0; total = 0;
+        for (int round = 0; round < 10; round++) { (int r, carry) = Fire.Reserve(3, 20, carry); total += r; }
+        Assert.Equal(6, total);
+        Assert.Equal((3, 0), Fire.Reserve(3, 100, 0));
+    }
+
+    [Fact]
     public void Reserved_shots_intercept_incoming_missiles()
     {
         int intercepts = 0;

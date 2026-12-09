@@ -118,7 +118,9 @@ public static class Squadrons
         {
             var ships = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side).ToList();
             sq.PointsCommitted = ships.Sum(s => s.Points);
-            sq.PointsLost = ships.Where(s => s.Status is ShipStatus.Destroyed or ShipStatus.Wreck).Sum(s => s.Points);
+            // Pertes en valeur (Retenu CODE, n° 720) : les dégâts comptent au prorata des cases détruites, pour qu'une
+            // escadre d'un seul vaisseau puisse rompre avant sa destruction.
+            sq.PointsLost = ships.Sum(s => s.LostPoints);
             if (!ships.Any(s => s.Status == ShipStatus.Active)) continue;
 
             var flagship = SquadronCommand.Flagship(state, sq);

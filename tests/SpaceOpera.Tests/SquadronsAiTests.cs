@@ -102,6 +102,20 @@ public class SquadronsAiTests
     }
 
     [Fact]
+    public void A_lone_damaged_ship_breaks_before_its_destruction()
+    {
+        // Pertes en valeur (n° 720) : les cases détruites comptent au prorata, une escadre d'un vaisseau peut rompre.
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var sq = Squadron(0);
+        sq.RiskAcceptedPercent = 30;
+        a.DestroyedCells[Sector.Port] = a.Design.Cells / 2;
+        var state = new BattleState { Seed = 1, Ships = [a], Squadrons = [sq] };
+        new BattleRules().Step(state, [], new BattleJournal());
+        Assert.Equal(a.Points * (a.Design.Cells / 2) / a.Design.Cells, a.LostPoints);
+        Assert.True(sq.Broken);
+    }
+
+    [Fact]
     public void Losses_equal_to_the_accepted_risk_do_not_break()
     {
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);

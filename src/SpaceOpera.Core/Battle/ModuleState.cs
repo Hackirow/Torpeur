@@ -27,6 +27,8 @@ public sealed class ModuleState
     public bool Powered { get; set; }
     /// <summary>Tirs gardés pour l'interception ce round (phase 5 vers phase 7).</summary>
     public int ReservedShots { get; set; }
+    /// <summary>Reste de la part d'interception, en centièmes de tir, reporté au round suivant (Retenu CODE).</summary>
+    public int InterceptCarry { get; set; }
 
     public bool Alive => CellsAlive > 0;
 

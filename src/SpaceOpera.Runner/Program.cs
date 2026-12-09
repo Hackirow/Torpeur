@@ -94,8 +94,7 @@ switch (command)
         var reasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
         // Pertes en % de la valeur de chaque camp, selon que le camp suivi gagne ou perd : un vaisseau détruit ou en épave
         // compte en entier, un vaisseau endommagé au prorata de ses cases détruites (valeur neutralisée).
-        static int LostPoints(ShipState sh) => sh.Status is ShipStatus.Destroyed or ShipStatus.Wreck ? sh.Points
-            : sh.Design.Cells == 0 ? 0 : sh.Points * sh.DestroyedCells.Values.Sum() / sh.Design.Cells;
+        static int LostPoints(ShipState sh) => sh.LostPoints;
         var lossWhenWin = new Dictionary<int, long>();
         var lossWhenLose = new Dictionary<int, long>();
         // Combats au point mort (fil TEST) : bataille close à la limite de rounds alors que plus aucun coup n'a porté
