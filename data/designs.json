@@ -599,8 +599,8 @@
     {
       "id": "carrier.ref2",
       "hangar": {
-        "fighter.mk1": 10,
-        "bomber.mk1": 2,
+        "fighter.mk1": 6,
+        "bomber.mk1": 4,
         "recon.mk1": 2,
         "shuttle.mk1": 1
       },
@@ -753,7 +753,7 @@
       "sectors": {
         "bow": {
           "cells": 10,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "sensors.mk1",
@@ -776,7 +776,7 @@
         },
         "stern": {
           "cells": 20,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "thruster.mk1",
@@ -803,7 +803,7 @@
         },
         "port": {
           "cells": 26,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "deflector.mk1",
@@ -833,7 +833,7 @@
         },
         "starboard": {
           "cells": 26,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "deflector.mk1",
@@ -863,7 +863,7 @@
         },
         "core": {
           "cells": 39,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "bridge.mk1",

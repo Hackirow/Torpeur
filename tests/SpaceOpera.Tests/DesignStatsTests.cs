@@ -13,7 +13,7 @@ public class DesignStatsTests
     [InlineData("cruiser.ref1",   119,   0.51,   72,  63,  50,      70,    80,      219)]
     [InlineData("carrier.ref1",   115,   0.70,   72,  65,  61,      85,   110,      226)]
     [InlineData("carrier.ref2",   119,   0.67,   72,  58,  56,      77,    80,      213)]
-    [InlineData("battleship.ref1",277,   0.43,  120, 116,  92,     141,   160,      467)]
+    [InlineData("battleship.ref1",253,   0.48,  120, 116,  92,     141,   160,      443)]
     public void Reference_hulls_match_catalogue(string id, double mass, double accel, int prod, int demand,
         int oneFlank, int crew, int capacity, double points)
     {
@@ -32,7 +32,7 @@ public class DesignStatsTests
     public void Upkeep_is_mass_to_the_power_1_2()
     {
         var s = DesignStats.Compute(TestData.Catalog.Designs["battleship.ref1"], TestData.Catalog);
-        Assert.Equal(852, s.Upkeep, 1.0);
+        Assert.Equal(764, s.Upkeep, 1.0);
     }
 
     [Fact]
