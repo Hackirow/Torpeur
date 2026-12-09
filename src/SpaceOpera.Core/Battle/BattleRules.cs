@@ -124,6 +124,11 @@ public sealed class BattleRules
                 case SetPosture p:
                     sq.Posture = p.Posture;
                     break;
+                case SetEmission e:
+                    if (e.Emission != sq.Emission)
+                        journal.Add(state.Round, "Commands", "EmissionSet", sq.Id.Value, sq.Side.Value, null, (int)sq.Emission, (int)e.Emission);
+                    sq.Emission = e.Emission;
+                    break;
                 // Une escadre rompue garde Disengage (n° 122) mais peut encore choisir sa cible.
                 case SetManeuver m:
                     if (!sq.Broken) sq.Maneuver = m.Maneuver;
@@ -151,6 +156,8 @@ public sealed class BattleRules
                 return m.Mission != sq.Mission || !m.Waypoints.SequenceEqual(sq.Waypoints);
             case SetPosture p:
                 return p.Posture != sq.Posture;
+            case SetEmission e:
+                return e.Emission != sq.Emission;
             case SetManeuver m:
                 engagement = !sq.Engaged && m.TrackId is not null;
                 return engagement || (!sq.Broken && m.Maneuver != sq.Maneuver);

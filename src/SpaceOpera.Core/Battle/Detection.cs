@@ -5,7 +5,8 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Phase 4 : détection (n° 297, 304, 370). Pour chaque chercheur et chaque cible :
-/// signal = somme des senseurs servis × rendement × max(4, énergie dépensée par la cible) ;
+/// signal = somme des senseurs servis × rendement × max(énergie au repos, énergie dépensée par la cible) ;
+/// l'énergie au repos vaut 4, moins en infiltration (n° 752, <see cref="Infiltration"/>) ;
 /// bruit = (1 + somme des brouilleurs servis × rendement) × distance ÷ 100.
 /// Rapport ≥ 1 : détecté, ≥ 2 : classé, ≥ 4 : identifié. Le camp garde le meilleur niveau du round.
 /// Les parasites à senseurs en vol (reconnaissance, n° 655) cherchent aussi : force = senseurs × nombre d'unités ;
@@ -27,7 +28,7 @@ public static class Detection
     public static double Ratio(Geometry.Vec2 from, double sensors, ShipState target)
     {
         double distance = (target.Position - from).Length;
-        double signal = sensors * Math.Max(RestingEnergy, target.EnergySpent);
+        double signal = sensors * Math.Max(Infiltration.RestingEnergy(target.Emission), target.EnergySpent);
         if (signal <= 0) return 0;
         double noise = (1 + JammerCount(target)) * distance / 100.0;
         return noise <= 0 ? double.PositiveInfinity : signal / noise;

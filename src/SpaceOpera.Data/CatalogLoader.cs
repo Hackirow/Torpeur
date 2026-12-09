@@ -108,7 +108,8 @@ public static class CatalogLoader
                     sh.TryGetProperty("heading", out var h) ? h.GetDouble() : 0)).ToList(),
                 Commander: q.TryGetProperty("commander", out var cmd) ? ReadCommander(cmd) : null,
                 Echelon: q.TryGetProperty("echelon", out var ech) ? Enum.Parse<NavalEchelon>(ech.GetString()!) : NavalEchelon.Escadre,
-                Plan: q.TryGetProperty("plan", out var plan) ? plan.GetString() : null)).ToList();
+                Plan: q.TryGetProperty("plan", out var plan) ? plan.GetString() : null,
+                Emission: q.TryGetProperty("emission", out var emission) ? Enum.Parse<Emission>(emission.GetString()!) : Emission.Normal)).ToList();
             var def = new ScenarioDef(
                 Id: s.GetProperty("id").GetString()!,
                 Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",

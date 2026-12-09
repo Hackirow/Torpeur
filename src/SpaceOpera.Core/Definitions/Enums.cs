@@ -50,5 +50,11 @@ public enum ContactLevel { None, Detected, Classified, Identified }
 /// <summary>Posture d'une escadre : distance à laquelle elle referme sur un contact (n° 371 ; valeurs Retenu CODE).</summary>
 public enum Posture { Cautious, Balanced, Aggressive }
 
+/// <summary>
+/// Émission d'une formation (n° 752) : normale, réduite (propulseurs, générateur et déflecteurs dégradés) ou
+/// silencieuse (coupés). Ordre distinct de la posture : une escadre peut être agressive et discrète.
+/// </summary>
+public enum Emission { Normal, Reduced, Silent }
+
 /// <summary>Usages de l'énergie, dans l'ordre de priorité de la doctrine (phase 2).</summary>
 public enum EnergyUse { Thrust, Weapons, Shields, Sensors, Jammers, FireControl, Bays, DamageControl }

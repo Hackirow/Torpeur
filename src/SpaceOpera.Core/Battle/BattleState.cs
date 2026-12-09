@@ -42,6 +42,8 @@ public sealed class ShipState
     /// <summary>Énergie produite et dépensée ce round (phase 2) ; la dépense nourrit la détection adverse.</summary>
     public int EnergyProduced { get; set; }
     public int EnergySpent { get; set; }
+    /// <summary>Émission de son escadre pour le round (n° 752).</summary>
+    public Emission Emission { get; set; } = Emission.Normal;
 
     /// <summary>
     /// Stock de bouclier de chaque côté, alimenté par les déflecteurs du secteur (n° 292). Un vaisseau ne porte ses
@@ -113,7 +115,7 @@ public sealed class ShipState
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
-            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority,
+            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission,
         };
     }
 }

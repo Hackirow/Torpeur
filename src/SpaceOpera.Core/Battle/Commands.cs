@@ -55,6 +55,12 @@ public sealed record SetPosture(SquadronId Squadron, Definitions.Posture Posture
     public ShipId? Ship => null;
 }
 
+/// <summary>Émission de l'escadre (n° 752, posture d'infiltration) : un changement passe par le jet de commandement.</summary>
+public sealed record SetEmission(SquadronId Squadron, Definitions.Emission Emission) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
 /// <summary>Manœuvre de l'escadre et piste visée par tous ses vaisseaux.</summary>
 public sealed record SetManeuver(SquadronId Squadron, Definitions.Maneuver Maneuver, int? TrackId) : ISquadronCommand
 {

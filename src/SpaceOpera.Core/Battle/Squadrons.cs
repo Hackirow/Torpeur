@@ -15,6 +15,8 @@ public sealed class SquadronState
     public required SideId Side { get; init; }
     public Mission Mission { get; set; } = Mission.Engage;
     public Posture Posture { get; set; } = Posture.Balanced;
+    /// <summary>Émission de l'escadre (n° 752), recopiée sur ses vaisseaux au début de chaque round.</summary>
+    public Emission Emission { get; set; } = Emission.Normal;
     public Maneuver Maneuver { get; set; } = Maneuver.Close;
     /// <summary>Piste visée par toute l'escadre (tir concentré).</summary>
     public int? TargetTrack { get; set; }
@@ -103,6 +105,7 @@ public static class Squadrons
             {
                 ship.InterceptReservePercent = sq.InterceptSharePercent;
                 ship.EnergyPriority = sq.EnergyPriority;
+                ship.Emission = sq.Emission;
             }
     }
 
