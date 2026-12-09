@@ -114,4 +114,61 @@ public class PlanBricksAiTests
         var thrust = new SideAi(Hunter).Decide(SideView.Of(state, Hunter)).OfType<SetThrust>().Single();
         Assert.Equal(Bearing(new Vec2(0, 95), new Vec2(100, 100)), thrust.Heading, 6);
     }
+
+    /// <summary>Une escadre silencieuse de deux vaisseaux, qui a vu au round 1 un ennemi à la distance donnée.</summary>
+    private static (BattleState State, SquadronState Squadron) Lurking(double enemyDistance)
+    {
+        var sq = new SquadronState { Id = new SquadronId(0), Side = Hunter, Mission = Mission.Defend, Emission = Emission.Silent };
+        var state = new BattleState
+        {
+            Seed = 1, Squadrons = [sq],
+            Ships = [Ship(0, 0, Vec2.Zero), Ship(1, 0, new Vec2(0, 1)), Ship(9, 1, new Vec2(enemyDistance, 0))],
+        };
+        new BattleRules().Step(state, [], new BattleJournal());
+        Assert.NotNull(state.ContactsOf(Hunter).Find(9));
+        return (state, sq);
+    }
+
+    private static bool LeavesInfiltration(BattleState state) =>
+        new SideAi(Hunter).Decide(SideView.Of(state, Hunter)).OfType<SetEmission>().Any(e => e.Emission == Emission.Normal);
+
+    [Fact]
+    public void A_silent_squadron_stays_silent_while_the_enemy_is_out_of_reach()
+    {
+        var (state, _) = Lurking(enemyDistance: 250);
+        Assert.False(LeavesInfiltration(state));
+    }
+
+    [Fact]
+    public void A_silent_squadron_returns_to_normal_emission_when_the_enemy_comes_within_reach()
+    {
+        var (state, _) = Lurking(enemyDistance: 20);
+        Assert.True(LeavesInfiltration(state));
+    }
+
+    [Fact]
+    public void A_silent_squadron_returns_to_normal_emission_once_it_takes_losses()
+    {
+        var (state, sq) = Lurking(enemyDistance: 250);
+        sq.PointsLost = 1;
+        Assert.True(LeavesInfiltration(state));
+    }
+
+    [Fact]
+    public void A_plan_step_sets_the_emission_of_the_squadron()
+    {
+        var plan = TestData.Catalog.Plan("embuscade");
+        Assert.Equal(Emission.Silent, plan.Steps[0].Emission);
+        Assert.Null(plan.Steps[1].Emission);
+        Assert.Contains("embuscade", TestData.Catalog.Doctrine("prudente").PlanTypes);
+
+        var sq = new SquadronState { Id = new SquadronId(0), Side = Hunter, Commander = new Commander(Charisma: 100, Squadron: 100) };
+        var state = new BattleState { Seed = 1, Ships = [Ship(0, 0, Vec2.Zero)], Squadrons = [sq] };
+        var journal = new BattleJournal();
+        var rules = new BattleRules();
+        rules.Step(state, [new AssignPlan(sq.Id, plan)], journal);
+        rules.Step(state, [], journal);
+        Assert.Equal(Emission.Silent, sq.Emission);
+        Assert.Contains(journal.Events, e => e.Type == "EmissionSet");
+    }
 }

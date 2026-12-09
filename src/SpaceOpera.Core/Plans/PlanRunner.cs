@@ -122,6 +122,7 @@ public static class PlanRunner
             : step.Waypoints;
         orders.Add(new SetMission(sq.Id, mission, waypoints));
         if (step.Posture is { } posture) orders.Add(new SetPosture(sq.Id, posture));
+        if (step.Emission is { } emission) orders.Add(new SetEmission(sq.Id, emission));
         progress.LastEvent = journal.Add(state.Round, "Plans", "StepStarted", sq.Id.Value, sq.Side.Value, progress.LastEvent,
             index, (int)step.Brick, (int)mission);
     }

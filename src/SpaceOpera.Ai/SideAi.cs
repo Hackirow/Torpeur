@@ -68,6 +68,10 @@ public sealed class SideAi(SideId side) : IBattleAi
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
 
+            // Infiltration (n° 752) : l'escadre reprend une émission normale quand il faut se battre ou fuir.
+            if (sq.Emission != Emission.Normal && LeavesInfiltration(sq, ships, target, centroid))
+                commands.Add(new SetEmission(sq.Id, Emission.Normal));
+
             // Les vaisseaux exécutent l'ordre accepté par l'escadre, pas celui qui vient d'être donné : un ordre
             // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'un round.
             var acceptedManeuver = sq.Broken ? Maneuver.Disengage : sq.Maneuver;
@@ -88,6 +92,21 @@ public sealed class SideAi(SideId side) : IBattleAi
             }
         }
         return commands;
+    }
+
+    /// <summary>
+    /// Sortie d'infiltration (n° 752, Retenu IA) : une escadre discrète voit sans être vue, mais elle perd au combat
+    /// (propulsion, énergie et déflecteurs bridés). Elle repasse en émission normale dès qu'elle est rompue, qu'elle
+    /// a subi des pertes, ou que sa menace est à portée de sa plus longue arme. Tant que l'ennemi est hors de portée,
+    /// elle reste discrète et l'observe.
+    /// </summary>
+    private static bool LeavesInfiltration(SquadronState sq, List<ShipState> ships, Contact? target, Vec2 centroid)
+    {
+        if (sq.Broken || sq.PointsLost > 0) return true;
+        if (target is null) return false;
+        double reach = ships.SelectMany(s => s.Modules).Where(m => m.Alive && m.Weapon is not null)
+            .Select(m => m.Weapon!.Range).DefaultIfEmpty(0).Max();
+        return (target.LastPosition - centroid).Length <= reach;
     }
 
     private static Contact? PickTarget(SquadronState sq, List<Contact> threats, Vec2 centroid)
