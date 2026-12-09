@@ -98,3 +98,43 @@ public class InfiltrationTests
         Assert.Contains(loaded.Values, s => s.Squadrons.Any(q => q.Emission == Emission.Silent));
     }
 }
+
+/// <summary>Bruit des tirs (n° 755) : lanceur, puis rayon, puis canon ; il compte à la détection suivante.</summary>
+public class FireNoiseTests
+{
+    [Fact]
+    public void Launchers_are_loudest_then_rays_then_cannons()
+    {
+        Assert.True(Detection.FireNoise(WeaponFamily.Launcher) > Detection.FireNoise(WeaponFamily.Ray));
+        Assert.True(Detection.FireNoise(WeaponFamily.Ray) > Detection.FireNoise(WeaponFamily.Cannon));
+    }
+
+    [Fact]
+    public void Firing_raises_the_signature_seen_by_the_next_detection()
+    {
+        var ship = ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "cruiser.ref1", Vec2.Zero, 0);
+        ship.Emission = Emission.Silent;
+        double quiet = Detection.Ratio(new Vec2(500, 0), 10, ship);
+        ship.FireNoise = Detection.FireNoise(WeaponFamily.Cannon);
+        double cannon = Detection.Ratio(new Vec2(500, 0), 10, ship);
+        ship.FireNoise = Detection.FireNoise(WeaponFamily.Launcher);
+        double launcher = Detection.Ratio(new Vec2(500, 0), 10, ship);
+        Assert.True(quiet < cannon && cannon < launcher);
+    }
+
+    [Fact]
+    public void A_battle_records_fire_noise_on_shooters()
+    {
+        var state = ScenarioBuilder.Build(TestData.Catalog, TestData.Catalog.Scenario("duel.patrouille-escorte"), 3);
+        var rules = new BattleRules();
+        var ais = new[] { new SpaceOpera.Ai.SideAi(new SideId(0)), new SpaceOpera.Ai.SideAi(new SideId(1)) };
+        bool heard = false;
+        for (int i = 0; i < 600 && !heard; i++)
+        {
+            var commands = ais.SelectMany(ai => ((SpaceOpera.Ai.IBattleAi)ai).Decide(state)).ToList();
+            if (rules.Step(state, commands, new BattleJournal()) is not null) break;
+            heard = state.Ships.Any(s => s.FireNoise > 0);
+        }
+        Assert.True(heard);
+    }
+}

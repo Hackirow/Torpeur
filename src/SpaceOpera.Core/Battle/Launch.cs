@@ -57,6 +57,7 @@ public static class Launch
             state.Swarms.Add(swarm);
             launcher.Cooldown = w.RoundsBetweenSalvos;
             ship.EnergySpent += launcher.Def.EnergyDemand;
+            ship.FireNoise += Detection.FireNoise(w.Family);
             journal.Add(state.Round, "Launch", "MissileLaunched", ship.Id.Value, targetShip.Id.Value, null, swarm.Id.Value, guided ? 1 : 0);
         }
     }

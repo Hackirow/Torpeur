@@ -42,6 +42,11 @@ public sealed class ShipState
     /// <summary>Énergie produite et dépensée ce round (phase 2) ; la dépense nourrit la détection adverse.</summary>
     public int EnergyProduced { get; set; }
     public int EnergySpent { get; set; }
+    /// <summary>
+    /// Bruit de ses tirs et lancements du round (n° 755) : il s'ajoute à sa signature à la détection du round
+    /// suivant, la détection précédant les tirs dans le round. Remis à zéro au début de la phase de tir.
+    /// </summary>
+    public int FireNoise { get; set; }
     /// <summary>Émission de son escadre pour le round (n° 752).</summary>
     public Emission Emission { get; set; } = Emission.Normal;
 
@@ -115,7 +120,7 @@ public sealed class ShipState
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
-            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission,
+            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission, FireNoise = FireNoise,
         };
     }
 }

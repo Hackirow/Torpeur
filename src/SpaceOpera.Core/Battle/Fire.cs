@@ -77,6 +77,7 @@ public static class Fire
     {
         var hits = new List<PendingHit>();
         var byId = ships.ToDictionary(s => s.Id.Value);
+        foreach (var ship in state.Ships) ship.FireNoise = 0;
         foreach (var shooter in ships)
         {
             var table = state.ContactsOf(shooter.Side);
@@ -119,6 +120,7 @@ public static class Fire
                     }
                 }
                 if (w.RoundsBetweenSalvos > 0) weapon.Cooldown = w.RoundsBetweenSalvos;
+                if (fired) shooter.FireNoise += Detection.FireNoise(w.Family);
             }
             // Une arme ne consomme son énergie que si elle tire.
             if (fired)
