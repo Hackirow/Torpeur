@@ -71,3 +71,12 @@ public sealed record SetEnergyPriority(SquadronId Squadron, IReadOnlyList<Defini
 {
     public ShipId? Ship => null;
 }
+
+/// <summary>
+/// Affecte un plan à une escadre (n° 727, 728) : le joueur comme l'IA. <see cref="Scores"/> porte, en option, les notes
+/// qui ont fait choisir le plan ; elles sont inscrites au journal pour la chronique (n° 735).
+/// </summary>
+public sealed record AssignPlan(SquadronId Squadron, Plans.PlanDef Plan, IReadOnlyList<double>? Scores = null) : ICommand
+{
+    public ShipId? Ship => null;
+}

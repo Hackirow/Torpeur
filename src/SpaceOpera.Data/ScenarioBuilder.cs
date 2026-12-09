@@ -18,6 +18,7 @@ public static class ScenarioBuilder
     {
         var ships = new List<ShipState>();
         var squadrons = new List<SquadronState>();
+        var plans = new Dictionary<SquadronId, Core.Plans.PlanProgress>();
         int next = 0;
         foreach (var sq in scenario.Squadrons)
         {
@@ -32,6 +33,8 @@ public static class ScenarioBuilder
             string doctrine = doctrineBySide is not null && doctrineBySide.TryGetValue(sq.Side, out var d) ? d : sq.Doctrine;
             state.ApplyDoctrine(catalog.Doctrine(doctrine));
             squadrons.Add(state);
+            // Plan donné par le scénario (n° 737) : il commence au premier round.
+            if (sq.Plan is { } planId) plans[state.Id] = new Core.Plans.PlanProgress { Plan = catalog.Plan(planId) };
         }
         EmergenceZone? emergence = scenario.Emergence is { } e
             ? new EmergenceZone(e.Center, e.Radius, new SideId(e.Side), ships.Where(s => s.Side.Value == e.Side).Sum(s => s.Mass))
@@ -43,6 +46,7 @@ public static class ScenarioBuilder
             RoundSeconds = scenario.RoundSeconds,
             Ships = ships,
             Squadrons = squadrons,
+            Plans = plans,
             Defender = scenario.Defender is { } def ? new SideId(def) : null,
             ExitPoints = [.. scenario.ExitPoints],
             ExitRadius = scenario.ExitRadius,
@@ -76,6 +80,8 @@ public static class ScenarioBuilder
                 yield return $"{id} : escadre {sq.Id}, grade {(int)rank} hors de 1 à 9";
             if (sq.Commander is { } c && new[] { c.Charisma, c.Squadron, c.Perception, c.Astrogation }.Any(v => v is < 0 or > 100))
                 yield return $"{id} : commandant de l'escadre {sq.Id} hors de 0 à 100";
+            if (sq.Plan is { } plan && !catalog.Plans.ContainsKey(plan))
+                yield return $"{id} : escadre {sq.Id}, plan inconnu {plan}";
             if (!catalog.Doctrines.ContainsKey(sq.Doctrine) && sq.Doctrine != Doctrine.Standard.Id)
                 yield return $"{id} : doctrine inconnue {sq.Doctrine}";
             foreach (var ship in sq.Ships.Where(s => !catalog.Designs.ContainsKey(s.Design)))

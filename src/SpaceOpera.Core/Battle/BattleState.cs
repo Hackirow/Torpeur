@@ -140,6 +140,10 @@ public sealed class BattleState
     public EmergenceZone? Emergence { get; init; }
     /// <summary>Le move « Émerger » a été lancé (avant le premier round).</summary>
     public bool EmergenceResolved { get; set; }
+    /// <summary>Plan en cours de chaque escadre (n° 728, 729).</summary>
+    public Dictionary<SquadronId, Plans.PlanProgress> Plans { get; init; } = [];
+    /// <summary>Option désactivée par défaut : la compétence Escadre limite le nombre d'étapes d'un plan (n° 741).</summary>
+    public bool PlanStepLimit { get; init; }
 
     public SquadronState? SquadronOf(ShipState ship) =>
         Squadrons.FirstOrDefault(s => s.Id == ship.Squadron && s.Side == ship.Side);
@@ -167,5 +171,7 @@ public sealed class BattleState
         ExitRadius = ExitRadius,
         Emergence = Emergence,
         EmergenceResolved = EmergenceResolved,
+        Plans = Plans.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
+        PlanStepLimit = PlanStepLimit,
     };
 }
