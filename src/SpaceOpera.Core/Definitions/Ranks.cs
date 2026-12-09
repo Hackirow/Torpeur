@@ -91,6 +91,54 @@ public static class Ranks
     /// </summary>
     public static MilitaryRank CommandOf(ArmyEchelon echelon) => (MilitaryRank)((int)echelon + 3);
 
+    /// <summary>Coefficient entre deux rangs successifs de la capacité de commandement (n° 714, Retenu CODE : 2).</summary>
+    public const int CommandCapacityFactor = 2;
+
+    /// <summary>
+    /// Capacité de commandement d'un grade (n° 714) : chaque rang vaut <see cref="CommandCapacityFactor"/> fois le rang
+    /// inférieur, à partir de 1 pour le lieutenant ; avec 2 : capitaine de corvette 2, de frégate 4, de vaisseau 8,
+    /// commodore 16, contre-amiral 32, vice-amiral 64, amiral 128 points de commandement (n° 147) sans malus.
+    /// </summary>
+    public static int CommandCapacity(MilitaryRank rank, int factor = CommandCapacityFactor)
+    {
+        int capacity = 1;
+        for (int r = (int)MilitaryRank.Rank2; r < (int)rank; r++) capacity *= factor;
+        return capacity;
+    }
+
+    /// <summary>
+    /// Coût de commandement d'une unité, en points (n° 147) : parasite 1, patrouilleur et escorteur 4, croiseur 8,
+    /// batailleur et porteur 16. Stations au même barème que la coque du grade de leur commandant (Retenu CODE) :
+    /// Bastion 4, Fort 8, Citadelle 16. Les coques civiles et le transporteur, hors ligne de bataille, coûtent 0.
+    /// </summary>
+    public static int CommandCost(ShipDesign design) => design.Station switch
+    {
+        StationClass.Bastion => 4,
+        StationClass.Fort => 8,
+        StationClass.Citadelle => 16,
+        _ => design.Hull switch
+        {
+            HullCategory.Fighter or HullCategory.Bomber or HullCategory.Shuttle => 1,
+            HullCategory.Patrol or HullCategory.Escort => 4,
+            HullCategory.Cruiser => 8,
+            HullCategory.Carrier or HullCategory.Battleship => 16,
+            _ => 0,
+        },
+    };
+
+    /// <summary>
+    /// Commandant d'une unité (n° 715) : un capitaine commande un vaisseau ou une station ; la station prend le grade de
+    /// sa taille (Retenu CODE) : capitaine de corvette au Bastion, de frégate au Fort, de vaisseau à la Citadelle.
+    /// Commodore et au-dessus ne commandent que des formations, dont Fortifications et Grilles.
+    /// </summary>
+    public static MilitaryRank? CaptainOf(ShipDesign design) => design.Station switch
+    {
+        StationClass.Bastion => MilitaryRank.Rank3,
+        StationClass.Fort => MilitaryRank.Rank4,
+        StationClass.Citadelle => MilitaryRank.Rank5,
+        _ => CaptainOf(design.Hull),
+    };
+
     /// <summary>
     /// Grade du commandant d'un vaisseau (n° 699) : capitaine de corvette pour l'escorteur et le patrouilleur,
     /// de frégate pour le croiseur, de vaisseau pour le porteur et le cuirassé (batailleur) ; lieutenant pour un parasite
@@ -105,3 +153,19 @@ public static class Ranks
         _ => null,
     };
 }
+
+/// <summary>
+/// Rang d'une sortie de parasites (n° 695, 699, 702, 709, 710) : aile, escadrille ou flottille, commandées par un capitaine
+/// de corvette, de frégate ou de vaisseau. Le rang est fixé par l'effectif initial de la sortie et ne baisse pas avec les
+/// pertes (JB, Q45) ; la capacité de chaque rang vient d'une technologie ou d'une doctrine. Valeurs par défaut
+/// (Retenu CODE) : jusqu'à <see cref="AileMax"/> une aile, jusqu'à <see cref="EscadrilleMax"/> une escadrille, au-delà
+/// une flottille.
+/// </summary>
+public sealed record ParasiteEchelons(int AileMax = 4, int EscadrilleMax = 12)
+{
+    public static readonly ParasiteEchelons Default = new();
+
+    public NavalEchelon Of(int count) =>
+        count <= AileMax ? NavalEchelon.Aile : count <= EscadrilleMax ? NavalEchelon.Escadrille : NavalEchelon.Flottille;
+}
+

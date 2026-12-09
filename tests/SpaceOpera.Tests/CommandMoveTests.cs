@@ -28,12 +28,44 @@ public class CommandMoveTests
     }
 
     [Fact]
-    public void Difficulty_rises_by_10_per_ship_beyond_five()
+    public void Difficulty_rises_by_10_per_band_of_4_points_beyond_the_commander_capacity()
     {
-        var ships = Enumerable.Range(0, 7).Select(i => Ship(i, "patrol.ref2", 0, new Vec2(0, 10 * i))).ToList();
+        var ships = Enumerable.Range(0, 10).Select(i => Ship(i, "patrol.ref2", 0, new Vec2(0, 10 * i))).ToList();
         var sq = Squadron(0);
         var state = new BattleState { Seed = 1, Ships = ships, Squadrons = [sq] };
-        Assert.Equal(120, SquadronCommand.Difficulty(state, sq));
+        // 10 patrouilleurs à 4 points, délégués à 2 (n° 147, 153) : 20 points ; commodore 16 (n° 714) → 1 tranche.
+        Assert.Equal(20, FormationCommand.Load(state, sq));
+        Assert.Equal(110, SquadronCommand.Difficulty(state, sq));
+        Assert.Equal(5, FormationCommand.OverflowPercent(state, sq));
+        // Flottille : capitaine de vaisseau, 8 points ; 12 de trop = 3 tranches.
+        sq.Echelon = NavalEchelon.Flottille;
+        Assert.Equal(130, SquadronCommand.Difficulty(state, sq));
+        Assert.Equal(15, FormationCommand.OverflowPercent(state, sq));
+        Squadrons.PushDoctrine(state, ships);
+        Assert.Equal(15, SquadronCommand.PenaltyPercent(state, ships[0]));
+    }
+
+    [Fact]
+    public void Overflow_penalty_is_capped_at_35_percent()
+    {
+        var ships = Enumerable.Range(0, 40).Select(i => Ship(i, "patrol.ref2", 0, new Vec2(0, 10 * i))).ToList();
+        var sq = Squadron(0);
+        sq.Echelon = NavalEchelon.Aile;
+        var state = new BattleState { Seed = 1, Ships = ships, Squadrons = [sq] };
+        Assert.Equal(35, FormationCommand.OverflowPercent(state, sq));
+    }
+
+    [Fact]
+    public void Command_costs_follow_the_hull()
+    {
+        var catalog = TestData.Catalog;
+        Assert.Equal(4, Ranks.CommandCost(catalog.Designs["patrol.ref2"]));
+        Assert.Equal(4, Ranks.CommandCost(catalog.Designs["escort.ref1"]));
+        Assert.Equal(8, Ranks.CommandCost(catalog.Designs["cruiser.ref1"]));
+        Assert.Equal(16, Ranks.CommandCost(catalog.Designs["battleship.ref1"]));
+        Assert.Equal(16, Ranks.CommandCost(catalog.Designs["carrier.ref1"]));
+        Assert.Equal(4, Ranks.CommandCost(catalog.Designs["bastion.ref1"]));
+        Assert.Equal(16, Ranks.CommandCost(catalog.Designs["citadelle.ref1"]));
     }
 
     [Fact]

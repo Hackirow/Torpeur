@@ -15,7 +15,11 @@ public static class Energy
         Priority(module, engagedFlank, Doctrine.DefaultEnergyPriority);
 
     /// <summary>Rang selon l'ordre de la doctrine ; un usage absent de l'ordre passe après tous les autres.</summary>
-    public static int Priority(ModuleState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order)
+    public static int Priority(ModuleState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order) =>
+        Priority(module, engagedFlank, order, allSides: false);
+
+    /// <summary><paramref name="allSides"/> : une station n'a pas de flanc engagé et sert les armes de tous ses côtés (Retenu CODE).</summary>
+    public static int Priority(ModuleState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order, bool allSides)
     {
         int Rank(EnergyUse use)
         {
@@ -26,7 +30,7 @@ public static class Energy
             switch (effect)
             {
                 case Thrust: return Rank(EnergyUse.Thrust);
-                case WeaponMount when module.Mount != Mount.Flank || module.Sector == engagedFlank: return Rank(EnergyUse.Weapons);
+                case WeaponMount when allSides || module.Mount != Mount.Flank || module.Sector == engagedFlank: return Rank(EnergyUse.Weapons);
                 case WeaponMount: return int.MaxValue; // flanc non engagé : pas servi
                 case Shield: return Rank(EnergyUse.Shields);
                 case Sensor: return Rank(EnergyUse.Sensors);
@@ -52,7 +56,7 @@ public static class Energy
                 .Select((m, index) => (m, index))
                 .Where(x => x.m.Alive && x.m.Def.EnergyDemand > 0)
                 .Where(x => thrusting || !x.m.Def.EffectsOf<Thrust>().Any())
-                .Select(x => (x.m, x.index, rank: Priority(x.m, ship.EngagedFlank, ship.EnergyPriority)))
+                .Select(x => (x.m, x.index, rank: Priority(x.m, ship.EngagedFlank, ship.EnergyPriority, ship.Design.IsStation)))
                 .Where(x => x.rank != int.MaxValue)
                 .OrderBy(x => x.rank).ThenBy(x => x.index);
 

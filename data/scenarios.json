@@ -2,21 +2,24 @@
   "scenarios": [
     {
       "id": "duel.patrouille-escorte",
-      "description": "Deux patrouilleurs émergent et attaquent deux escorteurs qui défendent leur présence dans le système (n° 294).",
+      "description": "Trois escorteurs (336 points) émergent et attaquent quatre patrouilleurs (344) qui défendent leur présence dans le système (n° 294) ; un patrouilleur ne plonge pas (n° 92), il est le défenseur local.",
       "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
-      "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
+      "emergence": { "side": 0, "center": [0, 10], "radius": 30 },
       "squadrons": [
         { "id": 0, "side": 0, "echelon": "Flottille", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
           "mission": "Engage", "waypoints": [],
-          "ships": [ { "design": "patrol.ref2", "position": [0, 0], "heading": 0 },
-                     { "design": "patrol.ref2", "position": [0, 10], "heading": 0 } ] },
+          "ships": [ { "design": "escort.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "escort.ref1", "position": [0, 10], "heading": 0 },
+                     { "design": "escort.ref1", "position": [0, 20], "heading": 0 } ] },
         { "id": 1, "side": 1, "echelon": "Flottille", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
-          "mission": "Defend", "waypoints": [[300, 5]],
-          "ships": [ { "design": "escort.ref1", "position": [300, 0], "heading": 180 },
-                     { "design": "escort.ref1", "position": [300, 10], "heading": 180 } ] }
+          "mission": "Defend", "waypoints": [[300, 15]],
+          "ships": [ { "design": "patrol.ref2", "position": [300, 0], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 10], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 20], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 30], "heading": 180 } ] }
       ]
     },
     {
@@ -71,6 +74,83 @@
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
           "mission": "Patrol", "waypoints": [[200, 0], [200, 200], [400, 100]],
           "ships": [ { "design": "escort.ref1", "position": [300, 100], "heading": 180 } ] }
+      ]
+    },
+    {
+      "id": "siege.bastion",
+      "description": "Règle des 3 contre 1 (JB, P52, n° 711) : trois croiseurs (657 points) attaquent un Bastion seul (239), soit 2,7 fois sa valeur ; cible : une chance sur deux vers 3 fois.",
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
+      "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "cruiser.ref1", "position": [0, -15], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 15], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 0]],
+          "ships": [ { "design": "bastion.ref1", "position": [300, 0], "heading": 90 } ] }
+      ]
+    },
+    {
+      "id": "siege.fort",
+      "description": "Règle des 3 contre 1 (JB, P52) : un cuirassé et un croiseur attaquent un Fort seul, d'environ un tiers de leur valeur ; cible : une chance sur deux.",
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
+      "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 15], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 0]],
+          "ships": [ { "design": "fort.ref1", "position": [300, 0], "heading": 90 } ] }
+      ]
+    },
+    {
+      "id": "siege.citadelle",
+      "description": "Règle des 3 contre 1 (JB, P52) : un cuirassé et deux croiseurs attaquent une Citadelle seule, d'environ un tiers de leur valeur ; cible : une chance sur deux.",
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
+      "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 15], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, -15], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 0]],
+          "ships": [ { "design": "citadelle.ref1", "position": [300, 0], "heading": 90 } ] }
+      ]
+    },
+    {
+      "id": "siege.fortification",
+      "description": "Un cuirassé et deux croiseurs attaquent une fortification : une Citadelle et deux Bastions qui se couvrent (n° 657, 671, 687) ; la défense doit l'emporter nettement.",
+      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
+      "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 15], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, -15], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 0]],
+          "ships": [ { "design": "citadelle.ref1", "position": [300, 0], "heading": 90 },
+                     { "design": "bastion.ref1", "position": [300, 35], "heading": 90 },
+                     { "design": "bastion.ref1", "position": [300, -35], "heading": 90 } ] }
       ]
     }
   ]

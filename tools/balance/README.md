@@ -8,6 +8,6 @@ dotnet run -c Release --project src/SpaceOpera.Runner -- duels eq.P4-def.E3 --n 
 ```
 
 - `equal_cost_scenarios.py` : duels à coût à peu près égal (n° 105), miroirs (avantage pur du rôle de défenseur), rôles inversés.
-- `siege_curve_scenarios.py` : courbe de siège (n° 711), une défense fixe (Bastion, Fort, Fort et deux Bastions) contre 1 à 12 croiseurs. Nécessite les stations (PR 16).
+- `siege_curve_scenarios.py` : courbe de siège (n° 711, règle des 3 contre 1), une défense fixe (Bastion, Fort, Citadelle, Citadelle et deux Bastions) contre 1 à 12 croiseurs.
 
-Proposés à CODE pour intégration (commande `balance` ou scénarios de référence dans `scenarios.json`).
+Scripts du fil TEST, intégrés par CODE (PR 19). La commande `duels` affiche les pertes en valeur de chaque camp et compte à part les combats au point mort (limite de rounds atteinte sans un coup porté depuis plus d’une heure de jeu, contact perdu des deux côtés), avec le taux du camp suivi hors point mort.

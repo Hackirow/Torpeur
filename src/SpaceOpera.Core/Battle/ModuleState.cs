@@ -55,10 +55,12 @@ public sealed class ModuleState
                 int stock = def.EffectsOf<Storage>().Sum(s => s.Capacity);
                 var weapon = weapons is null ? null : def.EffectsOf<WeaponMount>().Select(w => weapons(w.WeaponId)).FirstOrDefault();
                 var missile = weapon?.MissileId is { } mid && missiles is not null ? missiles(mid) : null;
+                // Une arme de station sans montage prend celui de son côté (n° 687).
+                var mount = placement.Mount ?? (design.IsStation && def.EffectsOf<WeaponMount>().Any() ? Stations.MountOf(sector) : null);
                 for (int i = 0; i < placement.Count; i++)
                     list.Add(new ModuleState
                     {
-                        Def = def, Sector = sector, Mount = placement.Mount, Weapon = weapon, Missile = missile,
+                        Def = def, Sector = sector, Mount = mount, Weapon = weapon, Missile = missile,
                         CellsAlive = def.Volume, CrewPresent = def.Crew, Stock = stock,
                     });
             }

@@ -599,8 +599,8 @@
     {
       "id": "carrier.ref2",
       "hangar": {
-        "fighter.mk1": 10,
-        "bomber.mk1": 2,
+        "fighter.mk1": 6,
+        "bomber.mk1": 4,
         "recon.mk1": 2,
         "shuttle.mk1": 1
       },
@@ -753,7 +753,7 @@
       "sectors": {
         "bow": {
           "cells": 10,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "sensors.mk1",
@@ -776,7 +776,7 @@
         },
         "stern": {
           "cells": 20,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "thruster.mk1",
@@ -803,7 +803,7 @@
         },
         "port": {
           "cells": 26,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "deflector.mk1",
@@ -833,7 +833,7 @@
         },
         "starboard": {
           "cells": 26,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "deflector.mk1",
@@ -863,7 +863,7 @@
         },
         "core": {
           "cells": 39,
-          "armor": 4,
+          "armor": 3,
           "modules": [
             {
               "module": "bridge.mk1",
@@ -897,6 +897,424 @@
             },
             {
               "module": "infirmary.mk1"
+            },
+            {
+              "module": "damagecontrol.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bastion.ref1",
+      "hull": "Station",
+      "station": "Bastion",
+      "sectors": {
+        "north": {
+          "cells": 11,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "reactor.mk1"
+            }
+          ]
+        },
+        "east": {
+          "cells": 9,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            }
+          ]
+        },
+        "south": {
+          "cells": 11,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "bridge.mk1"
+            }
+          ]
+        },
+        "west": {
+          "cells": 9,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            }
+          ]
+        },
+        "core": {
+          "cells": 10,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "reactor.mk1",
+              "count": 3
+            },
+            {
+              "module": "bridge.mk1"
+            },
+            {
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "damagecontrol.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fort.ref1",
+      "hull": "Station",
+      "station": "Fort",
+      "sectors": {
+        "north": {
+          "cells": 11,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "reactor.mk1"
+            }
+          ]
+        },
+        "east": {
+          "cells": 9,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            }
+          ]
+        },
+        "south": {
+          "cells": 11,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "bridge.mk1"
+            }
+          ]
+        },
+        "west": {
+          "cells": 9,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 3
+            },
+            {
+              "module": "launcher.mk1"
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            }
+          ]
+        },
+        "core": {
+          "cells": 12,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "reactor.mk1",
+              "count": 3
+            },
+            {
+              "module": "bridge.mk1"
+            },
+            {
+              "module": "lightbridge.mk1"
+            },
+            {
+              "module": "magazine.mk1",
+              "count": 2
+            },
+            {
+              "module": "damagecontrol.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "citadelle.ref1",
+      "hull": "Station",
+      "station": "Citadelle",
+      "sectors": {
+        "north": {
+          "cells": 14,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 4
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 3
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "reactor.mk1"
+            }
+          ]
+        },
+        "east": {
+          "cells": 12,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 4
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 3
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            }
+          ]
+        },
+        "south": {
+          "cells": 14,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 4
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 3
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            },
+            {
+              "module": "bridge.mk1"
+            }
+          ]
+        },
+        "west": {
+          "cells": 12,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "module": "launcher.mk1",
+              "count": 4
+            },
+            {
+              "module": "satcannon.mk1"
+            },
+            {
+              "module": "jammer.mk1",
+              "count": 3
+            },
+            {
+              "module": "sensors.mk1"
+            },
+            {
+              "module": "firecontrol.mk1"
+            }
+          ]
+        },
+        "core": {
+          "cells": 15,
+          "armor": 5,
+          "modules": [
+            {
+              "module": "reactor.mk1",
+              "count": 4
+            },
+            {
+              "module": "bridge.mk1",
+              "count": 2
+            },
+            {
+              "module": "magazine.mk1",
+              "count": 2
             },
             {
               "module": "damagecontrol.mk1"

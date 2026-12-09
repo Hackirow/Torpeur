@@ -62,6 +62,10 @@ public sealed class BattleRules
             }
             switch (command)
             {
+                case SetThrust or FlipFlank when ship.Design.IsStation:
+                    // Une station ne se déplace pas, ne tourne pas et ne bascule pas (n° 687, Retenu CODE).
+                    journal.Add(state.Round, "Commands", "CommandRejected", id.Value, -1, null);
+                    break;
                 case SetThrust t:
                     orders[id] = t with { Throttle = Math.Clamp(t.Throttle, 0.0, 1.0) };
                     break;

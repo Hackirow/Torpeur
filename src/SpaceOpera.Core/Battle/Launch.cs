@@ -101,6 +101,7 @@ public static class Launch
                 Count = count, LeadHitPoints = def.HitPoints, Position = ship.Position, Velocity = Vec2.Zero,
                 RoundsLeft = def.EnduranceRounds, Target = target, Carrier = ship.Id, ShotsLeft = def.ShotsPerSortie,
                 Mission = order.Mission, TrackId = order.Mission == ParasiteMission.Strike ? null : order.TrackId, Area = order.Area,
+                Echelon = (state.SquadronOf(ship)?.ParasiteEchelons ?? ParasiteEchelons.Default).Of(count),
             };
             state.Swarms.Add(swarm);
             journal.Add(state.Round, "Launch", "ParasitesLaunched", ship.Id.Value, target?.Value ?? order.TrackId ?? -1, null,

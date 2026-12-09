@@ -23,9 +23,13 @@ L=[
  sc("eq.E2-def.C1",[C],[E]*2,"2 escorteurs (224) défendent contre un croiseur (219)"),
  sc("eq.C1-def.K1",[K],[C],"Croiseur (219) défend contre un porteur seul (213)"),
  sc("eq.K1-def.C1",[C],[K],"Porteur (213) défend contre un croiseur (219)"),
- sc("eq.B1-def.C2",[C]*2,[B],"Batailleur (467) défend contre 2 croiseurs (438)"),
- sc("eq.C2-def.B1",[B],[C]*2,"2 croiseurs (438) défendent contre un batailleur (467)"),
+ sc("eq.B1-def.C2",[C]*2,[B],"Batailleur (443) défend contre 2 croiseurs (438)"),
+ sc("eq.C2-def.B1",[B],[C]*2,"2 croiseurs (438) défendent contre un batailleur (443)"),
  sc("eq.P5-def.C2",[C]*2,[P]*5,"5 patrouilleurs (430) défendent contre 2 croiseurs (438)"),
+ sc("eq.B1-def.E4",[E]*4,[B],"Batailleur (443) défend contre 4 escorteurs (448) : il doit y être moins efficace qu'en ligne (P54)"),
+ sc("eq.E4-def.B1",[B],[E]*4,"4 escorteurs (448) défendent contre un batailleur (443)"),
+ sc("eq.KE2-def.C2",[C]*2,[K,E,E],"Porteur escorté (213 + 224) défend contre 2 croiseurs (438), cible 50 à 60 % pour le porteur (P54)"),
+ sc("eq.C2-def.KE2",[K,E,E],[C]*2,"2 croiseurs (438) défendent contre un porteur et 2 escorteurs (437)"),
 ]
 path=os.path.join(dst,"scenarios.json")
 d=json.load(open(path)); d["scenarios"]+=L; json.dump(d,open(path,"w"),ensure_ascii=False,indent=1)
