@@ -208,7 +208,7 @@ public static class CatalogLoader
                 m.GetProperty("moduleDamage").GetInt32(), m.GetProperty("shieldDamage").GetInt32(), m.GetProperty("penetration").GetInt32(),
                 m.GetProperty("speed").GetDouble(), m.GetProperty("enduranceRounds").GetInt32(), m.GetProperty("accuracy").GetDouble(),
                 m.GetProperty("unguidedFactor").GetDouble(), m.GetProperty("hitPoints").GetInt32(),
-                m.GetProperty("fuel").GetInt32(), m.GetProperty("ammo").GetInt32());
+                m.GetProperty("ordnance").GetInt32());
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Missile en double : {def.Id}"]);
         }
         return result;

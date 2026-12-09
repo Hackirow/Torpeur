@@ -45,6 +45,29 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
+    public void Launchers_draw_only_ordnance_and_cannons_only_ammo()
+    {
+        // n° 723 : le lanceur consomme l'ordonnance seule, le canon les munitions ; vider les munitions n'arrête pas les missiles.
+        static void Empty(ShipState ship, StockKind kind)
+        {
+            foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind))) m.Stock = 0;
+        }
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+        b.InterceptReservePercent = 0;
+        Empty(a, StockKind.Ammo);
+        var journal = Run(new BattleState { Seed = 5, Ships = [a, b] }, 6);
+        Assert.Contains(journal.Events, e => e.Type == "MissileLaunched" && e.Source == 0);
+
+        var c = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var d = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+        Empty(c, StockKind.Ordnance);
+        journal = Run(new BattleState { Seed = 5, Ships = [c, d] }, 6);
+        Assert.DoesNotContain(journal.Events, e => e.Type == "MissileLaunched" && e.Source == 0);
+        Assert.Contains(journal.Events, e => e.Type == "OutOfOrdnance" && e.Source == 0);
+    }
+
+    [Fact]
     public void Intercept_share_carries_its_remainder_to_the_next_round()
     {
         // 50 % de 3 tirs : 1, 2, 1, 2… soit 1,5 en moyenne ; 34 % : 1 par round ; 20 % : 0, 1, 0, 1, 1…

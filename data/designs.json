@@ -78,7 +78,7 @@
           ]
         },
         "core": {
-          "cells": 6,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -89,6 +89,9 @@
             },
             {
               "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1"
             },
             {
               "module": "damagecontrol.mk1"
@@ -182,7 +185,7 @@
           ]
         },
         "core": {
-          "cells": 4,
+          "cells": 5,
           "armor": 1,
           "modules": [
             {
@@ -193,6 +196,9 @@
             },
             {
               "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1"
             }
           ]
         }
@@ -290,7 +296,7 @@
           ]
         },
         "core": {
-          "cells": 12,
+          "cells": 13,
           "armor": 1,
           "modules": [
             {
@@ -311,6 +317,9 @@
             },
             {
               "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1"
             },
             {
               "module": "galley.mk1"
@@ -421,7 +430,7 @@
           ]
         },
         "core": {
-          "cells": 22,
+          "cells": 23,
           "armor": 2,
           "modules": [
             {
@@ -443,7 +452,10 @@
               "count": 2
             },
             {
-              "module": "magazine.mk1",
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1",
               "count": 2
             },
             {
@@ -577,7 +589,10 @@
             },
             {
               "module": "magazine.mk1",
-              "count": 3
+              "count": 2
+            },
+            {
+              "module": "ordnance.mk1"
             },
             {
               "module": "galley.mk1",
@@ -673,7 +688,7 @@
               "count": 2
             },
             {
-              "module": "magazine.mk1",
+              "module": "ordnance.mk1",
               "count": 2
             }
           ]
@@ -862,7 +877,7 @@
           ]
         },
         "core": {
-          "cells": 39,
+          "cells": 40,
           "armor": 3,
           "modules": [
             {
@@ -885,7 +900,10 @@
               "count": 3
             },
             {
-              "module": "magazine.mk1",
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1",
               "count": 4
             },
             {
@@ -1021,7 +1039,7 @@
           ]
         },
         "core": {
-          "cells": 10,
+          "cells": 11,
           "armor": 5,
           "modules": [
             {
@@ -1033,6 +1051,9 @@
             },
             {
               "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1"
             },
             {
               "module": "damagecontrol.mk1"
@@ -1157,7 +1178,7 @@
           ]
         },
         "core": {
-          "cells": 12,
+          "cells": 13,
           "armor": 5,
           "modules": [
             {
@@ -1171,7 +1192,10 @@
               "module": "lightbridge.mk1"
             },
             {
-              "module": "magazine.mk1",
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1",
               "count": 2
             },
             {
@@ -1301,7 +1325,7 @@
           ]
         },
         "core": {
-          "cells": 15,
+          "cells": 16,
           "armor": 5,
           "modules": [
             {
@@ -1313,7 +1337,10 @@
               "count": 2
             },
             {
-              "module": "magazine.mk1",
+              "module": "magazine.mk1"
+            },
+            {
+              "module": "ordnance.mk1",
               "count": 2
             },
             {

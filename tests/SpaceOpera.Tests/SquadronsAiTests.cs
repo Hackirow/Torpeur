@@ -20,7 +20,7 @@ public class SquadronsAiTests
     {
         var d = TestData.Catalog.Doctrine("prudente");
         Assert.Equal(EnergyUse.Shields, d.EnergyPriority[0]);
-        Assert.Equal(30, d.RiskAcceptedPercent);
+        Assert.Equal(20, d.RiskAcceptedPercent);
         Assert.Equal(Posture.Cautious, d.Posture);
         Assert.Same(Doctrine.Standard, new Catalog { Modules = TestData.Catalog.Modules, Designs = TestData.Catalog.Designs }.Doctrine("standard"));
     }

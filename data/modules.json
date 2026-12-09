@@ -21,7 +21,8 @@
     { "id": "bay.mk1", "volume": 2, "mass": 1, "crew": 2, "points": 3, "effects": [ { "kind": "Bay", "slots": 2, "energy": 1 } ] },
     { "id": "deflector.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 5, "effects": [ { "kind": "Shield", "stock": 6, "regen": 1, "energy": 3 } ] },
     { "id": "jammer.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 4, "effects": [ { "kind": "Jammer", "evasion": 0.1, "energy": 2 } ] },
-    { "id": "magazine.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 2, "volatile": true, "effects": [ { "kind": "Storage", "stock": "Ammo", "capacity": 20 } ] },
+    { "id": "magazine.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 2, "effects": [ { "kind": "Storage", "stock": "Ammo", "capacity": 20 } ] },
+    { "id": "ordnance.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 4, "volatile": true, "effects": [ { "kind": "Storage", "stock": "Ordnance", "capacity": 20 } ] },
     { "id": "galley.mk1", "volume": 1, "mass": 1, "crew": 0, "points": 1, "effects": [ { "kind": "Storage", "stock": "Rations", "capacity": 20 } ] },
     { "id": "partsstore.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 1, "effects": [ { "kind": "Storage", "stock": "Parts", "capacity": 20 } ] }
   ]

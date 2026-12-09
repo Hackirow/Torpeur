@@ -23,5 +23,5 @@ public sealed record Doctrine(
         EnergyUse.Jammers, EnergyUse.FireControl, EnergyUse.Bays, EnergyUse.DamageControl,
     ];
 
-    public static readonly Doctrine Standard = new("standard", DefaultEnergyPriority, 34, 50, Posture.Balanced);
+    public static readonly Doctrine Standard = new("standard", DefaultEnergyPriority, 24, 55, Posture.Balanced);
 }

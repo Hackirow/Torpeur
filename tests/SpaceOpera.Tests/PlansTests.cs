@@ -205,6 +205,13 @@ public class PlansTests
             module.Stock /= 4;
         Assert.True(PlanRunner.IsMet(state, sq, progress, ammo));
         Assert.False(PlanRunner.IsMet(state, sq, progress, ammo with { Stock = StockKind.Fuel }));
+        // Lanceurs (n° 723) : l'ordonnance a ses propres soutes, vider les munitions ne la touche pas.
+        var ordnance = ammo with { Stock = StockKind.Ordnance };
+        Assert.False(PlanRunner.IsMet(state, sq, progress, ordnance));
+        foreach (var module in state.Ships.Where(s => s.Squadron == sq.Id).SelectMany(s => s.Modules)
+                     .Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == StockKind.Ordnance)))
+            module.Stock /= 4;
+        Assert.True(PlanRunner.IsMet(state, sq, progress, ordnance));
     }
 
     [Fact]
