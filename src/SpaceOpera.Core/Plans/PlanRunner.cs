@@ -176,17 +176,17 @@ public static class PlanRunner
         ConditionKind.ShipLost => SquadronCommand.LostShips(state, sq) > progress.LostAtStart,
         ConditionKind.LossPercentAtLeast => sq.LossPercent >= condition.Value,
         ConditionKind.CohesionBelow => sq.Cohesion < condition.Value,
-        ConditionKind.AmmoBelowPercent => AmmoPercent(state, sq) < condition.Value,
+        ConditionKind.StockBelowPercent => StockPercent(state, sq, condition.Stock) < condition.Value,
         _ => false,
     };
 
-    /// <summary>Munitions restantes en % de la capacité des soutes vivantes de l'escadre ; 100 sans soute.</summary>
-    public static int AmmoPercent(BattleState state, SquadronState sq)
+    /// <summary>Stock restant en % de la capacité des soutes vivantes de l'escadre pour ce stock ; 100 sans soute.</summary>
+    public static int StockPercent(BattleState state, SquadronState sq, StockKind kind)
     {
         var stores = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status == ShipStatus.Active)
             .SelectMany(s => s.Modules)
             .Where(m => m.Alive)
-            .Select(m => (m, cap: m.Def.EffectsOf<Storage>().Where(e => e.Kind == StockKind.Ammo).Sum(e => e.Capacity)))
+            .Select(m => (m, cap: m.Def.EffectsOf<Storage>().Where(e => e.Kind == kind).Sum(e => e.Capacity)))
             .Where(x => x.cap > 0)
             .ToList();
         int capacity = stores.Sum(x => x.cap);

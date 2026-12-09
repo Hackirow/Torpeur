@@ -126,10 +126,10 @@ public static class CatalogLoader
         return result;
     }
 
-    /// <summary>Commandant d'un scénario (n° 649) : valeurs sur 100, 50 par défaut ; tempérament Prudent ou Bold.</summary>
     /// <summary>
     /// Plans types (n° 728) : étapes avec brique, points de passage, posture, conditions de passage et d'abandon,
-    /// repli et suites. Une condition s'écrit { "kind": "Contact" } ou { "kind": "Elapsed", "value": 30 }.
+    /// repli et suites. Une condition s'écrit { "kind": "Contact" }, { "kind": "Elapsed", "value": 30 }
+    /// ou { "kind": "StockBelowPercent", "stock": "Ammo", "value": 20 }.
     /// </summary>
     public static IReadOnlyDictionary<string, Core.Plans.PlanDef> LoadPlans(string json)
     {
@@ -137,7 +137,8 @@ public static class CatalogLoader
         static Core.Plans.PlanCondition? Condition(JsonElement e, string name) =>
             e.TryGetProperty(name, out var c) && c.ValueKind == JsonValueKind.Object
                 ? new Core.Plans.PlanCondition(Enum.Parse<Core.Plans.ConditionKind>(c.GetProperty("kind").GetString()!),
-                    c.TryGetProperty("value", out var v) ? v.GetInt32() : 0)
+                    c.TryGetProperty("value", out var v) ? v.GetInt32() : 0,
+                    c.TryGetProperty("stock", out var k) ? Enum.Parse<StockKind>(k.GetString()!) : StockKind.Ammo)
                 : null;
         static string? Text(JsonElement e, string name) => e.TryGetProperty(name, out var t) ? t.GetString() : null;
         var result = new Dictionary<string, Core.Plans.PlanDef>(StringComparer.Ordinal);
@@ -162,6 +163,7 @@ public static class CatalogLoader
         return result;
     }
 
+    /// <summary>Commandant d'un scénario (n° 649) : valeurs sur 100, 50 par défaut ; tempérament Prudent ou Bold.</summary>
     private static Core.Battle.Commander ReadCommander(JsonElement c)
     {
         int Get(string name) => c.TryGetProperty(name, out var v) ? v.GetInt32() : 50;

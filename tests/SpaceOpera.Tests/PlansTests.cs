@@ -190,6 +190,24 @@ public class PlansTests
     }
 
     [Fact]
+    public void A_stock_condition_watches_the_chosen_store()
+    {
+        var plan = TestData.Catalog.Plan("assaut");
+        var state = Duel();
+        var sq = state.Squadrons[0];
+        var progress = new PlanProgress { Plan = plan };
+        var ammo = new PlanCondition(ConditionKind.StockBelowPercent, 50, StockKind.Ammo);
+        int full = PlanRunner.StockPercent(state, sq, StockKind.Ammo);
+        Assert.Equal(100, full);
+        Assert.False(PlanRunner.IsMet(state, sq, progress, ammo));
+        foreach (var module in state.Ships.Where(s => s.Squadron == sq.Id).SelectMany(s => s.Modules)
+                     .Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == StockKind.Ammo)))
+            module.Stock /= 4;
+        Assert.True(PlanRunner.IsMet(state, sq, progress, ammo));
+        Assert.False(PlanRunner.IsMet(state, sq, progress, ammo with { Stock = StockKind.Fuel }));
+    }
+
+    [Fact]
     public void Changing_the_side_view_changes_nothing_in_the_battle()
     {
         var state = Duel();
