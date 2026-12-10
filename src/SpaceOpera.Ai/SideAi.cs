@@ -97,7 +97,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                     commands.Add(new DetachShip(sq.Id, ship.Id));
                 var shipGoal = lost is { } l ? SearchGoal(view, sq, l, i, ships.Count) : goal;
                 // Un vaisseau détaché (ordre accepté) gagne la sortie pendant que l'escadre continue.
-                commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats));
+                commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats, reach));
                 if (!sq.Broken) commands.AddRange(ParasiteOrders(view, sq, ship, target));
             }
         }

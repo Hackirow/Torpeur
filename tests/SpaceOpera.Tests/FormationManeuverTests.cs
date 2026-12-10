@@ -19,7 +19,9 @@ public class FormationManeuverTests
         var def = TestData.Catalog.Scenario(scenario);
         var sq0 = def.Squadrons[0] with { Ships = [new ScenarioShip(design0, new Vec2(0, 0), 0)], EngagementRange = range };
         var sq1 = def.Squadrons[1] with { Ships = [new ScenarioShip(design1, new Vec2(400, 0), 180)], EngagementRange = range };
-        return def with { Squadrons = [sq0, sq1] };
+        // Sans point de sortie : ces duels mesurent la géométrie des manœuvres, pas le retrait d'un vaisseau aux
+        // soutes vides (n° 765), qui détacherait les deux cuirassés avant leur croisement.
+        return def with { Squadrons = [sq0, sq1], ExitPoints = [] };
     }
 
     [Fact]
