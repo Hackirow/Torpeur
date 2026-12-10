@@ -17,10 +17,10 @@ public class FireDamageTests
     [InlineData(4, 3, 6, 0, 3)]   // le bouclier absorbe tout
     [InlineData(4, 3, 1, 3, 0)]   // 2 dégâts aux boucliers en excès sur 3 : 4 × 2/3 ≈ 3 passent
     [InlineData(1, 2, 0, 1, 0)]   // bouclier vide
-    public void Shield_rule(int moduleDamage, int shieldDamage, int stock, int expectedThrough, int expectedStock)
+    public void Shield_rule(int hullDestruction, int shieldDisruption, int stock, int expectedThrough, int expectedStock)
     {
         int s = stock;
-        Assert.Equal(expectedThrough, Damage.AfterShield(moduleDamage, shieldDamage, ref s));
+        Assert.Equal(expectedThrough, Damage.AfterShield(hullDestruction, shieldDisruption, ref s));
         Assert.Equal(expectedStock, s);
     }
 
@@ -60,9 +60,9 @@ public class FireDamageTests
     public void Ray_loses_damage_with_distance()
     {
         var ray = TestData.Catalog.Weapon("ray.w1");
-        Assert.Equal(3, Fire.ModuleDamageAt(ray, 0));
-        Assert.Equal(2, Fire.ModuleDamageAt(ray, 50));
-        Assert.Equal(4, Fire.ModuleDamageAt(TestData.Catalog.Weapon("heavycannon.w1"), 70));
+        Assert.Equal(3, Fire.HullDestructionAt(ray, 0));
+        Assert.Equal(2, Fire.HullDestructionAt(ray, 50));
+        Assert.Equal(4, Fire.HullDestructionAt(TestData.Catalog.Weapon("heavycannon.w1"), 70));
     }
 
     private static (BattleState, BattleJournal) Broadside(ulong seed, int rounds)

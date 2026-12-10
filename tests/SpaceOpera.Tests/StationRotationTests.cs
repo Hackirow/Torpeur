@@ -67,10 +67,10 @@ public class StationRotationTests
     {
         var fort = Fort();
         fort.RotationQuarters = 1;
-        var weapon = TestData.Catalog.Weapons.Values.First(w => w.ShieldDamage > 0);
+        var weapon = TestData.Catalog.Weapons.Values.First(w => w.ShieldDisruption > 0);
         int before = fort.ShieldOf(Sector.Bow);
         Assert.True(before > 0);
-        var hit = new PendingHit(new ShipId(9), fort.Id, weapon with { ShieldDamage = before, ModuleDamage = 0 }, new Vec2(0, 100), 0, default);
+        var hit = new PendingHit(new ShipId(9), fort.Id, weapon with { ShieldDisruption = before, HullDestruction = 0 }, new Vec2(0, 100), 0, default);
         Damage.Apply(State(fort), [hit], new BattleJournal());
         Assert.Equal(before - before * StationRotation.ShieldSharePercent / 100, fort.ShieldOf(Sector.Bow));
     }

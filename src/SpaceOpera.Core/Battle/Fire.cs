@@ -6,7 +6,7 @@ using SpaceOpera.Core.Journal;
 using SpaceOpera.Core.Random;
 
 /// <summary>Coup au but en attente de résolution : tous les tirs du round partent avant les dégâts.</summary>
-public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon, Vec2 From, int ModuleDamage, EventId Cause);
+public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon, Vec2 From, int HullDestruction, EventId Cause);
 
 /// <summary>
 /// Phase 5 : tirs directs (canons et rayons). Une arme tire sur une piste de la table de contacts de son camp,
@@ -68,10 +68,10 @@ public static class Fire
     }
 
     /// <summary>Dégâts aux modules d'un coup : les rayons perdent en dégâts avec la distance (arrondi au plus proche).</summary>
-    public static int ModuleDamageAt(WeaponDef w, double distance) =>
+    public static int HullDestructionAt(WeaponDef w, double distance) =>
         w.Family == WeaponFamily.Ray
-            ? (int)Math.Round(w.ModuleDamage * (1 - w.Falloff * distance / w.Range), MidpointRounding.AwayFromZero)
-            : w.ModuleDamage;
+            ? (int)Math.Round(w.HullDestruction * (1 - w.Falloff * distance / w.Range), MidpointRounding.AwayFromZero)
+            : w.HullDestruction;
 
     public static List<PendingHit> Apply(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
     {
@@ -116,7 +116,7 @@ public static class Fire
                     if (hit)
                     {
                         double distance = (ship.Position - shooter.Position).Length;
-                        hits.Add(new PendingHit(shooter.Id, ship.Id, w, shooter.Position, ModuleDamageAt(w, distance), shotId));
+                        hits.Add(new PendingHit(shooter.Id, ship.Id, w, shooter.Position, HullDestructionAt(w, distance), shotId));
                     }
                 }
                 if (w.RoundsBetweenSalvos > 0) weapon.Cooldown = w.RoundsBetweenSalvos;

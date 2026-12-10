@@ -47,26 +47,39 @@ public class FormationManeuverTests
                 Assert.Equal(Maneuver.Pass, sq.Maneuver);
     }
 
-    [Fact]
-    public void Pass_crosses_then_keeps_going_away()
+    /// <summary>
+    /// Deux cuirassés en passe, placés après le croisement : A file vers +X, B vers −X. Une fois le contact établi, on
+    /// regarde l'ordre de poussée de A. Le jeu réel n'est pas joué jusqu'au croisement : l'IA peut détacher un
+    /// vaisseau trop abîmé (n° 765) avant.
+    /// </summary>
+    private static SetThrust ThrustAfterCrossing(double gap)
     {
-        var replay = BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.passe", "battleship.ref1", "battleship.ref1"), 1);
-        int crossed = -1;
-        for (int i = 0; i < replay.Snapshots.Count; i++)
-        {
-            var s = replay.Snapshots[i];
-            if (s.Ships.Any(x => x.Status != ShipStatus.Active)) break;
-            if (s.Ships[0].Position.X > s.Ships[1].Position.X) { crossed = i; break; }
-        }
-        Assert.True(crossed > 0, "les deux cuirassés ne se sont pas croisés");
-        // Après le croisement, chacun garde sa route et s'éloigne au lieu de faire demi-tour sur place.
-        var later = replay.Snapshots[Math.Min(crossed + 5, replay.Snapshots.Count - 1)];
-        if (later.Ships.All(x => x.Status == ShipStatus.Active))
-        {
-            Assert.True(later.Ships[0].Velocity.X > 0);
-            Assert.True(later.Ships[1].Velocity.X < 0);
-            Assert.True(later.Ships[0].Position.X - later.Ships[1].Position.X > 0);
-        }
+        var state = ScenarioBuilder.Build(TestData.Catalog, OneOnOne("pyramide.passe", "battleship.ref1", "battleship.ref1"), 1);
+        var rules = new BattleRules();
+        var journal = new BattleJournal();
+        var ais = new IBattleAi[] { new SideAi(new SideId(0)), new SideAi(new SideId(1)) };
+        for (int i = 0; i < 5; i++) rules.Step(state, ais.SelectMany(ai => ai.Decide(state)).ToList(), journal);
+        var (a, b) = (state.Ships[0], state.Ships[1]);
+        double v = SideAi.MaxAcceleration(a) * SideAi.CruiseRounds;
+        (a.Position, a.Velocity, a.Heading) = (new Vec2(200 + gap, 0), new Vec2(v, 0), 0);
+        (b.Position, b.Velocity, b.Heading) = (new Vec2(200, 0), new Vec2(-v, 0), Math.PI);
+        rules.Step(state, [], journal); // la table de contacts prend les nouvelles positions
+        Assert.Equal(Maneuver.Pass, state.Squadrons[0].Maneuver);
+        return ais[0].Decide(state).OfType<SetThrust>().Single(t => t.Target == a.Id);
+    }
+
+    [Fact]
+    public void Pass_keeps_going_away_inside_the_longest_range()
+    {
+        var thrust = ThrustAfterCrossing(100); // portée la plus longue : lanceurs, 200
+        Assert.True(thrust.Throttle == 0 || Math.Cos(thrust.Heading) > 0, $"poussée {thrust.Throttle:0.00} cap {thrust.Heading:0.00}");
+    }
+
+    [Fact]
+    public void Pass_turns_back_beyond_the_longest_range()
+    {
+        var thrust = ThrustAfterCrossing(260);
+        Assert.True(thrust.Throttle > 0 && Math.Cos(thrust.Heading) < 0, $"poussée {thrust.Throttle:0.00} cap {thrust.Heading:0.00}");
     }
 
     [Fact]

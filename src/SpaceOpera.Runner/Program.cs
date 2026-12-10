@@ -1,5 +1,6 @@
 // Lanceur en console. Commandes :
 //   designs [dossier]          valeurs dérivées des modèles (remplace calc.py)
+//   weapons [--data dossier]   trois valeurs de dégâts des armes (n° 783), écarts au n° 779
 //   scenarios                  liste des scénarios de scenarios.json
 //   run [scénario] [graine]    une bataille, empreinte du journal et décompte des événements
 //   duels [scénario] [--n N] [--doctrine camp=id]... [--db fichier.sqlite] [--full]
@@ -32,6 +33,18 @@ switch (command)
             var s = DesignStats.Compute(d, catalog);
             Console.WriteLine($"{s.DesignId,-17} {s.Cells,5} {s.Mass,5:0} {s.Acceleration,6:0.00} {s.EnergyProduced,5} {s.EnergyDemand,4} {s.EnergyDemandOneFlank,7} {s.Crew,4}/{s.CommandCapacity,-4} {(s.HyperMaxMass?.ToString("0") ?? "local"),6} {s.Points,7:0} {s.Upkeep,7:0} {s.BaySlots,5}  {(Redundancy.IsMilitary(d.Hull) ? (Redundancy.Shortfalls(d, catalog) is { Count: > 0 } r ? "manque " + string.Join(", ", r) : "ok") : "-")}");
         }
+        return 0;
+    }
+    case "weapons":
+    {
+        // Trois valeurs de dégâts (n° 783) et écarts à l'identité de base des familles (n° 779), pour la revue des modules.
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        Console.WriteLine("arme              famille   bouclier  pénétr.  coque  penchant     portée  tirs  intercepte");
+        foreach (var w in catalog.Weapons.Values.OrderBy(x => x.Family).ThenBy(x => x.Id, StringComparer.Ordinal))
+            Console.WriteLine($"{w.Id,-17} {w.Family,-9} {w.ShieldDisruption,8} {w.Penetration,8} {w.HullDestruction,6}  {w.Damage.Leaning,-11} {w.Range,7:0} {w.ShotsPerRound,5}  {(w.CanIntercept ? "oui" : "non")}");
+        var deviations = WeaponIdentity.Deviations(catalog.Weapons.Values);
+        Console.WriteLine(deviations.Count == 0 ? "aucun écart au n° 779" : $"{deviations.Count} écarts au n° 779 (permis pour un archétype, n° 782) :");
+        foreach (var d in deviations) Console.WriteLine("  " + d);
         return 0;
     }
     case "scenarios":
