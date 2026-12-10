@@ -29,7 +29,7 @@ public static class Energy
         foreach (var effect in module.Def.Effects)
             switch (effect)
             {
-                case Thrust: return Rank(EnergyUse.Thrust);
+                case Thrust or StationDrive: return Rank(EnergyUse.Thrust);
                 case WeaponMount when allSides || module.Mount != Mount.Flank || module.Sector == engagedFlank: return Rank(EnergyUse.Weapons);
                 case WeaponMount: return int.MaxValue; // flanc non engagé : pas servi
                 case Shield: return Rank(EnergyUse.Shields);
@@ -59,6 +59,8 @@ public static class Energy
                 .Where(x => x.m.Alive && x.m.Def.EnergyDemand > 0)
                 .Where(x => thrusting || !x.m.Def.EffectsOf<Thrust>().Any())
                 .Where(x => !silent || !x.m.Def.EffectsOf<Shield>().Any())
+                // Moteur de station (n° 756) : il ne consomme que pendant un quart de tour.
+                .Where(x => StationRotation.IsRotating(ship) || !x.m.Def.EffectsOf<StationDrive>().Any())
                 .Select(x => (x.m, x.index, rank: silent || ship.Emission == Emission.Reduced
                     ? Infiltration.Priority(x.m, Priority(x.m, ship.EngagedFlank, ship.EnergyPriority, ship.Design.IsStation))
                     : Priority(x.m, ship.EngagedFlank, ship.EnergyPriority, ship.Design.IsStation)))

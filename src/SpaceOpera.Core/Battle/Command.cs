@@ -114,13 +114,15 @@ public static class SquadronCommand
 
     /// <summary>
     /// Malus d'escadre du round, en points de pourcentage, ajouté à celui du vaisseau (n° 648) : dépassement de la
-    /// capacité de commandement de la formation (n° 148), plus 10 si l'escadre a perdu l'initiative.
+    /// capacité de commandement de la formation (n° 148), plus 10 si l'escadre a perdu l'initiative, plus le malus
+    /// d'une station en rotation (n° 758).
     /// </summary>
     public static int PenaltyPercent(BattleState state, ShipState ship)
     {
-        if (state.SquadronOf(ship) is not { } sq) return 0;
+        int rotation = StationRotation.FirePenalty(ship);
+        if (state.SquadronOf(ship) is not { } sq) return rotation;
         int initiative = sq.InitiativeLostRound == state.Round ? InitiativeLossPenalty : 0;
-        return sq.OverflowPercent + initiative;
+        return sq.OverflowPercent + initiative + rotation;
     }
 }
 

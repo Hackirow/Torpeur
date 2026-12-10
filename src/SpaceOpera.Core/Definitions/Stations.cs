@@ -14,7 +14,7 @@ public enum StationClass { Bastion, Fort, Citadelle }
 /// </summary>
 public static class Stations
 {
-    /// <summary>Cap fixe d'une station : la proue (le nord) vers +Y, le haut de la carte.</summary>
+    /// <summary>Cap initial d'une station : la proue (le nord) vers +Y, le haut de la carte. Elle tourne ensuite par quarts de tour (n° 758).</summary>
     public const double Heading = Math.PI / 2;
 
     public static int Bastions(StationClass c) => c switch
@@ -43,6 +43,21 @@ public static class Stations
         Sector.Port => "Ouest",
         _ => "Cœur",
     };
+
+    /// <summary>
+    /// Nom cardinal du côté où se trouve un secteur une fois la station tournée (n° 758) : un quart de tour en sens
+    /// direct amène le nord (la proue) à l'ouest.
+    /// </summary>
+    public static string CardinalName(Sector sector, double heading)
+    {
+        if (sector == Sector.Core) return CardinalName(sector);
+        int quarters = (int)Math.Round((heading - Heading) / (Math.PI / 2));
+        int index = sector switch { Sector.Bow => 0, Sector.Starboard => 1, Sector.Stern => 2, _ => 3 };
+        return CardinalName((((index - quarters) % 4 + 4) % 4) switch
+        {
+            0 => Sector.Bow, 1 => Sector.Starboard, 2 => Sector.Stern, _ => Sector.Port,
+        });
+    }
 
     /// <summary>Montage déduit du secteur pour une arme de station : chasse au nord, retraite au sud, flanc à l'est et à l'ouest.</summary>
     public static Mount MountOf(Sector sector) => sector switch
