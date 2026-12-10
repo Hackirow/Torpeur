@@ -1042,9 +1042,9 @@
           ]
         },
         "core": {
-          "cells": 11,
+          "cells": 13,
           "armor": 5,
-          "modules": [
+          "modules": [ { "module": "stationdrive.mk1" },
             {
               "module": "reactor.mk1",
               "count": 3
@@ -1181,9 +1181,9 @@
           ]
         },
         "core": {
-          "cells": 13,
+          "cells": 15,
           "armor": 5,
-          "modules": [
+          "modules": [ { "module": "stationdrive.mk1" },
             {
               "module": "reactor.mk1",
               "count": 3
@@ -1328,9 +1328,9 @@
           ]
         },
         "core": {
-          "cells": 16,
+          "cells": 18,
           "armor": 5,
-          "modules": [
+          "modules": [ { "module": "stationdrive.mk1" },
             {
               "module": "reactor.mk1",
               "count": 4

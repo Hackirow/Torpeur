@@ -47,9 +47,12 @@ public static class Damage
     private static void Resolve(BattleState state, ShipState target, PendingHit hit, ref RngStream rng, BattleJournal journal)
     {
         var sector = Arcs.ExposedSector(target.Position, target.Heading, target.Rolled, hit.From);
-        int stock = target.ShieldOf(sector);
-        int before = stock;
-        int damage = AfterShield(hit.ModuleDamage, hit.Weapon.ShieldDamage, ref stock);
+        int before = target.ShieldOf(sector);
+        // Station en rotation (n° 758) : le déflecteur n'est plein qu'à la fin du quart de tour.
+        int usable = StationRotation.IsRotating(target) ? before * StationRotation.ShieldSharePercent / 100 : before;
+        int left = usable;
+        int damage = AfterShield(hit.ModuleDamage, hit.Weapon.ShieldDamage, ref left);
+        int stock = before - (usable - left);
         target.SetShield(sector, stock);
         if (before != stock)
             journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, before - stock, stock);

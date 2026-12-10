@@ -55,7 +55,7 @@ public static class DesignValidator
     }
 
     /// <summary>
-    /// Station (n° 671, 687) : une classe Bastion, Fort ou Citadelle, pas de propulsion ni de distorpeur,
+    /// Station (n° 671, 687, 756) : une classe Bastion, Fort ou Citadelle, un moteur de station au cœur, pas de propulsion ni de distorpeur,
     /// un déflecteur au moins de chaque côté. Inversement, seule une station a une classe de station.
     /// </summary>
     public static IEnumerable<string> ValidateStation(ShipDesign design, Catalog catalog)
@@ -63,12 +63,17 @@ public static class DesignValidator
         if (!design.IsStation)
         {
             if (design.Station is not null) yield return $"{design.Id} : classe de station sur une coque {design.Hull}";
+            if (design.Sectors.Values.SelectMany(l => l.Modules).Any(p => catalog.Module(p.ModuleId).EffectsOf<StationDrive>().Any()))
+                yield return $"{design.Id} : un moteur de station sur une coque {design.Hull}";
             yield break;
         }
         if (design.Station is null) yield return $"{design.Id} : station sans classe (Bastion, Fort ou Citadelle)";
         var modules = design.Sectors.Values.SelectMany(l => l.Modules).Select(p => catalog.Module(p.ModuleId)).ToList();
         if (modules.Any(m => m.EffectsOf<Thrust>().Any())) yield return $"{design.Id} : une station n'a pas de propulseur";
         if (modules.Any(m => m.EffectsOf<HyperDrive>().Any())) yield return $"{design.Id} : une station n'a pas de distorpeur";
+        // N° 756 : le cœur de toute station contient un moteur dédié.
+        if (!design.Sectors.TryGetValue(Sector.Core, out var core) || !core.Modules.Any(p => catalog.Module(p.ModuleId).EffectsOf<StationDrive>().Any()))
+            yield return $"{design.Id} : pas de moteur de station au cœur";
         foreach (var side in new[] { Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port })
             if (!design.Sectors.TryGetValue(side, out var layout) || !layout.Modules.Any(p => catalog.Module(p.ModuleId).EffectsOf<Shield>().Any()))
                 yield return $"{design.Id} : pas de déflecteur au {Stations.CardinalName(side).ToLowerInvariant()}";
