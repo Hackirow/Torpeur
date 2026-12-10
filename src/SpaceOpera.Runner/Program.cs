@@ -1,6 +1,7 @@
 // Lanceur en console. Commandes :
 //   designs [dossier]          valeurs dérivées des modèles (remplace calc.py)
 //   weapons [--data dossier]   trois valeurs de dégâts des armes (n° 783), écarts au n° 779
+//   profiles                   profils de valeur des classes sur 100 (n° 730), en CSV
 //   scenarios                  liste des scénarios de scenarios.json
 //   run [scénario] [graine]    une bataille, empreinte du journal et décompte des événements
 //   duels [scénario] [--n N] [--doctrine camp=id]... [--db fichier.sqlite] [--full]
@@ -45,6 +46,15 @@ switch (command)
         var deviations = WeaponIdentity.Deviations(catalog.Weapons.Values);
         Console.WriteLine(deviations.Count == 0 ? "aucun écart au n° 779" : $"{deviations.Count} écarts au n° 779 (permis pour un archétype, n° 782) :");
         foreach (var d in deviations) Console.WriteLine("  " + d);
+        return 0;
+    }
+    case "profiles":
+    {
+        // Profils de valeur des classes sur 100 (n° 730), lus par l'IA dans le catalogue.
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        Console.WriteLine("design;coque;" + string.Join(";", ClassProfile.AxisNames));
+        foreach (var p in ProfileBook.From(catalog).All)
+            Console.WriteLine($"{p.DesignId};{p.Hull};{string.Join(";", p.Axes)}");
         return 0;
     }
     case "scenarios":
