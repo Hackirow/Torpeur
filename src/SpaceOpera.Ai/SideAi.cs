@@ -68,6 +68,10 @@ public sealed class SideAi(SideId side) : IBattleAi
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
 
+            // Infiltration (n° 752) : l'escadre reprend une émission normale quand il faut se battre ou fuir.
+            if (sq.Emission != Emission.Normal && LeavesInfiltration(sq, ships, target, centroid))
+                commands.Add(new SetEmission(sq.Id, Emission.Normal));
+
             // Les vaisseaux exécutent l'ordre accepté par l'escadre, pas celui qui vient d'être donné : un ordre
             // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'un round.
             var acceptedManeuver = sq.Broken ? Maneuver.Disengage : sq.Maneuver;
@@ -82,12 +86,45 @@ public sealed class SideAi(SideId side) : IBattleAi
             for (int i = 0; i < ships.Count; i++)
             {
                 var ship = ships[i];
+                if (!sq.Broken && !ship.Detached && view.ExitPoints.Count > 0 && Withdraws(sq, ship, ships, view.OwnSwarms))
+                    commands.Add(new DetachShip(sq.Id, ship.Id));
                 var shipGoal = lost is { } l ? SearchGoal(view, sq, l, i, ships.Count) : goal;
-                commands.AddRange(ShipOrders(view, ship, maneuver, target, shipGoal, threats));
+                // Un vaisseau détaché (ordre accepté) gagne la sortie pendant que l'escadre continue.
+                commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats));
                 if (!sq.Broken) commands.AddRange(ParasiteOrders(view, sq, ship, target));
             }
         }
         return commands;
+    }
+
+    /// <summary>
+    /// Sortie d'infiltration (n° 752, Retenu IA) : une escadre discrète voit sans être vue, mais elle perd au combat
+    /// (propulsion, énergie et déflecteurs bridés). Elle repasse en émission normale dès qu'elle est rompue, qu'elle
+    /// a subi des pertes, ou que sa menace est à portée de sa plus longue arme. Tant que l'ennemi est hors de portée,
+    /// elle reste discrète et l'observe.
+    /// </summary>
+    private static bool LeavesInfiltration(SquadronState sq, List<ShipState> ships, Contact? target, Vec2 centroid)
+    {
+        if (sq.Broken || sq.PointsLost > 0) return true;
+        if (target is null) return false;
+        double reach = ships.SelectMany(s => s.Modules).Where(m => m.Alive && m.Weapon is not null)
+            .Select(m => m.Weapon!.Range).DefaultIfEmpty(0).Max();
+        return (target.LastPosition - centroid).Length <= reach;
+    }
+
+    /// <summary>
+    /// Retrait d'un vaisseau (n° 763, 765) selon sa jauge offensive : sous 25 il n'apporte plus qu'une cible, on le
+    /// détache ; à 50 ou plus il reste en ligne, quel que soit son état. Entre les deux, le prudent le retire et le
+    /// téméraire le garde, sauf une pièce à préserver (Retenu IA) : un vaisseau qui vaut plus que la moyenne de
+    /// l'escadre, ou exposé (jauge défensive sous 25). Un vaisseau sans arme par construction n'est pas jugé ainsi.
+    /// </summary>
+    private static bool Withdraws(SquadronState sq, ShipState ship, List<ShipState> ships, IReadOnlyList<SwarmState> swarms)
+    {
+        if (ship.Design.IsStation || (!ship.Modules.Any(m => m.Weapon is not null) && ship.Hangar.Count == 0)) return false;
+        var state = ReadinessRules.Of(ship, swarms);
+        if (state.Offense >= ReadinessRules.Steady) return false;
+        if (state.Offense < ReadinessRules.Weak || sq.Commander.Temperament == Temperament.Prudent) return true;
+        return ship.Points > ships.Average(s => s.Points) || state.Defense < ReadinessRules.Weak;
     }
 
     private static Contact? PickTarget(SquadronState sq, List<Contact> threats, Vec2 centroid)
@@ -137,7 +174,7 @@ public sealed class SideAi(SideId side) : IBattleAi
 
     /// <summary>
     /// Contact perdu à chercher (n° 725) : la piste la plus récente sortie de la mémoire de menace depuis moins
-    /// de la durée de recherche du commandant. Un audacieux cherche plus longtemps qu'un prudent.
+    /// de la durée de recherche du commandant. Un téméraire cherche plus longtemps qu'un prudent.
     /// </summary>
     private static Contact? LostContact(SideView view, SquadronState sq)
     {
@@ -151,7 +188,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// <summary>
     /// Point de recherche d'un vaisseau (n° 725, Retenu IA) : un cercle balayé autour de la position estimée
     /// (dernière position prolongée par la dernière vitesse). Un prudent concentre l'escadre sur un même point du
-    /// cercle ; un audacieux la disperse sur un cercle deux fois plus large, un vaisseau par secteur : il couvre
+    /// cercle ; un téméraire la disperse sur un cercle deux fois plus large, un vaisseau par secteur : il couvre
     /// plus d'espace mais chaque vaisseau peut tomber seul sur l'ennemi.
     /// </summary>
     private static Vec2 SearchGoal(SideView view, SquadronState sq, Contact lost, int index, int count)
