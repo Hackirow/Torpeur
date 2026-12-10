@@ -158,8 +158,28 @@ public static class PlanRunner
     {
         if (step.Abort is { } abort) return IsMet(state, sq, progress, abort);
         var (loss, cohesion) = AbortThresholds(sq.Commander.Temperament);
-        return sq.LossPercent >= loss || sq.Cohesion < cohesion;
+        return sq.LossPercent >= loss || sq.Cohesion < cohesion || WatchedGauge(state, sq, step.Brick) < ReadinessRules.Weak;
     }
+
+    /// <summary>
+    /// Jauge que surveille une étape sans condition d'abandon propre (n° 766, Retenu IA) : l'offensive pour attaquer,
+    /// la défensive pour tenir ou escorter, la manœuvre pour se déplacer ou chercher ; aucune pour attendre.
+    /// </summary>
+    public static int WatchedGauge(BattleState state, SquadronState sq, StepBrick brick)
+    {
+        var gauges = Gauges(state, sq);
+        return brick switch
+        {
+            StepBrick.Attack => gauges.Offense,
+            StepBrick.Hold or StepBrick.Escort => gauges.Defense,
+            StepBrick.Move or StepBrick.Search => gauges.Maneuver,
+            _ => 100,
+        };
+    }
+
+    /// <summary>Jauges de la formation (n° 764) : tous ses vaisseaux, les perdus comptant pour zéro.</summary>
+    public static Readiness Gauges(BattleState state, SquadronState sq) => ReadinessRules.Of(
+        [.. state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side)], state.Swarms.Where(w => w.Side == sq.Side));
 
     /// <summary>
     /// Une condition se lit sur ce que le commandant sait : l'état de sa propre escadre et la table de contacts de
@@ -178,6 +198,9 @@ public static class PlanRunner
         ConditionKind.LossPercentAtLeast => sq.LossPercent >= condition.Value,
         ConditionKind.CohesionBelow => sq.Cohesion < condition.Value,
         ConditionKind.StockBelowPercent => StockPercent(state, sq, condition.Stock) < condition.Value,
+        ConditionKind.OffenseBelow => Gauges(state, sq).Offense < condition.Value,
+        ConditionKind.DefenseBelow => Gauges(state, sq).Defense < condition.Value,
+        ConditionKind.ManeuverBelow => Gauges(state, sq).Maneuver < condition.Value,
         _ => false,
     };
 
