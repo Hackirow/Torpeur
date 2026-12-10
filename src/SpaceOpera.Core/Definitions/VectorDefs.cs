@@ -2,13 +2,13 @@ namespace SpaceOpera.Core.Definitions;
 
 /// <summary>
 /// Missile : vole en ligne droite à vitesse constante ; guidé, il se recale chaque round sur sa cible.
-/// Il ne consomme que l'ordonnance (n° 723).
+/// Il ne consomme que l'ordonnance (n° 723). Trois valeurs de dégâts comme une arme (n° 783).
 /// </summary>
 public sealed record MissileDef(
     string Id,
-    int ModuleDamage,
-    int ShieldDamage,
+    int ShieldDisruption,
     int Penetration,
+    int HullDestruction,
     double Speed,
     int EnduranceRounds,
     double Accuracy,

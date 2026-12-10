@@ -164,7 +164,7 @@ public static class Vectors
         double attenuation = w.Family == WeaponFamily.Cannon ? 1 - w.Falloff * distance / w.Range : 1;
         double p = Math.Clamp(w.Accuracy * attenuation * (1 - prey.Evasion), Fire.MinChance, Fire.MaxChance);
         if (!rng.Chance(p)) return;
-        int killed = prey.TakeHits(Fire.ModuleDamageAt(w, distance));
+        int killed = prey.TakeHits(Fire.HullDestructionAt(w, distance));
         journal.Add(state.Round, "Vectors", "Intercepted", source, prey.Id.Value, null, killed, prey.Count);
     }
 
@@ -194,7 +194,7 @@ public static class Vectors
             double p = Math.Clamp(accuracy * Fire.SizeFactor(target) * (1 - Fire.Evasion(target)), Fire.MinChance, Fire.MaxChance);
             bool hit = rng.Chance(p);
             var e = journal.Add(state.Round, "Vectors", hit ? "MissileHit" : "MissileMiss", salvo.Side.Value, target.Id.Value, null, salvo.Id.Value, p);
-            if (hit) hits.Add(new PendingHit(salvo.Carrier ?? target.Id, target.Id, weapon, salvo.Position - salvo.Velocity, missile.ModuleDamage, e));
+            if (hit) hits.Add(new PendingHit(salvo.Carrier ?? target.Id, target.Id, weapon, salvo.Position - salvo.Velocity, missile.HullDestruction, e));
         }
         salvo.Count = 0;
     }
@@ -237,7 +237,7 @@ public static class Vectors
                         Fire.MinChance, Fire.MaxChance);
                     bool hit = rng.Chance(p);
                     var e = journal.Add(state.Round, "Vectors", hit ? "ParasiteHit" : "ParasiteMiss", swarm.Side.Value, target.Id.Value, null, swarm.Id.Value, p);
-                    if (hit) hits.Add(new PendingHit(swarm.Carrier ?? target.Id, target.Id, w, swarm.Position, Fire.ModuleDamageAt(w, distance), e));
+                    if (hit) hits.Add(new PendingHit(swarm.Carrier ?? target.Id, target.Id, w, swarm.Position, Fire.HullDestructionAt(w, distance), e));
                     fired = true;
                 }
             }
@@ -265,6 +265,6 @@ public static class Vectors
 
     /// <summary>Un missile frappe comme une arme : mêmes règles de bouclier et d'armure.</summary>
     public static WeaponDef AsWeapon(MissileDef m) =>
-        new(m.Id, WeaponFamily.Launcher, m.ModuleDamage, m.ShieldDamage, m.Penetration, m.Speed * m.EnduranceRounds,
+        new(m.Id, WeaponFamily.Launcher, m.ShieldDisruption, m.Penetration, m.HullDestruction, m.Speed * m.EnduranceRounds,
             m.Accuracy, 0, 0, 1, 0, false);
 }

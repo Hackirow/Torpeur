@@ -8,6 +8,8 @@ using SpaceOpera.Core.Random;
 /// <summary>
 /// Phase 8 : dégâts. Pour chaque coup au but, dans l'ordre des tirs : secteur touché selon l'angle d'arrivée (n° 291),
 /// bouclier puis armure (n° 292), puis chaque point restant détruit une case vivante du secteur, tirée au hasard.
+/// Trois valeurs par arme (n° 783) : la perturbation use le bouclier, la pénétration réduit l'armure, la destruction
+/// de coque fait les points qui détruisent des cases.
 /// Avant chaque case, le cœur est atteint avec la probabilité cases détruites ÷ cases du secteur (n° 33).
 /// </summary>
 public static class Damage
@@ -30,15 +32,15 @@ public static class Damage
         }
     }
 
-    /// <summary>Bouclier : absorbe tout si ses dégâts aux boucliers tiennent dans le stock ; sinon le stock tombe à 0
-    /// et seule la part excédentaire des dégâts aux modules passe (arrondie au plus proche).</summary>
-    public static int AfterShield(int moduleDamage, int shieldDamage, ref int stock)
+    /// <summary>Bouclier : absorbe tout si la perturbation tient dans le stock ; sinon le stock tombe à 0 et seule la
+    /// part excédentaire de la destruction de coque passe (arrondie au plus proche, n° 292, 783).</summary>
+    public static int AfterShield(int hullDestruction, int shieldDisruption, ref int stock)
     {
-        if (shieldDamage <= 0 || stock <= 0) return moduleDamage;
-        if (shieldDamage <= stock) { stock -= shieldDamage; return 0; }
-        int excess = shieldDamage - stock;
+        if (shieldDisruption <= 0 || stock <= 0) return hullDestruction;
+        if (shieldDisruption <= stock) { stock -= shieldDisruption; return 0; }
+        int excess = shieldDisruption - stock;
         stock = 0;
-        return (2 * moduleDamage * excess + shieldDamage) / (2 * shieldDamage);
+        return (2 * hullDestruction * excess + shieldDisruption) / (2 * shieldDisruption);
     }
 
     /// <summary>Armure : max(0, dégâts − max(0, armure − pénétration)), coup par coup.</summary>
@@ -49,7 +51,7 @@ public static class Damage
         var sector = Arcs.ExposedSector(target.Position, target.Heading, target.Rolled, hit.From);
         int stock = target.ShieldOf(sector);
         int before = stock;
-        int damage = AfterShield(hit.ModuleDamage, hit.Weapon.ShieldDamage, ref stock);
+        int damage = AfterShield(hit.HullDestruction, hit.Weapon.ShieldDisruption, ref stock);
         target.SetShield(sector, stock);
         if (before != stock)
             journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, before - stock, stock);

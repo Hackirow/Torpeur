@@ -99,7 +99,7 @@ public class StationTests
         var journal = new BattleJournal();
         var weapon = TestData.Catalog.Weapon("heavycannon.w1");
         int before = fort.ShieldBow;
-        Damage.Apply(state, [new PendingHit(shooter.Id, fort.Id, weapon, shooter.Position, weapon.ModuleDamage, new EventId(0))], journal);
+        Damage.Apply(state, [new PendingHit(shooter.Id, fort.Id, weapon, shooter.Position, weapon.HullDestruction, new EventId(0))], journal);
         Assert.True(fort.ShieldBow < before);
         Assert.Equal(fort.ShieldCapacity(Sector.Port), fort.ShieldPort);
 

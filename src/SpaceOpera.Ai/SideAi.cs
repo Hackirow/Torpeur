@@ -391,7 +391,7 @@ public sealed class SideAi(SideId side) : IBattleAi
         if (ship.Design.Favored is { } favored) return favored;
         return ship.Modules.Where(m => m.Alive && m.Weapon is { IsShortRange: false })
             .GroupBy(m => m.Weapon!.Family)
-            .Select(g => (Family: g.Key, Power: g.Sum(m => m.Weapon!.ModuleDamage * m.Weapon.ShotsPerRound)))
+            .Select(g => (Family: g.Key, Power: g.Sum(m => m.Weapon!.HullDestruction * m.Weapon.ShotsPerRound)))
             .OrderByDescending(x => x.Power).ThenBy(x => x.Family)
             .Select(x => (WeaponFamily?)x.Family).FirstOrDefault();
     }

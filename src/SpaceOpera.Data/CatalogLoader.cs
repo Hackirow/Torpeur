@@ -184,9 +184,9 @@ public static class CatalogLoader
             var def = new WeaponDef(
                 Id: w.GetProperty("id").GetString()!,
                 Family: Enum.Parse<WeaponFamily>(w.GetProperty("family").GetString()!),
-                ModuleDamage: w.GetProperty("moduleDamage").GetInt32(),
-                ShieldDamage: w.GetProperty("shieldDamage").GetInt32(),
+                ShieldDisruption: Int(w, "shieldDisruption", "shieldDamage"),
                 Penetration: w.GetProperty("penetration").GetInt32(),
+                HullDestruction: Int(w, "hullDestruction", "moduleDamage"),
                 Range: w.GetProperty("range").GetDouble(),
                 Accuracy: w.GetProperty("accuracy").GetDouble(),
                 Falloff: w.GetProperty("falloff").GetDouble(),
@@ -200,6 +200,10 @@ public static class CatalogLoader
         return result;
     }
 
+    /// <summary>Entier sous son nom du n° 783, ou sous son ancien nom (fichiers antérieurs à la PR 33).</summary>
+    private static int Int(JsonElement e, string name, string legacy) =>
+        (e.TryGetProperty(name, out var v) ? v : e.GetProperty(legacy)).GetInt32();
+
     public static IReadOnlyDictionary<string, MissileDef> LoadMissiles(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -208,7 +212,7 @@ public static class CatalogLoader
         {
             var def = new MissileDef(
                 m.GetProperty("id").GetString()!,
-                m.GetProperty("moduleDamage").GetInt32(), m.GetProperty("shieldDamage").GetInt32(), m.GetProperty("penetration").GetInt32(),
+                Int(m, "shieldDisruption", "shieldDamage"), m.GetProperty("penetration").GetInt32(), Int(m, "hullDestruction", "moduleDamage"),
                 m.GetProperty("speed").GetDouble(), m.GetProperty("enduranceRounds").GetInt32(), m.GetProperty("accuracy").GetDouble(),
                 m.GetProperty("unguidedFactor").GetDouble(), m.GetProperty("hitPoints").GetInt32(),
                 m.GetProperty("ordnance").GetInt32());
