@@ -88,9 +88,9 @@ public static class ShipSheetText
         [Sector.Starboard] = "Tribord", [Sector.Stern] = "Poupe",
     };
 
-    /// <summary>Nom d'un secteur : cardinal pour une station (n° 687), de vaisseau sinon.</summary>
+    /// <summary>Nom d'un secteur : cardinal pour une station (n° 687), selon son cap après rotation (n° 758), de vaisseau sinon.</summary>
     public static string SectorName(ShipState ship, Sector sector) =>
-        ship.Design.IsStation ? Stations.CardinalName(sector) : Names[sector];
+        ship.Design.IsStation ? Stations.CardinalName(sector, ship.Heading) : Names[sector];
 
     public static string Of(ShipState ship, SquadronState? squadron = null)
     {

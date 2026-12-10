@@ -55,6 +55,11 @@ public sealed record SetPosture(SquadronId Squadron, Definitions.Posture Posture
     public ShipId? Ship => null;
 }
 
+/// <summary>Quart de tour d'une station (n° 758) : +1 sens direct, −1 sens horaire.</summary>
+public sealed record RotateStation(ShipId StationId, int Quarters) : ICommand
+{
+    public ShipId? Ship => StationId;
+}
 /// <summary>
 /// Détache un vaisseau de la ligne (n° 765) : il gagne le point de sortie le plus proche et quitte le combat, sans
 /// que son escadre rompe. C'est un ordre : il passe par le jet de commandement.

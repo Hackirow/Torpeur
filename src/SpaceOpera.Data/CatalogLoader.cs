@@ -277,6 +277,7 @@ public static class CatalogLoader
         {
             "EnergyProduction" => new EnergyProduction(Int("amount")),
             "Thrust" => new Thrust(Int("amount"), energy),
+            "StationDrive" => new StationDrive(Int("power"), energy),
             "Shield" => new Shield(Int("stock"), Int("regen"), energy),
             "Sensor" => new Sensor(Dbl("strength"), energy),
             "FireControl" => new FireControl(Int("guidedSalvos"), energy),
