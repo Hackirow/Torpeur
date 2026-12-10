@@ -9,6 +9,10 @@
                  { "id": "attaque", "brick": "Attack" } ] },
     { "id": "defense-ferme",
       "description": "Tenir sur place ; ne rompre qu'à la moitié des pertes, au lieu du seuil par défaut.",
-      "steps": [ { "id": "tenir", "brick": "Hold", "abort": { "kind": "LossPercentAtLeast", "value": 50 } } ] }
+      "steps": [ { "id": "tenir", "brick": "Hold", "abort": { "kind": "LossPercentAtLeast", "value": 50 } } ] },
+    { "id": "embuscade",
+      "description": "Guetter sur place en infiltration (n° 752), puis attaquer le contact ; l'escadre reprend une émission normale quand il arrive à portée.",
+      "steps": [ { "id": "guet", "brick": "Hold", "emission": "Silent", "pass": { "kind": "Contact" } },
+                 { "id": "attaque", "brick": "Attack" } ] }
   ]
 }

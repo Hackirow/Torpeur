@@ -25,6 +25,7 @@ public sealed record PlanCondition(ConditionKind Kind, int Value = 0, StockKind 
 /// <summary>
 /// Étape d'un plan (n° 461, 464, 721) : une brique, ses points de passage, une posture, une condition de passage,
 /// une condition d'abandon et un repli, puis une suite après réussite et une autre après compromis ou échec du jet.
+/// Elle peut fixer l'émission de l'escadre (n° 752) : une approche en infiltration, par exemple.
 /// Les suites et le repli désignent une étape du même plan par son identifiant ; vides, on passe à l'étape suivante.
 /// </summary>
 public sealed record StepDef(
@@ -36,7 +37,8 @@ public sealed record StepDef(
     PlanCondition? Abort = null,
     string? Fallback = null,
     string? OnSuccess = null,
-    string? OnSetback = null);
+    string? OnSetback = null,
+    Emission? Emission = null);
 
 /// <summary>
 /// Plan (n° 450, 461) : une suite d'étapes, la même donnée pour le joueur et pour l'IA (n° 727). Les plans types
