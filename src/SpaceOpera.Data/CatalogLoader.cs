@@ -128,7 +128,7 @@ public static class CatalogLoader
     }
 
     /// <summary>
-    /// Plans types (n° 728) : étapes avec brique, points de passage, posture, conditions de passage et d'abandon,
+    /// Plans types (n° 728) : étapes avec brique, points de passage, posture, émission, conditions de passage et d'abandon,
     /// repli et suites. Une condition s'écrit { "kind": "Contact" }, { "kind": "Elapsed", "value": 30 }
     /// ou { "kind": "StockBelowPercent", "stock": "Ammo", "value": 20 }.
     /// </summary>
@@ -155,7 +155,8 @@ public static class CatalogLoader
                 Abort: Condition(s, "abort"),
                 Fallback: Text(s, "fallback"),
                 OnSuccess: Text(s, "onSuccess"),
-                OnSetback: Text(s, "onSetback"))).ToList();
+                OnSetback: Text(s, "onSetback"),
+                Emission: s.TryGetProperty("emission", out var em) ? Enum.Parse<Emission>(em.GetString()!) : null)).ToList();
             var def = new Core.Plans.PlanDef(p.GetProperty("id").GetString()!, steps);
             var errors = def.Validate().ToList();
             if (!result.TryAdd(def.Id, def)) errors.Add($"Plan en double : {def.Id}");

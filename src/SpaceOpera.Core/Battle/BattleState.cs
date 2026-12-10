@@ -53,6 +53,8 @@ public sealed class ShipState
     public int FireNoise { get; set; }
     /// <summary>Émission de son escadre pour le round (n° 752).</summary>
     public Emission Emission { get; set; } = Emission.Normal;
+    /// <summary>Détaché de la ligne par son commandant (n° 765) : il sort au premier point de sortie atteint.</summary>
+    public bool Detached { get; set; }
 
     /// <summary>
     /// Stock de bouclier de chaque côté, alimenté par les déflecteurs du secteur (n° 292). Un vaisseau ne porte ses
@@ -124,8 +126,8 @@ public sealed class ShipState
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
-            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission, FireNoise = FireNoise,
             RotationQuarters = RotationQuarters, RotationProgress = RotationProgress,
+            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission, FireNoise = FireNoise, Detached = Detached,
         };
     }
 }

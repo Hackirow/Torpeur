@@ -3,6 +3,7 @@ namespace SpaceOpera.Ai;
 using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Plans;
 
 /// <summary>
 /// IA à trois couches (n° 11, 371), Retenu (CODE) :
@@ -12,6 +13,8 @@ using SpaceOpera.Core.Geometry;
 /// <item>escadre : piste commune (tir concentré) et vitesse voulue de chaque vaisseau selon la manœuvre ;</item>
 /// <item>vaisseau : poussée et cap, flanc engagé, piste visée, sorties de parasites par mission (n° 655).</item>
 /// </list>
+/// Une escadre qui a un plan suit la brique de son étape en cours (n° 728) ; un contact perdu est cherché selon
+/// le tempérament du commandant (n° 725).
 /// Elle ne lit que la vue de son camp. Toutes les décisions sont déterministes (aucun tirage).
 /// </summary>
 public sealed class SideAi(SideId side) : IBattleAi
@@ -24,11 +27,24 @@ public sealed class SideAi(SideId side) : IBattleAi
     public const double PreferredRangeShare = 0.8;
     /// <summary>Distance à laquelle un point de passage est atteint.</summary>
     public const double WaypointReach = 15;
+    /// <summary>Recherche d'un contact perdu (n° 725, Retenu IA) : durée en rounds après la mémoire de menace.</summary>
+    public const int SearchRoundsPrudent = 30, SearchRoundsBold = 60;
+    /// <summary>Rounds au plus pendant lesquels la dernière vitesse connue prolonge la dernière position.</summary>
+    public const int SearchExtrapolationRounds = 10;
+    /// <summary>Rayon du cercle balayé autour de la position estimée ; doublé quand l'escadre se disperse.</summary>
+    public const double SearchRadius = 100;
+    /// <summary>Rounds pour un tour complet du cercle de recherche.</summary>
+    public const int SearchSweepRounds = 12;
+
+    /// <summary>Missions et briques qui cherchent un contact perdu ; les autres reprennent leur mission.</summary>
+    private static bool Hunts(Mission mission) => mission is Mission.Engage or Mission.Pursue or Mission.Scout;
 
     public SideId Side => side;
 
     /// <summary>Mémoire propre de l'IA : point de passage courant de chaque escadre en patrouille.</summary>
     private readonly Dictionary<SquadronId, int> _patrolLeg = [];
+    /// <summary>Mémoire propre de l'IA : point de passage courant de l'étape « se déplacer », par étape commencée.</summary>
+    private readonly Dictionary<SquadronId, (int Step, int StartRound, int Leg)> _moveLeg = [];
 
     public IReadOnlyList<ICommand> Decide(SideView view)
     {
@@ -52,22 +68,63 @@ public sealed class SideAi(SideId side) : IBattleAi
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
 
+            // Infiltration (n° 752) : l'escadre reprend une émission normale quand il faut se battre ou fuir.
+            if (sq.Emission != Emission.Normal && LeavesInfiltration(sq, ships, target, centroid))
+                commands.Add(new SetEmission(sq.Id, Emission.Normal));
+
             // Les vaisseaux exécutent l'ordre accepté par l'escadre, pas celui qui vient d'être donné : un ordre
             // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'un round.
             var acceptedManeuver = sq.Broken ? Maneuver.Disengage : sq.Maneuver;
             var acceptedTarget = sq.TargetTrack is { } t ? threats.FirstOrDefault(c => c.TrackId == t) : null;
             maneuver = acceptedManeuver;
             target = acceptedTarget;
-            Vec2? goal = target is null && !sq.Broken ? MissionGoal(view, sq, centroid, _patrolLeg) : null;
+            var step = view.Plans.TryGetValue(sq.Id, out var plan) ? plan : null;
+            var lost = target is null && !sq.Broken && Hunts(sq.Mission) ? LostContact(view, sq) : null;
+            Vec2? goal = target is null && !sq.Broken && lost is null ? StepGoal(sq, step, centroid) ?? MissionGoal(view, sq, centroid, _patrolLeg) : null;
 
             // Couches escadre et vaisseau.
-            foreach (var ship in ships)
+            for (int i = 0; i < ships.Count; i++)
             {
-                commands.AddRange(ShipOrders(view, ship, maneuver, target, goal, threats));
+                var ship = ships[i];
+                if (!sq.Broken && !ship.Detached && view.ExitPoints.Count > 0 && Withdraws(sq, ship, ships, view.OwnSwarms))
+                    commands.Add(new DetachShip(sq.Id, ship.Id));
+                var shipGoal = lost is { } l ? SearchGoal(view, sq, l, i, ships.Count) : goal;
+                // Un vaisseau détaché (ordre accepté) gagne la sortie pendant que l'escadre continue.
+                commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats));
                 if (!sq.Broken) commands.AddRange(ParasiteOrders(view, sq, ship, target));
             }
         }
         return commands;
+    }
+
+    /// <summary>
+    /// Sortie d'infiltration (n° 752, Retenu IA) : une escadre discrète voit sans être vue, mais elle perd au combat
+    /// (propulsion, énergie et déflecteurs bridés). Elle repasse en émission normale dès qu'elle est rompue, qu'elle
+    /// a subi des pertes, ou que sa menace est à portée de sa plus longue arme. Tant que l'ennemi est hors de portée,
+    /// elle reste discrète et l'observe.
+    /// </summary>
+    private static bool LeavesInfiltration(SquadronState sq, List<ShipState> ships, Contact? target, Vec2 centroid)
+    {
+        if (sq.Broken || sq.PointsLost > 0) return true;
+        if (target is null) return false;
+        double reach = ships.SelectMany(s => s.Modules).Where(m => m.Alive && m.Weapon is not null)
+            .Select(m => m.Weapon!.Range).DefaultIfEmpty(0).Max();
+        return (target.LastPosition - centroid).Length <= reach;
+    }
+
+    /// <summary>
+    /// Retrait d'un vaisseau (n° 763, 765) selon sa jauge offensive : sous 25 il n'apporte plus qu'une cible, on le
+    /// détache ; à 50 ou plus il reste en ligne, quel que soit son état. Entre les deux, le prudent le retire et le
+    /// téméraire le garde, sauf une pièce à préserver (Retenu IA) : un vaisseau qui vaut plus que la moyenne de
+    /// l'escadre, ou exposé (jauge défensive sous 25). Un vaisseau sans arme par construction n'est pas jugé ainsi.
+    /// </summary>
+    private static bool Withdraws(SquadronState sq, ShipState ship, List<ShipState> ships, IReadOnlyList<SwarmState> swarms)
+    {
+        if (ship.Design.IsStation || (!ship.Modules.Any(m => m.Weapon is not null) && ship.Hangar.Count == 0)) return false;
+        var state = ReadinessRules.Of(ship, swarms);
+        if (state.Offense >= ReadinessRules.Steady) return false;
+        if (state.Offense < ReadinessRules.Weak || sq.Commander.Temperament == Temperament.Prudent) return true;
+        return ship.Points > ships.Average(s => s.Points) || state.Defense < ReadinessRules.Weak;
     }
 
     private static Contact? PickTarget(SquadronState sq, List<Contact> threats, Vec2 centroid)
@@ -88,6 +145,64 @@ public sealed class SideAi(SideId side) : IBattleAi
             Posture.Balanced => flankGuns ? Maneuver.CrossT : Maneuver.HoldRange,
             _ => distance < range ? Maneuver.Open : Maneuver.HoldRange,
         };
+    }
+
+    /// <summary>
+    /// But propre à la brique de l'étape en cours (n° 728), quand la mission ne suffit pas à la rendre :
+    /// « se déplacer » suit ses points de passage dans l'ordre et s'arrête au dernier (la patrouille boucle) ;
+    /// « chercher » sans indice parcourt ses points en boucle. Les autres briques suivent leur mission.
+    /// </summary>
+    private Vec2? StepGoal(SquadronState sq, PlanProgress? plan, Vec2 centroid)
+    {
+        if (plan?.Current is not { } step || sq.Waypoints.Count == 0) return null;
+        switch (step.Brick)
+        {
+            case StepBrick.Move:
+                var (s, start, leg) = _moveLeg.GetValueOrDefault(sq.Id);
+                if (s != plan.Step || start != plan.StartRound) leg = 0;
+                while (leg < sq.Waypoints.Count - 1 && (sq.Waypoints[leg] - centroid).Length <= WaypointReach) leg++;
+                _moveLeg[sq.Id] = (plan.Step, plan.StartRound, leg);
+                return sq.Waypoints[leg];
+            case StepBrick.Search:
+                int loop = _patrolLeg.GetValueOrDefault(sq.Id);
+                if ((sq.Waypoints[loop % sq.Waypoints.Count] - centroid).Length <= WaypointReach) _patrolLeg[sq.Id] = ++loop;
+                return sq.Waypoints[loop % sq.Waypoints.Count];
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// Contact perdu à chercher (n° 725) : la piste la plus récente sortie de la mémoire de menace depuis moins
+    /// de la durée de recherche du commandant. Un téméraire cherche plus longtemps qu'un prudent.
+    /// </summary>
+    private static Contact? LostContact(SideView view, SquadronState sq)
+    {
+        int searchRounds = sq.Commander.Temperament == Temperament.Bold ? SearchRoundsBold : SearchRoundsPrudent;
+        return view.Contacts.Tracks
+            .Where(c => c.LastSeenRound > 0 && view.Round - c.LastSeenRound > ThreatMemoryRounds
+                && view.Round - c.LastSeenRound <= ThreatMemoryRounds + searchRounds)
+            .OrderByDescending(c => c.LastSeenRound).ThenBy(c => c.TrackId).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Point de recherche d'un vaisseau (n° 725, Retenu IA) : un cercle balayé autour de la position estimée
+    /// (dernière position prolongée par la dernière vitesse). Un prudent concentre l'escadre sur un même point du
+    /// cercle ; un téméraire la disperse sur un cercle deux fois plus large, un vaisseau par secteur : il couvre
+    /// plus d'espace mais chaque vaisseau peut tomber seul sur l'ennemi.
+    /// </summary>
+    private static Vec2 SearchGoal(SideView view, SquadronState sq, Contact lost, int index, int count)
+    {
+        int age = view.Round - lost.LastSeenRound;
+        var center = lost.LastPosition + lost.LastVelocity * Math.Min(age, SearchExtrapolationRounds);
+        double angle = 2 * Math.PI * (age - ThreatMemoryRounds) / SearchSweepRounds;
+        double radius = SearchRadius;
+        if (sq.Commander.Temperament == Temperament.Bold)
+        {
+            angle += 2 * Math.PI * index / count;
+            radius *= 2;
+        }
+        return center + new Vec2(Math.Cos(angle), Math.Sin(angle)) * radius;
     }
 
     /// <summary>But sans contact, selon la mission (n° 371).</summary>
