@@ -32,6 +32,8 @@ public static class ScenarioBuilder
             };
             string doctrine = doctrineBySide is not null && doctrineBySide.TryGetValue(sq.Side, out var d) ? d : sq.Doctrine;
             state.ApplyDoctrine(catalog.Doctrine(doctrine));
+            if (sq.Maneuver is { } maneuver) state.Maneuver = maneuver;
+            state.EngagementRange = sq.EngagementRange;
             squadrons.Add(state);
             // Plan donné par le scénario (n° 737) : il commence au premier round.
             if (sq.Plan is { } planId) plans[state.Id] = new Core.Plans.PlanProgress { Plan = catalog.Plan(planId) };

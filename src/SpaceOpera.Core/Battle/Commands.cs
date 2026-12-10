@@ -81,6 +81,15 @@ public sealed record SetManeuver(SquadronId Squadron, Definitions.Maneuver Maneu
     public ShipId? Ship => null;
 }
 
+/// <summary>
+/// Distance de combat choisie par l'escadre (n° 777, combat parallèle), en unités de carte ; 0 = celle de ses armes de prédilection.
+/// Réglage de conduite, pas un nouvel ordre : pas de jet de commandement (Retenu CODE).
+/// </summary>
+public sealed record SetEngagementRange(SquadronId Squadron, int Range) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
 /// <summary>Part des tirs d'interception réservée, en % entier.</summary>
 public sealed record SetInterceptShare(SquadronId Squadron, int Percent) : ISquadronCommand
 {

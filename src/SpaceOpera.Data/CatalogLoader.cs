@@ -109,7 +109,9 @@ public static class CatalogLoader
                 Commander: q.TryGetProperty("commander", out var cmd) ? ReadCommander(cmd) : null,
                 Echelon: q.TryGetProperty("echelon", out var ech) ? Enum.Parse<NavalEchelon>(ech.GetString()!) : NavalEchelon.Escadre,
                 Plan: q.TryGetProperty("plan", out var plan) ? plan.GetString() : null,
-                Emission: q.TryGetProperty("emission", out var emission) ? Enum.Parse<Emission>(emission.GetString()!) : Emission.Normal)).ToList();
+                Emission: q.TryGetProperty("emission", out var emission) ? Enum.Parse<Emission>(emission.GetString()!) : Emission.Normal,
+                Maneuver: q.TryGetProperty("maneuver", out var man) ? Enum.Parse<Maneuver>(man.GetString()!) : null,
+                EngagementRange: q.TryGetProperty("range", out var rng) ? rng.GetInt32() : 0)).ToList();
             var def = new ScenarioDef(
                 Id: s.GetProperty("id").GetString()!,
                 Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
@@ -261,7 +263,8 @@ public static class CatalogLoader
             if (d.TryGetProperty("hangar", out var h))
                 hangar = h.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetInt32(), StringComparer.Ordinal);
             StationClass? station = d.TryGetProperty("station", out var st) ? Enum.Parse<StationClass>(st.GetString()!) : null;
-            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors, hangar, station);
+            WeaponFamily? favored = d.TryGetProperty("favored", out var fav) ? Enum.Parse<WeaponFamily>(fav.GetString()!) : null;
+            var design = new ShipDesign(d.GetProperty("id").GetString()!, Enum.Parse<HullCategory>(d.GetProperty("hull").GetString()!), sectors, hangar, station, favored);
             if (!result.TryAdd(design.Id, design)) throw new CatalogException([$"Modèle en double : {design.Id}"]);
         }
         return result;

@@ -144,6 +144,11 @@ public sealed class BattleRules
                     if (!sq.Broken) sq.Maneuver = m.Maneuver;
                     sq.TargetTrack = m.TrackId;
                     break;
+                case SetEngagementRange r when r.Range >= 0:
+                    if (r.Range != sq.EngagementRange)
+                        journal.Add(state.Round, "Commands", "EngagementRangeSet", sq.Id.Value, sq.Side.Value, null, sq.EngagementRange, r.Range);
+                    sq.EngagementRange = r.Range;
+                    break;
                 case SetInterceptShare i when i.Percent is >= 0 and <= 100:
                     sq.InterceptSharePercent = i.Percent;
                     break;

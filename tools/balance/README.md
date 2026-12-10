@@ -8,6 +8,7 @@ dotnet run -c Release --project src/SpaceOpera.Runner -- duels eq.P4-def.E3 --n 
 ```
 
 - `equal_cost_scenarios.py` : duels à coût à peu près égal (n° 105), miroirs (avantage pur du rôle de défenseur), rôles inversés.
+- `pyramid_scenarios.py` : pyramide des vaisseaux de combat en terrain neutre (n° 776-778), 3 croiseurs contre k escorteurs et 3 cuirassés contre k croiseurs, en passe de croisement en V (`.V`, manœuvre `Pass`) et en route parallèle (`.P`, manœuvre `Parallel`, chaque escadre tire vers la distance de ses armes de prédilection). Pas de défenseur : `duels` suit le camp 0, la catégorie supérieure. Champs de scénario : `"maneuver"` (manœuvre tenue par l'escadre) et `"range"` (distance de combat choisie, 0 = armes de prédilection).
 - `siege_curve_scenarios.py` : courbe de siège (n° 711, règle des 3 contre 1), une défense fixe (Bastion, Fort, Citadelle, Citadelle et deux Bastions) contre 1 à 12 croiseurs.
 
 Scripts du fil TEST, intégrés par CODE (PR 19). La commande `duels` affiche les pertes en valeur de chaque camp et compte à part les combats au point mort (limite de rounds atteinte sans un coup porté depuis plus d’une heure de jeu, contact perdu des deux côtés), avec le taux du camp suivi hors point mort.

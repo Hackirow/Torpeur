@@ -64,6 +64,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             Maneuver maneuver = sq.Broken ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
                 : sq.Mission == Mission.Pursue ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
+                : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel ? sq.Maneuver // manœuvre de formation tenue (n° 777)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
@@ -82,7 +83,11 @@ public sealed class SideAi(SideId side) : IBattleAi
             var lost = target is null && !sq.Broken && Hunts(sq.Mission) ? LostContact(view, sq) : null;
             Vec2? goal = target is null && !sq.Broken && lost is null ? StepGoal(sq, step, centroid) ?? MissionGoal(view, sq, centroid, _patrolLeg) : null;
 
-            // Couches escadre et vaisseau.
+            // Couches escadre et vaisseau. Distance de combat de l'escadre : celle qu'elle a choisie, sinon la plus
+            // courte des distances de prédilection de ses vaisseaux, pour que tous portent leurs armes (n° 777, 778).
+            var reach = new SquadronReach(
+                sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange),
+                ships.Max(OuterRange));
             for (int i = 0; i < ships.Count; i++)
             {
                 var ship = ships[i];
@@ -228,8 +233,11 @@ public sealed class SideAi(SideId side) : IBattleAi
         }
     }
 
+    /// <summary>Distances de l'escadre : de combat (route parallèle) et la plus longue portée de ses armes (passe).</summary>
+    private readonly record struct SquadronReach(double Engagement, double Outer);
+
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
-        Contact? target, Vec2? goal, List<Contact> threats)
+        Contact? target, Vec2? goal, List<Contact> threats, SquadronReach reach)
     {
         // Une station ne se déplace pas et sert tous ses côtés (n° 687) : elle désigne sa cible et tourne d'un quart
         // de tour quand le côté exposé s'abîme, selon le tempérament de l'officier (n° 758).
@@ -254,6 +262,14 @@ public sealed class SideAi(SideId side) : IBattleAi
             Vec2? exit = view.ExitPoints.OrderBy(p => (p - ship.Position).Length).Select(p => (Vec2?)p).FirstOrDefault();
             if (exit is { } e) desired = Toward(e - ship.Position, vmax);
             else if (target is not null) desired = Toward(ship.Position - target.LastPosition, vmax);
+        }
+        else if (target is not null && maneuver is Maneuver.Pass or Maneuver.Parallel)
+        {
+            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Round - target.LastSeenRound + 1);
+            desired = maneuver == Maneuver.Pass
+                ? PassVelocity(ship, target, predicted, reach, vmax, accel)
+                : ParallelVelocity(view, ship, target, predicted, reach, vmax);
+            aim = predicted;
         }
         else if (target is not null)
         {
@@ -303,6 +319,50 @@ public sealed class SideAi(SideId side) : IBattleAi
             if (flank != ship.EngagedFlank) yield return new EngageFlank(ship.Id, flank);
             yield return new FireAt(ship.Id, target.TrackId);
         }
+    }
+
+    /// <summary>
+    /// Passe de croisement en V (n° 777, Retenu CODE) : tant qu'on se rapproche, ou au-delà de la plus longue portée,
+    /// on fonce à pleine vitesse vers la position prévue de la cible, décalé d'un quart de la distance de combat
+    /// pour se croiser flanc contre flanc ; une fois croisé, on garde la route et on s'éloigne jusqu'à sortir de
+    /// portée, puis on fait demi-tour. Chaque passe enchaîne lanceurs, armes directes, puis lanceurs.
+    /// </summary>
+    private static Vec2 PassVelocity(ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax, double accel)
+    {
+        var r = predicted - ship.Position;
+        double d = r.Length;
+        var unit = d > 1e-9 ? r * (1 / d) : new Vec2(1, 0);
+        var relative = ship.Velocity - target.LastVelocity;
+        double closing = relative.X * unit.X + relative.Y * unit.Y;
+        bool opening = closing < 0 && relative.Length > accel;
+        if (opening && d < reach.Outer && ship.Velocity.Length > 1e-9)
+            return Toward(ship.Velocity, vmax);
+        var offset = new Vec2(-unit.Y, unit.X) * (reach.Engagement * 0.25);
+        return Toward(r + offset, vmax);
+    }
+
+    /// <summary>
+    /// Route parallèle (n° 777, Retenu CODE) : on file à côté de l'ennemi, à sa vitesse le long de la route (au moins
+    /// la moitié de la vitesse de croisière), et on corrige vers la distance de combat de l'escadre.
+    /// Le sens de la route suit celui de l'ennemi, sinon le sien ; à l'arrêt des deux côtés, la parité du camp le
+    /// fixe pour que les deux formations partent dans le même sens. Chacun tire vers sa distance : le plus rapide
+    /// l'impose.
+    /// </summary>
+    private static Vec2 ParallelVelocity(SideView view, ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax)
+    {
+        var r = predicted - ship.Position;
+        double d = r.Length;
+        var unit = d > 1e-9 ? r * (1 / d) : new Vec2(1, 0);
+        var perp = new Vec2(-unit.Y, unit.X);
+        static double Dot(Vec2 a, Vec2 b) => a.X * b.X + a.Y * b.Y;
+        double along = Dot(target.LastVelocity, perp), own = Dot(ship.Velocity, perp);
+        double sign = Math.Abs(along) >= 0.1 ? Math.Sign(along)
+            : Math.Abs(own) >= 0.1 ? Math.Sign(own)
+            : view.Side.Value % 2 == 0 ? 1 : -1;
+        along = sign * Math.Max(Math.Abs(along), vmax * 0.5);
+        double radial = Math.Clamp((d - reach.Engagement) / 3, -vmax, vmax);
+        var desired = perp * along + unit * radial;
+        return desired.Length > vmax ? desired * (vmax / desired.Length) : desired;
     }
 
     /// <summary>
@@ -367,6 +427,32 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         var ranges = ship.Modules.Where(m => m.Alive && m.Weapon is { IsDirect: true }).Select(m => m.Weapon!.Range).ToList();
         return ranges.Count == 0 ? 50 : ranges.Max() * PreferredRangeShare;
+    }
+
+    /// <summary>Famille d'armes de prédilection : celle de la classe (n° 778), sinon la plus puissante à bord (Retenu CODE).</summary>
+    public static WeaponFamily? FavoredFamily(ShipState ship)
+    {
+        if (ship.Design.Favored is { } favored) return favored;
+        return ship.Modules.Where(m => m.Alive && m.Weapon is { IsShortRange: false })
+            .GroupBy(m => m.Weapon!.Family)
+            .Select(g => (Family: g.Key, Power: g.Sum(m => m.Weapon!.ModuleDamage * m.Weapon.ShotsPerRound)))
+            .OrderByDescending(x => x.Power).ThenBy(x => x.Family)
+            .Select(x => (WeaponFamily?)x.Family).FirstOrDefault();
+    }
+
+    /// <summary>Distance de combat voulue par un vaisseau : portée de ses armes de prédilection encore en état × 0,8.</summary>
+    public static double EngagementRange(ShipState ship)
+    {
+        var family = FavoredFamily(ship);
+        var ranges = ship.Modules.Where(m => m.Alive && m.Weapon is { } w && w.Family == family).Select(m => m.Weapon!.Range).ToList();
+        return ranges.Count == 0 ? PreferredRange(ship) : ranges.Max() * PreferredRangeShare;
+    }
+
+    /// <summary>Plus longue portée des armes en état, lanceurs compris, torpilles exclues.</summary>
+    public static double OuterRange(ShipState ship)
+    {
+        var ranges = ship.Modules.Where(m => m.Alive && m.Weapon is { IsShortRange: false }).Select(m => m.Weapon!.Range).ToList();
+        return ranges.Count == 0 ? 50 : ranges.Max();
     }
 
     public static double MaxAcceleration(ShipState ship)
