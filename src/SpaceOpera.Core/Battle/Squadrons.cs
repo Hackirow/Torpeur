@@ -18,6 +18,11 @@ public sealed class SquadronState
     /// <summary>Émission de l'escadre (n° 752), recopiée sur ses vaisseaux au début de chaque round.</summary>
     public Emission Emission { get; set; } = Emission.Normal;
     public Maneuver Maneuver { get; set; } = Maneuver.Close;
+    /// <summary>
+    /// Distance de combat choisie par l'escadre (n° 777), en unités de carte ; 0 = celle de ses armes de prédilection.
+    /// Elle règle la route parallèle et la tenue de distance.
+    /// </summary>
+    public int EngagementRange { get; set; }
     /// <summary>Piste visée par toute l'escadre (tir concentré).</summary>
     public int? TargetTrack { get; set; }
     public List<Vec2> Waypoints { get; set; } = [];

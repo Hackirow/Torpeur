@@ -152,6 +152,52 @@
                      { "design": "bastion.ref1", "position": [300, 35], "heading": 90 },
                      { "design": "bastion.ref1", "position": [300, -35], "heading": 90 } ] }
       ]
+    },
+    {
+      "id": "pyramide.passe",
+      "description": "Terrain neutre (n° 776-778) : trois cuirassés contre six croiseurs en passe de croisement en V (on fonce, on se croise, on s'éloigne, on revient). Pas de défenseur : le camp 0 est mesuré. Courbe complète : tools/balance/pyramid_scenarios.py.",
+      "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": null, "budget": null,
+      "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Pass",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[400, 0]],
+          "ships": [ { "design": "battleship.ref1", "position": [0, -14], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 14], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Pass",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [400, -35], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, -21], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, -7], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, 7], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, 21], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, 35], "heading": 180 } ] }
+      ]
+    },
+    {
+      "id": "pyramide.parallele",
+      "description": "Terrain neutre (n° 776-778) : trois cuirassés contre six croiseurs sur routes parallèles, chaque escadre tirant vers la distance de ses armes de prédilection (canon pour le cuirassé, lanceur pour le croiseur). Pas de défenseur : le camp 0 est mesuré.",
+      "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": null, "budget": null,
+      "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Parallel",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[400, 0]],
+          "ships": [ { "design": "battleship.ref1", "position": [0, -14], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 14], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Parallel",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [400, -35], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, -21], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, -7], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, 7], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, 21], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [400, 35], "heading": 180 } ] }
+      ]
     }
   ]
 }

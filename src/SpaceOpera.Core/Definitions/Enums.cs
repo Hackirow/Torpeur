@@ -39,8 +39,12 @@ public static class ParasiteMissions
 /// </summary>
 public enum StockKind { Ammo, Fuel, Rations, Parts, Ordnance }
 
-/// <summary>Cinq manœuvres tactiques (n° 11). La rupture est une manœuvre, pas une commande à part.</summary>
-public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage }
+/// <summary>
+/// Manœuvres tactiques (n° 11 ; la rupture est une manœuvre, pas une commande à part). <see cref="Pass"/> : passe de croisement en V (on fonce, on se croise, on s'éloigne jusqu'à la
+/// portée la plus longue puis on revient, n° 777). <see cref="Parallel"/> : route parallèle à l'ennemi, à la distance
+/// choisie par l'escadre (n° 777).
+/// </summary>
+public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage, Pass, Parallel }
 
 /// <summary>Missions de recherche et de combat (n° 371) ; la poursuite est un ordre et une mission (n° 642).</summary>
 public enum Mission { Screen, Patrol, Scout, Engage, Defend, Pursue }
