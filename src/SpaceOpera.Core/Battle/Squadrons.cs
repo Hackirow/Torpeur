@@ -15,6 +15,8 @@ public sealed class SquadronState
     public required SideId Side { get; init; }
     public Mission Mission { get; set; } = Mission.Engage;
     public Posture Posture { get; set; } = Posture.Balanced;
+    /// <summary>Émission de l'escadre (n° 752), recopiée sur ses vaisseaux au début de chaque round.</summary>
+    public Emission Emission { get; set; } = Emission.Normal;
     public Maneuver Maneuver { get; set; } = Maneuver.Close;
     /// <summary>Piste visée par toute l'escadre (tir concentré).</summary>
     public int? TargetTrack { get; set; }
@@ -103,6 +105,7 @@ public static class Squadrons
             {
                 ship.InterceptReservePercent = sq.InterceptSharePercent;
                 ship.EnergyPriority = sq.EnergyPriority;
+                ship.Emission = sq.Emission;
             }
     }
 
@@ -118,7 +121,9 @@ public static class Squadrons
         {
             var ships = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side).ToList();
             sq.PointsCommitted = ships.Sum(s => s.Points);
-            sq.PointsLost = ships.Where(s => s.Status is ShipStatus.Destroyed or ShipStatus.Wreck).Sum(s => s.Points);
+            // Pertes en valeur (Retenu CODE, n° 720) : les dégâts comptent au prorata des cases détruites, pour qu'une
+            // escadre d'un seul vaisseau puisse rompre avant sa destruction.
+            sq.PointsLost = ships.Sum(s => s.LostPoints);
             if (!ships.Any(s => s.Status == ShipStatus.Active)) continue;
 
             var flagship = SquadronCommand.Flagship(state, sq);

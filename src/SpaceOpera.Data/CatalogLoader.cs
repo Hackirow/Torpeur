@@ -16,6 +16,7 @@ public static class CatalogLoader
         string parasitesPath = Path.Combine(directory, "parasites.json");
         string doctrinesPath = Path.Combine(directory, "doctrines.json");
         string scenariosPath = Path.Combine(directory, "scenarios.json");
+        string plansPath = Path.Combine(directory, "plans.json");
         var catalog = new Catalog
         {
             Modules = modules, Designs = designs, Weapons = weapons,
@@ -23,10 +24,13 @@ public static class CatalogLoader
             Parasites = File.Exists(parasitesPath) ? LoadParasites(File.ReadAllText(parasitesPath)) : new Dictionary<string, ParasiteDef>(),
             Doctrines = File.Exists(doctrinesPath) ? LoadDoctrines(File.ReadAllText(doctrinesPath)) : new Dictionary<string, Doctrine>(),
             Scenarios = File.Exists(scenariosPath) ? LoadScenarios(File.ReadAllText(scenariosPath)) : new Dictionary<string, ScenarioDef>(),
+            Plans = File.Exists(plansPath) ? LoadPlans(File.ReadAllText(plansPath)) : new Dictionary<string, Core.Plans.PlanDef>(),
         };
         var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog))
             .Concat(DesignValidator.ValidateReferences(catalog))
-            .Concat(catalog.Scenarios.Values.SelectMany(sc => ScenarioBuilder.Validate(sc, catalog))).ToList();
+            .Concat(catalog.Scenarios.Values.SelectMany(sc => ScenarioBuilder.Validate(sc, catalog)))
+            .Concat(catalog.Doctrines.Values.SelectMany(d => d.PlanTypes.Where(id => !catalog.Plans.ContainsKey(id))
+                .Select(id => $"{d.Id} : plan type inconnu {id}"))).ToList();
         if (errors.Count > 0) throw new CatalogException(errors);
         return catalog;
     }
@@ -64,7 +68,10 @@ public static class CatalogLoader
                 RiskAcceptedPercent: d.GetProperty("riskAcceptedPercent").GetInt32(),
                 Posture: Enum.Parse<Posture>(d.GetProperty("posture").GetString()!),
                 ParasiteEchelons: d.TryGetProperty("parasiteEchelons", out var pe)
-                    ? new ParasiteEchelons(pe.GetProperty("aileMax").GetInt32(), pe.GetProperty("escadrilleMax").GetInt32()) : null);
+                    ? new ParasiteEchelons(pe.GetProperty("aileMax").GetInt32(), pe.GetProperty("escadrilleMax").GetInt32()) : null)
+            {
+                PlanTypes = d.TryGetProperty("plans", out var pl) ? [.. pl.EnumerateArray().Select(x => x.GetString()!)] : [],
+            };
             var errors = new List<string>();
             if (order.Distinct().Count() != order.Count) errors.Add($"{def.Id} : usage d'énergie en double");
             if (def.InterceptSharePercent is < 0 or > 100) errors.Add($"{def.Id} : part d'interception hors de 0 à 100");
@@ -100,7 +107,9 @@ public static class CatalogLoader
                     sh.GetProperty("design").GetString()!, Point(sh.GetProperty("position")),
                     sh.TryGetProperty("heading", out var h) ? h.GetDouble() : 0)).ToList(),
                 Commander: q.TryGetProperty("commander", out var cmd) ? ReadCommander(cmd) : null,
-                Echelon: q.TryGetProperty("echelon", out var ech) ? Enum.Parse<NavalEchelon>(ech.GetString()!) : NavalEchelon.Escadre)).ToList();
+                Echelon: q.TryGetProperty("echelon", out var ech) ? Enum.Parse<NavalEchelon>(ech.GetString()!) : NavalEchelon.Escadre,
+                Plan: q.TryGetProperty("plan", out var plan) ? plan.GetString() : null,
+                Emission: q.TryGetProperty("emission", out var emission) ? Enum.Parse<Emission>(emission.GetString()!) : Emission.Normal)).ToList();
             var def = new ScenarioDef(
                 Id: s.GetProperty("id").GetString()!,
                 Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
@@ -114,6 +123,43 @@ public static class CatalogLoader
                 Emergence: emergence,
                 Squadrons: squadrons) { RoundLimit = OptInt(s, "roundLimit") };
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Scénario en double : {def.Id}"]);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Plans types (n° 728) : étapes avec brique, points de passage, posture, conditions de passage et d'abandon,
+    /// repli et suites. Une condition s'écrit { "kind": "Contact" }, { "kind": "Elapsed", "value": 30 }
+    /// ou { "kind": "StockBelowPercent", "stock": "Ammo", "value": 20 }.
+    /// </summary>
+    public static IReadOnlyDictionary<string, Core.Plans.PlanDef> LoadPlans(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        static Core.Plans.PlanCondition? Condition(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var c) && c.ValueKind == JsonValueKind.Object
+                ? new Core.Plans.PlanCondition(Enum.Parse<Core.Plans.ConditionKind>(c.GetProperty("kind").GetString()!),
+                    c.TryGetProperty("value", out var v) ? v.GetInt32() : 0,
+                    c.TryGetProperty("stock", out var k) ? Enum.Parse<StockKind>(k.GetString()!) : StockKind.Ammo)
+                : null;
+        static string? Text(JsonElement e, string name) => e.TryGetProperty(name, out var t) ? t.GetString() : null;
+        var result = new Dictionary<string, Core.Plans.PlanDef>(StringComparer.Ordinal);
+        foreach (var p in doc.RootElement.GetProperty("plans").EnumerateArray())
+        {
+            var steps = p.GetProperty("steps").EnumerateArray().Select(s => new Core.Plans.StepDef(
+                Id: s.GetProperty("id").GetString()!,
+                Brick: Enum.Parse<Core.Plans.StepBrick>(s.GetProperty("brick").GetString()!),
+                Waypoints: s.TryGetProperty("waypoints", out var w)
+                    ? [.. w.EnumerateArray().Select(x => new Core.Geometry.Vec2(x[0].GetDouble(), x[1].GetDouble()))] : [],
+                Posture: s.TryGetProperty("posture", out var po) ? Enum.Parse<Posture>(po.GetString()!) : null,
+                Pass: Condition(s, "pass"),
+                Abort: Condition(s, "abort"),
+                Fallback: Text(s, "fallback"),
+                OnSuccess: Text(s, "onSuccess"),
+                OnSetback: Text(s, "onSetback"))).ToList();
+            var def = new Core.Plans.PlanDef(p.GetProperty("id").GetString()!, steps);
+            var errors = def.Validate().ToList();
+            if (!result.TryAdd(def.Id, def)) errors.Add($"Plan en double : {def.Id}");
+            if (errors.Count > 0) throw new CatalogException(errors);
         }
         return result;
     }
@@ -163,7 +209,7 @@ public static class CatalogLoader
                 m.GetProperty("moduleDamage").GetInt32(), m.GetProperty("shieldDamage").GetInt32(), m.GetProperty("penetration").GetInt32(),
                 m.GetProperty("speed").GetDouble(), m.GetProperty("enduranceRounds").GetInt32(), m.GetProperty("accuracy").GetDouble(),
                 m.GetProperty("unguidedFactor").GetDouble(), m.GetProperty("hitPoints").GetInt32(),
-                m.GetProperty("fuel").GetInt32(), m.GetProperty("ammo").GetInt32());
+                m.GetProperty("ordnance").GetInt32());
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Missile en double : {def.Id}"]);
         }
         return result;

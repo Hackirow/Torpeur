@@ -20,7 +20,7 @@ public class SquadronsAiTests
     {
         var d = TestData.Catalog.Doctrine("prudente");
         Assert.Equal(EnergyUse.Shields, d.EnergyPriority[0]);
-        Assert.Equal(30, d.RiskAcceptedPercent);
+        Assert.Equal(20, d.RiskAcceptedPercent);
         Assert.Equal(Posture.Cautious, d.Posture);
         Assert.Same(Doctrine.Standard, new Catalog { Modules = TestData.Catalog.Modules, Designs = TestData.Catalog.Designs }.Doctrine("standard"));
     }
@@ -99,6 +99,20 @@ public class SquadronsAiTests
         // Une escadre rompue garde Disengage.
         new BattleRules().Step(state, [new SetManeuver(sq.Id, Maneuver.Close, null)], journal);
         Assert.Equal(Maneuver.Disengage, sq.Maneuver);
+    }
+
+    [Fact]
+    public void A_lone_damaged_ship_breaks_before_its_destruction()
+    {
+        // Pertes en valeur (n° 720) : les cases détruites comptent au prorata, une escadre d'un vaisseau peut rompre.
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var sq = Squadron(0);
+        sq.RiskAcceptedPercent = 30;
+        a.DestroyedCells[Sector.Port] = a.Design.Cells / 2;
+        var state = new BattleState { Seed = 1, Ships = [a], Squadrons = [sq] };
+        new BattleRules().Step(state, [], new BattleJournal());
+        Assert.Equal(a.Points * (a.Design.Cells / 2) / a.Design.Cells, a.LostPoints);
+        Assert.True(sq.Broken);
     }
 
     [Fact]

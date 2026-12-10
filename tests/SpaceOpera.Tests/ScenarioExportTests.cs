@@ -64,7 +64,7 @@ public class ScenarioExportTests
         var errors = ScenarioBuilder.Validate(bad, TestData.Catalog).ToList();
         Assert.Contains(errors, e => e.Contains("modèle inconnu nope"));
         var overBudget = ScenarioBuilder.Validate(sc with { Budget = 150 }, TestData.Catalog).ToList();
-        Assert.Contains(overBudget, e => e.Contains("camp 1 engage 344 points"));
+        Assert.Contains(overBudget, e => e.Contains("camp 1 engage 360 points"));
         Assert.Empty(ScenarioBuilder.Validate(sc, TestData.Catalog));
     }
 

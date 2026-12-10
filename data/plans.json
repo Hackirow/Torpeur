@@ -1,0 +1,14 @@
+{
+  "plans": [
+    { "id": "assaut",
+      "description": "Attaquer le contact le plus proche ; abandon aux seuils par défaut (n° 729), le commandant décide ensuite.",
+      "steps": [ { "id": "attaque", "brick": "Attack" } ] },
+    { "id": "recherche-puis-assaut",
+      "description": "Chercher le contact (n° 725), puis attaquer dès qu'il est vu.",
+      "steps": [ { "id": "recherche", "brick": "Search", "pass": { "kind": "Contact" } },
+                 { "id": "attaque", "brick": "Attack" } ] },
+    { "id": "defense-ferme",
+      "description": "Tenir sur place ; ne rompre qu'à la moitié des pertes, au lieu du seuil par défaut.",
+      "steps": [ { "id": "tenir", "brick": "Hold", "abort": { "kind": "LossPercentAtLeast", "value": 50 } } ] }
+  ]
+}

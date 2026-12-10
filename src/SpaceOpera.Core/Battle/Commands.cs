@@ -55,6 +55,12 @@ public sealed record SetPosture(SquadronId Squadron, Definitions.Posture Posture
     public ShipId? Ship => null;
 }
 
+/// <summary>Émission de l'escadre (n° 752, posture d'infiltration) : un changement passe par le jet de commandement.</summary>
+public sealed record SetEmission(SquadronId Squadron, Definitions.Emission Emission) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
 /// <summary>Manœuvre de l'escadre et piste visée par tous ses vaisseaux.</summary>
 public sealed record SetManeuver(SquadronId Squadron, Definitions.Maneuver Maneuver, int? TrackId) : ISquadronCommand
 {
@@ -68,6 +74,15 @@ public sealed record SetInterceptShare(SquadronId Squadron, int Percent) : ISqua
 }
 
 public sealed record SetEnergyPriority(SquadronId Squadron, IReadOnlyList<Definitions.EnergyUse> Order) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
+/// <summary>
+/// Affecte un plan à une escadre (n° 727, 728) : le joueur comme l'IA. <see cref="Scores"/> porte, en option, les notes
+/// qui ont fait choisir le plan ; elles sont inscrites au journal pour la chronique (n° 735).
+/// </summary>
+public sealed record AssignPlan(SquadronId Squadron, Plans.PlanDef Plan, IReadOnlyList<double>? Scores = null) : ICommand
 {
     public ShipId? Ship => null;
 }

@@ -6,6 +6,7 @@ using SpaceOpera.Core.Geometry;
 /// Ce qu'un camp sait de la bataille : ses propres vaisseaux et escadres, sa table de contacts (n° 370),
 /// les points de sortie et, pour le défenseur ou l'arrivant, la zone d'émersion (n° 372).
 /// Les IA ne reçoivent que cette vue, jamais l'état vrai : joueur et IA suivent les mêmes règles.
+/// La vue est une copie (n° 734) : la modifier ne change rien à la bataille.
 /// </summary>
 public sealed class SideView
 {
@@ -19,17 +20,21 @@ public sealed class SideView
     public IReadOnlyList<SwarmState> OwnSwarms { get; init; } = [];
     public required IReadOnlyList<Vec2> ExitPoints { get; init; }
     public EmergenceZone? Emergence { get; init; }
+    /// <summary>Plans en cours des escadres du camp (n° 728).</summary>
+    public IReadOnlyDictionary<SquadronId, Plans.PlanProgress> Plans { get; init; } = new Dictionary<SquadronId, Plans.PlanProgress>();
 
     public static SideView Of(BattleState state, SideId side) => new()
     {
         Side = side,
         Round = state.Round,
         IsDefender = state.Defender == side,
-        OwnShips = [.. state.Ships.Where(s => s.Side == side && s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value)],
-        Squadrons = [.. state.Squadrons.Where(s => s.Side == side).OrderBy(s => s.Id.Value)],
+        OwnShips = [.. state.Ships.Where(s => s.Side == side && s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
+        Squadrons = [.. state.Squadrons.Where(s => s.Side == side).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
         Contacts = state.ContactsOf(side).Clone(),
         OwnSwarms = [.. state.Swarms.Where(s => s.Side == side && s.Count > 0).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
         ExitPoints = [.. state.ExitPoints],
         Emergence = state.Emergence is { } z && (state.Defender == side || z.Side == side) ? z : null,
+        Plans = state.Plans.Where(kv => state.Squadrons.Any(q => q.Id == kv.Key && q.Side == side))
+            .OrderBy(kv => kv.Key.Value).ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
     };
 }

@@ -42,6 +42,13 @@ public sealed class ShipState
     /// <summary>Énergie produite et dépensée ce round (phase 2) ; la dépense nourrit la détection adverse.</summary>
     public int EnergyProduced { get; set; }
     public int EnergySpent { get; set; }
+    /// <summary>
+    /// Bruit de ses tirs et lancements du round (n° 755) : il s'ajoute à sa signature à la détection du round
+    /// suivant, la détection précédant les tirs dans le round. Remis à zéro au début de la phase de tir.
+    /// </summary>
+    public int FireNoise { get; set; }
+    /// <summary>Émission de son escadre pour le round (n° 752).</summary>
+    public Emission Emission { get; set; } = Emission.Normal;
 
     /// <summary>
     /// Stock de bouclier de chaque côté, alimenté par les déflecteurs du secteur (n° 292). Un vaisseau ne porte ses
@@ -66,6 +73,12 @@ public sealed class ShipState
     public List<LaunchParasites> LaunchOrders { get; init; } = [];
     /// <summary>Valeur en points du vaisseau, pour les pertes de l'escadre et la rupture.</summary>
     public int Points { get; init; }
+    /// <summary>
+    /// Valeur perdue, en points : un vaisseau détruit ou en épave compte en entier, un vaisseau endommagé au prorata de
+    /// ses cases détruites (valeur neutralisée).
+    /// </summary>
+    public int LostPoints => Status is ShipStatus.Destroyed or ShipStatus.Wreck ? Points
+        : Design.Cells == 0 ? 0 : Points * DestroyedCells.Values.Sum() / Design.Cells;
     /// <summary>Ordre de service de l'énergie (doctrine de l'escadre).</summary>
     public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
 
@@ -107,7 +120,7 @@ public sealed class ShipState
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
-            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority,
+            LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission, FireNoise = FireNoise,
         };
     }
 }
@@ -134,6 +147,10 @@ public sealed class BattleState
     public EmergenceZone? Emergence { get; init; }
     /// <summary>Le move « Émerger » a été lancé (avant le premier round).</summary>
     public bool EmergenceResolved { get; set; }
+    /// <summary>Plan en cours de chaque escadre (n° 728, 729).</summary>
+    public Dictionary<SquadronId, Plans.PlanProgress> Plans { get; init; } = [];
+    /// <summary>Option désactivée par défaut : la compétence Escadre limite le nombre d'étapes d'un plan (n° 741).</summary>
+    public bool PlanStepLimit { get; init; }
 
     public SquadronState? SquadronOf(ShipState ship) =>
         Squadrons.FirstOrDefault(s => s.Id == ship.Squadron && s.Side == ship.Side);
@@ -161,5 +178,7 @@ public sealed class BattleState
         ExitRadius = ExitRadius,
         Emergence = Emergence,
         EmergenceResolved = EmergenceResolved,
+        Plans = Plans.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
+        PlanStepLimit = PlanStepLimit,
     };
 }

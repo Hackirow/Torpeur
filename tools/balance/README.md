@@ -14,10 +14,11 @@ Scripts du fil TEST, intégrés par CODE (PR 19). La commande `duels` affiche le
 
 ## Matrice des doctrines (n° 720)
 
-`DoctrineMatrix` joue chaque couple (doctrine de l'attaquant, doctrine du défenseur) et sort un CSV : victoires du défenseur, pertes en valeur de chaque camp (épave en entier, dégâts au prorata des cases), part de la valeur qui s'échappe, et pertes selon l'issue.
+La commande `doctrines` du Runner (outil proposé par le fil TEST, intégré par CODE) joue chaque couple (doctrine de l'attaquant, doctrine du défenseur) sur N graines et sort un CSV : victoires du défenseur, pertes en valeur de chaque camp (épave en entier, dégâts au prorata des cases), en moyenne puis selon l'issue, et part de la valeur de chaque camp qui s'échappe. Sans scénario, elle prend tous les scénarios qui ont un défenseur.
 
 ```sh
-dotnet run -c Release --project tools/balance/DoctrineMatrix -- /tmp/balance-data 400 duel.porteur-croiseur eq.miroir.C1 > matrice.csv
+python3 -I tools/balance/equal_cost_scenarios.py data /tmp/balance-data
+dotnet run -c Release --project src/SpaceOpera.Runner -- doctrines duel.porteur-croiseur eq.miroir.C1 --n 400 --data /tmp/balance-data > matrice.csv
 ```
 
-Hors de `Torpeur.slnx` : il ne compte pas dans les tests. Proposé à CODE pour intégration dans le Runner (commande `doctrines`).
+Option `--doctrines a,b,c` pour restreindre la liste (défaut : toutes celles de doctrines.json).

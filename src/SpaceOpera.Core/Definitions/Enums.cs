@@ -33,7 +33,11 @@ public static class ParasiteMissions
     };
 }
 
-public enum StockKind { Ammo, Fuel, Rations, Parts }
+/// <summary>
+/// Stocks embarqués (n° 36, 723) : munitions stables des canons, carburant, rations, pièces, et ordonnance des lanceurs
+/// (missiles, roquettes, torpilles), chère et volatile. Le nom « ordonnance » attend la confirmation de JB.
+/// </summary>
+public enum StockKind { Ammo, Fuel, Rations, Parts, Ordnance }
 
 /// <summary>Cinq manœuvres tactiques (n° 11). La rupture est une manœuvre, pas une commande à part.</summary>
 public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage }
@@ -45,6 +49,12 @@ public enum ContactLevel { None, Detected, Classified, Identified }
 
 /// <summary>Posture d'une escadre : distance à laquelle elle referme sur un contact (n° 371 ; valeurs Retenu CODE).</summary>
 public enum Posture { Cautious, Balanced, Aggressive }
+
+/// <summary>
+/// Émission d'une formation (n° 752) : normale, réduite (propulseurs, générateur et déflecteurs dégradés) ou
+/// silencieuse (coupés). Ordre distinct de la posture : une escadre peut être agressive et discrète.
+/// </summary>
+public enum Emission { Normal, Reduced, Silent }
 
 /// <summary>Usages de l'énergie, dans l'ordre de priorité de la doctrine (phase 2).</summary>
 public enum EnergyUse { Thrust, Weapons, Shields, Sensors, Jammers, FireControl, Bays, DamageControl }

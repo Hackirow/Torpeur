@@ -14,11 +14,14 @@ public sealed record Doctrine(
     Posture Posture,
     ParasiteEchelons? ParasiteEchelons = null)
 {
+    /// <summary>Plans types de la doctrine (n° 455, 728), par identifiant dans plans.json.</summary>
+    public IReadOnlyList<string> PlanTypes { get; init; } = [];
+
     public static readonly IReadOnlyList<EnergyUse> DefaultEnergyPriority =
     [
         EnergyUse.Thrust, EnergyUse.Weapons, EnergyUse.Shields, EnergyUse.Sensors,
         EnergyUse.Jammers, EnergyUse.FireControl, EnergyUse.Bays, EnergyUse.DamageControl,
     ];
 
-    public static readonly Doctrine Standard = new("standard", DefaultEnergyPriority, 34, 50, Posture.Balanced);
+    public static readonly Doctrine Standard = new("standard", DefaultEnergyPriority, 24, 55, Posture.Balanced);
 }

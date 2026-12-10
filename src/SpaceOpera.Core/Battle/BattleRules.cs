@@ -21,6 +21,9 @@ public sealed class BattleRules
         if (state.Round == 0) Navigation.Emerge(state, journal);       // « Émerger » avant le premier round (n° 651)
         state.Round++;
         var ships = state.Ships.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).ToList();
+        // Plans (n° 729) : affectations du round, puis avancement ; les ordres des étapes passent avant les autres.
+        foreach (var assign in commands.OfType<AssignPlan>()) Plans.PlanRunner.Assign(state, assign, journal);
+        commands = [.. Plans.PlanRunner.Advance(state, journal), .. commands.Where(c => c is not AssignPlan)];
         var orders = ApplyCommands(state, ships, commands, journal);  // 1. Commandes
         Energy.Apply(state, ships, orders, journal);                  // 2. Énergie
         Move(state, ships, orders, journal);                          // 3. Mouvement
@@ -121,6 +124,11 @@ public sealed class BattleRules
                 case SetPosture p:
                     sq.Posture = p.Posture;
                     break;
+                case SetEmission e:
+                    if (e.Emission != sq.Emission)
+                        journal.Add(state.Round, "Commands", "EmissionSet", sq.Id.Value, sq.Side.Value, null, (int)sq.Emission, (int)e.Emission);
+                    sq.Emission = e.Emission;
+                    break;
                 // Une escadre rompue garde Disengage (n° 122) mais peut encore choisir sa cible.
                 case SetManeuver m:
                     if (!sq.Broken) sq.Maneuver = m.Maneuver;
@@ -148,6 +156,8 @@ public sealed class BattleRules
                 return m.Mission != sq.Mission || !m.Waypoints.SequenceEqual(sq.Waypoints);
             case SetPosture p:
                 return p.Posture != sq.Posture;
+            case SetEmission e:
+                return e.Emission != sq.Emission;
             case SetManeuver m:
                 engagement = !sq.Engaged && m.TrackId is not null;
                 return engagement || (!sq.Broken && m.Maneuver != sq.Maneuver);

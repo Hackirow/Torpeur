@@ -8,7 +8,7 @@ def ships(designs, x, heading, gap=12):
     return [{"design":d,"position":[x, i*gap],"heading":heading} for i,d in enumerate(designs)]
 def sc(id, att, dfn, desc, seeds=1000, adoc="standard", ddoc="standard"):
     return {"id":id,"description":desc,"durationHours":24,"roundSeconds":60,"seeds":seeds,"defender":1,"budget":None,
-      "map":{"exitPoints":[[-60,0]],"exitRadius":20},"emergence":{"side":0,"center":[0,5],"radius":30},
+      "map":{"exitPoints":[[-60,0],[360,5]],"exitRadius":20},"emergence":{"side":0,"center":[0,5],"radius":30},
       "squadrons":[
         {"id":0,"side":0,"doctrine":adoc,"commander":cmd("Bold"),"mission":"Engage","waypoints":[],"ships":ships(att,0,0)},
         {"id":1,"side":1,"doctrine":ddoc,"commander":cmd("Prudent"),"mission":"Defend","waypoints":[[300,5]],"ships":ships(dfn,300,180)}]}
