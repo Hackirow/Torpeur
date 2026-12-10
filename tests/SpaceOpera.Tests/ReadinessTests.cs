@@ -5,6 +5,7 @@ using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
+using SpaceOpera.Core.Plans;
 using SpaceOpera.Data;
 
 /// <summary>Jauges d'état des capacités (n° 759, 764) et retrait d'un vaisseau (n° 763, 765).</summary>
@@ -125,5 +126,49 @@ public class ReadinessTests
         Assert.Contains(journal.Events, e => e.Type == "ShipDetached" && e.Source == spent.Id.Value);
         Assert.NotEqual(Maneuver.Disengage, sq.Maneuver);
         Assert.Equal(ShipStatus.Active, state.Ships[0].Status);
+    }
+
+    [Fact]
+    public void An_attack_step_is_abandoned_when_the_formation_has_no_offense_left()
+    {
+        var a = Ship(0);
+        var (state, sq) = Line(Temperament.Bold, a);
+        var plan = new PlanDef("p", [new StepDef("attaque", StepBrick.Attack, []), new StepDef("repli", StepBrick.Wait, [])]);
+        var journal = new BattleJournal();
+        var rules = new BattleRules();
+        rules.Step(state, [new AssignPlan(sq.Id, plan with { Steps = [plan.Steps[0] with { Fallback = "repli" }, plan.Steps[1]] })], journal);
+        rules.Step(state, [], journal);
+        Assert.DoesNotContain(journal.Events, e => e.Type == "StepAbandoned");
+
+        Disarm(a);
+        Assert.Equal(0, PlanRunner.WatchedGauge(state, sq, StepBrick.Attack));
+        Assert.True(PlanRunner.IsMet(state, sq, state.Plans[sq.Id], new PlanCondition(ConditionKind.OffenseBelow, 25)));
+        Assert.False(PlanRunner.IsMet(state, sq, state.Plans[sq.Id], new PlanCondition(ConditionKind.ManeuverBelow, 25)));
+        rules.Step(state, [], journal);
+        Assert.Contains(journal.Events, e => e.Type == "StepAbandoned");
+        Assert.Equal(1, state.Plans[sq.Id].Step);
+    }
+
+    [Fact]
+    public void A_broken_formation_that_cannot_maneuver_holds_and_fires_instead_of_fleeing()
+    {
+        List<ICommand> Orders(bool crippled)
+        {
+            var ship = Ship(0);
+            var enemy = ShipBuilder.Create(TestData.Catalog, 9, 1, 1, "cruiser.ref1", new Vec2(60, 0), 0);
+            var (state, sq) = Line(Temperament.Prudent, ship);
+            state.Ships.Add(enemy);
+            new BattleRules().Step(state, [], new BattleJournal());
+            Assert.NotNull(state.ContactsOf(Side).Find(9));
+            sq.Broken = true;
+            sq.Maneuver = Maneuver.Disengage;
+            sq.TargetTrack = 9;
+            if (crippled)
+                foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<Thrust>().Any() || m.Def.EffectsOf<Sensor>().Any())) m.CellsAlive = 0;
+            return [.. new SideAi(Side).Decide(SideView.Of(state, Side))];
+        }
+
+        Assert.DoesNotContain(Orders(crippled: false), c => c is FireAt);
+        Assert.Contains(Orders(crippled: true), c => c is FireAt);
     }
 }

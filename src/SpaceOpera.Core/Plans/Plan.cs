@@ -14,7 +14,12 @@ public enum StepBrick { Move, Hold, Attack, Escort, Wait, Search }
 /// un événement (contact vu, arrivée au dernier point, vaisseau perdu) ou un seuil (pertes, Cohésion, stock d'une soute :
 /// munitions, et toute autre ressource de soute, comme l'ordonnance des lanceurs, n° 723).
 /// </summary>
-public enum ConditionKind { Round, Elapsed, Contact, Arrival, ShipLost, LossPercentAtLeast, CohesionBelow, StockBelowPercent }
+public enum ConditionKind
+{
+    Round, Elapsed, Contact, Arrival, ShipLost, LossPercentAtLeast, CohesionBelow, StockBelowPercent,
+    /// <summary>Jauges d'état de la formation sous un seuil (n° 764, 766).</summary>
+    OffenseBelow, DefenseBelow, ManeuverBelow,
+}
 
 /// <summary>
 /// Une condition et sa valeur (round, nombre de rounds ou seuil sur 100 ; inutile pour les événements).
