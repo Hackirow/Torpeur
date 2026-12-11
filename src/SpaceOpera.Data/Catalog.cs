@@ -15,6 +15,12 @@ public sealed class Catalog
     /// <summary>Plans types (plans.json, n° 728).</summary>
     public IReadOnlyDictionary<string, Core.Plans.PlanDef> Plans { get; init; } = new Dictionary<string, Core.Plans.PlanDef>();
 
+    /// <summary>Définitions en jeu pour les infobulles (glossary.fr.json, n° 882), par clé.</summary>
+    public IReadOnlyDictionary<string, GlossaryTerm> Glossary { get; init; } = new Dictionary<string, GlossaryTerm>();
+
+    /// <summary>Définition d'une clé, ou null si le glossaire ne l'a pas.</summary>
+    public GlossaryTerm? Term(string key) => Glossary.GetValueOrDefault(key);
+
     public Core.Plans.PlanDef Plan(string id) =>
         Plans.TryGetValue(id, out var p) ? p : throw new KeyNotFoundException($"Plan inconnu : {id}");
 

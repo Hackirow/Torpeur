@@ -17,6 +17,7 @@ public static class CatalogLoader
         string doctrinesPath = Path.Combine(directory, "doctrines.json");
         string scenariosPath = Path.Combine(directory, "scenarios.json");
         string plansPath = Path.Combine(directory, "plans.json");
+        string glossaryPath = Path.Combine(directory, "glossary.fr.json");
         var catalog = new Catalog
         {
             Modules = modules, Designs = designs, Weapons = weapons,
@@ -25,6 +26,7 @@ public static class CatalogLoader
             Doctrines = File.Exists(doctrinesPath) ? LoadDoctrines(File.ReadAllText(doctrinesPath)) : new Dictionary<string, Doctrine>(),
             Scenarios = File.Exists(scenariosPath) ? LoadScenarios(File.ReadAllText(scenariosPath)) : new Dictionary<string, ScenarioDef>(),
             Plans = File.Exists(plansPath) ? LoadPlans(File.ReadAllText(plansPath)) : new Dictionary<string, Core.Plans.PlanDef>(),
+            Glossary = File.Exists(glossaryPath) ? LoadGlossary(File.ReadAllText(glossaryPath)) : new Dictionary<string, GlossaryTerm>(),
         };
         var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog))
             .Concat(DesignValidator.ValidateReferences(catalog))
@@ -204,6 +206,26 @@ public static class CatalogLoader
     /// <summary>Entier sous son nom du n° 783, ou sous son ancien nom (fichiers antérieurs à la PR 33).</summary>
     private static int Int(JsonElement e, string name, string legacy) =>
         (e.TryGetProperty(name, out var v) ? v : e.GetProperty(legacy)).GetInt32();
+
+    /// <summary>Glossaire du joueur (n° 882) : clés uniques, terme et définition non vides, définition de 160 caractères au plus.</summary>
+    public static IReadOnlyDictionary<string, GlossaryTerm> LoadGlossary(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var result = new Dictionary<string, GlossaryTerm>(StringComparer.Ordinal);
+        var errors = new List<string>();
+        foreach (var t in doc.RootElement.GetProperty("terms").EnumerateArray())
+        {
+            var term = new GlossaryTerm(t.GetProperty("id").GetString()!, t.GetProperty("term").GetString() ?? "",
+                t.GetProperty("definition").GetString() ?? "");
+            if (string.IsNullOrWhiteSpace(term.Term) || string.IsNullOrWhiteSpace(term.Definition))
+                errors.Add($"Glossaire : {term.Id} sans terme ou sans définition");
+            if (term.Definition.Length > Glossary.MaxDefinitionLength)
+                errors.Add($"Glossaire : définition de {term.Id} trop longue ({term.Definition.Length} > {Glossary.MaxDefinitionLength})");
+            if (!result.TryAdd(term.Id, term)) errors.Add($"Glossaire : clé en double {term.Id}");
+        }
+        if (errors.Count > 0) throw new CatalogException(errors);
+        return result;
+    }
 
     public static IReadOnlyDictionary<string, MissileDef> LoadMissiles(string json)
     {

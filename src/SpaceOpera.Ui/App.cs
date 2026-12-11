@@ -14,6 +14,9 @@ public sealed class App : Application
     public static bool GameMaster { get; set; }
     /// <summary>Camp du joueur hors mode MJ.</summary>
     public static int PlayerSide { get; set; }
+    /// <summary>Définitions en jeu pour les infobulles (n° 882).</summary>
+    public static IReadOnlyDictionary<string, Core.Definitions.GlossaryTerm> Glossary { get; set; } =
+        new Dictionary<string, Core.Definitions.GlossaryTerm>();
 
     public override void Initialize()
     {
