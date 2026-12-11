@@ -3,12 +3,15 @@
 //   weapons [--data dossier]   trois valeurs de dégâts des armes (n° 783), écarts au n° 779
 //   profiles                   profils de valeur des classes sur 100 (n° 730), en CSV
 //   scenarios                  liste des scénarios de scenarios.json
-//   run [scénario] [graine]    une bataille, empreinte du journal et décompte des événements
+//   run [scénario] [graine]    une bataille, empreinte du journal et décompte des événements ; avec --nation,
+//                              les évaluations de la couche nation (cause, avantage perçu, plan retenu, rivaux)
 //   duels [scénario] [--n N] [--doctrine camp=id]... [--db fichier.sqlite] [--full]
 //                              lot de N duels à graines 1..N (défaut : seeds du scénario) : taux de victoire
 //                              du défenseur avec intervalle de Wilson, issues, durée ; export SQLite avec --db
 //                              (battles ; --full ajoute events, snapshots et contacts)
 //                              --hours H (24 à 72), --round-seconds S, --rounds N : durée de l'engagement (n° 654)
+//                              --nation 0,1 : ces camps jouent avec la couche nation (n° 732), les autres avec
+//                              l'IA de référence
 //   doctrines [scénario...] [--n N] [--doctrines a,b,c]
 //                              matrice des doctrines (n° 720, outil du fil TEST) : chaque couple (attaquant,
 //                              défenseur) joué sur N graines ; CSV sur la sortie standard
@@ -74,11 +77,24 @@ switch (command)
         var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
         var scenario = WithDuration(catalog.Scenario(positional.Count > 0 ? positional[0] : DemoBattle.ScenarioId), args);
         ulong seed = positional.Count > 1 ? ulong.Parse(positional[1], CultureInfo.InvariantCulture) : 1UL;
-        var replay = BattleRunner.Play(catalog, scenario, seed, Doctrines(args), keepSnapshots: false);
+        var doctrines = Doctrines(args);
+        var nation = Nation(args, catalog, scenario, doctrines);
+        var nations = new List<NationAi>();
+        var replay = BattleRunner.Play(ScenarioBuilder.Build(catalog, scenario, seed, doctrines), keepSnapshots: false, aiFor: side =>
+        {
+            if (nation?.Invoke(side) is NationAi ai) nations.Add(ai);
+            return nations.LastOrDefault(n => n.Side == side);
+        });
         var journal = replay.Journal;
         Console.WriteLine($"{scenario.Id} seed {seed}: {replay.Outcome.Reason} after {journal.Events.Count} events, fingerprint {journal.Fingerprint()}");
         foreach (var g in journal.Events.GroupBy(e => e.Type).OrderBy(g => g.Key, StringComparer.Ordinal))
             Console.WriteLine($"  {g.Key,-20} {g.Count()}");
+        // Évaluations de la couche nation (n° 732, 735) : cause, avantage perçu, plan retenu et ses rivaux.
+        foreach (var e in nations.SelectMany(n => n.Evaluations.Select(e => (n.Side, e))).OrderBy(x => x.e.Round).ThenBy(x => x.Side.Value))
+            Console.WriteLine($"  R{e.e.Round,-4} camp {e.Side.Value} escadre {e.e.Squadron.Value} {e.e.Cause,-14} avantage {e.e.Advantage,3} "
+                + $"{(e.e.Refused ? "refuse la rencontre" : e.e.Assigned ? "affecte" : "garde  ")} "
+                + string.Join(" > ", e.e.Ranked.GroupBy(c => c.PlanId).Select(g => g.First()).Take(3)
+                    .Select(c => $"{c.PlanId}/{c.Posture} {c.Score:0.0}")));
         return 0;
     }
     case "events":
@@ -101,8 +117,10 @@ switch (command)
         var scenario = WithDuration(catalog.Scenario(positional.Count > 0 ? positional[0] : DemoBattle.ScenarioId), args);
         int n = Option(args, "--n") is { } nText ? int.Parse(nText, CultureInfo.InvariantCulture) : scenario.Seeds;
         var doctrines = Doctrines(args);
+        var nation = Nation(args, catalog, scenario, doctrines);
         var focus = new SideId(scenario.Defender ?? 0);
         string batch = $"{scenario.Id} {string.Join(" ", doctrines.Select(kv => $"{kv.Key}={kv.Value}"))}".Trim();
+        if (Option(args, "--nation") is { } nationSides) batch += $" nation={nationSides}";
         var sides = scenario.Squadrons.GroupBy(q => q.Side).OrderBy(g => g.Key).ToDictionary(
             g => g.Key.ToString(CultureInfo.InvariantCulture),
             g => new
@@ -142,7 +160,7 @@ switch (command)
                 var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(first + i), doctrines);
                 var perRound = new List<BattleState>();
                 var replay = BattleRunner.Play(state, keepSnapshots: false,
-                    afterRound: full ? (st, _) => perRound.Add(st.Clone()) : null);
+                    afterRound: full ? (st, _) => perRound.Add(st.Clone()) : null, aiFor: nation);
                 results[i] = (state, replay, perRound);
             });
             for (int i = 0; i < size; i++)
@@ -270,7 +288,7 @@ static string? Option(string[] args, string name)
 /// <summary>Arguments hors options, après la commande.</summary>
 static List<string> Positional(string[] args)
 {
-    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--hours", "--round-seconds", "--rounds"];
+    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--hours", "--round-seconds", "--rounds", "--nation"];
     var result = new List<string>();
     for (int i = 1; i < args.Length; i++)
     {
@@ -282,6 +300,16 @@ static List<string> Positional(string[] args)
 }
 
 /// <summary>--doctrine camp=id, répétable : remplace la doctrine de toutes les escadres du camp.</summary>
+// Camps joués par la couche nation (--nation 0,1) : le profil d'adversaire vient de la doctrine du camp.
+static Func<SideId, IBattleAi?>? Nation(string[] args, Catalog catalog, ScenarioDef scenario, Dictionary<int, string> doctrines)
+{
+    if (Option(args, "--nation") is not { } text) return null;
+    var sides = text.Split(',').Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToHashSet();
+    var book = ProfileBook.From(catalog);
+    return side => !sides.Contains(side.Value) ? null : new NationAi(side, book, catalog.Plans, OpponentProfile.From(catalog.Doctrine(
+        doctrines.GetValueOrDefault(side.Value) ?? scenario.Squadrons.First(q => q.Side == side.Value).Doctrine)));
+}
+
 static Dictionary<int, string> Doctrines(string[] args)
 {
     var result = new Dictionary<int, string>();

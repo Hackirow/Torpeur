@@ -9,10 +9,12 @@ using SpaceOpera.Data;
 public static class BattleRunner
 {
     /// <param name="afterRound">Appelé après chaque round avec l'état et le journal (export, suivi).</param>
-    public static BattleReplay Play(BattleState state, bool keepSnapshots = true, Action<BattleState, BattleJournal>? afterRound = null)
+    /// <param name="aiFor">IA d'un camp ; sans elle (ou si elle rend null), l'IA de référence <see cref="SideAi"/>.</param>
+    public static BattleReplay Play(BattleState state, bool keepSnapshots = true, Action<BattleState, BattleJournal>? afterRound = null,
+        Func<SideId, IBattleAi?>? aiFor = null)
     {
         var ais = state.Ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value)
-            .Select(side => (IBattleAi)new SideAi(side)).ToList();
+            .Select(side => aiFor?.Invoke(side) ?? new SideAi(side)).ToList();
         var rules = new BattleRules();
         var journal = new BattleJournal();
         var snapshots = new List<BattleState>();

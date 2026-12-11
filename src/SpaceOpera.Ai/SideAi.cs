@@ -46,6 +46,16 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// <summary>Mémoire propre de l'IA : point de passage courant de l'étape « se déplacer », par étape commencée.</summary>
     private readonly Dictionary<SquadronId, (int Step, int StartRound, int Leg)> _moveLeg = [];
 
+    /// <summary>Escadres que la couche nation retire de la rencontre (n° 746) : elles gagnent la sortie comme une escadre rompue.</summary>
+    private readonly HashSet<SquadronId> _withdrawn = [];
+
+    /// <summary>Ordonne ou lève le repli d'une escadre vers le point de sortie (refus de la rencontre, n° 746).</summary>
+    public void Withdraw(SquadronId squadron, bool withdraw = true)
+    {
+        if (withdraw) _withdrawn.Add(squadron);
+        else _withdrawn.Remove(squadron);
+    }
+
     public IReadOnlyList<ICommand> Decide(SideView view)
     {
         var commands = new List<ICommand>();
@@ -61,7 +71,7 @@ public sealed class SideAi(SideId side) : IBattleAi
 
             // Couche mission : manœuvre et piste.
             var target = PickTarget(sq, threats, centroid);
-            Maneuver maneuver = sq.Broken ? Maneuver.Disengage
+            Maneuver maneuver = sq.Broken || _withdrawn.Contains(sq.Id) ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
                 : sq.Mission == Mission.Pursue ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
                 : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel ? sq.Maneuver // manœuvre de formation tenue (n° 777)
