@@ -12,6 +12,12 @@
 //                              --hours H (24 à 72), --round-seconds S, --rounds N : durée de l'engagement (n° 654)
 //                              --nation 0,1 : ces camps jouent avec la couche nation (n° 732), les autres avec
 //                              l'IA de référence
+//   chronicle [scénario] [graine] [--nation 0,1]
+//                              chronique en français des intentions de l'IA (n° 735) : évaluations, plan retenu
+//                              et rivaux, étapes, abandons, replis, vaisseaux retirés
+//   tournament [scénario...] [--n N]
+//                              tournoi IA contre IA (n° 751) : IA de référence, couche nation chez chaque camp,
+//                              puis chez les deux, sur les mêmes graines ; CSV sur la sortie standard
 //   doctrines [scénario...] [--n N] [--doctrines a,b,c]
 //                              matrice des doctrines (n° 720, outil du fil TEST) : chaque couple (attaquant,
 //                              défenseur) joué sur N graines ; CSV sur la sortie standard
@@ -206,6 +212,74 @@ switch (command)
             string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
         Console.WriteLine($"pertes en valeur quand le camp {focus.Value} gagne : {Losses(lossWhenWin, wins)} ; quand il perd : {Losses(lossWhenLose, n - wins)}");
         if (dbPath is not null) Console.WriteLine($"export : {dbPath}");
+        return 0;
+    }
+    case "chronicle":
+    {
+        // chronicle scénario [graine] [--nation 0,1] : chronique en français des intentions de l'IA (n° 735, 739).
+        var positional = Positional(args);
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        var scenario = WithDuration(catalog.Scenario(positional.Count > 0 ? positional[0] : DemoBattle.ScenarioId), args);
+        ulong seed = positional.Count > 1 ? ulong.Parse(positional[1], CultureInfo.InvariantCulture) : 1UL;
+        var doctrines = Doctrines(args);
+        var nation = Nation(args, catalog, scenario, doctrines);
+        var nations = new SortedDictionary<int, NationAi>();
+        var replay = BattleRunner.Play(ScenarioBuilder.Build(catalog, scenario, seed, doctrines), keepSnapshots: false, aiFor: side =>
+        {
+            if (nation?.Invoke(side) is NationAi ai) nations[side.Value] = ai;
+            return nations.GetValueOrDefault(side.Value);
+        });
+        Console.WriteLine($"{scenario.Id}, graine {seed} : {scenario.Description}");
+        foreach (string line in Chronicle.Tell(replay.Journal, nations.Values, replay.Outcome)) Console.WriteLine(line);
+        return 0;
+    }
+    case "tournament":
+    {
+        // Tournoi IA contre IA (n° 751) : chaque scénario est joué sur les mêmes graines par l'IA de référence, puis
+        // avec la couche nation chez chaque camp, puis chez les deux. Une ligne CSV par scénario et par configuration :
+        // victoires du camp suivi (le défenseur, sinon le camp 0) et pertes moyennes en valeur de chaque camp.
+        var positional = Positional(args);
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        var ids = positional.Count > 0 ? positional : [.. catalog.Scenarios.Keys.OrderBy(x => x, StringComparer.Ordinal)];
+        var doctrines = Doctrines(args);
+        var book = ProfileBook.From(catalog);
+        Console.WriteLine("scenario,nation,n,side,wins,win_pct,win_low,win_high,loss_pct_0,loss_pct_1,mean_rounds");
+        foreach (string id in ids)
+        {
+            var scenario = WithDuration(catalog.Scenario(id), args);
+            int n = Option(args, "--n") is { } nText ? int.Parse(nText, CultureInfo.InvariantCulture) : scenario.Seeds;
+            var sideIds = scenario.Squadrons.Select(q => q.Side).Distinct().OrderBy(x => x).ToList();
+            var focus = new SideId(scenario.Defender ?? sideIds[0]);
+            var configs = new List<int[]> { Array.Empty<int>() };
+            configs.AddRange(sideIds.Select(x => new[] { x }));
+            if (sideIds.Count > 1) configs.Add([.. sideIds]);
+            foreach (int[] config in configs)
+            {
+                var results = new (bool Won, int Rounds, double Loss0, double Loss1)[n];
+                Parallel.For(0, n, i =>
+                {
+                    var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(i + 1), doctrines);
+                    var replay = BattleRunner.Play(state, keepSnapshots: false, aiFor: side => !config.Contains(side.Value) ? null
+                        : new NationAi(side, book, catalog.Plans, OpponentProfile.From(catalog.Doctrine(
+                            doctrines.GetValueOrDefault(side.Value) ?? scenario.Squadrons.First(q => q.Side == side.Value).Doctrine))));
+                    double Loss(int side)
+                    {
+                        var ships = state.Ships.Where(sh => sh.Side.Value == side).ToList();
+                        int total = ships.Sum(sh => sh.Points);
+                        return total == 0 ? 0 : 100.0 * ships.Sum(sh => sh.LostPoints) / total;
+                    }
+                    results[i] = (replay.Outcome.Winner == focus, state.Round, Loss(sideIds[0]), Loss(sideIds[^1]));
+                });
+                int wins = results.Count(r => r.Won);
+                var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, n);
+                Console.WriteLine(string.Join(",", id, config.Length == 0 ? "reference" : string.Join("+", config), n, focus.Value, wins,
+                    (100.0 * wins / n).ToString("0.0", CultureInfo.InvariantCulture),
+                    (100 * ci.Low).ToString("0.0", CultureInfo.InvariantCulture), (100 * ci.High).ToString("0.0", CultureInfo.InvariantCulture),
+                    results.Average(r => r.Loss0).ToString("0.0", CultureInfo.InvariantCulture),
+                    results.Average(r => r.Loss1).ToString("0.0", CultureInfo.InvariantCulture),
+                    results.Average(r => r.Rounds).ToString("0.0", CultureInfo.InvariantCulture)));
+            }
+        }
         return 0;
     }
     case "doctrines":
