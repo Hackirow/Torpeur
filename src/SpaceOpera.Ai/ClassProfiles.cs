@@ -51,6 +51,8 @@ public sealed class ProfileBook
     public ClassProfile Of(string designId) => _byDesign[designId];
     /// <summary>Profil moyen d'une catégorie de coque : ce que vaut un contact classé sans être identifié (n° 743).</summary>
     public ClassProfile? Average(HullCategory hull) => _byHull.GetValueOrDefault(hull);
+    /// <summary>Profil moyen du catalogue : ce que vaut un contact détecté dont on ne sait pas la catégorie (n° 769).</summary>
+    public ClassProfile Unknown { get; private set; } = new("", HullCategory.Escort, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     public static ProfileBook From(Catalog catalog)
     {
@@ -88,6 +90,11 @@ public sealed class ProfileBook
         {
             var a = Enumerable.Range(0, 9).Select(i => (int)Math.Round(group.Average(p => p.Axes[i]))).ToArray();
             book._byHull[group.Key] = new ClassProfile("", group.Key, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]);
+        }
+        if (book._byDesign.Count > 0)
+        {
+            var a = Enumerable.Range(0, 9).Select(i => (int)Math.Round(book._byDesign.Values.Average(p => p.Axes[i]))).ToArray();
+            book.Unknown = new ClassProfile("", HullCategory.Escort, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8]);
         }
         return book;
     }
