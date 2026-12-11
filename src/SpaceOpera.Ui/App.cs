@@ -10,6 +10,10 @@ public sealed class App : Application
 {
     /// <summary>Bataille à rejouer, fixée par Program avant le démarrage.</summary>
     public static BattleReplay? Replay { get; set; }
+    /// <summary>Mode MJ (n° 852) : vérité, les deux camps, journal complet et chronique de l'IA.</summary>
+    public static bool GameMaster { get; set; }
+    /// <summary>Camp du joueur hors mode MJ.</summary>
+    public static int PlayerSide { get; set; }
 
     public override void Initialize()
     {
@@ -20,7 +24,7 @@ public sealed class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && Replay is not null)
-            desktop.MainWindow = new MainWindow(Replay);
+            desktop.MainWindow = new MainWindow(Replay, GameMaster, new Core.Battle.SideId(PlayerSide));
         base.OnFrameworkInitializationCompleted();
     }
 }

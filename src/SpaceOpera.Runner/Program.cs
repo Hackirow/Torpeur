@@ -15,6 +15,9 @@
 //   chronicle [scénario] [graine] [--nation 0,1]
 //                              chronique en français des intentions de l'IA (n° 735) : évaluations, plan retenu
 //                              et rivaux, étapes, abandons, replis, vaisseaux retirés
+//   journal [scénario] [graine] [--camp N] [--mj] [--nation 0,1]
+//                              journal d'une bataille : complet (mode MJ, n° 852) par défaut ; avec --camp N sans
+//                              --mj, seulement ce que le camp N connaît (vue du joueur)
 //   tournament [scénario...] [--n N]
 //                              tournoi IA contre IA (n° 751) : IA de référence, couche nation chez chaque camp,
 //                              puis chez les deux, sur les mêmes graines ; CSV sur la sortie standard
@@ -26,6 +29,7 @@ using System.Globalization;
 using SpaceOpera.Ai;
 using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Journal;
 using SpaceOpera.Data;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
@@ -233,6 +237,30 @@ switch (command)
         foreach (string line in Chronicle.Tell(replay.Journal, nations.Values, replay.Outcome)) Console.WriteLine(line);
         return 0;
     }
+    case "journal":
+    {
+        // journal scénario [graine] [--camp N] [--mj] [--nation 0,1] : le journal d'une bataille, round par round. Outil
+        // de mise au point : complet et non biaisé par défaut (mode MJ, n° 852) ; avec --camp N sans --mj, seulement ce
+        // que le camp N connaît, comme le voit le joueur.
+        var (gameMaster, rest) = GameMasterMode.Parse(args, Environment.GetEnvironmentVariable(GameMasterMode.EnvironmentVariable));
+        var positional = Positional(rest);
+        var catalog = CatalogLoader.LoadFromDirectory(Option(rest, "--data") ?? "data");
+        var scenario = WithDuration(catalog.Scenario(positional.Count > 0 ? positional[0] : DemoBattle.ScenarioId), rest);
+        ulong seed = positional.Count > 1 ? ulong.Parse(positional[1], CultureInfo.InvariantCulture) : 1UL;
+        string? camp = Option(rest, "--camp");
+        var side = new SideId(camp is null ? 0 : int.Parse(camp, CultureInfo.InvariantCulture));
+        bool full = gameMaster || camp is null;
+        var doctrines = Doctrines(rest);
+        var nation = Nation(rest, catalog, scenario, doctrines);
+        var disclosure = new Disclosure();
+        var replay = BattleRunner.Play(ScenarioBuilder.Build(catalog, scenario, seed, doctrines), keepSnapshots: false,
+            afterRound: (state, _) => disclosure.Observe(state), aiFor: side => nation?.Invoke(side));
+        Console.WriteLine($"{scenario.Id}, graine {seed}, {(full ? "journal complet (mode MJ)" : $"journal du camp {side.Value}")}");
+        foreach (var e in disclosure.Visible(replay.Journal.Events, side, full))
+            Console.WriteLine(JournalLine(e));
+        Console.WriteLine($"fin : {replay.Outcome.Reason}");
+        return 0;
+    }
     case "tournament":
     {
         // Tournoi IA contre IA (n° 751) : chaque scénario est joué sur les mêmes graines par l'IA de référence, puis
@@ -359,10 +387,19 @@ static string? Option(string[] args, string name)
     return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 }
 
+/// <summary>Ligne de journal : round, numéro, phase, type, source → cible, valeurs, cause.</summary>
+static string JournalLine(SpaceOpera.Core.Journal.BattleEvent e)
+{
+    string values = string.Join(" ", e.Values.Select(v => v.ToString("0.##", CultureInfo.InvariantCulture)));
+    string target = e.Target >= 0 ? $" → {e.Target}" : "";
+    string cause = e.Cause is { } c ? $" (cause #{c.Value})" : "";
+    return $"R{e.Round,-5} #{e.Id.Value,-6} {e.Phase,-9} {e.Type,-18} {e.Source}{target} {values}{cause}";
+}
+
 /// <summary>Arguments hors options, après la commande.</summary>
 static List<string> Positional(string[] args)
 {
-    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--hours", "--round-seconds", "--rounds", "--nation"];
+    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--hours", "--round-seconds", "--rounds", "--nation", "--camp"];
     var result = new List<string>();
     for (int i = 1; i < args.Length; i++)
     {

@@ -13,10 +13,17 @@ using SpaceOpera.Core.Journal;
 /// <summary>
 /// Fenêtre de rejeu : carte tactique à gauche, fiche et journal à droite, curseur des rounds en bas.
 /// La bataille est jouée d'avance par les IA ; l'IHM ne fait que relire les états et le journal.
+/// Hors mode MJ (n° 852), la fenêtre ne montre que la vue du camp du joueur et le journal que ce camp connaît
+/// (<see cref="Disclosure"/>) ; en mode MJ, la vérité, les deux camps, tout le journal et la chronique de l'IA.
 /// </summary>
 public sealed class MainWindow : Window
 {
     private readonly BattleReplay _replay;
+    private readonly bool _gameMaster;
+    private readonly SideId _player;
+    private readonly Disclosure _disclosure;
+    /// <summary>Point de vue de chaque entrée du sélecteur ; null = vérité.</summary>
+    private readonly SideId?[] _viewpoints;
     private readonly TacticalMap _map = new();
     private readonly SectorDiagram _diagram = new();
     private readonly TextBlock _sheet = new() { TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace"), FontSize = 12 };
@@ -28,10 +35,13 @@ public sealed class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private ShipId? _selected;
 
-    public MainWindow(BattleReplay replay)
+    public MainWindow(BattleReplay replay, bool gameMaster = false, SideId? player = null)
     {
         _replay = replay;
-        Title = "Torpeur — rejeu de bataille";
+        _gameMaster = gameMaster;
+        _player = player ?? new SideId(0);
+        _disclosure = Disclosure.Of(replay.Snapshots);
+        Title = gameMaster ? "Torpeur — rejeu de bataille — mode MJ" : "Torpeur — rejeu de bataille";
         Width = 1280;
         Height = 800;
         Background = Palette.Brush(Palette.FauxNoir);
@@ -40,7 +50,8 @@ public sealed class MainWindow : Window
         _map.ShipClicked += id => { _selected = id; Refresh(); };
         _slider.Maximum = replay.Snapshots.Count - 1;
         _slider.PropertyChanged += (_, e) => { if (e.Property == Avalonia.Controls.Primitives.RangeBase.ValueProperty) Refresh(); };
-        _view.ItemsSource = new[] { "Vérité", "Vue du camp 0 (Sévérane)", "Vue du camp 1 (Hollmark)" };
+        _viewpoints = gameMaster ? [null, new SideId(0), new SideId(1)] : [_player];
+        _view.ItemsSource = _viewpoints.Select(v => v is { } s ? $"Vue du camp {s.Value} ({SideName(s)})" : "Vérité").ToArray();
         _view.SelectedIndex = 0;
         _view.SelectionChanged += (_, _) => Refresh();
         _timer.Tick += (_, _) =>
@@ -64,14 +75,13 @@ public sealed class MainWindow : Window
         var sheetPanel = new StackPanel { Spacing = 8, Margin = new Thickness(8) };
         sheetPanel.Children.Add(_diagram);
         sheetPanel.Children.Add(_sheet);
-        var tabs = new TabControl
+        var tabItems = new List<TabItem>
         {
-            ItemsSource = new[]
-            {
-                new TabItem { Header = "Fiche", Content = new ScrollViewer { Content = sheetPanel } },
-                new TabItem { Header = "Journal du round", Content = _journal },
-            },
+            new() { Header = "Fiche", Content = new ScrollViewer { Content = sheetPanel } },
+            new() { Header = "Journal du round", Content = _journal },
         };
+        if (gameMaster) tabItems.Add(new TabItem { Header = "Chronique IA", Content = Chronicle() });
+        var tabs = new TabControl { ItemsSource = tabItems };
 
         var grid = new Grid
         {
@@ -99,7 +109,8 @@ public sealed class MainWindow : Window
         Refresh();
     }
 
-    public void SetView(int index) => _view.SelectedIndex = index;
+    /// <summary>Entrée du sélecteur de vue ; hors mode MJ, seule la vue du joueur existe.</summary>
+    public void SetView(int index) => _view.SelectedIndex = Math.Clamp(index, 0, _viewpoints.Length - 1);
 
     private void TogglePlay()
     {
@@ -112,7 +123,7 @@ public sealed class MainWindow : Window
         int round = Round;
         var state = _replay.Snapshots[round];
         var events = _replay.Journal.Events.Where(e => e.Round == round).ToList();
-        SideId? viewpoint = _view.SelectedIndex switch { 1 => new SideId(0), 2 => new SideId(1), _ => null };
+        SideId? viewpoint = _viewpoints[Math.Max(0, _view.SelectedIndex)];
         _map.State = state;
         _map.RoundEvents = events;
         _map.Viewpoint = viewpoint;
@@ -121,7 +132,9 @@ public sealed class MainWindow : Window
 
         string end = round == _replay.Snapshots.Count - 1 ? $" — fin : {_replay.Outcome.Reason}" : "";
         _roundLabel.Text = $"Round {round} / {_replay.Snapshots.Count - 1}{end}";
-        _journal.ItemsSource = events.Select(Format).ToList();
+        // Journal : vérité complète en mode MJ, sinon ce que le camp regardé connaît (n° 852).
+        var shown = viewpoint is { } side ? _disclosure.Visible(events, side, gameMaster: false) : events;
+        _journal.ItemsSource = shown.Select(Format).ToList();
 
         var ship = _selected is { } id ? state.Ships.FirstOrDefault(s => s.Id == id) : null;
         if (ship is not null && viewpoint is { } v && ship.Side != v)
@@ -140,6 +153,15 @@ public sealed class MainWindow : Window
         }
         _diagram.InvalidateVisual();
     }
+
+    /// <summary>Chronique des intentions de l'IA (n° 735), invisible au joueur hors mode MJ (n° 739, 852).</summary>
+    private ListBox Chronicle() => new()
+    {
+        FontFamily = new FontFamily("monospace"), FontSize = 11,
+        ItemsSource = Ai.Chronicle.Tell(_replay.Journal, [], _replay.Outcome).ToList(),
+    };
+
+    private static string SideName(SideId side) => side.Value switch { 0 => "Sévérane", 1 => "Hollmark", _ => $"camp {side.Value}" };
 
     private static string Format(BattleEvent e)
     {
