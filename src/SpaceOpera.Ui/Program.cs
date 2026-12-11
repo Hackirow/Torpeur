@@ -1,17 +1,29 @@
 // IHM de base de Torpeur (n° 441, Avalonia). Usage :
-//   SpaceOpera.Ui [graine] [doctrine attaquant] [doctrine défenseur]
+//   SpaceOpera.Ui [graine] [doctrine attaquant] [doctrine défenseur] [--camp N] [--mj]
 //   SpaceOpera.Ui --screenshot fichier.png [graine] [round] [vue 0|1|2] [vaisseau] [--scenario id]   rendu sans écran
+// Mode MJ (n° 852) : --mj (ou --debug, --triche), ou TORPEUR_MJ=1 dans l'environnement. Il ouvre la vérité, les deux
+// camps, le journal complet et la chronique de l'IA ; sans lui, le joueur (camp 0, ou --camp N) ne voit que ce que son
+// camp sait. Le rendu sans écran est un outil de mise au point : il est en mode MJ, sauf avec --camp sans --mj.
 using System.Globalization;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using SpaceOpera.Ai;
 using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Journal;
 using SpaceOpera.Data;
 using SpaceOpera.Ui;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 var catalog = CatalogLoader.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "data"));
+(App.GameMaster, args) = GameMasterMode.Parse(args, Environment.GetEnvironmentVariable(GameMasterMode.EnvironmentVariable));
+int campAt = Array.IndexOf(args, "--camp");
+bool campGiven = campAt >= 0;
+if (campAt >= 0 && campAt + 1 < args.Length)
+{
+    App.PlayerSide = int.Parse(args[campAt + 1], CultureInfo.InvariantCulture);
+    args = [.. args[..campAt], .. args[(campAt + 2)..]];
+}
 
 if (args.Length > 0 && args[0] == "--screenshot")
 {
@@ -25,7 +37,7 @@ if (args.Length > 0 && args[0] == "--screenshot")
     AppBuilder.Configure<App>().UseSkia()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
         .SetupWithoutStarting();
-    var window = new MainWindow(App.Replay);
+    var window = new MainWindow(App.Replay, App.GameMaster || !campGiven, new SideId(App.PlayerSide));
     if (args.Length > 3) window.Round = int.Parse(args[3], CultureInfo.InvariantCulture);
     if (args.Length > 4) window.SetView(int.Parse(args[4], CultureInfo.InvariantCulture));
     if (args.Length > 5) window.Select(new ShipId(int.Parse(args[5], CultureInfo.InvariantCulture)));
