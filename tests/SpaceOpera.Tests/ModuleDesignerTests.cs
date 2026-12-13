@@ -92,6 +92,16 @@ public class ModuleDesignerTests
     }
 
     [Fact]
+    public void Central_notch_is_the_default()
+    {
+        // n° 972 : sans choix, cran neutre ; la sécurité logistique vaut alors 25 %.
+        var tank = ModuleDesigner.Compute(Family("tank"), Design("tank", 1));
+        Assert.Equal(75, tank.Storage!.Capacity);
+        Assert.Equal(50, tank.Storage.SurvivalPercent);
+        Assert.Equal(24, ModuleDesigner.Compute(Family("generator"), Design("generator", 2)).Line("power")!.Total);
+    }
+
+    [Fact]
     public void Generator_signature_is_a_tenth_of_its_output()
     {
         // n° 964 : signature du générateur = production ÷ 10.

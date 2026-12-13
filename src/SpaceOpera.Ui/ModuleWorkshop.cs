@@ -157,7 +157,7 @@ public sealed class ModuleWorkshop : Window
             var (min, max) = ModuleDesigner.Range(slider);
             var value = new TextBlock { Foreground = white, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Right };
             var effect = new TextBlock { Foreground = white, FontSize = 11, Opacity = 0.8, TextWrapping = TextWrapping.Wrap };
-            var notches = new NotchSelector { Min = min, Max = max, Value = _design.Slider(slider.Id), Axis = slider.Steps is null };
+            var notches = new NotchSelector { Min = min, Max = max, Value = ModuleDesigner.Notch(slider, _design), Axis = slider.Steps is null };
             void Show(int n)
             {
                 value.Text = NotchText(slider, n);
@@ -249,7 +249,7 @@ public sealed class ModuleWorkshop : Window
 /// <summary>
 /// Sélecteur à crans (n° 961, planche ART v106) : cinq cases égales de 10 px espacées de 2 px ; le cran choisi est plein
 /// (chartreuse), les autres au contour #8A949C ; le neutre porte un petit trait vertical. Les cinq crans sont ouverts
-/// (ART v107, en attendant P64-P65).
+/// (ART v107 ; n° 971 : ouverts dès le niveau 1).
 /// </summary>
 public sealed class NotchSelector : Control
 {
