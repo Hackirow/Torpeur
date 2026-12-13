@@ -8,7 +8,7 @@
     {"id": "resource.ordnance", "term": "Ordonnance", "definition": "Munitions des lanceurs : missiles, roquettes et torpilles."},
     {"id": "module.thruster", "term": "Propulseur", "definition": "Moteur de déplacement dans un système : il fait grimper. Sa bulle tient un plafond ; le crever, c'est disparaître corps et biens."},
     {"id": "module.distorter", "term": "Distorpeur", "definition": "Moteur hyper : il fait plonger d'un système à l'autre. Il porte son propre générateur et brûle du condensat."},
-    {"id": "module.deflector", "term": "Déflecteur", "definition": "Projecteur de champ qui absorbe ou contre les chocs. Il gêne propulseurs et senseurs : proue et poupe restent découvertes."},
+    {"id": "module.deflector", "term": "Déflecteur", "definition": "Projecteur de champ qui accumule des charges et les oppose aux chocs. Il gêne propulseurs et senseurs : proue et poupe restent découvertes."},
     {"id": "module.generator", "term": "Générateur", "definition": "Produit et stocke l'énergie du vaisseau en brûlant du condensat. Plus il stocke, plus il risque d'exploser."},
     {"id": "module.tank", "term": "Réservoir", "definition": "Stocke le condensat. Détruit, il perd tout son contenu et blesse le vaisseau."},
     {"id": "module.magazine", "term": "Soute", "definition": "Stocke les munitions des canons. Contenu explosif."},
@@ -51,6 +51,14 @@
     {"id": "society.metahumans", "term": "Méta-humains", "definition": "Humanité métissée par la biogénétique et le temps. Rolandia serait leur foyer légendaire."},
     {"id": "tech.coherence", "term": "Seuil de cohérence", "definition": "Taille sous laquelle un dispositif à champ ou à calcul perd vite en efficacité."},
     {"id": "tech.quantumchannel", "term": "Canal quantique", "definition": "Liaison instantanée entre les vaisseaux d'un même camp dans un système. Entre les systèmes, tout passe par courrier."},
-    {"id": "ground.entrenchment", "term": "Retranchement", "definition": "Ouvrage défensif au sol."}
+    {"id": "ground.entrenchment", "term": "Retranchement", "definition": "Ouvrage défensif au sol."},
+    {"id": "energy.charge", "term": "Charge", "definition": "Unité d'énergie. Un générateur produit des charges à chaque round ; un rayon ou un déflecteur les accumule."},
+    {"id": "energy.juice", "term": "Jus", "definition": "Argot des équipages pour l'énergie, maniée comme du courant électrique."},
+    {"id": "energy.accumulator", "term": "Accumulateur", "definition": "Réserve de charges d'un générateur, d'un déflecteur ou d'un rayon."},
+    {"id": "energy.transformer", "term": "Transformateur", "definition": "Ce qui produit les charges gagnées à chaque round."},
+    {"id": "energy.efficiency", "term": "Rendement", "definition": "Énergie consommée pour chaque charge produite."},
+    {"id": "weapon.lens", "term": "Lentille", "definition": "Champ qui concentre la décharge d'un rayon."},
+    {"id": "weapon.discharge", "term": "Décharge", "definition": "Tir d'un rayon : il vide son accumulateur dans un éclair visible qui grésille comme la haute tension."},
+    {"id": "weapon.sight", "term": "Visée", "definition": "Calculateur de ciblage d'une arme."}
   ]
 }
