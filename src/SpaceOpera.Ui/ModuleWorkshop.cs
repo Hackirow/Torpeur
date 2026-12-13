@@ -150,21 +150,26 @@ public sealed class ModuleWorkshop : Window
         size.ValueChanged += (_, e) => Update(_design with { Size = (int)(e.NewValue ?? 1) });
         _controls.Children.Add(size);
 
-        // Dimensions (n° 973) : réglées pas à pas ; la taille suit la taille minimale qu'elles imposent.
+        // Dimensions (n° 973) : pas à pas en cases pleines sur cases vides, même dessin que le plan (planche ART 25) ;
+        // la taille suit la taille minimale qu'elles imposent.
         foreach (var dim in _family.Dimensions ?? [])
         {
-            _controls.Children.Add(Caption($"{dim.Label} ({dim.Min} à {dim.Max})"));
-            var step = new NumericUpDown { Minimum = dim.Min, Maximum = dim.Max, Increment = 1, Value = ModuleDesigner.Dimension(dim, _design), FormatString = "0" };
-            step.ValueChanged += (_, e) =>
+            var caption = Caption("");
+            var step = new DimensionSteps { Min = dim.Min, Max = dim.Max, Value = ModuleDesigner.Dimension(dim, _design) };
+            void Label(int v) => caption.Text = $"{dim.Label} {v} / {dim.Max}";
+            Label(step.Value);
+            step.ValueChanged += v =>
             {
+                Label(v);
                 var dims = new SortedDictionary<string, int>(StringComparer.Ordinal);
-                foreach (var (k, v) in _design.Dimensions ?? new SortedDictionary<string, int>()) dims[k] = v;
-                dims[dim.Id] = (int)(e.NewValue ?? dim.Default);
+                foreach (var (k, x) in _design.Dimensions ?? new SortedDictionary<string, int>()) dims[k] = x;
+                dims[dim.Id] = v;
                 var next = _design with { Dimensions = dims };
                 int min = ModuleDesigner.MinSizeOf(_family, next);
                 if (next.Size < min) { next = next with { Size = min }; size.Value = min; }
                 Update(next);
             };
+            _controls.Children.Add(caption);
             _controls.Children.Add(step);
         }
 
@@ -315,6 +320,51 @@ public sealed class NotchSelector : Control
             if (n == Value) { context.DrawRectangle(Palette.Brush(Palette.Chartreuse), null, r); continue; }
             context.DrawRectangle(Palette.Brush(Palette.FauxNoir), outline, r);
             if (Axis && n == 0) context.DrawLine(outline, new Point(r.Center.X, r.Top + 2), new Point(r.Center.X, r.Bottom - 2));
+        }
+    }
+}
+
+/// <summary>
+/// Dimension réglée pas à pas (n° 973) : une case par pas jusqu'au maximum, pleines jusqu'à la valeur (planche ART 25).
+/// En conception la valeur est en chartreuse ; sur le plan, figée, en faux-blanc (<see cref="Draw"/>).
+/// </summary>
+public sealed class DimensionSteps : Control
+{
+    public int Min { get; set; } = 1;
+    public int Max { get; set; } = 4;
+    public int Value { get; set; } = 1;
+    public event Action<int>? ValueChanged;
+    private const double Gap = 2;
+
+    public DimensionSteps()
+    {
+        Height = 12;
+        MinWidth = 200;
+        Cursor = new Cursor(StandardCursorType.Hand);
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        double cell = (Bounds.Width - Gap * (Max - 1)) / Max;
+        int n = Math.Clamp((int)(e.GetPosition(this).X / (cell + Gap)) + 1, Min, Max);
+        if (n == Value) return;
+        Value = n;
+        InvalidateVisual();
+        ValueChanged?.Invoke(n);
+    }
+
+    public override void Render(DrawingContext context) =>
+        Draw(context, new Rect(0, 1, Bounds.Width, 10), Value, Max, Palette.Chartreuse);
+
+    public static void Draw(DrawingContext c, Rect area, int value, int max, Color fill)
+    {
+        var outline = new Pen(Palette.Brush(Color.Parse("#8A949C")), 1);
+        double cell = (area.Width - Gap * (max - 1)) / max;
+        for (int i = 0; i < max; i++)
+        {
+            var r = new Rect(area.X + i * (cell + Gap), area.Y, cell, area.Height);
+            if (i < value) c.DrawRectangle(Palette.Brush(fill), null, r);
+            else c.DrawRectangle(Palette.Brush(Palette.FauxNoir), outline, r);
         }
     }
 }
@@ -476,8 +526,15 @@ public sealed class Blueprint : Control
         if (s.Family.Dimensions is { Count: > 0 } dimensions)
         {
             Text(c, "DIMENSIONS", tx, ty, 11, color: Dim);
-            Text(c, string.Join(" · ", dimensions.Select(d => $"{d.Label} {ModuleDesigner.Dimension(d, s.Design)}")), tx + 100, ty - 2, 13);
-            ty += 26;
+            foreach (var d in dimensions)
+            {
+                int v = ModuleDesigner.Dimension(d, s.Design);
+                Text(c, d.Label, tx + 100, ty - 2, 13);
+                DimensionSteps.Draw(c, new Rect(tx + 200, ty + 2, 12 * d.Max + 2 * (d.Max - 1), 10), v, d.Max, Palette.FauxBlanc);
+                Text(c, $"{v} / {d.Max}", tx + 200 + 14 * d.Max + 6, ty - 2, 13, true);
+                ty += 22;
+            }
+            ty += 4;
         }
         Text(c, "ÉQUIPAGE", tx, ty, 11, color: Dim);
         Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
