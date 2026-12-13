@@ -187,6 +187,11 @@ public sealed class ModuleWorkshop : Window
         };
         validate.Click += (_, _) => Validate();
         _controls.Children.Add(validate);
+        _controls.Children.Add(new TextBlock
+        {
+            Text = $"{Or(_design.Designer)} · {Or(_design.Place)} · {Or(_design.Date)}", FontSize = 11, Opacity = 0.8,
+            Foreground = white, HorizontalAlignment = HorizontalAlignment.Center,
+        });
         _controls.Children.Add(_validation);
     }
 
@@ -205,6 +210,8 @@ public sealed class ModuleWorkshop : Window
         _validation.Foreground = Palette.Brush(Palette.Chartreuse);
         _validation.Text = $"Modèle « {_design.Name} » homologué : voir le plan d'ingénierie.";
     }
+
+    private static string Or(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v;
 
     private static TextBlock Caption(string text) =>
         new() { Text = text, FontSize = 11, Opacity = 0.8, Foreground = Palette.Brush(Palette.FauxBlanc), Margin = new Thickness(0, 6, 0, 0) };
@@ -347,7 +354,7 @@ public sealed class Blueprint : Control
         {
             var tag = new Rect(Width - 150, 41, 126, 24);
             c.DrawRectangle(null, pen, tag);
-            Text(c, "MODÈLE", tag.Left + 36, tag.Top + 4, 12, true);
+            Text(c, "HOMOLOGUÉ", tag.Left + 24, tag.Top + 4, 12, true);
         }
 
         // Grille des emplacements (une case par emplacement), cotée.
@@ -365,7 +372,7 @@ public sealed class Blueprint : Control
         for (int i = 0; i < size; i++)
         {
             var r = new Rect(gx0 + i % perRow * cell, gy0 + i / perRow * cell, cell, cell).Deflate(3);
-            c.DrawRectangle(Palette.Brush(Color.FromArgb(24, 0xEC, 0xE9, 0xE0)), pen, r);
+            c.DrawRectangle(null, pen, r);
             var dash = new Pen(Palette.Brush(Dim), 1) { DashStyle = new DashStyle([3, 3], 0) };
             c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
             c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
@@ -481,7 +488,8 @@ public sealed class Blueprint : Control
         (string, string)[] rowsText =
         [
             ("MODÈLE", s.Design.Name), ("FAMILLE", $"{s.Family.Label} · {GroupLabels.GetValueOrDefault(s.Family.Group, "").ToLowerInvariant()}"),
-            ("RESPONSABLE", Or(s.Design.Designer)), ("LIEU", Or(s.Design.Place)), ("DATE", Or(s.Design.Date)),
+            ("RESPONSABLE", string.IsNullOrWhiteSpace(s.Design.Designer) ? "—" : s.Design.Designer + "  >"), ("LIEU", Or(s.Design.Place)),
+            ("DATE", string.IsNullOrWhiteSpace(s.Design.Date) ? "—" : "homologué le " + s.Design.Date),
             ("TECHNOLOGIE", $"niveau {s.Design.Level}"), ("FICHE", s.Family.Decisions),
         ];
         double rh = box.Height / rowsText.Length;
