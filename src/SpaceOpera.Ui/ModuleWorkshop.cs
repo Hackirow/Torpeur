@@ -95,6 +95,13 @@ public sealed class ModuleWorkshop : Window
         Rebuild();
     }
 
+    /// <summary>Date, lieu et responsable de la conception (JB, 13/12).</summary>
+    public void Sign(string? designer, string? place, string? date)
+    {
+        _design = _design with { Designer = designer ?? _design.Designer, Place = place ?? _design.Place, Date = date ?? _design.Date };
+        Rebuild();
+    }
+
     private void Update(ModuleDesign design)
     {
         _design = design;
@@ -117,6 +124,19 @@ public sealed class ModuleWorkshop : Window
         name.TextChanged += (_, _) => Update(_design with { Name = name.Text ?? "" });
         _controls.Children.Add(Caption("Modèle"));
         _controls.Children.Add(name);
+
+        foreach (var (label, get, set) in new (string, Func<ModuleDesign, string?>, Func<ModuleDesign, string, ModuleDesign>)[]
+        {
+            ("Responsable de la conception (personnage)", d => d.Designer, (d, v) => d with { Designer = v }),
+            ("Lieu (planète ou système)", d => d.Place, (d, v) => d with { Place = v }),
+            ("Date", d => d.Date, (d, v) => d with { Date = v }),
+        })
+        {
+            var box = new TextBox { Text = get(_design) ?? "" };
+            box.TextChanged += (_, _) => Update(set(_design, box.Text ?? ""));
+            _controls.Children.Add(Caption(label));
+            _controls.Children.Add(box);
+        }
 
         _controls.Children.Add(Caption("Taille (emplacements)"));
         var size = new NumericUpDown { Minimum = 1, Maximum = ModuleDesigner.MaxSize, Increment = 1, Value = _design.Size, FormatString = "0" };
@@ -290,6 +310,8 @@ public sealed class Blueprint : Control
         Height = 640;
     }
 
+    private static string Or(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v;
+
     private static string Num(double? v) => v is { } x
         ? (Math.Abs(x - Math.Round(x)) < 0.05 ? Math.Round(x).ToString("0", CultureInfo.InvariantCulture) : x.ToString("0.0", CultureInfo.InvariantCulture))
         : "à fixer";
@@ -454,12 +476,13 @@ public sealed class Blueprint : Control
         foreach (var issue in s.Issues) { Text(c, "▲ " + issue, tx, ty, 13, color: Palette.Rose); ty += 20; }
 
         // Cartouche, en bas à droite.
-        var box = new Rect(tx, Height - 150, right - tx, 132);
+        var box = new Rect(tx, Height - 172, right - tx, 154);
         c.DrawRectangle(Palette.Brush(Palette.FauxNoir), pen, box);
         (string, string)[] rowsText =
         [
             ("MODÈLE", s.Design.Name), ("FAMILLE", $"{s.Family.Label} · {GroupLabels.GetValueOrDefault(s.Family.Group, "").ToLowerInvariant()}"),
-            ("CONCEPTEUR", "—"), ("TECHNOLOGIE", $"niveau {s.Design.Level}"), ("EMPIRE · DATE", "—"), ("FICHE", s.Family.Decisions),
+            ("RESPONSABLE", Or(s.Design.Designer)), ("LIEU", Or(s.Design.Place)), ("DATE", Or(s.Design.Date)),
+            ("TECHNOLOGIE", $"niveau {s.Design.Level}"), ("FICHE", s.Family.Decisions),
         ];
         double rh = box.Height / rowsText.Length;
         for (int i = 0; i < rowsText.Length; i++)

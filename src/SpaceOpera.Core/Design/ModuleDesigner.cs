@@ -3,6 +3,8 @@ namespace SpaceOpera.Core.Design;
 /// <summary>
 /// Modèle de module conçu par l'ingénieur : famille, taille (emplacements), position des curseurs,
 /// portée cible pour le senseur et le brouilleur (n° 861), niveau technologique (curseurs plafonnés à 50 au niveau 1, n° 798).
+/// Le plan porte aussi la date, le lieu (planète ou système) et le responsable (personnage) de la conception (JB, 13/12) ;
+/// en texte libre tant que le calendrier, les lieux et les personnages n'existent pas dans le code.
 /// </summary>
 public sealed record ModuleDesign(
     string FamilyId,
@@ -10,7 +12,10 @@ public sealed record ModuleDesign(
     int Size,
     IReadOnlyDictionary<string, int> Sliders,
     double? TargetRange = null,
-    int Level = 1)
+    int Level = 1,
+    string? Designer = null,
+    string? Place = null,
+    string? Date = null)
 {
     public int Slider(string id) => Sliders.GetValueOrDefault(id);
 }
