@@ -19,6 +19,7 @@ using SpaceOpera.Ui;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 var catalog = CatalogLoader.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "data"));
 App.Glossary = catalog.Glossary;
+Pictos.Load(Path.Combine(AppContext.BaseDirectory, "data", "ui-pictos.json"));
 (App.GameMaster, args) = GameMasterMode.Parse(args, Environment.GetEnvironmentVariable(GameMasterMode.EnvironmentVariable));
 int campAt = Array.IndexOf(args, "--camp");
 bool campGiven = campAt >= 0;

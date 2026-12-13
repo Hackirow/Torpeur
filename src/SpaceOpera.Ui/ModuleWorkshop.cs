@@ -267,13 +267,16 @@ public sealed class Blueprint : Control
     private static readonly Color ChipOutline = Color.Parse("#8A949C");
 
     /// <summary>Ressources (planche ART, n° 724, 888).</summary>
-    private static readonly Dictionary<string, (Color Color, string Label)> ResourceChips = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, (Color Color, string Label, string Art)> ResourceChips = new(StringComparer.Ordinal)
     {
-        ["energy"] = (Color.Parse("#FFE14D"), "Énergie"),
-        ["condensat"] = (Color.Parse("#5A2F86"), "Condensat"),
-        ["munitions"] = (Color.Parse("#7E2419"), "Munitions"),
-        ["ordonnance"] = (Color.Parse("#1F4A8F"), "Ordonnance"),
+        ["energy"] = (Color.Parse("#FFE14D"), "Énergie", "nrj"),
+        ["condensat"] = (Color.Parse("#5A2F86"), "Condensat", "car"),
+        ["munitions"] = (Color.Parse("#7E2419"), "Munitions", "mun"),
+        ["ordonnance"] = (Color.Parse("#1F4A8F"), "Ordonnance", "ord"),
     };
+
+    /// <summary>Couleur de l'empire du concepteur (Hollmark par défaut, comme la planche).</summary>
+    public Color Empire { get; set; } = Palette.Empires[1];
 
     private static readonly Dictionary<string, string> GroupLabels = new(StringComparer.Ordinal)
     {
@@ -340,7 +343,9 @@ public sealed class Blueprint : Control
         int perRow = Math.Min(size <= 4 ? 4 : 6, size);
         int rows = (size + perRow - 1) / perRow;
         double gx0 = 84, gy0 = 136;
-        Text(c, $"{size} EMPLACEMENT{(size > 1 ? "S" : "")}", gx0 + perRow * cell / 2 - 50, 92, 13);
+        string head = $"{string.Join(", ", s.Family.Sectors).ToUpperInvariant()} · {size} EMPLACEMENT{(size > 1 ? "S" : "")}";
+        var headText = new FormattedText(head, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Normal, 13, Palette.Brush(Palette.FauxBlanc));
+        c.DrawText(headText, new Point(gx0 + Math.Max(0, (perRow * cell - headText.Width) / 2), 86));
         c.DrawLine(thin, new Point(gx0, 108), new Point(gx0 + perRow * cell, 108));
         c.DrawLine(thin, new Point(gx0, 100), new Point(gx0, 116));
         c.DrawLine(thin, new Point(gx0 + perRow * cell, 100), new Point(gx0 + perRow * cell, 116));
@@ -352,6 +357,9 @@ public sealed class Blueprint : Control
             var dash = new Pen(Palette.Brush(Dim), 1) { DashStyle = new DashStyle([3, 3], 0) };
             c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
             c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
+            // Icône du module en filigrane, 40 % de la case (planche ART 25).
+            if (Pictos.FamilyIcon.TryGetValue(s.Family.Id, out var icon))
+                Pictos.DrawModule(c, icon, r.Center, r.Width * 0.4, Empire, 0.35);
         }
         double gridBottom = gy0 + rows * cell;
         Text(c, $"cases colorées par état (n° 551) · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
@@ -360,7 +368,7 @@ public sealed class Blueprint : Control
         var center = new Point(gx0 + 110, Math.Max(gridBottom + 150, 440));
         const double radius = 76;
         int arc = s.Family.Arc;
-        if (arc <= 0) Text(c, "sans arc (module interne)", center.X - 80, center.Y - 30, 13, color: Dim);
+        if (arc <= 0) Text(c, "sans arc (module interne)", gx0, gridBottom + 32, 13, color: Dim);
         else if (arc >= 360) c.DrawEllipse(Palette.Brush(Color.FromArgb(40, 0x2E, 0xC4, 0xB6)), new Pen(Palette.Brush(Color.Parse("#2EC4B6")), 1.5), center, radius, radius);
         else
         {
@@ -376,7 +384,8 @@ public sealed class Blueprint : Control
             c.DrawGeometry(Palette.Brush(Color.FromArgb(40, 0x2E, 0xC4, 0xB6)), new Pen(Palette.Brush(Color.Parse("#2EC4B6")), 1.5), geo);
         }
         if (arc > 0) c.DrawEllipse(Palette.Brush(Palette.FauxBlanc), null, center, 3, 3);
-        Text(c, (arc > 0 ? $"ARC {arc}° · " : "") + string.Join(", ", s.Family.Sectors).ToLowerInvariant(), center.X - 90, center.Y + (arc >= 360 ? radius + 10 : 18), 12, color: Dim);
+        if (arc > 0)
+            Text(c, $"ARC {arc}° · " + string.Join(", ", s.Family.Sectors).ToLowerInvariant(), center.X - 90, center.Y + (arc >= 360 ? radius + 10 : 18), 12, color: Dim);
 
         // Tableau des propriétés, à droite.
         double tx = 522, ty = 92, right = Width - 24;
@@ -409,11 +418,13 @@ public sealed class Blueprint : Control
         bool chips = false;
         void Chip(string key, string value)
         {
-            var (color, label) = ResourceChips[key];
+            var (color, label, art) = ResourceChips[key];
             var dot = new Point(cx + 9, ty + 9);
-            c.DrawEllipse(Palette.Brush(color), new Pen(Palette.Brush(ChipOutline), 1), dot, 9, 9);
-            double lum = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B;
-            Text(c, label[..1], dot.X - 4, dot.Y - 8, 11, true, lum > 140 ? Colors.Black : Palette.FauxBlanc);
+            if (!Pictos.DrawResource(c, art, dot, 9, ChipOutline))
+            {
+                c.DrawEllipse(Palette.Brush(color), new Pen(Palette.Brush(ChipOutline), 0.8), dot, 9, 9);
+                Text(c, label[..1], dot.X - 4, dot.Y - 8, 11, true, Pictos.Luminance(color) > 0.35 ? Color.Parse("#0A0A0A") : Colors.White);
+            }
             cx += 24 + Text(c, $"{label} {value}", cx + 24, ty + 1, 13) + 20;
             chips = true;
         }

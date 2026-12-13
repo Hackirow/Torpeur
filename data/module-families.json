@@ -49,7 +49,7 @@
         { "id": "displacement", "label": "Déplacement", "unit": "masse", "field": "Distorsion", "note": "Masse emportée ; valeurs tirées par TEST (n° 821)" },
         { "id": "way", "label": "Erre", "field": "Distorsion" },
         { "id": "apnea", "label": "Apnée", "field": "Distorsion" },
-        { "id": "consumption", "label": "Consommation", "unit": "condensat/tour", "field": "Technologies du générateur" },
+        { "id": "consumption", "label": "Consommation", "unit": "condensat/tour", "field": "Génération", "note": "Technologies du générateur (n° 825)" },
         { "id": "wake", "label": "Remous (signature)" },
         { "id": "mass", "label": "Masse", "field": "—" }
       ],
