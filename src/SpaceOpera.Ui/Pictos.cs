@@ -19,12 +19,12 @@ public static class Pictos
     private static Dictionary<string, XElement> _modules = new(StringComparer.Ordinal);
     private static Dictionary<string, (Color Color, XElement Svg)> _resources = new(StringComparer.Ordinal);
 
-    /// <summary>Clé ART de l'icône de chaque famille codée (le Rack attend son icône propre).</summary>
+    /// <summary>Clé ART de l'icône de chaque famille codée.</summary>
     public static readonly IReadOnlyDictionary<string, string> FamilyIcon = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["generator"] = "reacteur", ["thruster"] = "propulseur", ["hyperdrive"] = "distorpeur", ["sensor"] = "senseurs",
         ["deflector"] = "deflecteur", ["jammer"] = "brouilleur", ["tank"] = "reservoir", ["magazine"] = "munitions",
-        ["rack"] = "soute",
+        ["rack"] = "rack",
     };
 
     public static void Load(string path)
