@@ -84,7 +84,7 @@ public static class ModuleDesigner
         if (family.Storage is not null)
             list.Add(new DesignSlider(Safety, "Sécurité", [new SliderEffect("capacity", -1)], Steps: SafetySteps, Provisional: true,
                 Note: "Survie à un coup au but = 2 × sécurité, −10 par emplacement au-delà de 2 (n° 874)"));
-        list.Add(new DesignSlider(Automation, "Automatisation", [], Minus: "manuel", Plus: "automatisé", Provisional: true,
+        list.Add(new DesignSlider(Automation, "Automatisation", [], Minus: "manuel", Plus: "automatisation", Provisional: true,
             Note: "Automatisé : équipage −X %, part de spécialistes 50 + X ÷ 2. Manuel : équipage +X %, en marins"));
         return list;
     }
