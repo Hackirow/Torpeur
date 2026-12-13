@@ -1,6 +1,7 @@
 namespace SpaceOpera.Ui;
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
@@ -18,6 +19,9 @@ public sealed class App : Application
     public static IReadOnlyDictionary<string, Core.Definitions.GlossaryTerm> Glossary { get; set; } =
         new Dictionary<string, Core.Definitions.GlossaryTerm>();
 
+    /// <summary>Atelier des modules à ouvrir au lieu du rejeu (--atelier).</summary>
+    public static Func<Window>? Workshop { get; set; }
+
     public override void Initialize()
     {
         RequestedThemeVariant = ThemeVariant.Dark;
@@ -26,7 +30,9 @@ public sealed class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && Replay is not null)
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime shop && Workshop is not null)
+            shop.MainWindow = Workshop();
+        else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && Replay is not null)
             desktop.MainWindow = new MainWindow(Replay, GameMaster, new Core.Battle.SideId(PlayerSide));
         base.OnFrameworkInitializationCompleted();
     }

@@ -1,0 +1,141 @@
+{
+  "_comment": "Familles de modules navals revues (onglet « Modules navals », qui fait foi). Valeurs par emplacement, de départ, à équilibrer. perSlot absent = à fixer. Curseurs à 5 crans (n° 961) entre les pôles minus et plus ; noms des pôles Retenu (CODE) sauf mention.",
+  "groups": [
+    { "id": "energy", "label": "Énergie et mobilité", "ready": true },
+    { "id": "detection", "label": "Détection et protection", "ready": true },
+    { "id": "logistics", "label": "Logistique", "ready": true },
+    { "id": "weapons", "label": "Armes", "ready": false },
+    { "id": "management", "label": "Management", "ready": false }
+  ],
+  "families": [
+    {
+      "id": "generator", "label": "Générateur", "group": "energy", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 1, "specialists": 1, "decisions": "n° 788, 791-798", "glossaryKey": "module.generator",
+      "properties": [
+        { "id": "power", "label": "Puissance", "unit": "charges/round", "perSlot": 12, "field": "Génération" },
+        { "id": "storage", "label": "Stockage", "unit": "charges", "perSlot": 6, "field": "Accumulation" },
+        { "id": "consumption", "label": "Consommation", "unit": "condensat/charge", "note": "Tirée du besoin des 72 h d'un croiseur (n° 795)" },
+        { "id": "signature", "label": "Signature", "sameAs": "power", "factor": 0.1, "note": "Production ÷ 10 (n° 964)" },
+        { "id": "explosion", "label": "Risque d'explosion", "unit": "indice", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "Croît avec l'énergie stockée (n° 793)" },
+        { "id": "mass", "label": "Masse", "perSlot": 2 }
+      ],
+      "scale": [ { "properties": ["power"], "kind": "Flat", "from": 2, "step": 1, "cap": 4 } ],
+      "sliders": [
+        { "id": "overdrive", "label": "Surrégime", "minus": "économie", "plus": "surrégime", "effects": [ { "property": "power", "percent": 1 }, { "property": "consumption", "percent": 2 } ] },
+        { "id": "accumulators", "label": "Accumulateurs", "minus": "puissance", "plus": "stockage", "effects": [ { "property": "power", "percent": -1 }, { "property": "storage", "percent": 2 } ] },
+        { "id": "lightening", "label": "Allègement", "minus": "robustesse", "plus": "légèreté", "effects": [ { "property": "mass", "percent": -1 }, { "property": "explosion", "percent": 1 } ] }
+      ]
+    },
+    {
+      "id": "thruster", "label": "Propulseur", "group": "energy", "arc": 90, "sectors": ["Proue", "Poupe"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 801-809, 812, 824", "glossaryKey": "module.thruster",
+      "properties": [
+        { "id": "thrust", "label": "Poussée", "perSlot": 10, "field": "Propulsion" },
+        { "id": "ceiling", "label": "Plafond", "unit": "masse × vitesse", "perSlot": 10, "field": "Propulsion", "note": "n° 963" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 2 },
+        { "id": "drag", "label": "Traînée (signature)", "perSlot": 5, "note": "n° 963" },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [ { "properties": ["thrust", "ceiling"], "kind": "Percent", "from": 1, "step": 10, "cap": 40 } ],
+      "sliders": [
+        { "id": "surge", "label": "Surpuissance", "minus": "économie", "plus": "surpuissance", "effects": [ { "property": "thrust", "percent": 1 }, { "property": "energy", "percent": 2 } ] },
+        { "id": "peak", "label": "Pointe", "minus": "poussée", "plus": "pointe", "effects": [ { "property": "ceiling", "percent": 1 }, { "property": "thrust", "percent": -1 } ] },
+        { "id": "stealth", "label": "Discrétion", "minus": "poussée", "plus": "discrétion", "effects": [ { "property": "drag", "percent": -1 }, { "property": "thrust", "percent": -1 } ] }
+      ]
+    },
+    {
+      "id": "hyperdrive", "label": "Distorpeur", "group": "energy", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 0, "specialists": 1, "decisions": "n° 814-825, 965", "glossaryKey": "module.distorter",
+      "properties": [
+        { "id": "displacement", "label": "Déplacement", "unit": "masse", "perSlot": 20, "field": "Distorsion" },
+        { "id": "way", "label": "Erre", "perSlot": 10, "field": "Distorsion" },
+        { "id": "apnea", "label": "Apnée", "perSlot": 10, "field": "Distorsion" },
+        { "id": "consumption", "label": "Consommation", "unit": "condensat/tour", "perSlot": 2, "field": "Génération", "note": "Technologies du générateur (n° 825)" },
+        { "id": "wake", "label": "Remous (signature)", "perSlot": 5 },
+        { "id": "charge", "label": "Durée de charge", "unit": "indice", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "Indice appliqué à masse ÷ erre (n° 820, 822)" },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "way", "label": "Erre", "minus": "économie", "plus": "erre", "effects": [ { "property": "way", "percent": 1 }, { "property": "consumption", "percent": 1 } ] },
+        { "id": "apnea", "label": "Apnée", "minus": "déplacement", "plus": "apnée", "effects": [ { "property": "apnea", "percent": 1 }, { "property": "displacement", "percent": -1 } ] },
+        { "id": "stealth", "label": "Discrétion", "minus": "charge rapide", "plus": "discrétion", "effects": [ { "property": "wake", "percent": -1 }, { "property": "charge", "percent": 1 } ], "note": "n° 822" }
+      ]
+    },
+    {
+      "id": "sensor", "label": "Senseur", "group": "detection", "arc": 180, "sectors": ["Proue", "Flancs", "Poupe"],
+      "sailors": 0, "specialists": 1, "targetRange": 10, "decisions": "n° 826-837, 861-862, 899",
+      "properties": [
+        { "id": "power", "label": "Puissance", "perSlot": 10, "field": "Détection" },
+        { "id": "resolution", "label": "Résolution", "perSlot": 10, "field": "Détection", "aggregate": "Rate", "note": "Taille de cible traitée à portée moyenne (n° 827)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "signature", "label": "Signature", "sameAs": "power", "note": "Émission = puissance (n° 830, 836)" },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [ { "properties": ["power"], "kind": "Flat", "from": 2, "step": 1, "cap": 4 } ],
+      "sliders": []
+    },
+    {
+      "id": "deflector", "label": "Déflecteur", "group": "detection", "arc": 135, "sectors": ["Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 839-844, 954", "glossaryKey": "module.deflector",
+      "properties": [
+        { "id": "capacity", "label": "Capacité", "unit": "charges", "perSlot": 10, "field": "Déflexion" },
+        { "id": "power", "label": "Puissance", "unit": "charges/round", "perSlot": 2, "field": "Déflexion" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 3 },
+        { "id": "signature", "label": "Signature (levé)", "perSlot": 1, "note": "Un bouclier levé se voit (n° 964)" },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "thickness", "label": "Capacité contre puissance", "minus": "puissance", "plus": "capacité", "effects": [ { "property": "capacity", "percent": 1 }, { "property": "power", "percent": -1 } ] },
+        { "id": "drive", "label": "Puissance contre énergie", "minus": "économie", "plus": "puissance", "effects": [ { "property": "power", "percent": 1 }, { "property": "energy", "percent": 2 } ] },
+        { "id": "stealth", "label": "Discrétion", "minus": "puissance", "plus": "discrétion", "effects": [ { "property": "signature", "percent": -1 }, { "property": "power", "percent": -1 } ] }
+      ]
+    },
+    {
+      "id": "jammer", "label": "Brouilleur", "group": "detection", "arc": 360, "sectors": ["Tout secteur"],
+      "sailors": 0, "specialists": 1, "targetRange": 10, "decisions": "n° 855-862, 873, 901",
+      "properties": [
+        { "id": "power", "label": "Puissance", "perSlot": 5, "field": "Brouillage" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 2 },
+        { "id": "signature", "label": "Signature", "sameAs": "power", "note": "Actif : sa puissance s'ajoute à la signature (n° 855)" },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [ { "properties": ["power"], "kind": "Flat", "from": 2, "step": 1, "cap": 4 } ],
+      "sliders": [
+        { "id": "power", "label": "Puissance", "minus": "économie", "plus": "puissance", "effects": [ { "property": "power", "percent": 1 }, { "property": "energy", "percent": 2 } ] },
+        { "id": "stealth", "label": "Discrétion", "minus": "puissance", "plus": "discrétion", "effects": [ { "property": "power", "percent": -1 } ], "note": "Moins de bruit, donc moins de puissance" }
+      ]
+    },
+    {
+      "id": "tank", "label": "Réservoir", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 863-875", "glossaryKey": "module.tank",
+      "storage": { "resource": "condensat", "fillMassPer": 50 },
+      "properties": [
+        { "id": "capacity", "label": "Capacité", "unit": "condensat", "perSlot": 100, "field": "Métallurgie" },
+        { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [], "sliders": []
+    },
+    {
+      "id": "magazine", "label": "Soute", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 876-878, 884", "glossaryKey": "module.magazine",
+      "storage": { "resource": "munitions" },
+      "properties": [
+        { "id": "capacity", "label": "Capacité", "unit": "points de munition", "perSlot": 100, "field": "Métallurgie" },
+        { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [], "sliders": []
+    },
+    {
+      "id": "rack", "label": "Rack", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 876-878, 916", "glossaryKey": "module.rack",
+      "storage": { "resource": "ordonnance" },
+      "properties": [
+        { "id": "capacity", "label": "Capacité", "unit": "points d'ordonnance", "perSlot": 10, "field": "Métallurgie" },
+        { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [], "sliders": []
+    }
+  ]
+}
