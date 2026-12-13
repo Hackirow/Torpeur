@@ -52,13 +52,14 @@
         { "id": "apnea", "label": "Apnée", "perSlot": 10, "field": "Distorsion" },
         { "id": "consumption", "label": "Consommation", "unit": "condensat/tour", "perSlot": 2, "field": "Génération", "note": "Technologies du générateur (n° 825)" },
         { "id": "wake", "label": "Remous (signature)", "perSlot": 5 },
+        { "id": "charge", "label": "Durée de charge", "unit": "indice", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "Indice appliqué à masse ÷ erre (n° 820, 822)" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [],
       "sliders": [
         { "id": "way", "label": "Erre", "minus": "économie", "plus": "erre", "effects": [ { "property": "way", "percent": 1 }, { "property": "consumption", "percent": 1 } ] },
         { "id": "apnea", "label": "Apnée", "minus": "déplacement", "plus": "apnée", "effects": [ { "property": "apnea", "percent": 1 }, { "property": "displacement", "percent": -1 } ] },
-        { "id": "stealth", "label": "Discrétion", "minus": "erre", "plus": "discrétion", "effects": [ { "property": "wake", "percent": -1 }, { "property": "way", "percent": -1 } ], "note": "Moins de remous, plus de durée de charge" }
+        { "id": "stealth", "label": "Discrétion", "minus": "charge rapide", "plus": "discrétion", "effects": [ { "property": "wake", "percent": -1 }, { "property": "charge", "percent": 1 } ], "note": "n° 822" }
       ]
     },
     {
