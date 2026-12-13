@@ -86,12 +86,19 @@ public sealed class ModuleWorkshop : Window
         Rebuild();
     }
 
-    /// <summary>Applique une conception (taille, curseurs) : ligne de commande et rendu sans écran.</summary>
-    public void Apply(int size, IReadOnlyDictionary<string, int> sliders, double? targetRange = null)
+    /// <summary>
+    /// Applique une conception (taille, curseurs, dimensions) : ligne de commande et rendu sans écran. Une clé qui
+    /// nomme une dimension de la famille (n° 973) règle cette dimension ; les autres règlent les curseurs. Taille 0 =
+    /// taille minimale imposée par les dimensions.
+    /// </summary>
+    public void Apply(int size, IReadOnlyDictionary<string, int> settings, double? targetRange = null)
     {
-        var merged = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (k, v) in sliders) merged[k] = v;
-        _design = _design with { Size = size, Sliders = merged, TargetRange = targetRange ?? _design.TargetRange };
+        var dimensionIds = (_family.Dimensions ?? []).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        var sliders = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var dimensions = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (k, v) in settings) (dimensionIds.Contains(k) ? dimensions : sliders)[k] = v;
+        _design = _design with { Sliders = sliders, Dimensions = dimensions, TargetRange = targetRange ?? _design.TargetRange };
+        _design = _design with { Size = size > 0 ? size : Math.Max(1, ModuleDesigner.MinSizeOf(_family, _design)) };
         Rebuild();
     }
 
@@ -142,6 +149,24 @@ public sealed class ModuleWorkshop : Window
         var size = new NumericUpDown { Minimum = 1, Maximum = ModuleDesigner.MaxSize, Increment = 1, Value = _design.Size, FormatString = "0" };
         size.ValueChanged += (_, e) => Update(_design with { Size = (int)(e.NewValue ?? 1) });
         _controls.Children.Add(size);
+
+        // Dimensions (n° 973) : réglées pas à pas ; la taille suit la taille minimale qu'elles imposent.
+        foreach (var dim in _family.Dimensions ?? [])
+        {
+            _controls.Children.Add(Caption($"{dim.Label} ({dim.Min} à {dim.Max})"));
+            var step = new NumericUpDown { Minimum = dim.Min, Maximum = dim.Max, Increment = 1, Value = ModuleDesigner.Dimension(dim, _design), FormatString = "0" };
+            step.ValueChanged += (_, e) =>
+            {
+                var dims = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                foreach (var (k, v) in _design.Dimensions ?? new SortedDictionary<string, int>()) dims[k] = v;
+                dims[dim.Id] = (int)(e.NewValue ?? dim.Default);
+                var next = _design with { Dimensions = dims };
+                int min = ModuleDesigner.MinSizeOf(_family, next);
+                if (next.Size < min) { next = next with { Size = min }; size.Value = min; }
+                Update(next);
+            };
+            _controls.Children.Add(step);
+        }
 
         if (_family.TargetRange is not null)
         {
@@ -435,6 +460,7 @@ public sealed class Blueprint : Control
         ty += 18;
         c.DrawLine(pen, new Point(tx, ty), new Point(right, ty));
         ty += 8;
+        double rowH = s.Lines.Count > 11 ? 18 : 22; // fiches longues (rayon) : lignes resserrées
         foreach (var line in s.Lines)
         {
             var p = line.Property;
@@ -443,10 +469,16 @@ public sealed class Blueprint : Control
             Text(c, Num(line.Total), col[2], ty, 13, true, right: true);
             if (p.Field is { } field) Text(c, field, col[3], ty, 13, color: Dim);
             else Text(c, "à créer", col[3], ty, 13, color: Palette.Rose);
-            ty += 22;
+            ty += rowH;
             c.DrawLine(new Pen(Palette.Brush(GridMajor), 1), new Point(tx, ty - 3), new Point(right, ty - 3));
         }
         ty += 12;
+        if (s.Family.Dimensions is { Count: > 0 } dimensions)
+        {
+            Text(c, "DIMENSIONS", tx, ty, 11, color: Dim);
+            Text(c, string.Join(" · ", dimensions.Select(d => $"{d.Label} {ModuleDesigner.Dimension(d, s.Design)}")), tx + 100, ty - 2, 13);
+            ty += 26;
+        }
         Text(c, "ÉQUIPAGE", tx, ty, 11, color: Dim);
         Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
         ty += 26;

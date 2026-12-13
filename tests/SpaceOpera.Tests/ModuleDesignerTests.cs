@@ -128,4 +128,124 @@ public class ModuleDesignerTests
         foreach (var family in TestData.Catalog.ModuleFamilies.Families)
             Assert.Empty(ModuleDesigner.Compute(family, ModuleDesigner.Default(family)).Issues);
     }
+
+    private static ModuleDesign Dimensioned(string family, int size, params (string Id, int Value)[] dimensions) =>
+        Design(family, size) with { Dimensions = dimensions.ToDictionary(d => d.Id, d => d.Value) };
+
+    [Fact]
+    public void Formula_evaluates_operators_and_functions()
+    {
+        var vars = new Dictionary<string, double> { ["calibre"] = 4, ["mounts"] = 2 };
+        Assert.Equal(2, Formula.Evaluate("ceil(calibre * mounts / 4)", vars));
+        Assert.Equal(3, Formula.Evaluate("ceil(3 * 3 / 4)", vars));
+        Assert.Equal(-1, Formula.Evaluate("min(calibre, mounts) - (1 + 2)", vars));
+        Assert.Equal(["calibre", "mounts"], Formula.Identifiers("ceil(calibre * mounts / 4)"));
+        Assert.Throws<FormatException>(() => Formula.Evaluate("2 *", vars));
+    }
+
+    [Fact]
+    public void Cannon_follows_its_formulas()
+    {
+        // n° 890, 892 : batterie de calibre 4 à 2 affûts : 2 coups, perturbation 8, pénétration et destruction 4,
+        // portée 80, 8 points de munition par round, 2 emplacements au moins.
+        var family = Family("cannon");
+        var sheet = ModuleDesigner.Compute(family, Dimensioned("cannon", 2, ("calibre", 4), ("mounts", 2)));
+        Assert.Empty(sheet.Issues);
+        Assert.Equal(2, sheet.Line("shots")!.Total);
+        Assert.Equal(8, sheet.Line("disruption")!.Total);
+        Assert.Equal(4, sheet.Line("penetration")!.Total);
+        Assert.Equal(80, sheet.Line("range")!.Total);
+        Assert.Equal(8, sheet.Line("ammo")!.Total);
+        Assert.Equal(60, sheet.Line("precision")!.Total);
+        Assert.Equal(4, sheet.Line("mass")!.Total);
+        Assert.Null(sheet.Line("shots")!.PerSlot);
+        Assert.Null(sheet.Line("signature")!.Total); // flash à fixer (n° 893)
+        // Trop petit : calibre × affûts ≤ 4 par emplacement.
+        Assert.Contains(ModuleDesigner.Compute(family, Dimensioned("cannon", 1, ("calibre", 4), ("mounts", 2))).Issues,
+            i => i.Contains("Taille insuffisante"));
+        Assert.Contains(ModuleDesigner.Compute(family, Dimensioned("cannon", 3, ("calibre", 11))).Issues, i => i.Contains("hors bornes"));
+        // Contrôle de tir au cran lourd : précision +50 %, masse +50 % (n° 967, 970).
+        var fire = ModuleDesigner.Compute(family, Dimensioned("cannon", 2, ("calibre", 4), ("mounts", 2)) with
+        {
+            Sliders = new Dictionary<string, int> { ["firecontrol"] = 2 },
+        });
+        Assert.Equal(90, fire.Line("precision")!.Total!.Value, 6);
+        Assert.Equal(6, fire.Line("mass")!.Total!.Value, 6);
+    }
+
+    [Fact]
+    public void Default_design_takes_the_minimum_size()
+    {
+        var design = ModuleDesigner.Default(Family("cannon")) with { Dimensions = new Dictionary<string, int> { ["calibre"] = 10, ["mounts"] = 4 } };
+        Assert.Equal(10, ModuleDesigner.MinSizeOf(Family("cannon"), design));
+        Assert.Equal(1, ModuleDesigner.Default(Family("cannon")).Size);
+    }
+
+    [Fact]
+    public void Ray_charges_and_discharges()
+    {
+        // n° 927, 928, 932 : 2 emplacements = accumulation 20, transformation 10, 10 d'énergie par round ;
+        // pleine décharge 15 à 30 cases, 10 à 60 cases ; signature au tir = charge déchargée (n° 930).
+        var sheet = ModuleDesigner.Compute(Family("ray"), Design("ray", 2));
+        Assert.Empty(sheet.Issues);
+        Assert.Equal(20, sheet.Line("accumulation")!.Total);
+        Assert.Equal(10, sheet.Line("transformation")!.Total);
+        Assert.Equal(1, sheet.Line("consumption")!.Total);
+        Assert.Equal(10, sheet.Line("energy")!.Total);
+        Assert.Equal(15, sheet.Line("hit30")!.Total!.Value, 6);
+        Assert.Equal(10, sheet.Line("hit60")!.Total!.Value, 6);
+        Assert.Equal(20, sheet.Line("signature")!.Total);
+        Assert.Equal(2, sheet.Specialists);
+        // Cybernétique au cran léger : précision +25 %, Transformation −25 % (n° 969).
+        var cyber = ModuleDesigner.Compute(Family("ray"), Design("ray", 2, ("cybernetics", 1)));
+        Assert.Equal(87.5, cyber.Line("precision")!.Total!.Value, 6);
+        Assert.Equal(7.5, cyber.Line("transformation")!.Total!.Value, 6);
+        Assert.Equal(7.5, cyber.Line("energy")!.Total!.Value, 6);
+    }
+
+    [Fact]
+    public void Launcher_splits_its_missile()
+    {
+        // n° 968 : 10 points par emplacement de calibre, 4 charge / 4 propulsion / 2 cybernétique.
+        var sheet = ModuleDesigner.Compute(Family("launcher"), Dimensioned("launcher", 1, ("calibre", 2), ("mounts", 3)));
+        Assert.Equal(3, sheet.Line("salvo")!.Total);
+        Assert.Equal(20, sheet.Line("missile")!.Total);
+        Assert.Equal(8, sheet.Line("payload")!.Total);
+        Assert.Equal(8, sheet.Line("propulsion")!.Total);
+        Assert.Equal(4, sheet.Line("cybernetics")!.Total);
+        Assert.Equal(70, sheet.Line("lock")!.Total);
+        Assert.Equal(2, sheet.Line("links")!.Total);
+    }
+
+    [Fact]
+    public void Management_modules_match_their_starting_values()
+    {
+        // n° 944 : un croiseur s'en sort avec un Pont de 2 emplacements (8 de commandement, 6 demandés pour 30 emplacements).
+        var bridge = ModuleDesigner.Compute(Family("bridge"), Design("bridge", 2));
+        Assert.Equal(8, bridge.Line("command")!.Total);
+        Assert.Equal(6, bridge.Crew);
+        // n° 946, 950 : le traitement déplace des points entre armes et cibles.
+        var central = ModuleDesigner.Compute(Family("central"), Design("central", 1, ("processing", 2)));
+        Assert.Equal(6, central.Line("targets")!.Total!.Value, 6);
+        Assert.Equal(2, central.Line("weapons")!.Total!.Value, 6);
+        Assert.Equal(6, ModuleDesigner.Compute(Family("staff"), Design("staff", 1)).Line("group")!.Total);
+        Assert.Equal(4, ModuleDesigner.Compute(Family("workshop"), Design("workshop", 1)).Sailors);
+        Assert.Equal(2, ModuleDesigner.Compute(Family("tower"), Design("tower", 1)).Line("bays")!.Total);
+    }
+
+    [Fact]
+    public void Families_file_rejects_unknown_formula_identifiers()
+    {
+        string json = """
+        { "groups": [ { "id": "g", "label": "G", "ready": true } ],
+          "families": [ { "id": "f", "label": "F", "group": "g", "arc": 0, "sectors": [], "sailors": 1, "specialists": 0,
+            "decisions": "", "dimensions": [ { "id": "calibre", "label": "C", "min": 1, "max": 10, "default": 2 } ],
+            "minSize": "ceil(calibre * tubes)",
+            "properties": [ { "id": "a", "label": "A", "formula": "b * 2" }, { "id": "b", "label": "B", "perSlot": 1 } ],
+            "scale": [], "sliders": [] } ] }
+        """;
+        var ex = Assert.Throws<CatalogException>(() => CatalogLoader.LoadModuleFamilies(json));
+        Assert.Contains(ex.Errors, e => e.Contains("tubes"));
+        Assert.Contains(ex.Errors, e => e.Contains("calculé plus bas b"));
+    }
 }

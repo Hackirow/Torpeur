@@ -13,7 +13,9 @@ public enum ScaleKind { Flat, Percent }
 /// Propriété d'une famille de modules, telle que la fiche de l'onglet « Modules navals » la donne.
 /// <see cref="PerSlot"/> nul = valeur encore à fixer : l'IHM l'affiche comme telle, sans l'inventer.
 /// <see cref="SameAs"/> : la propriété recopie une autre, × <see cref="Factor"/> (signature du senseur = sa puissance,
-/// n° 836 ; du générateur = production ÷ 10, n° 964).
+/// n° 836 ; du générateur = production ÷ 10, n° 964). <see cref="Formula"/> : valeur calculée (<see cref="Design.Formula"/>)
+/// à partir des dimensions, de la taille (<c>size</c>) et des totaux des propriétés précédentes ; par emplacement si
+/// <see cref="Aggregate.Sum"/>, telle quelle si <see cref="Aggregate.Rate"/>.
 /// </summary>
 public sealed record DesignProperty(
     string Id,
@@ -24,7 +26,8 @@ public sealed record DesignProperty(
     Aggregate Aggregate = Aggregate.Sum,
     string? SameAs = null,
     string? Note = null,
-    double Factor = 1);
+    double Factor = 1,
+    string? Formula = null);
 
 /// <summary>Effet d'un curseur : <see cref="Percent"/> % de la propriété par point de curseur (n° 798).</summary>
 public sealed record SliderEffect(string Property, double Percent);
@@ -46,6 +49,11 @@ public sealed record DesignSlider(
     bool Provisional = false,
     string? Note = null);
 
+/// <summary>
+/// Dimension d'un module (n° 973) : tout ce qui n'est pas un curseur, réglé pas à pas (calibre, affûts…).
+/// </summary>
+public sealed record DesignDimension(string Id, string Label, int Min, int Max, int Default, string? Note = null);
+
 /// <summary>Rendement d'échelle : <see cref="Step"/> par emplacement au-delà du <see cref="From"/>-ième, jusqu'à <see cref="Cap"/>.</summary>
 public sealed record ScaleRule(IReadOnlyList<string> Properties, ScaleKind Kind, int From, double Step, double Cap);
 
@@ -55,6 +63,8 @@ public sealed record StorageRule(string Resource, double FillMassPer = 0);
 /// <summary>
 /// Famille de modules navals (n° 789) : base commune (taille, masse, équipage) plus ses propriétés propres,
 /// ses curseurs et son arc (n° 847, 848). <see cref="TargetRange"/> : portée cible de conception (n° 861).
+/// <see cref="Dimensions"/> : réglages pas à pas (n° 973) ; <see cref="MinSize"/> : formule de la taille minimale
+/// (canon : calibre × affûts ≤ 4 par emplacement, n° 890).
 /// </summary>
 public sealed record ModuleFamilyDef(
     string Id,
@@ -70,7 +80,9 @@ public sealed record ModuleFamilyDef(
     double? TargetRange,
     StorageRule? Storage,
     string Decisions,
-    string? GlossaryKey = null)
+    string? GlossaryKey = null,
+    IReadOnlyList<DesignDimension>? Dimensions = null,
+    string? MinSize = null)
 {
     public DesignProperty? Property(string id) => Properties.FirstOrDefault(p => p.Id == id);
 }
