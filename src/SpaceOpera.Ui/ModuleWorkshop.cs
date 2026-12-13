@@ -249,8 +249,8 @@ public sealed class CursorRail : Control
 }
 
 /// <summary>
-/// Plan d'ingénierie d'un module (planche ART 25, v101) : en-tête « plan · famille · module », grille des emplacements
-/// cotée et colorée par état (n° 551), éventail d'arc (n° 847), tableau « par emplacement / total / champ » à droite,
+/// Plan d'ingénierie d'un MODÈLE de module (planche ART 25, v101 ; précision JB du 13/12 : l'état d'un module installé
+/// relève d'un autre écran, le synoptique du vaisseau) : en-tête « plan · famille · module », grille des emplacements cotée, éventail d'arc (n° 847), tableau « par emplacement / total / champ » à droite,
 /// pastilles de ressources (n° 888), équipage, bande de portée (n° 861), cartouche en bas à droite.
 /// Valeur non chiffrée = « à fixer » ; champ de recherche manquant = « à créer » en rose (n° 790).
 /// </summary>
@@ -301,14 +301,6 @@ public sealed class Blueprint : Control
         return t.Width;
     }
 
-    private static Color StateColor(Core.Definitions.SectorCondition condition) => condition switch
-    {
-        Core.Definitions.SectorCondition.Intact => Color.Parse("#2B4A24"),
-        Core.Definitions.SectorCondition.Damaged => Color.Parse("#5A3B22"),
-        Core.Definitions.SectorCondition.Critical => Color.Parse("#5A2420"),
-        _ => Colors.Black,
-    };
-
     public override void Render(DrawingContext c)
     {
         c.DrawRectangle(Palette.Brush(Palette.FauxNoir), null, new Rect(Bounds.Size));
@@ -333,8 +325,7 @@ public sealed class Blueprint : Control
         {
             var tag = new Rect(Width - 150, 41, 126, 24);
             c.DrawRectangle(null, pen, tag);
-            Text(c, "NOMINAL", tag.Left + 32, tag.Top + 4, 12, true);
-            Text(c, "ÉTAT : INTACT", Width - 24, 20, 12, color: Dim, right: true);
+            Text(c, "MODÈLE", tag.Left + 36, tag.Top + 4, 12, true);
         }
 
         // Grille des emplacements (une case par emplacement), cotée.
@@ -352,8 +343,7 @@ public sealed class Blueprint : Control
         for (int i = 0; i < size; i++)
         {
             var r = new Rect(gx0 + i % perRow * cell, gy0 + i / perRow * cell, cell, cell).Deflate(3);
-            c.DrawRectangle(Palette.Brush(StateColor(Core.Definitions.SectorCondition.Intact)), pen, r);
-            c.DrawRectangle(Palette.Brush(Palette.Of(Core.Definitions.SectorCondition.Intact)), new Pen(Palette.Brush(Palette.FauxNoir), 1), new Rect(r.Left + 6, r.Top + 6, 10, 10));
+            c.DrawRectangle(Palette.Brush(Color.FromArgb(24, 0xEC, 0xE9, 0xE0)), pen, r);
             var dash = new Pen(Palette.Brush(Dim), 1) { DashStyle = new DashStyle([3, 3], 0) };
             c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
             c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
@@ -362,7 +352,7 @@ public sealed class Blueprint : Control
                 Pictos.DrawModule(c, icon, r.Center, r.Width * 0.4, Empire, 0.35);
         }
         double gridBottom = gy0 + rows * cell;
-        Text(c, $"cases colorées par état (n° 551) · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
+        Text(c, $"une case par emplacement · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
 
         // Éventail d'arc (n° 847), proue en haut.
         var center = new Point(gx0 + 110, Math.Max(gridBottom + 150, 440));
