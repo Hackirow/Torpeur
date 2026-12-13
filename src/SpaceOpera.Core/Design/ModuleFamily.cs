@@ -50,9 +50,23 @@ public sealed record DesignSlider(
     string? Note = null);
 
 /// <summary>
-/// Dimension d'un module (n° 973) : tout ce qui n'est pas un curseur, réglé pas à pas (calibre, affûts…).
+/// Dimension d'un module (n° 973) : tout ce qui n'est pas un curseur, réglé pas à pas (calibre, affûts…). Elle nourrit
+/// les formules ; ses <see cref="Effects"/> éventuels donnent <c>Percent</c> % par pas, comme un curseur sans la règle
+/// un pour un (générateur, n° 982). <see cref="Unit"/> : libellé du pas (« × 10 % »…).
 /// </summary>
-public sealed record DesignDimension(string Id, string Label, int Min, int Max, int Default, string? Note = null);
+public sealed record DesignDimension(
+    string Id,
+    string Label,
+    int Min,
+    int Max,
+    int Default,
+    string? Note = null,
+    IReadOnlyList<SliderEffect>? Effects = null,
+    string? Minus = null,
+    string? Plus = null);
+
+/// <summary>Contrainte d'une famille : la formule doit rester positive ou nulle, sinon <see cref="Message"/> (n° 976).</summary>
+public sealed record DesignCheck(string Formula, string Message);
 
 /// <summary>Rendement d'échelle : <see cref="Step"/> par emplacement au-delà du <see cref="From"/>-ième, jusqu'à <see cref="Cap"/>.</summary>
 public sealed record ScaleRule(IReadOnlyList<string> Properties, ScaleKind Kind, int From, double Step, double Cap);
@@ -82,7 +96,8 @@ public sealed record ModuleFamilyDef(
     string Decisions,
     string? GlossaryKey = null,
     IReadOnlyList<DesignDimension>? Dimensions = null,
-    string? MinSize = null)
+    string? MinSize = null,
+    IReadOnlyList<DesignCheck>? Checks = null)
 {
     public DesignProperty? Property(string id) => Properties.FirstOrDefault(p => p.Id == id);
 }

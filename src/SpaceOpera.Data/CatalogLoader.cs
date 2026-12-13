@@ -262,6 +262,10 @@ public static class CatalogLoader
             var known = new HashSet<string>((f.Dimensions ?? []).Select(d => d.Id), StringComparer.Ordinal) { "size" };
             foreach (var d in f.Dimensions ?? [])
                 if (d.Min > d.Max || d.Default < d.Min || d.Default > d.Max) errors.Add($"{f.Id} : bornes de la dimension {d.Id} invalides");
+            foreach (var e in (f.Dimensions ?? []).SelectMany(d => d.Effects ?? []).Where(e => !props.Contains(e.Property)))
+                errors.Add($"{f.Id} : dimension sur une propriété inconnue {e.Property}");
+            foreach (var id in (f.Checks ?? []).SelectMany(c => Core.Design.Formula.Identifiers(c.Formula)).Where(id => !known.Contains(id)))
+                errors.Add($"{f.Id} : contrôle sur un identifiant inconnu {id}");
             if (f.MinSize is { } ms)
                 foreach (var id in Core.Design.Formula.Identifiers(ms).Where(id => id != "size" && !known.Contains(id)))
                     errors.Add($"{f.Id} : taille minimale sur un identifiant inconnu {id}");

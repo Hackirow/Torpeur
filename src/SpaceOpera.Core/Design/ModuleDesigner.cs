@@ -144,6 +144,11 @@ public static class ModuleDesigner
             foreach (var e in slider.Effects)
                 percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * x;
         }
+        foreach (var dim in family.Dimensions ?? [])
+            foreach (var e in dim.Effects ?? [])
+                percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * vars[dim.Id];
+        foreach (var check in family.Checks ?? [])
+            if (Formula.Evaluate(check.Formula, vars) < 0) issues.Add(check.Message);
 
         // Propriétés dans l'ordre de la fiche : base (valeur par emplacement ou formule), échelle, curseurs, total.
         var perSlot = new Dictionary<string, double?>(StringComparer.Ordinal);

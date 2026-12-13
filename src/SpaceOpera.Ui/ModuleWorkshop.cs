@@ -156,7 +156,8 @@ public sealed class ModuleWorkshop : Window
         {
             var caption = Caption("");
             var step = new DimensionSteps { Min = dim.Min, Max = dim.Max, Value = ModuleDesigner.Dimension(dim, _design) };
-            void Label(int v) => caption.Text = $"{dim.Label} {v} / {dim.Max}";
+            void Label(int v) => caption.Text = $"{dim.Label} {DimensionSteps.Label(v, dim.Min, dim.Max)}"
+                + (dim.Minus is { } m && dim.Plus is { } pl ? $"  ({m} ↔ {pl})" : "");
             Label(step.Value);
             step.ValueChanged += v =>
             {
@@ -345,8 +346,10 @@ public sealed class DimensionSteps : Control
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
-        double cell = (Bounds.Width - Gap * (Max - 1)) / Max;
-        int n = Math.Clamp((int)(e.GetPosition(this).X / (cell + Gap)) + 1, Min, Max);
+        int count = Count(Min, Max);
+        double cell = (Bounds.Width - Gap * (count - 1)) / count;
+        int first = Min < 0 ? Min : 1;
+        int n = Math.Clamp((int)(e.GetPosition(this).X / (cell + Gap)) + first, Min, Max);
         if (n == Value) return;
         Value = n;
         InvalidateVisual();
@@ -354,17 +357,27 @@ public sealed class DimensionSteps : Control
     }
 
     public override void Render(DrawingContext context) =>
-        Draw(context, new Rect(0, 1, Bounds.Width, 10), Value, Max, Palette.Chartreuse);
+        Draw(context, new Rect(0, 1, Bounds.Width, 10), Value, Min, Max, Palette.Chartreuse);
 
-    public static void Draw(DrawingContext c, Rect area, int value, int max, Color fill)
+    /// <summary>Nombre de cases : une par pas de 1 au maximum ; dimension signée (générateur) : une par pas de min à max.</summary>
+    public static int Count(int min, int max) => min < 0 ? max - min + 1 : max;
+
+    /// <summary>Libellé de la valeur : « 4 / 10 », ou « +2 » pour une dimension signée.</summary>
+    public static string Label(int value, int min, int max) => min < 0 ? (value > 0 ? $"+{value}" : $"{value}") : $"{value} / {max}";
+
+    public static void Draw(DrawingContext c, Rect area, int value, int min, int max, Color fill)
     {
         var outline = new Pen(Palette.Brush(Color.Parse("#8A949C")), 1);
-        double cell = (area.Width - Gap * (max - 1)) / max;
-        for (int i = 0; i < max; i++)
+        int count = Count(min, max);
+        double cell = (area.Width - Gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++)
         {
             var r = new Rect(area.X + i * (cell + Gap), area.Y, cell, area.Height);
-            if (i < value) c.DrawRectangle(Palette.Brush(fill), null, r);
-            else c.DrawRectangle(Palette.Brush(Palette.FauxNoir), outline, r);
+            // Signée : une seule case pleine, comme un cran, trait au neutre ; sinon cases pleines jusqu'à la valeur.
+            bool full = min < 0 ? min + i == value : i < value;
+            if (full) { c.DrawRectangle(Palette.Brush(fill), null, r); continue; }
+            c.DrawRectangle(Palette.Brush(Palette.FauxNoir), outline, r);
+            if (min < 0 && min + i == 0) c.DrawLine(outline, new Point(r.Center.X, r.Top + 2), new Point(r.Center.X, r.Bottom - 2));
         }
     }
 }
@@ -500,6 +513,23 @@ public sealed class Blueprint : Control
         if (arc > 0)
             Text(c, $"ARC {arc}° · " + string.Join(", ", s.Family.Sectors).ToLowerInvariant(), center.X - 90, center.Y + (arc >= 360 ? radius + 10 : 18), 12, color: Dim);
 
+        // Dimensions (n° 973), sous l'arc : cases pleines sur cases vides (planche ART 25).
+        if (s.Family.Dimensions is { Count: > 0 } dimensions)
+        {
+            double dx = gx0, dy = arc > 0 ? center.Y + (arc >= 360 ? radius + 10 : 18) + 40 : gridBottom + 64;
+            Text(c, "DIMENSIONS", dx, dy, 11, color: Dim);
+            dy += 18;
+            foreach (var d in dimensions)
+            {
+                int v = ModuleDesigner.Dimension(d, s.Design);
+                int count = DimensionSteps.Count(d.Min, d.Max);
+                Text(c, d.Label, dx, dy - 2, 13);
+                DimensionSteps.Draw(c, new Rect(dx + 160, dy + 2, 12 * count + 2 * (count - 1), 10), v, d.Min, d.Max, Palette.FauxBlanc);
+                Text(c, DimensionSteps.Label(v, d.Min, d.Max), dx + 160 + 14 * count + 6, dy - 2, 13, true);
+                dy += 20;
+            }
+        }
+
         // Tableau des propriétés, à droite.
         double tx = 522, ty = 92, right = Width - 24;
         double[] col = [tx, tx + 250, tx + 320, tx + 330];
@@ -510,7 +540,7 @@ public sealed class Blueprint : Control
         ty += 18;
         c.DrawLine(pen, new Point(tx, ty), new Point(right, ty));
         ty += 8;
-        double rowH = s.Lines.Count > 11 ? 18 : 22; // fiches longues (rayon) : lignes resserrées
+        double rowH = s.Lines.Count > 15 ? 16 : s.Lines.Count > 11 ? 18 : 22; // fiches longues (rayon) : lignes resserrées
         foreach (var line in s.Lines)
         {
             var p = line.Property;
@@ -523,19 +553,6 @@ public sealed class Blueprint : Control
             c.DrawLine(new Pen(Palette.Brush(GridMajor), 1), new Point(tx, ty - 3), new Point(right, ty - 3));
         }
         ty += 12;
-        if (s.Family.Dimensions is { Count: > 0 } dimensions)
-        {
-            Text(c, "DIMENSIONS", tx, ty, 11, color: Dim);
-            foreach (var d in dimensions)
-            {
-                int v = ModuleDesigner.Dimension(d, s.Design);
-                Text(c, d.Label, tx + 100, ty - 2, 13);
-                DimensionSteps.Draw(c, new Rect(tx + 200, ty + 2, 12 * d.Max + 2 * (d.Max - 1), 10), v, d.Max, Palette.FauxBlanc);
-                Text(c, $"{v} / {d.Max}", tx + 200 + 14 * d.Max + 6, ty - 2, 13, true);
-                ty += 22;
-            }
-            ty += 4;
-        }
         Text(c, "ÉQUIPAGE", tx, ty, 11, color: Dim);
         Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
         ty += 26;

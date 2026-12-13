@@ -35,10 +35,11 @@ public class ModuleDesignerTests
     [Fact]
     public void Sliders_apply_their_percentages()
     {
-        // n° 961 : accumulateurs au cran lourd + (X = 50) = −50 % de puissance, +100 % de stockage.
-        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("accumulators", 2)));
-        Assert.Equal(12, sheet.Line("power")!.Total);
-        Assert.Equal(24, sheet.Line("storage")!.Total);
+        // n° 982 : les accumulateurs sont une dimension ; +5 pas de 10 % hors bornes, +4 = −40 % de puissance, +80 % de stockage.
+        var sheet = ModuleDesigner.Compute(Family("generator"), Dimensioned("generator", 2, ("accumulators", 4)));
+        Assert.Equal(24 * 0.6, sheet.Line("power")!.Total!.Value, 6);
+        Assert.Equal(12 * 1.8, sheet.Line("storage")!.Total!.Value, 6);
+        Assert.Contains(ModuleDesigner.Compute(Family("generator"), Dimensioned("generator", 2, ("overdrive", 5))).Issues, i => i.Contains("Régime"));
         // n° 804-805 : propulseur de 3 emplacements, +20 % ; surpuissance au cran léger + = +25 % de poussée, +50 % d'énergie.
         var thruster = ModuleDesigner.Compute(Family("thruster"), Design("thruster", 3, ("surge", 1)));
         Assert.Equal(10 * 1.2 * 1.25 * 3, thruster.Line("thrust")!.Total!.Value, 6);
@@ -48,11 +49,11 @@ public class ModuleDesignerTests
     [Fact]
     public void Notches_run_from_minus_two_to_plus_two()
     {
-        // Pôle moins : effets inversés (léger − = −25 % de puissance, −50 % de consommation).
-        Assert.Equal(24 * 0.75, ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("overdrive", -1))).Line("power")!.Total!.Value, 6);
-        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("overdrive", 3)));
-        Assert.Contains(sheet.Issues, i => i.Contains("Surrégime"));
-        Assert.Equal(24 * 1.5, sheet.Line("power")!.Total!.Value, 6);
+        // Pôle moins : effets inversés (allègement léger − = masse +25 %, risque d'explosion −25 %).
+        Assert.Equal(4 * 1.25, ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("lightening", -1))).Line("mass")!.Total!.Value, 6);
+        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("lightening", 3)));
+        Assert.Contains(sheet.Issues, i => i.Contains("Allègement"));
+        Assert.Equal(4 * 0.5, sheet.Line("mass")!.Total!.Value, 6);
     }
 
     [Fact]
@@ -159,7 +160,7 @@ public class ModuleDesignerTests
         Assert.Equal(60, sheet.Line("precision")!.Total);
         Assert.Equal(4, sheet.Line("mass")!.Total);
         Assert.Null(sheet.Line("shots")!.PerSlot);
-        Assert.Null(sheet.Line("signature")!.Total); // flash à fixer (n° 893)
+        Assert.Equal(8, sheet.Line("signature")!.Total); // calibre × affûts par tir (n° 980)
         // Trop petit : calibre × affûts ≤ 4 par emplacement.
         Assert.Contains(ModuleDesigner.Compute(family, Dimensioned("cannon", 1, ("calibre", 4), ("mounts", 2))).Issues,
             i => i.Contains("Taille insuffisante"));
@@ -206,15 +207,30 @@ public class ModuleDesignerTests
     [Fact]
     public void Launcher_splits_its_missile()
     {
-        // n° 968 : 10 points par emplacement de calibre, 4 charge / 4 propulsion / 2 cybernétique.
+        // n° 968, 976, 977 : 10 points par emplacement de calibre, 4 charge / 4 propulsion / 2 cybernétique par défaut.
         var sheet = ModuleDesigner.Compute(Family("launcher"), Dimensioned("launcher", 1, ("calibre", 2), ("mounts", 3)));
+        Assert.Empty(sheet.Issues);
         Assert.Equal(3, sheet.Line("salvo")!.Total);
-        Assert.Equal(20, sheet.Line("missile")!.Total);
         Assert.Equal(8, sheet.Line("payload")!.Total);
         Assert.Equal(8, sheet.Line("propulsion")!.Total);
         Assert.Equal(4, sheet.Line("cybernetics")!.Total);
+        Assert.Equal(16, sheet.Line("disruption")!.Total);
+        Assert.Equal(8, sheet.Line("penetration")!.Total);
+        Assert.Equal(80, sheet.Line("speed")!.Total);
+        Assert.Equal(240, sheet.Line("range")!.Total);
+        Assert.Equal(2.5, sheet.Line("resolution")!.Total);
+        Assert.Equal(2, sheet.Line("ordnance")!.Total); // n° 980
         Assert.Equal(70, sheet.Line("lock")!.Total);
         Assert.Equal(2, sheet.Line("links")!.Total);
+        // n° 977 : 4 points de propulsion = portée 120.
+        Assert.Equal(120, ModuleDesigner.Compute(Family("launcher"), Design("launcher", 1)).Line("range")!.Total);
+        // La cybernétique prend le reste : charge et propulsion ne dépassent pas 10 points.
+        Assert.Contains(ModuleDesigner.Compute(Family("launcher"), Dimensioned("launcher", 1, ("payloadShare", 7), ("propulsionShare", 4))).Issues,
+            i => i.Contains("dépassent"));
+        // Rechargement au cran léger + : 25 % de rounds en moins par salve, masse +25 % (n° 975).
+        var fast = ModuleDesigner.Compute(Family("launcher"), Design("launcher", 1, ("reloading", 1)));
+        Assert.Equal(1.5, fast.Line("reload")!.Total!.Value, 6);
+        Assert.Equal(2.5, fast.Line("mass")!.Total!.Value, 6);
     }
 
     [Fact]
@@ -223,6 +239,9 @@ public class ModuleDesignerTests
         // n° 944 : un croiseur s'en sort avec un Pont de 2 emplacements (8 de commandement, 6 demandés pour 30 emplacements).
         var bridge = ModuleDesigner.Compute(Family("bridge"), Design("bridge", 2));
         Assert.Equal(8, bridge.Line("command")!.Total);
+        // n° 979 : consoles par dimension, 2 pilotage / 1 réparation / 1 tir par emplacement (Retenu CODE).
+        Assert.Equal(4, bridge.Line("pilot")!.Total);
+        Assert.Equal(2, bridge.Line("fire")!.Total);
         Assert.Equal(6, bridge.Crew);
         // n° 946, 950 : le traitement déplace des points entre armes et cibles.
         var central = ModuleDesigner.Compute(Family("central"), Design("central", 1, ("processing", 2)));
