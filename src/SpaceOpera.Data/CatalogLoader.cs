@@ -18,6 +18,7 @@ public static class CatalogLoader
         string scenariosPath = Path.Combine(directory, "scenarios.json");
         string plansPath = Path.Combine(directory, "plans.json");
         string glossaryPath = Path.Combine(directory, "glossary.fr.json");
+        string familiesPath = Path.Combine(directory, "module-families.json");
         var catalog = new Catalog
         {
             Modules = modules, Designs = designs, Weapons = weapons,
@@ -27,6 +28,7 @@ public static class CatalogLoader
             Scenarios = File.Exists(scenariosPath) ? LoadScenarios(File.ReadAllText(scenariosPath)) : new Dictionary<string, ScenarioDef>(),
             Plans = File.Exists(plansPath) ? LoadPlans(File.ReadAllText(plansPath)) : new Dictionary<string, Core.Plans.PlanDef>(),
             Glossary = File.Exists(glossaryPath) ? LoadGlossary(File.ReadAllText(glossaryPath)) : new Dictionary<string, GlossaryTerm>(),
+            ModuleFamilies = File.Exists(familiesPath) ? LoadModuleFamilies(File.ReadAllText(familiesPath)) : Core.Design.ModuleFamilies.Empty,
         };
         var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog))
             .Concat(DesignValidator.ValidateReferences(catalog))
@@ -225,6 +227,41 @@ public static class CatalogLoader
         }
         if (errors.Count > 0) throw new CatalogException(errors);
         return result;
+    }
+
+    private static readonly JsonSerializerOptions FamilyOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+        RespectRequiredConstructorParameters = false,
+    };
+
+    /// <summary>
+    /// Familles de modules revues (onglet « Modules navals ») : identifiants uniques, groupe connu, effets de curseurs
+    /// sur des propriétés de la famille, propriétés recopiées (sameAs) existantes.
+    /// </summary>
+    public static Core.Design.ModuleFamilies LoadModuleFamilies(string json)
+    {
+        var families = JsonSerializer.Deserialize<Core.Design.ModuleFamilies>(json, FamilyOptions)
+            ?? throw new CatalogException(["Familles de modules : fichier vide"]);
+        var errors = new List<string>();
+        var groups = families.Groups.Select(g => g.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var dup in families.Families.GroupBy(f => f.Id).Where(g => g.Count() > 1))
+            errors.Add($"Familles de modules : famille en double {dup.Key}");
+        foreach (var f in families.Families)
+        {
+            if (!groups.Contains(f.Group)) errors.Add($"{f.Id} : groupe inconnu {f.Group}");
+            var props = f.Properties.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+            foreach (var p in f.Properties.Where(p => p.SameAs is not null && !props.Contains(p.SameAs)))
+                errors.Add($"{f.Id} : {p.Id} recopie une propriété inconnue {p.SameAs}");
+            foreach (var e in f.Sliders.SelectMany(s => s.Effects).Where(e => !props.Contains(e.Property)))
+                errors.Add($"{f.Id} : curseur sur une propriété inconnue {e.Property}");
+            foreach (var r in f.Scale.SelectMany(r => r.Properties).Where(p => !props.Contains(p)))
+                errors.Add($"{f.Id} : échelle sur une propriété inconnue {r}");
+            if (f.Storage is not null && !props.Contains("capacity")) errors.Add($"{f.Id} : module logistique sans capacité");
+        }
+        if (errors.Count > 0) throw new CatalogException(errors);
+        return families;
     }
 
     public static IReadOnlyDictionary<string, MissileDef> LoadMissiles(string json)

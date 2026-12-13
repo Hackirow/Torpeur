@@ -17,6 +17,8 @@ public sealed class Catalog
 
     /// <summary>Définitions en jeu pour les infobulles (glossary.fr.json, n° 882), par clé.</summary>
     public IReadOnlyDictionary<string, GlossaryTerm> Glossary { get; init; } = new Dictionary<string, GlossaryTerm>();
+    /// <summary>Familles de modules revues, pour les IHM de consultation et de conception (onglet « Modules navals »).</summary>
+    public Core.Design.ModuleFamilies ModuleFamilies { get; init; } = Core.Design.ModuleFamilies.Empty;
 
     /// <summary>Définition d'une clé, ou null si le glossaire ne l'a pas.</summary>
     public GlossaryTerm? Term(string key) => Glossary.GetValueOrDefault(key);
