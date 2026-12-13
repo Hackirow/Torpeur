@@ -1,7 +1,7 @@
 // IHM de base de Torpeur (n° 441, Avalonia). Usage :
 //   SpaceOpera.Ui [graine] [doctrine attaquant] [doctrine défenseur] [--camp N] [--mj]
 //   SpaceOpera.Ui --screenshot fichier.png [graine] [round] [vue 0|1|2] [vaisseau] [--scenario id]   rendu sans écran
-//   SpaceOpera.Ui --atelier [famille] [plan|conception] [taille] [curseur=valeur …] [responsable=… lieu=… date=…] [--screenshot fichier.png]
+//   SpaceOpera.Ui --atelier [famille] [plan|conception] [taille] [curseur=cran (−2 à +2) …] [responsable=… lieu=… date=…] [--screenshot fichier.png]
 //     atelier des modules : plan d'ingénierie et conception par famille revue (consigne JB du 13/12)
 // Mode MJ (n° 852) : --mj (ou --debug, --triche), ou TORPEUR_MJ=1 dans l'environnement. Il ouvre la vérité, les deux
 // camps, le journal complet et la chronique de l'IA ; sans lui, le joueur (camp 0, ou --camp N) ne voit que ce que son

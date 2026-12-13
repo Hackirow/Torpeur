@@ -2,7 +2,8 @@ namespace SpaceOpera.Core.Design;
 
 /// <summary>
 /// Modèle de module conçu par l'ingénieur : famille, taille (emplacements), position des curseurs,
-/// portée cible pour le senseur et le brouilleur (n° 861), niveau technologique (curseurs plafonnés à 50 au niveau 1, n° 798).
+/// portée cible pour le senseur et le brouilleur (n° 861), niveau technologique. <see cref="Sliders"/> : cran de chaque curseur,
+/// de −2 à +2 pour un axe (n° 961), indice dans <see cref="DesignSlider.Steps"/> sinon.
 /// Le plan porte aussi la date, le lieu (planète ou système) et le responsable (personnage) de la conception (JB, 13/12) ;
 /// en texte libre tant que le calendrier, les lieux et les personnages n'existent pas dans le code.
 /// </summary>
@@ -52,26 +53,39 @@ public sealed record ModuleSheet(
 /// </summary>
 public static class ModuleDesigner
 {
-    /// <summary>Curseur commun à toutes les familles (n° 798).</summary>
+    /// <summary>Curseur commun à toutes les familles : axe manuel ↔ automatisé (n° 961 ; ±25/50 % d'équipage, P67 Proposé).</summary>
     public const string Automation = "automation";
-    /// <summary>Curseur commun aux modules logistiques (n° 874), de 0 à 50 %.</summary>
+    /// <summary>Curseur commun aux modules logistiques (n° 874) : 0, 12, 25, 37 ou 50 % de capacité sacrifiée (P67 Proposé).</summary>
     public const string Safety = "safety";
+    /// <summary>Valeur de X au cran léger et au cran lourd (P65 Proposé : 25 et 50, même table pour tous les curseurs).</summary>
+    public static readonly IReadOnlyList<int> Notches = [25, 50];
+    public static readonly IReadOnlyList<int> SafetySteps = [0, 12, 25, 37, 50];
     public const int MaxSize = 12;
 
     public static ModuleDesign Default(ModuleFamilyDef family) =>
         new(family.Id, family.Label, 1, new SortedDictionary<string, int>(StringComparer.Ordinal), family.TargetRange);
 
-    public static int Cap(DesignSlider slider, int level) => level <= 1 ? Math.Min(slider.Max, slider.Level1Max) : slider.Max;
+    /// <summary>Crans permis : −2 à +2 pour un axe, 0 à n − 1 pour une liste.</summary>
+    public static (int Min, int Max) Range(DesignSlider slider) => slider.Steps is { } st ? (0, st.Count - 1) : (-2, 2);
+
+    /// <summary>Valeur X d'un cran (n° 961) ; les 5 crans sont ouverts dès le niveau 1 (P66 Proposé).</summary>
+    public static int X(DesignSlider slider, int notch)
+    {
+        var (min, max) = Range(slider);
+        notch = Math.Clamp(notch, min, max);
+        if (slider.Steps is { } st) return st[notch];
+        return notch == 0 ? 0 : Math.Sign(notch) * Notches[Math.Abs(notch) - 1];
+    }
 
     /// <summary>Curseurs de la famille, suivis des curseurs communs (sécurité pour la logistique, automatisation).</summary>
     public static IReadOnlyList<DesignSlider> SlidersOf(ModuleFamilyDef family)
     {
         var list = new List<DesignSlider>(family.Sliders);
         if (family.Storage is not null)
-            list.Add(new DesignSlider(Safety, "Sécurité", [new SliderEffect("capacity", -1)], Max: 50, Level1Max: 50,
-                Note: "Part de capacité sacrifiée ; survie à un coup au but = 2 × sécurité, −10 par emplacement au-delà de 2 (n° 874)"));
-        list.Add(new DesignSlider(Automation, "Automatisation", [],
-            Note: "Équipage × (100 − X) ÷ 100, arrondi au supérieur ; part de spécialistes 50 + X ÷ 2 (n° 798)"));
+            list.Add(new DesignSlider(Safety, "Sécurité", [new SliderEffect("capacity", -1)], Steps: SafetySteps, Provisional: true,
+                Note: "Survie à un coup au but = 2 × sécurité, −10 par emplacement au-delà de 2 (n° 874)"));
+        list.Add(new DesignSlider(Automation, "Automatisation", [], Minus: "manuel", Plus: "automatisé", Provisional: true,
+            Note: "Automatisé : équipage −X %, part de spécialistes 50 + X ÷ 2. Manuel : équipage +X %, en marins"));
         return list;
     }
 
@@ -86,15 +100,15 @@ public static class ModuleDesigner
         {
             var slider = sliders.FirstOrDefault(s => s.Id == id);
             if (slider is null) { issues.Add($"Curseur inconnu : {id}"); continue; }
-            int cap = Cap(slider, design.Level);
-            if (value < 0 || value > cap) issues.Add($"{slider.Label} : {value} hors bornes (0 à {cap} au niveau {design.Level})");
+            var (min, max) = Range(slider);
+            if (value < min || value > max) issues.Add($"{slider.Label} : cran {value} hors bornes ({min} à {max})");
         }
 
         // Pourcentages cumulés des curseurs, par propriété.
         var percent = new Dictionary<string, double>(StringComparer.Ordinal);
         foreach (var slider in sliders)
         {
-            int x = Math.Clamp(design.Slider(slider.Id), 0, Cap(slider, design.Level));
+            int x = X(slider, design.Slider(slider.Id));
             foreach (var e in slider.Effects)
                 percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * x;
         }
@@ -118,17 +132,18 @@ public static class ModuleDesigner
         var lines = new List<SheetLine>();
         foreach (var p in family.Properties)
         {
-            double? slot = p.SameAs is { } src ? perSlot.GetValueOrDefault(src) : perSlot[p.Id];
+            double? slot = p.SameAs is { } src ? perSlot.GetValueOrDefault(src) * p.Factor : perSlot[p.Id];
             double? total = slot is { } s ? (p.Aggregate == Aggregate.Sum ? s * size : s) : null;
             lines.Add(new SheetLine(p, slot, total));
         }
 
-        // Automatisation (n° 798) : la part de spécialistes ne s'applique qu'au module automatisé (Retenu CODE :
-        // sans automatisation, l'équipage reste celui de la fiche, qui peut n'avoir que des marins).
-        int auto = Math.Clamp(design.Slider(Automation), 0, 50);
+        // Automatisation, axe manuel ↔ automatisé (n° 961, P67 Proposé). Automatisé : équipage × (100 − X) ÷ 100 arrondi au
+        // supérieur, part de spécialistes 50 + X ÷ 2 (n° 798). Manuel : équipage × (100 + X) ÷ 100, le surplus en marins.
+        // Neutre : l'équipage de la fiche, qui peut n'avoir que des marins (Retenu CODE).
+        int auto = X(sliders.First(sl => sl.Id == Automation), design.Slider(Automation));
         int baseCrew = (family.Sailors + family.Specialists) * size;
         int crew = (int)Math.Ceiling(baseCrew * (100 - auto) / 100.0);
-        int specialists = auto == 0 ? family.Specialists * size : (int)Math.Ceiling(crew * (50 + auto / 2.0) / 100.0);
+        int specialists = auto <= 0 ? family.Specialists * size : (int)Math.Ceiling(crew * (50 + auto / 2.0) / 100.0);
         specialists = Math.Min(crew, specialists);
 
         RangeBand? band = null;
@@ -138,7 +153,7 @@ public static class ModuleDesigner
         StorageSheet? storage = null;
         if (family.Storage is { } st && lines.FirstOrDefault(l => l.Property.Id == "capacity")?.Total is { } capacity)
         {
-            int safety = Math.Clamp(design.Slider(Safety), 0, 50);
+            int safety = X(sliders.First(sl => sl.Id == Safety), design.Slider(Safety));
             int survival = Math.Clamp(2 * safety - 10 * Math.Max(0, size - 2), 0, 100);
             double emptyMass = lines.FirstOrDefault(l => l.Property.Id == "mass")?.Total ?? 0;
             double full = emptyMass + (st.FillMassPer > 0 ? capacity / st.FillMassPer : 0);

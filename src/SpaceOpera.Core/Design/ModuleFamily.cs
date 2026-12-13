@@ -12,7 +12,8 @@ public enum ScaleKind { Flat, Percent }
 /// <summary>
 /// Propriété d'une famille de modules, telle que la fiche de l'onglet « Modules navals » la donne.
 /// <see cref="PerSlot"/> nul = valeur encore à fixer : l'IHM l'affiche comme telle, sans l'inventer.
-/// <see cref="SameAs"/> : la propriété recopie une autre (signature du senseur = sa puissance, n° 836).
+/// <see cref="SameAs"/> : la propriété recopie une autre, × <see cref="Factor"/> (signature du senseur = sa puissance,
+/// n° 836 ; du générateur = production ÷ 10, n° 964).
 /// </summary>
 public sealed record DesignProperty(
     string Id,
@@ -22,21 +23,26 @@ public sealed record DesignProperty(
     string? Field = null,
     Aggregate Aggregate = Aggregate.Sum,
     string? SameAs = null,
-    string? Note = null);
+    string? Note = null,
+    double Factor = 1);
 
 /// <summary>Effet d'un curseur : <see cref="Percent"/> % de la propriété par point de curseur (n° 798).</summary>
 public sealed record SliderEffect(string Property, double Percent);
 
 /// <summary>
-/// Curseur de conception (n° 792, 798) : de 0 à <see cref="Max"/>, plafonné à <see cref="Level1Max"/> au niveau 1.
-/// <see cref="Provisional"/> : ratio repris par analogie, à confirmer par GAMEPLAY.
+/// Curseur de conception à 5 crans (n° 961, remplace le n° 798) : un axe entre deux pôles, lourd <see cref="Minus"/>,
+/// léger, neutre (sans effet), léger, lourd <see cref="Plus"/>. Le cran c (−2 à +2) vaut X = signe(c) × <see cref="ModuleDesigner.Notches"/>,
+/// appliqué aux effets en pourcentage (pôle plus = effets tels qu'écrits, pôle moins = effets inversés).
+/// <see cref="Steps"/> : curseur à sens unique, X lu directement dans la liste (sécurité logistique 0/12/25/37/50).
+/// <see cref="Provisional"/> : ratio non encore acté.
 /// </summary>
 public sealed record DesignSlider(
     string Id,
     string Label,
     IReadOnlyList<SliderEffect> Effects,
-    int Max = 100,
-    int Level1Max = 50,
+    string? Minus = null,
+    string? Plus = null,
+    IReadOnlyList<int>? Steps = null,
     bool Provisional = false,
     string? Note = null);
 

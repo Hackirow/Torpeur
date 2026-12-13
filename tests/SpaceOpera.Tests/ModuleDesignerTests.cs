@@ -35,20 +35,22 @@ public class ModuleDesignerTests
     [Fact]
     public void Sliders_apply_their_percentages()
     {
-        // n° 798 : accumulateurs à 50 = −50 % de puissance, +100 % de stockage.
-        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("accumulators", 50)));
+        // n° 961 : accumulateurs au cran lourd + (X = 50) = −50 % de puissance, +100 % de stockage.
+        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("accumulators", 2)));
         Assert.Equal(12, sheet.Line("power")!.Total);
         Assert.Equal(24, sheet.Line("storage")!.Total);
-        // n° 804-805 : propulseur de 3 emplacements, +20 % ; surpuissance 25 = +25 % de poussée, +50 % d'énergie.
-        var thruster = ModuleDesigner.Compute(Family("thruster"), Design("thruster", 3, ("surge", 25)));
+        // n° 804-805 : propulseur de 3 emplacements, +20 % ; surpuissance au cran léger + = +25 % de poussée, +50 % d'énergie.
+        var thruster = ModuleDesigner.Compute(Family("thruster"), Design("thruster", 3, ("surge", 1)));
         Assert.Equal(10 * 1.2 * 1.25 * 3, thruster.Line("thrust")!.Total!.Value, 6);
         Assert.Equal(2 * 1.5 * 3, thruster.Line("energy")!.Total!.Value, 6);
     }
 
     [Fact]
-    public void Level_one_caps_sliders_at_fifty()
+    public void Notches_run_from_minus_two_to_plus_two()
     {
-        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("overdrive", 80)));
+        // Pôle moins : effets inversés (léger − = −25 % de puissance, −50 % de consommation).
+        Assert.Equal(24 * 0.75, ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("overdrive", -1))).Line("power")!.Total!.Value, 6);
+        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, ("overdrive", 3)));
         Assert.Contains(sheet.Issues, i => i.Contains("Surrégime"));
         Assert.Equal(24 * 1.5, sheet.Line("power")!.Total!.Value, 6);
     }
@@ -56,10 +58,13 @@ public class ModuleDesignerTests
     [Fact]
     public void Automation_reduces_crew_and_raises_specialists()
     {
-        // n° 798 : 4 postes, automatisation 50 → 2 postes, part de spécialistes 75 % → 2 spécialistes.
-        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, (ModuleDesigner.Automation, 50)));
+        // n° 798, 961 : 4 postes, automatisé lourd (X = 50) → 2 postes, part de spécialistes 75 % → 2 spécialistes.
+        var sheet = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, (ModuleDesigner.Automation, 2)));
         Assert.Equal(2, sheet.Crew);
         Assert.Equal(2, sheet.Specialists);
+        // Manuel léger : +25 % d'équipage, le surplus en marins.
+        var manual = ModuleDesigner.Compute(Family("generator"), Design("generator", 2, (ModuleDesigner.Automation, -1)));
+        Assert.Equal((3, 2), (manual.Sailors, manual.Specialists));
         // Sans automatisation, l'équipage de la fiche : le propulseur n'a que des marins.
         var thruster = ModuleDesigner.Compute(Family("thruster"), Design("thruster", 2));
         Assert.Equal((2, 0), (thruster.Sailors, thruster.Specialists));
@@ -78,12 +83,19 @@ public class ModuleDesignerTests
     [Fact]
     public void Storage_safety_trades_capacity_for_survival()
     {
-        // n° 867, 874 : réservoir de 3 emplacements, sécurité 30 → capacité 210, survie 2 × 30 − 10 = 50 %.
-        var sheet = ModuleDesigner.Compute(Family("tank"), Design("tank", 3, (ModuleDesigner.Safety, 30)));
-        Assert.Equal(new StorageSheet("condensat", 210, 50, 3 + 210 / 50.0), sheet.Storage);
-        // La sécurité plafonne à 50 %.
-        Assert.Contains(ModuleDesigner.Compute(Family("rack"), Design("rack", 1, (ModuleDesigner.Safety, 60))).Issues,
+        // n° 867, 874 : réservoir de 3 emplacements, sécurité au 2e cran (25 %) → capacité 225, survie 2 × 25 − 10 = 40 %.
+        var sheet = ModuleDesigner.Compute(Family("tank"), Design("tank", 3, (ModuleDesigner.Safety, 2)));
+        Assert.Equal(new StorageSheet("condensat", 225, 40, 3 + 225 / 50.0), sheet.Storage);
+        // Cinq crans seulement : 0, 12, 25, 37, 50 %.
+        Assert.Contains(ModuleDesigner.Compute(Family("rack"), Design("rack", 1, (ModuleDesigner.Safety, 5))).Issues,
             i => i.Contains("Sécurité"));
+    }
+
+    [Fact]
+    public void Generator_signature_is_a_tenth_of_its_output()
+    {
+        // n° 964 : signature du générateur = production ÷ 10.
+        Assert.Equal(2.4, ModuleDesigner.Compute(Family("generator"), Design("generator", 2)).Line("signature")!.Total!.Value, 6);
     }
 
     [Fact]

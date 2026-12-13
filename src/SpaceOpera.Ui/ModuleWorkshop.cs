@@ -151,31 +151,44 @@ public sealed class ModuleWorkshop : Window
             _controls.Children.Add(range);
         }
 
+        _controls.Children.Add(Caption("Curseurs à 5 crans (n° 961)"));
         foreach (var slider in ModuleDesigner.SlidersOf(_family))
         {
-            int cap = ModuleDesigner.Cap(slider, _design.Level);
+            var (min, max) = ModuleDesigner.Range(slider);
             var value = new TextBlock { Foreground = white, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Right };
             var effect = new TextBlock { Foreground = white, FontSize = 11, Opacity = 0.8, TextWrapping = TextWrapping.Wrap };
-            var rail = new CursorRail { Max = slider.Max, Cap = cap, Value = _design.Slider(slider.Id) };
-            void Show(int x)
+            var notches = new NotchSelector { Min = min, Max = max, Value = _design.Slider(slider.Id), Axis = slider.Steps is null };
+            void Show(int n)
             {
-                value.Text = x.ToString(CultureInfo.InvariantCulture);
-                effect.Text = EffectText(slider, x);
+                value.Text = NotchText(slider, n);
+                effect.Text = EffectText(slider, ModuleDesigner.X(slider, n));
             }
-            rail.ValueChanged += x =>
+            notches.ValueChanged += n =>
             {
-                Show(x);
+                Show(n);
                 var sliders = new SortedDictionary<string, int>(StringComparer.Ordinal);
                 foreach (var (k, v) in _design.Sliders) sliders[k] = v;
-                sliders[slider.Id] = x;
+                sliders[slider.Id] = n;
                 Update(_design with { Sliders = sliders });
             };
-            Show(rail.Value);
+            Show(notches.Value);
             var head = new DockPanel();
             DockPanel.SetDock(value, Dock.Right);
             head.Children.Add(value);
-            head.Children.Add(new TextBlock { Text = slider.Label + (slider.Provisional ? "  (ratio provisoire)" : ""), Foreground = slider.Provisional ? Palette.Brush(Palette.Rose) : white });
-            _controls.Children.Add(new StackPanel { Spacing = 2, Margin = new Thickness(0, 6, 0, 0), Children = { head, rail, effect } });
+            head.Children.Add(new TextBlock
+            {
+                Text = slider.Label + (slider.Provisional ? "  (provisoire)" : ""),
+                Foreground = slider.Provisional ? Palette.Brush(Palette.Rose) : white,
+            });
+            var poles = new DockPanel();
+            if (slider.Minus is not null || slider.Plus is not null)
+            {
+                var plus = new TextBlock { Text = (slider.Plus ?? "") + " ›", FontSize = 11, Opacity = 0.7, Foreground = white };
+                DockPanel.SetDock(plus, Dock.Right);
+                poles.Children.Add(plus);
+                poles.Children.Add(new TextBlock { Text = "‹ " + (slider.Minus ?? ""), FontSize = 11, Opacity = 0.7, Foreground = white });
+            }
+            _controls.Children.Add(new StackPanel { Spacing = 2, Margin = new Thickness(0, 6, 0, 0), Children = { head, notches, poles, effect } });
         }
 
         var validate = new Button
@@ -216,62 +229,68 @@ public sealed class ModuleWorkshop : Window
     private static TextBlock Caption(string text) =>
         new() { Text = text, FontSize = 11, Opacity = 0.8, Foreground = Palette.Brush(Palette.FauxBlanc), Margin = new Thickness(0, 6, 0, 0) };
 
+    private static string NotchText(DesignSlider slider, int n)
+    {
+        if (slider.Steps is { } st) return $"{st[Math.Clamp(n, 0, st.Count - 1)]} %";
+        return n switch { 0 => "neutre", 1 => "léger +1", -1 => "léger −1", 2 => "lourd +2", _ => "lourd −2" };
+    }
+
     private string EffectText(DesignSlider slider, int x)
     {
-        if (slider.Effects.Count == 0 || slider.Id == ModuleDesigner.Safety) return slider.Note ?? "";
+        if (slider.Id == ModuleDesigner.Automation)
+            return x == 0 ? "équipage de la fiche" : x > 0 ? $"équipage −{x} %, part de spécialistes {50 + x / 2} %" : $"équipage +{-x} %, en marins";
+        if (slider.Id == ModuleDesigner.Safety) return $"capacité −{x} % · survie à un coup au but {2 * x} % au plus (n° 874)";
+        if (x == 0) return "sans effet";
         string effects = string.Join(", ", slider.Effects.Select(e => $"{(e.Percent * x >= 0 ? "+" : "−")}{Math.Abs(e.Percent * x).ToString("0", CultureInfo.InvariantCulture)} % {(_family.Property(e.Property)?.Label ?? e.Property).ToLowerInvariant()}"));
         return slider.Note is null ? effects : effects + " — " + slider.Note;
     }
 }
 
 /// <summary>
-/// Rail de curseur 0-100 (n° 792) : la part au-delà du plafond du niveau (50 au niveau 1) est hachurée et verrouillée.
+/// Sélecteur à crans (n° 961, planche ART v106) : cinq cases égales de 10 px espacées de 2 px ; le cran choisi est plein
+/// (chartreuse), les autres au contour #8A949C ; le neutre porte un petit trait vertical. Les cinq crans sont ouverts
+/// (ART v107, en attendant P64-P65).
 /// </summary>
-public sealed class CursorRail : Control
+public sealed class NotchSelector : Control
 {
-    public int Max { get; set; } = 100;
-    public int Cap { get; set; } = 50;
+    public int Min { get; set; } = -2;
+    public int Max { get; set; } = 2;
     public int Value { get; set; }
+    /// <summary>Axe à deux pôles (neutre au centre) plutôt que liste à sens unique.</summary>
+    public bool Axis { get; set; } = true;
     public event Action<int>? ValueChanged;
+    private const double Gap = 2;
 
-    public CursorRail()
+    public NotchSelector()
     {
-        Height = 22;
+        Height = 12;
         MinWidth = 200;
         Cursor = new Cursor(StandardCursorType.Hand);
     }
 
-    protected override void OnPointerPressed(PointerPressedEventArgs e) { Set(e.GetPosition(this).X); e.Pointer.Capture(this); }
-    protected override void OnPointerMoved(PointerEventArgs e) { if (e.Pointer.Captured == this) Set(e.GetPosition(this).X); }
-    protected override void OnPointerReleased(PointerReleasedEventArgs e) => e.Pointer.Capture(null);
+    private int Count => Max - Min + 1;
+    private double CellWidth => (Bounds.Width - Gap * (Count - 1)) / Count;
 
-    private void Set(double x)
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
-        double w = Math.Max(1, Bounds.Width - 12);
-        int v = Math.Clamp((int)Math.Round((x - 6) / w * Max), 0, Cap);
-        if (v == Value) return;
-        Value = v;
+        int n = Min + Math.Clamp((int)(e.GetPosition(this).X / (CellWidth + Gap)), 0, Count - 1);
+        if (n == Value) return;
+        Value = n;
         InvalidateVisual();
-        ValueChanged?.Invoke(v);
+        ValueChanged?.Invoke(n);
     }
 
     public override void Render(DrawingContext context)
     {
-        double w = Bounds.Width - 12, y = Bounds.Height / 2;
-        double X(int v) => 6 + w * v / Max;
-        var white = Palette.Brush(Palette.FauxBlanc);
-        // Rail gris, part réglée en faux-blanc, part verrouillée hachurée à 45°, pouce chartreuse (planche ART 26).
-        context.DrawRectangle(Palette.Brush(Color.Parse("#5A5F63")), null, new Rect(6, y - 2, w, 4));
-        context.DrawRectangle(white, null, new Rect(6, y - 2, X(Value) - 6, 4));
-        if (Cap < Max)
+        var outline = new Pen(Palette.Brush(Color.Parse("#8A949C")), 1);
+        for (int i = 0; i < Count; i++)
         {
-            var locked = new Rect(X(Cap), y - 4, X(Max) - X(Cap), 8);
-            context.DrawRectangle(Palette.Brush(Palette.FauxNoir), null, locked);
-            using (context.PushClip(locked))
-                for (double hx = locked.Left - 8; hx < locked.Right; hx += 5)
-                    context.DrawLine(new Pen(Palette.Brush(Color.Parse("#8A949C")), 1.5), new Point(hx, locked.Bottom), new Point(hx + 8, locked.Top));
+            int n = Min + i;
+            var r = new Rect(i * (CellWidth + Gap), 1, CellWidth, 10);
+            if (n == Value) { context.DrawRectangle(Palette.Brush(Palette.Chartreuse), null, r); continue; }
+            context.DrawRectangle(Palette.Brush(Palette.FauxNoir), outline, r);
+            if (Axis && n == 0) context.DrawLine(outline, new Point(r.Center.X, r.Top + 2), new Point(r.Center.X, r.Bottom - 2));
         }
-        context.DrawRectangle(Palette.Brush(Palette.Chartreuse), null, new Rect(X(Value) - 5, y - 7, 10, 14));
     }
 }
 
