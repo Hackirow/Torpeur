@@ -3,6 +3,7 @@ namespace SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
+using SpaceOpera.Core.Moves;
 using SpaceOpera.Core.Random;
 
 /// <summary>Coup au but en attente de résolution : tous les tirs du round partent avant les dégâts.</summary>
@@ -10,9 +11,15 @@ public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon,
 
 /// <summary>
 /// Phase 5 : tirs directs (canons et rayons). Une arme tire sur une piste de la table de contacts de son camp,
-/// dans l'arc de son montage (n° 291) et à portée. Probabilité de toucher (n° 289) :
-/// précision × atténuation × taille × (1 + 10 % par senseur) × (1 − malus de commandement) × (1 − esquive) × facteur de contact,
-/// bornée entre 5 et 95 %.
+/// dans l'arc de son montage (n° 291) et à portée. Probabilité de toucher (n° 902, remplace le n° 289) :
+/// base (précision de l'arme) × portée × piste × esquive × compétence, de 0 à 100 %, sans autres bornes (n° 898).
+/// Portée : 1 − distance ÷ (2 × portée) pour un canon, 1 pour un rayon (n° 923). Piste : détectée × 0,5, classée × 1,
+/// identifiée × 1,5 (n° 897), un cran de moins si la cible brouille (n° 901). Esquive : 1 − vitesse transverse ÷ vitesse
+/// de l'obus, la portée par round (n° 900, 887) ; le rayon n'est pas esquivé. Compétence : solution de tir de l'officier,
+/// un move par cible engagée (n° 905, 908), puis malus du vaisseau et de l'escadre (n° 648). Plus de facteur de taille
+/// ni de bonus de senseur (n° 899, 904). Immanquable : cible immobile et identifiée (n° 903).
+/// Les parasites et les missiles gardent l'ancienne formule (<see cref="SizeFactor"/>, <see cref="Evasion"/>)
+/// jusqu'à la révision du lanceur et des parasites.
 /// </summary>
 public static class Fire
 {
@@ -43,18 +50,83 @@ public static class Fire
     public static bool InArc(ShipState shooter, ModuleState weapon, Vec2 targetPosition) =>
         Arcs.ExposedSector(shooter.Position, shooter.Heading, shooter.Rolled, targetPosition) == ArcOf(weapon);
 
-    public static double HitChance(ShipState shooter, ModuleState weapon, ShipState target, ContactLevel level, int squadronPenaltyPercent = 0)
+    /// <summary>Facteur de piste au tir (n° 897) : détectée 0,5, classée 1, identifiée 1,5.</summary>
+    public static double TrackFactor(ContactLevel level) => level switch
+    {
+        ContactLevel.Identified => 1.5,
+        ContactLevel.Classified => 1.0,
+        ContactLevel.Detected => 0.5,
+        _ => 0,
+    };
+
+    /// <summary>
+    /// Piste vue par le tireur : un cran de moins si la cible a un brouilleur servi (n° 901). Une piste détectée reste
+    /// détectée (Retenu CODE) : le brouilleur gêne le tir, il n'efface pas le contact (n° 370).
+    /// </summary>
+    public static ContactLevel FiringTrack(ContactLevel level, ShipState target) =>
+        level > ContactLevel.Detected && Detection.JammerCount(target) > 0 ? level - 1 : level;
+
+    /// <summary>Facteur de portée (n° 898, 923) : 1 − distance ÷ (2 × portée) pour un canon (chute de l'arme), 1 pour un rayon.</summary>
+    public static double RangeFactor(WeaponDef w, double distance) =>
+        w.Family == WeaponFamily.Cannon ? Math.Max(0, 1 - w.Falloff * distance / w.Range) : 1;
+
+    /// <summary>
+    /// Facteur d'esquive (n° 900) : 1 − vitesse transverse de la cible ÷ vitesse de l'obus, borné à 0. La vitesse de l'obus
+    /// est la portée du canon par round (n° 887). Vitesse transverse = composante de la vitesse relative (cible − tireur)
+    /// perpendiculaire à la ligne de visée (Retenu CODE). Le rayon, quasi instantané, n'est pas esquivé.
+    /// </summary>
+    public static double DodgeFactor(WeaponDef w, ShipState shooter, ShipState target)
+    {
+        if (w.Family != WeaponFamily.Cannon || w.Range <= 0) return 1;
+        var line = target.Position - shooter.Position;
+        double length = line.Length;
+        if (length <= 0) return 1;
+        var relative = target.Velocity - shooter.Velocity;
+        double transverse = Math.Abs(line.X * relative.Y - line.Y * relative.X) / length;
+        return Math.Max(0, 1 - transverse / w.Range);
+    }
+
+    /// <summary>Cible immobile (Retenu CODE : vitesse sous 0,01 case par round).</summary>
+    public const double StillSpeed = 0.01;
+
+    /// <summary>Tir immanquable (n° 903) : cible immobile et identifiée (après brouillage).</summary>
+    public static bool Unmissable(ShipState target, ContactLevel firingTrack) =>
+        firingTrack == ContactLevel.Identified && target.Velocity.Length < StillSpeed;
+
+    /// <param name="solutionPercent">Solution de tir de l'officier pour cette cible : 125, 100 ou 75 (n° 908).</param>
+    public static double HitChance(ShipState shooter, ModuleState weapon, ShipState target, ContactLevel level,
+        int squadronPenaltyPercent = 0, int solutionPercent = 100)
     {
         var w = weapon.Weapon!;
+        var track = FiringTrack(level, target);
+        if (Unmissable(target, track)) return 1;
         double distance = (target.Position - shooter.Position).Length;
-        double attenuation = w.Family == WeaponFamily.Cannon ? 1 - w.Falloff * distance / w.Range : 1;
-        double sensors = 1 + 0.1 * Detection.SensorStrength(shooter);
-        // Malus du vaisseau et malus d'escadre s'ajoutent (n° 648).
+        // Malus du vaisseau et malus d'escadre s'ajoutent et retirent leur pourcentage (n° 648, 908).
         double commandPenalty = Math.Min(100, CommandPenalty.PercentOf(shooter) + squadronPenaltyPercent) / 100.0;
-        double p = w.Accuracy * attenuation * SizeFactor(target) * sensors * (1 - commandPenalty)
-                 * (1 - Evasion(target)) * ContactFactor(level);
-        return Math.Clamp(p, MinChance, MaxChance);
+        double skill = solutionPercent / 100.0 * (1 - commandPenalty);
+        double p = w.Accuracy * RangeFactor(w, distance) * TrackFactor(track) * DodgeFactor(w, shooter, target) * skill;
+        return Math.Clamp(p, 0, 1);
     }
+
+    /// <summary>
+    /// Move de tir de l'officier de tir (n° 905, 906, 908), joué une fois par cible engagée et gardé tant que la bataille
+    /// dure : réussite × 5/4, compromis × 1, échec × 3/4. Faute de personnage à bord, l'officier est neutre
+    /// (Perception 50, Artillerie 50, difficulté 100, soit un jet à 50 %) : Retenu CODE.
+    /// </summary>
+    public static int FireSolution(BattleState state, ShipState shooter, ShipState target, BattleJournal journal)
+    {
+        if (shooter.FireSolutions.TryGetValue(target.Id.Value, out int known)) return known;
+        var check = new MoveCheck(FireMoveId, FireOfficerPerception, FireOfficerArtillery, FireDifficulty, []);
+        var result = Moves.Roll(check, state.Seed, state.Round, 2_000_000 + shooter.Id.Value * 1000 + target.Id.Value);
+        int percent = result.Outcome switch { MoveOutcome.Success => 125, MoveOutcome.Failure => 75, _ => 100 };
+        shooter.FireSolutions[target.Id.Value] = percent;
+        journal.Add(state.Round, "Fire", "FireSolution", shooter.Id.Value, target.Id.Value, null,
+            result.Roll, check.Target, (int)result.Outcome, result.Critical ? 1 : 0, percent);
+        return percent;
+    }
+
+    public const string FireMoveId = "fire.solution";
+    public const int FireOfficerPerception = 50, FireOfficerArtillery = 50, FireDifficulty = 100;
 
     /// <summary>
     /// Tirs gardés pour l'interception : part de la doctrine en centièmes de tir, reste reporté au round suivant
@@ -110,7 +182,8 @@ public static class Fire
                         break;
                     }
                     fired = true;
-                    double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter));
+                    int solution = FireSolution(state, shooter, ship, journal);
+                    double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter), solution);
                     bool hit = rng.Chance(p);
                     var shotId = journal.Add(state.Round, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p);
                     if (hit)

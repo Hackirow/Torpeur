@@ -44,16 +44,85 @@ public class FireDamageTests
     }
 
     [Fact]
-    public void Hit_chance_is_clamped_and_follows_contact_level()
+    public void Hit_chance_follows_track_level()
     {
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var b = Ship(1, "battleship.ref1", 1, new Vec2(0, 10));
         new BattleRules().Step(new BattleState { Seed = 1, Ships = [a, b] }, [], new BattleJournal());
+        b.Velocity = new Vec2(1, 0);
+        foreach (var m in b.Modules.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
         var ray = a.Modules.First(m => m.Weapon?.Family == WeaponFamily.Ray && m.Sector == Sector.Port);
         double identified = Fire.HitChance(a, ray, b, ContactLevel.Identified);
+        double classified = Fire.HitChance(a, ray, b, ContactLevel.Classified);
         double detected = Fire.HitChance(a, ray, b, ContactLevel.Detected);
-        Assert.InRange(identified, Fire.MinChance, Fire.MaxChance);
-        Assert.True(detected < identified);
+        Assert.InRange(identified, 0, 1);
+        Assert.True(detected < classified && classified <= identified);
+    }
+
+    [Theory]
+    [InlineData(ContactLevel.Identified, 1.5)]
+    [InlineData(ContactLevel.Classified, 1.0)]
+    [InlineData(ContactLevel.Detected, 0.5)]
+    [InlineData(ContactLevel.None, 0.0)]
+    public void Track_factor_follows_n897(ContactLevel level, double expected) => Assert.Equal(expected, Fire.TrackFactor(level));
+
+    [Fact]
+    public void Revised_formula_multiplies_base_range_track_dodge_and_skill()
+    {
+        // n° 902 : base × portée × piste × esquive × compétence, sans taille ni bonus de senseur (n° 899).
+        var a = Ship(0, "battleship.ref1", 0, Vec2.Zero);
+        var b = Ship(1, "patrol.ref2", 1, new Vec2(0, 40));
+        var weapon = a.Modules.First(m => m.Weapon?.Family == WeaponFamily.Cannon);
+        var cannon = weapon.Weapon!;
+        b.Velocity = new Vec2(cannon.Range / 4, 0); // transverse : le quart de la vitesse de l'obus
+        double expected = cannon.Accuracy * (1 - cannon.Falloff * 40 / cannon.Range) * 1.0 * 0.75 * 1.25;
+        Assert.Equal(expected, Fire.HitChance(a, weapon, b, ContactLevel.Classified, 0, 125), 9);
+        Assert.Equal(0.75, Fire.DodgeFactor(cannon, a, b), 9);
+        // Une vitesse radiale ne fait pas esquiver.
+        b.Velocity = new Vec2(0, 30);
+        Assert.Equal(1, Fire.DodgeFactor(cannon, a, b), 9);
+    }
+
+    [Fact]
+    public void Still_identified_target_is_unmissable()
+    {
+        // n° 903 : cible immobile et identifiée touchée à 100 %.
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "patrol.ref2", 1, new Vec2(0, 70));
+        var weapon = a.Modules.First(m => m.Weapon is not null);
+        b.Velocity = Vec2.Zero;
+        Assert.Equal(1, Fire.HitChance(a, weapon, b, ContactLevel.Identified, 0, 75));
+        Assert.True(Fire.HitChance(a, weapon, b, ContactLevel.Classified) < 1);
+    }
+
+    [Fact]
+    public void Jammer_lowers_the_track_one_notch()
+    {
+        // n° 901 : identifiée → classée, classée → détectée ; une piste détectée le reste.
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "patrol.ref2", 1, new Vec2(0, 50));
+        new BattleRules().Step(new BattleState { Seed = 1, Ships = [a, b] }, [], new BattleJournal());
+        Assert.True(Detection.JammerCount(b) > 0);
+        Assert.Equal(ContactLevel.Classified, Fire.FiringTrack(ContactLevel.Identified, b));
+        Assert.Equal(ContactLevel.Detected, Fire.FiringTrack(ContactLevel.Classified, b));
+        Assert.Equal(ContactLevel.Detected, Fire.FiringTrack(ContactLevel.Detected, b));
+        foreach (var m in b.Modules.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
+        Assert.Equal(ContactLevel.Identified, Fire.FiringTrack(ContactLevel.Identified, b));
+    }
+
+    [Fact]
+    public void Fire_solution_is_rolled_once_per_engaged_target()
+    {
+        // n° 908 : un move par cible engagée, gardé ; 125, 100 ou 75.
+        var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+        var b = Ship(1, "patrol.ref2", 1, new Vec2(0, 50));
+        var state = new BattleState { Seed = 7, Ships = [a, b] };
+        var journal = new BattleJournal();
+        int first = Fire.FireSolution(state, a, b, journal);
+        state.Round = 5;
+        Assert.Equal(first, Fire.FireSolution(state, a, b, journal));
+        Assert.Contains(first, new[] { 75, 100, 125 });
+        Assert.Single(journal.Events, e => e.Type == "FireSolution");
     }
 
     [Fact]

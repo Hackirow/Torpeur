@@ -69,6 +69,8 @@ public sealed class ShipState
     public static readonly Sector[] ShieldSides = [Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port];
     /// <summary>Cases détruites par secteur, pour la pénétration au cœur et l'état du secteur (n° 551).</summary>
     public Dictionary<Sector, int> DestroyedCells { get; init; } = [];
+    /// <summary>Solution de tir de l'officier par vaisseau cible engagé, en % (n° 908) : 125, 100 ou 75.</summary>
+    public Dictionary<int, int> FireSolutions { get; init; } = [];
     /// <summary>Piste visée, fixée par la commande FireAt ; à défaut, la plus proche dans l'arc.</summary>
     public int? TargetTrack { get; set; }
     /// <summary>Part des tirs des armes d'interception gardée contre salves et essaims, en % (doctrine ; 34 par défaut).</summary>
@@ -128,6 +130,7 @@ public sealed class ShipState
             InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
             RotationQuarters = RotationQuarters, RotationProgress = RotationProgress,
             LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission, FireNoise = FireNoise, Detached = Detached,
+            FireSolutions = new Dictionary<int, int>(FireSolutions),
         };
     }
 }
