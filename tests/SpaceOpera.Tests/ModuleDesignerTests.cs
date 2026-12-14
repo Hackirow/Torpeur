@@ -249,7 +249,7 @@ public class ModuleDesignerTests
         Assert.Equal(2, central.Line("weapons")!.Total!.Value, 6);
         Assert.Equal(6, ModuleDesigner.Compute(Family("staff"), Design("staff", 1)).Line("group")!.Total);
         Assert.Equal(4, ModuleDesigner.Compute(Family("workshop"), Design("workshop", 1)).Sailors);
-        Assert.Equal(2, ModuleDesigner.Compute(Family("tower"), Design("tower", 1)).Line("bays")!.Total);
+        Assert.Equal(10, ModuleDesigner.Compute(Family("tower"), Design("tower", 1)).Line("bays")!.Total);
     }
 
     [Fact]
@@ -288,6 +288,12 @@ public class ModuleDesignerTests
         var hangar = ModuleDesigner.Compute(Family("hangar"), Design("hangar", 2));
         Assert.Equal(4, hangar.Line("places")!.Total);
         Assert.Equal(4, hangar.Line("throughput")!.Total);
-        Assert.True(Family("hangar").CrewPending);
+        Assert.Equal(2, hangar.Sailors); // n° 1010 : énergie 1, masse 1, 1 marin
+        Assert.Equal(2, hangar.Line("mass")!.Total);
+        // n° 1009 : Tour, 2 opérations et 10 parasites encadrés par emplacement.
+        var tower = ModuleDesigner.Compute(Family("tower"), Design("tower", 1));
+        Assert.Equal(2, tower.Line("operations")!.Total);
+        Assert.Equal(10, tower.Line("bays")!.Total);
+        Assert.Equal(0, quarters.Crew); // n° 1011
     }
 }
