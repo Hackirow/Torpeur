@@ -230,7 +230,7 @@ public static class CommandPenalty
     public const int PerStep = 5, StepSize = 4, Cap = 35;
 
     public static int CrewCapacity(ShipState ship) =>
-        ship.Modules.Where(m => m.Alive).Sum(m => m.Def.EffectsOf<Command>().Sum(c => c.CrewCapacity) * m.EfficiencyPercent / 100);
+        ship.Modules.Where(m => m.Functional).Sum(m => m.Def.EffectsOf<Command>().Sum(c => c.CrewCapacity) * m.EfficiencyPercent / 100);
 
     public static int CrewAboard(ShipState ship) => ship.Modules.Sum(m => m.CrewPresent);
 

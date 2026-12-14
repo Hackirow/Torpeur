@@ -22,7 +22,7 @@ public static class StationRotation
     public const int ShieldSharePercent = 0;
 
     public static int DrivePower(ShipState ship) =>
-        ship.Modules.Where(m => m.Alive).Sum(m => m.Def.EffectsOf<StationDrive>().Sum(d => d.Power) * m.EfficiencyPercent / 100);
+        ship.Modules.Where(m => m.Functional).Sum(m => m.Def.EffectsOf<StationDrive>().Sum(d => d.Power) * m.EfficiencyPercent / 100);
 
     /// <summary>Durée d'un quart de tour en rounds ; 0 si la station n'a plus de moteur.</summary>
     public static int QuarterTurnRounds(ShipState ship)

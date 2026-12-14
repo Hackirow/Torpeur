@@ -7,7 +7,7 @@ using SpaceOpera.Core.Random;
 
 /// <summary>
 /// Phase 8 : dégâts. Pour chaque coup au but, dans l'ordre des tirs : secteur touché selon l'angle d'arrivée (n° 291),
-/// bouclier puis armure (n° 292), puis chaque point restant détruit une case vivante du secteur, tirée au hasard.
+/// bouclier du flanc couvrant l'angle d'arrivée (n° 1052) puis armure du secteur touché (n° 292), puis chaque point restant détruit une case vivante du secteur, tirée au hasard.
 /// Trois valeurs par arme (n° 783) : la perturbation use le bouclier, la pénétration réduit l'armure, la destruction
 /// de coque fait les points qui détruisent des cases.
 /// Avant chaque case, le cœur est atteint avec la probabilité cases détruites ÷ cases du secteur (n° 33).
@@ -49,15 +49,18 @@ public static class Damage
     private static void Resolve(BattleState state, ShipState target, PendingHit hit, ref RngStream rng, BattleJournal journal)
     {
         var sector = Arcs.ExposedSector(target.Position, target.Heading, target.Rolled, hit.From);
-        int before = target.ShieldOf(sector);
+        // Déflecteur selon l'angle d'arrivée (n° 1052) : un vaisseau n'en porte qu'aux flancs, chacun sur 135° ;
+        // une station garde celui du côté touché (n° 687).
+        Sector? shieldSide = target.Design.IsStation ? sector : Arcs.ShieldSide(target.Position, target.Heading, target.Rolled, hit.From);
+        int before = shieldSide is { } ss ? target.ShieldOf(ss) : 0;
         // Station en rotation (n° 758) : le déflecteur n'est plein qu'à la fin du quart de tour.
         int usable = StationRotation.IsRotating(target) ? before * StationRotation.ShieldSharePercent / 100 : before;
         int left = usable;
         int damage = AfterShield(hit.HullDestruction, hit.Weapon.ShieldDisruption, ref left);
         int stock = before - (usable - left);
-        target.SetShield(sector, stock);
+        if (shieldSide is { } side) target.SetShield(side, stock);
         if (before != stock)
-            journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, before - stock, stock);
+            journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)shieldSide!.Value, before - stock, stock);
         if (damage == 0) return;
 
         int armor = target.Design.Sectors.TryGetValue(sector, out var layout) ? layout.Armor : 0;
@@ -103,7 +106,8 @@ public static class Damage
             pick -= m.CellsAlive;
         }
 
-        module!.CellsAlive--;
+        bool wasFunctional = module!.Functional;
+        module.CellsAlive--;
         target.DestroyedCells[sector] = target.DestroyedCells.GetValueOrDefault(sector) + 1;
         // Pertes d'équipage : postes ÷ volume par case, moitié tués, moitié blessés (P7).
         int loss = Math.Min(module.CrewPresent, module.Def.Volume == 0 ? 0 : (module.Def.Crew + module.Def.Volume - 1) / module.Def.Volume);
@@ -112,22 +116,24 @@ public static class Damage
         module.CrewWounded += wounded;
         var cellEvent = journal.Add(state.Round, "Damage", "CellDestroyed", -1, target.Id.Value, cause, (int)sector, moduleIndex, loss - wounded, wounded);
 
+        // Au-delà de la redondance, le module passe endommagé et ne fonctionne plus (n° 1054, 1056).
+        if (wasFunctional && !module.Functional && module.CellsAlive > 0)
+            journal.Add(state.Round, "Damage", "ModuleDamaged", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
+        if (!module.Functional && module.Def.Effects.OfType<Shield>().Any())
+            target.SetShield(sector, Math.Min(target.ShieldOf(sector), target.ShieldCapacity(sector)));
         if (module.CellsAlive > 0) { CheckCore(state, target, sector, journal, cellEvent); return; }
 
         journal.Add(state.Round, "Damage", "ModuleDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
-        if (module.Def.Effects.OfType<Shield>().Any()) target.SetShield(sector, Math.Min(target.ShieldOf(sector), target.ShieldCapacity(sector)));
         if (module.Def.Volatile && chain < MaxChain) Explode(state, target, module, moduleIndex, ref rng, journal, cellEvent, chain);
         CheckCore(state, target, sector, journal, cellEvent);
     }
 
-    /// <summary>Un module volatil détruit explose avec la probabilité stock ÷ capacité et inflige stock ÷ 10 dégâts
-    /// à son secteur, sans bouclier ni armure (P6).</summary>
+    /// <summary>Un module volatil qui passe détruit explose s'il contient quelque chose (n° 1055, remplace la probabilité
+    /// stock ÷ capacité de P6) et inflige stock ÷ 10 dégâts à son secteur, sans bouclier ni armure (Retenu CODE).</summary>
     private static void Explode(BattleState state, ShipState target, ModuleState module, int moduleIndex, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
     {
         int capacity = module.Def.EffectsOf<Storage>().Sum(s => s.Capacity);
         if (capacity == 0 || module.Stock == 0) return;
-        var boom = new RngStream(state.Seed, DrawPurpose.Explosion, state.Round, target.Id.Value * 1024 + moduleIndex);
-        if (boom.NextBelow(capacity) >= module.Stock) return;
         int damage = module.Stock / 10;
         module.Stock = 0;
         module.Exploded = true;
@@ -145,7 +151,7 @@ public static class Damage
             target.Status = ShipStatus.Destroyed;
             journal.Add(state.Round, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
         }
-        else if (!target.Modules.Any(m => m.Alive && m.Def.EffectsOf<EnergyProduction>().Any()))
+        else if (!target.Modules.Any(m => !m.Destroyed && m.Def.EffectsOf<EnergyProduction>().Any()))
         {
             target.Status = ShipStatus.Wreck;
             journal.Add(state.Round, "Damage", "ShipWrecked", -1, target.Id.Value, cause);
