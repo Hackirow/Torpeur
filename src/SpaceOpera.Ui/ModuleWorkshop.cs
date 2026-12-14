@@ -263,6 +263,8 @@ public sealed class ModuleWorkshop : Window
 
     private string EffectText(DesignSlider slider, int x)
     {
+        if (slider.Id == ModuleDesigner.Automation && _family.Ground)
+            return x == 0 ? "personnel de la fiche" : $"experts {(x > 0 ? "+" : "−")}{Math.Abs(x)} %, Défense {(x > 0 ? "+" : "−")}{Math.Abs(x)} %";
         if (slider.Id == ModuleDesigner.Automation)
             return x == 0 ? "équipage de la fiche" : x > 0 ? $"équipage −{x} %, part de spécialistes {50 + x / 2} %" : $"équipage +{-x} %, en marins";
         if (slider.Id == ModuleDesigner.Safety) return $"capacité −{x} % · survie à un coup au but {2 * x} % au plus (n° 874)";
@@ -429,6 +431,7 @@ public sealed class Blueprint : Control
     {
         ["energy"] = "ÉNERGIE ET MOBILITÉ", ["detection"] = "DÉTECTION ET PROTECTION", ["logistics"] = "LOGISTIQUE",
         ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES",
+        ["infantry"] = "DOTATION · INFANTERIE",
     };
 
     public Blueprint()
@@ -537,7 +540,7 @@ public sealed class Blueprint : Control
         var center = new Point(gx0 + 110, Math.Max(gridBottom + 150, 440));
         const double radius = 76;
         int arc = s.Family.Arc;
-        if (arc <= 0) Text(c, "sans arc (module interne)", gx0, gridBottom + 32, 13, color: Dim);
+        if (arc <= 0 && !s.Family.Ground) Text(c, "sans arc (module interne)", gx0, gridBottom + 32, 13, color: Dim);
         else if (arc >= 360) c.DrawEllipse(Palette.Brush(Color.FromArgb(40, 0x2E, 0xC4, 0xB6)), new Pen(Palette.Brush(Color.Parse("#2EC4B6")), 1.5), center, radius, radius);
         else
         {
@@ -594,8 +597,10 @@ public sealed class Blueprint : Control
             c.DrawLine(new Pen(Palette.Brush(GridMajor), 1), new Point(tx, ty - 3), new Point(right, ty - 3));
         }
         ty += 12;
-        Text(c, "ÉQUIPAGE", tx, ty, 11, color: Dim);
+        Text(c, s.Family.Ground ? "PERSONNEL" : "ÉQUIPAGE", tx, ty, 11, color: Dim);
         if (s.Family.CrewPending) Text(c, "à fixer", tx + 100, ty - 2, 13, true);
+        else if (s.Family.Ground)
+            Text(c, $"{s.Sailors} soldats · {s.Specialists} experts · {s.Line("officers")?.Total ?? 0:0} officiers", tx + 100, ty - 2, 13);
         else Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
         ty += 26;
 
