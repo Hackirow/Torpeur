@@ -95,7 +95,9 @@ public static class ModuleCompiler
                 Charge: new RayCharge(I("accumulation"), I("transformation")));
         }
         var module = new ModuleDef(model.Id, size, V("mass"), sheet.Crew,
-            PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id) || sheet.Storage?.Volatile == true, [effect]);
+            PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id) || sheet.Storage?.Volatile == true, [effect],
+            // Redondance (n° 1058) : dimension protection, 0 % par défaut tant que son coût n'est pas fixé.
+            Redundancy: ModuleDef.RedundancyOf(size));
         return new CompiledModel(model, sheet, module, weapon);
     }
 }

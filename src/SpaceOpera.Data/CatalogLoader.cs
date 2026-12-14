@@ -58,7 +58,9 @@ public static class CatalogLoader
                 Crew: m.GetProperty("crew").GetInt32(),
                 Points: m.GetProperty("points").GetInt32(),
                 Volatile: m.TryGetProperty("volatile", out var v) && v.GetBoolean(),
-                Effects: m.GetProperty("effects").EnumerateArray().Select(ReadEffect).ToList());
+                Effects: m.GetProperty("effects").EnumerateArray().Select(ReadEffect).ToList(),
+                // Redondance (n° 1053, 1058) : cases, 0 sauf mention tant que le coût de la protection n'est pas fixé.
+                Redundancy: m.TryGetProperty("redundancy", out var r) ? r.GetInt32() : ModuleDef.RedundancyOf(m.GetProperty("volume").GetInt32()));
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Module en double : {def.Id}"]);
         }
         return result;

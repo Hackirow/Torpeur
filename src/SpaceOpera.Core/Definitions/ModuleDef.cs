@@ -53,8 +53,19 @@ public sealed record ModuleDef(
     int Crew,
     int Points,
     bool Volatile,
-    IReadOnlyList<ModuleEffect> Effects)
+    IReadOnlyList<ModuleEffect> Effects,
+    int Redundancy = 0)
 {
+    // Redundancy : cases que le module peut perdre en restant nominal (n° 1053, protection à la conception).
+
+    /// <summary>Positions de la dimension protection (n° 1058) : part des cases en redondance ; coût encore à fixer.</summary>
+    public static readonly IReadOnlyList<int> ProtectionPercents = [0, 25, 50, 75, 100];
+
+    /// <summary>Protection par défaut : 0 %, tant que son coût n'est pas fixé (Retenu CODE).</summary>
+    public const int DefaultProtectionPercent = 0;
+
+    /// <summary>Redondance d'un module de <paramref name="volume"/> cases protégé à <paramref name="percent"/> %, arrondie à l'inférieur.</summary>
+    public static int RedundancyOf(int volume, int percent = DefaultProtectionPercent) => volume * percent / 100;
     public IEnumerable<T> EffectsOf<T>() where T : ModuleEffect => Effects.OfType<T>();
     public int EnergyDemand => Effects.Sum(e => e.Energy);
 }

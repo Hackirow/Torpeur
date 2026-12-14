@@ -159,7 +159,7 @@ public static class Fire
             {
                 var weapon = shooter.Modules[index];
                 weapon.ReservedShots = 0;
-                if (weapon.Weapon is not { IsDirect: true } w || !weapon.Powered || !weapon.Alive || weapon.Cooldown > 0) continue;
+                if (weapon.Weapon is not { IsDirect: true } w || !weapon.Powered || !weapon.Functional || weapon.Cooldown > 0) continue;
                 if (w.IsCharged)
                 {
                     if (FireCharged(state, shooter, index, table, byId, ref rng, journal) is { } rayHit) hits.Add(rayHit);
@@ -266,7 +266,7 @@ public static class Fire
     public static bool TakeStock(ShipState ship, StockKind kind, int amount)
     {
         if (amount <= 0) return true;
-        var stores = ship.Modules.Where(m => m.Alive && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).ToList();
+        var stores = ship.Modules.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).ToList();
         if (stores.Sum(s => s.Stock) < amount) return false;
         foreach (var store in stores)
         {

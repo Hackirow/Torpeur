@@ -209,7 +209,7 @@ public static class PlanRunner
     {
         var stores = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status == ShipStatus.Active)
             .SelectMany(s => s.Modules)
-            .Where(m => m.Alive)
+            .Where(m => m.Functional)
             .Select(m => (m, cap: m.Def.EffectsOf<Storage>().Where(e => e.Kind == kind).Sum(e => e.Capacity)))
             .Where(x => x.cap > 0)
             .ToList();

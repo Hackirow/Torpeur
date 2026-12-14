@@ -75,7 +75,7 @@ public sealed class Disclosure
         Add(Ref.Ship, Ref.None, "Moved", "EnergyBalance", "EnergyShortfall", "FlankFlipped", "LaunchBlocked", "CellRepaired", "ModuleRestored", "RepairStalled",
             "RotationStarted", "RotationCompleted", "RotationStopped", "ShipEscaped", "FireSolution");
         // Dégâts subis : le vaisseau touché les connaît, pas le tireur (rapports partiels).
-        Add(Ref.None, Ref.Ship, "CellDestroyed", "CorePenetration", "ModuleDestroyed", "Explosion");
+        Add(Ref.None, Ref.Ship, "CellDestroyed", "CorePenetration", "ModuleDamaged", "ModuleDestroyed", "Explosion");
         // Commandement, plans et cohésion de l'escadre : connus de son camp.
         Add(Ref.Squadron, Ref.None, "CommandMove", "OrderDelayed", "Emerged", "EmissionSet", "EngagementRangeSet",
             "PlanAssigned", "StepStarted", "StepPassed", "StepAbandoned", "PlanCompleted", "PlanAbandoned",

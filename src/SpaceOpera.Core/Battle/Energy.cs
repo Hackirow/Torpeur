@@ -56,7 +56,7 @@ public static class Energy
             foreach (var module in ship.Modules) module.Powered = false;
             var demanding = ship.Modules
                 .Select((m, index) => (m, index))
-                .Where(x => x.m.Alive && x.m.Def.EnergyDemand > 0)
+                .Where(x => x.m.Functional && x.m.Def.EnergyDemand > 0)
                 .Where(x => thrusting || !x.m.Def.EffectsOf<Thrust>().Any())
                 .Where(x => !silent || !x.m.Def.EffectsOf<Shield>().Any())
                 // Moteur de station (n° 756) : il ne consomme que pendant un quart de tour.
@@ -87,7 +87,7 @@ public static class Energy
             }
             // Modules sans demande (réacteur, soutes, coque) : toujours actifs s'ils sont vivants.
             foreach (var module in ship.Modules)
-                if (module.Alive && module.Def.EnergyDemand == 0) module.Powered = true;
+                if (module.Functional && module.Def.EnergyDemand == 0) module.Powered = true;
 
             ship.EnergyProduced = produced;
             ship.EnergySpent = spent;
