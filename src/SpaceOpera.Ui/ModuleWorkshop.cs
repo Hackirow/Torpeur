@@ -160,7 +160,8 @@ public sealed class ModuleWorkshop : Window
         // Dimensions (n° 973) : même réglage que la taille (n° 983) ; la taille suit la taille minimale qu'elles imposent.
         foreach (var dim in _family.Dimensions ?? [])
         {
-            var caption = Caption(dim.Label + (dim.Minus is { } m && dim.Plus is { } pl ? $"  ({m} ↔ {pl})" : ""));
+            var caption = Caption(dim.Label + (dim.Minus is { } m && dim.Plus is { } pl ? $"  ({m} ↔ {pl})" : "")
+                + (dim.Options is { Count: > 0 } opts ? $"  ({string.Join(" · ", opts)})" : ""));
             var step = new SizeStepper { Min = dim.Min, Max = dim.Max, Value = ModuleDesigner.Dimension(dim, _design) };
             step.ValueChanged += v =>
             {
@@ -438,7 +439,7 @@ public sealed class Blueprint : Control
     private static readonly Dictionary<string, string> GroupLabels = new(StringComparer.Ordinal)
     {
         ["energy"] = "ÉNERGIE ET MOBILITÉ", ["detection"] = "DÉTECTION ET PROTECTION", ["logistics"] = "LOGISTIQUE",
-        ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES",
+        ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES", ["maintenance"] = "MAINTENANCE",
     };
 
     public Blueprint()
@@ -517,7 +518,8 @@ public sealed class Blueprint : Control
             double ly = r.Center.Y - cotes.Count * 9;
             foreach (var d in cotes)
             {
-                Text(c, $"{d.Label.ToUpperInvariant()} {SizeStepper.Show(ModuleDesigner.Dimension(d, s.Design), d.Min)}", ax + 10, ly, 12);
+                string shown = ModuleDesigner.OptionLabel(d, s.Design)?.ToUpperInvariant() ?? SizeStepper.Show(ModuleDesigner.Dimension(d, s.Design), d.Min);
+                Text(c, $"{d.Label.ToUpperInvariant()} {shown}", ax + 10, ly, 12);
                 ly += 18;
             }
         }
@@ -569,7 +571,8 @@ public sealed class Blueprint : Control
         // Taille et dimensions (n° 973), sous l'arc : réglage figé (n° 983), libellé au-dessus, trois par ligne.
         {
             var items = new List<(string Label, int Value, int Min, int Max)> { ("Taille (empl.)", size, 1, ModuleDesigner.MaxSize) };
-            foreach (var d in s.Family.Dimensions ?? []) items.Add((d.Label, ModuleDesigner.Dimension(d, s.Design), d.Min, d.Max));
+            foreach (var d in s.Family.Dimensions ?? [])
+                items.Add((ModuleDesigner.OptionLabel(d, s.Design) is { } o ? $"{d.Label} : {o}" : d.Label, ModuleDesigner.Dimension(d, s.Design), d.Min, d.Max));
             double dx = gx0, dy = arc > 0 ? center.Y + (arc >= 360 ? radius + 10 : 18) + 36 : gridBottom + 64;
             Text(c, "DIMENSIONS", dx, dy, 11, color: Dim);
             dy += 18;

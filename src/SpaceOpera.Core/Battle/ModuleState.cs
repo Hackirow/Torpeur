@@ -25,6 +25,11 @@ public sealed class ModuleState
     public int Cooldown { get; set; }
     /// <summary>Charge d'un rayon à charge, en unités de puissance (n° 927).</summary>
     public int Charge { get; set; }
+    /// <summary>Atelier : centièmes de case réparée en attente, et centièmes de pièce dus (n° 1040).</summary>
+    public int RepairCarry { get; set; }
+    public int PartsCarry { get; set; }
+    /// <summary>Module volatil qui a explosé : seul le chantier le refait (n° 1035, 1041).</summary>
+    public bool Exploded { get; set; }
     /// <summary>Contenu d'une soute ou d'un réservoir.</summary>
     public int Stock { get; set; }
     /// <summary>Servi en énergie ce round (phase 2).</summary>

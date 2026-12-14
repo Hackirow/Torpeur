@@ -17,6 +17,7 @@ public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, ModuleD
 /// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 50 (le moteur compte
 /// encore les brouilleurs servis) ; réservoir → condensat ; Rack → munitions ou ordonnance, Magasin → vivres ou pièces, selon la ressource choisie (n° 1026) ;
 /// canon → arme à coups = affûts, dégâts et portée par calibre, précision ÷ 100, chute 0,5 (n° 890), munition = calibre par coup ;
+/// atelier → réparation au combat (cadence, consommation de pièces, taille des réparations) ;
 /// rayon → arme à charge (accumulation, transformation, valeurs par unité de charge, n° 925-932) ;
 /// tout canon et tout rayon intercepte missiles et parasites (n° 916 : chaque missile en vol est une cible pour les canons et les rayons).
 /// Volatils : générateur (n° 575), réservoir, Rack (n° 723, 1026). Le stock d'énergie du générateur n'est pas encore lu par le moteur.
@@ -25,7 +26,7 @@ public static class ModuleCompiler
 {
     /// <summary>Familles que le moteur sait jouer ; les autres attendent leur mécanique (rayon, lanceur, management, équipage).</summary>
     public static readonly IReadOnlyList<string> Supported =
-        ["generator", "thruster", "sensor", "deflector", "jammer", "tank", "rack", "store", "cannon", "ray"];
+        ["generator", "thruster", "sensor", "deflector", "jammer", "tank", "rack", "store", "cannon", "ray", "workshop"];
 
     /// <summary>Familles volatiles par nature ; un module de stockage l'est selon sa ressource (n° 1026).</summary>
     private static readonly HashSet<string> VolatileFamilies = new(["generator", "tank"], StringComparer.Ordinal);
@@ -41,7 +42,7 @@ public static class ModuleCompiler
     public static readonly IReadOnlyDictionary<string, int> PointsPerSlot = new SortedDictionary<string, int>(StringComparer.Ordinal)
     {
         ["generator"] = 4, ["thruster"] = 3, ["sensor"] = 3, ["deflector"] = 5, ["jammer"] = 4,
-        ["tank"] = 1, ["rack"] = 4, ["store"] = 2, ["cannon"] = 3, ["ray"] = 3,
+        ["tank"] = 1, ["rack"] = 4, ["store"] = 2, ["cannon"] = 3, ["ray"] = 3, ["workshop"] = 3,
     };
 
     public static string WeaponIdOf(string modelId) => modelId + ".w";
@@ -69,6 +70,9 @@ public static class ModuleCompiler
             "jammer" => new Jammer(V("power") / 50.0, I("energy")),
             "tank" or "rack" or "store" => new Storage(StockOf[sheet.Storage!.Resource], I("capacity")),
             "cannon" or "ray" => new WeaponMount(WeaponIdOf(model.Id), I("energy")),
+            // Atelier (n° 1040, 1041) : cadence et consommation en centièmes ; taille des réparations lourde = option 1.
+            "workshop" => new Workshop(I("upkeep"), (int)Math.Round(V("cadence") * 100), (int)Math.Round(V("consumption") * 100),
+                family.Dimensions!.First(d => d.Id == "repairSize") is var rs && ModuleDesigner.Dimension(rs, sheet.Design) == 1),
             _ => throw new InvalidOperationException(family.Id),
         };
         if (family.Id == "cannon")
