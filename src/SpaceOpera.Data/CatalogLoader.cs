@@ -8,10 +8,11 @@ public static class CatalogLoader
 {
     public static Catalog LoadFromDirectory(string directory)
     {
-        var modules = LoadModules(File.ReadAllText(Path.Combine(directory, "modules.json")));
+        var modules = new Dictionary<string, ModuleDef>(LoadModules(File.ReadAllText(Path.Combine(directory, "modules.json"))), StringComparer.Ordinal);
         var designs = LoadDesigns(File.ReadAllText(Path.Combine(directory, "designs.json")));
         string weaponsPath = Path.Combine(directory, "weapons.json");
-        var weapons = File.Exists(weaponsPath) ? LoadWeapons(File.ReadAllText(weaponsPath)) : new Dictionary<string, WeaponDef>();
+        var weapons = new Dictionary<string, WeaponDef>(
+            File.Exists(weaponsPath) ? LoadWeapons(File.ReadAllText(weaponsPath)) : new Dictionary<string, WeaponDef>(), StringComparer.Ordinal);
         string missilesPath = Path.Combine(directory, "missiles.json");
         string parasitesPath = Path.Combine(directory, "parasites.json");
         string doctrinesPath = Path.Combine(directory, "doctrines.json");
@@ -19,6 +20,10 @@ public static class CatalogLoader
         string plansPath = Path.Combine(directory, "plans.json");
         string glossaryPath = Path.Combine(directory, "glossary.fr.json");
         string familiesPath = Path.Combine(directory, "module-families.json");
+        string modelsPath = Path.Combine(directory, "module-models.json");
+        var families = File.Exists(familiesPath) ? LoadModuleFamilies(File.ReadAllText(familiesPath)) : Core.Design.ModuleFamilies.Empty;
+        var models = File.Exists(modelsPath) ? CompileModels(LoadModuleModels(File.ReadAllText(modelsPath)), families, modules, weapons)
+            : new SortedDictionary<string, CompiledModel>(StringComparer.Ordinal);
         var catalog = new Catalog
         {
             Modules = modules, Designs = designs, Weapons = weapons,
@@ -28,7 +33,8 @@ public static class CatalogLoader
             Scenarios = File.Exists(scenariosPath) ? LoadScenarios(File.ReadAllText(scenariosPath)) : new Dictionary<string, ScenarioDef>(),
             Plans = File.Exists(plansPath) ? LoadPlans(File.ReadAllText(plansPath)) : new Dictionary<string, Core.Plans.PlanDef>(),
             Glossary = File.Exists(glossaryPath) ? LoadGlossary(File.ReadAllText(glossaryPath)) : new Dictionary<string, GlossaryTerm>(),
-            ModuleFamilies = File.Exists(familiesPath) ? LoadModuleFamilies(File.ReadAllText(familiesPath)) : Core.Design.ModuleFamilies.Empty,
+            ModuleFamilies = families,
+            ModuleModels = models,
         };
         var errors = designs.Values.SelectMany(d => DesignValidator.Validate(d, catalog))
             .Concat(DesignValidator.ValidateReferences(catalog))
@@ -286,6 +292,56 @@ public static class CatalogLoader
         }
         if (errors.Count > 0) throw new CatalogException(errors);
         return families;
+    }
+
+    /// <summary>Modèles homologués (module-models.json) : identifiant, famille, taille, crans, dimensions, plan (date, lieu, responsable).</summary>
+    public static IReadOnlyList<ModuleModel> LoadModuleModels(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var result = new List<ModuleModel>();
+        foreach (var m in doc.RootElement.GetProperty("models").EnumerateArray())
+        {
+            static SortedDictionary<string, int> Ints(JsonElement e, string name)
+            {
+                var d = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                if (e.TryGetProperty(name, out var o)) foreach (var p in o.EnumerateObject()) d[p.Name] = p.Value.GetInt32();
+                return d;
+            }
+            static string? Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) ? v.GetString() : null;
+            string id = m.GetProperty("id").GetString()!;
+            var design = new Core.Design.ModuleDesign(
+                m.GetProperty("family").GetString()!, Str(m, "name") ?? id, m.GetProperty("size").GetInt32(), Ints(m, "sliders"),
+                m.TryGetProperty("targetRange", out var tr) ? tr.GetDouble() : null, 1,
+                Str(m, "designer"), Str(m, "place"), Str(m, "date"), Ints(m, "dimensions"));
+            result.Add(new ModuleModel(id, design));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Compile les modèles homologués et les ajoute au catalogue du moteur (modules et armes) ; un identifiant déjà pris
+    /// par le catalogue de niveau 1 est une erreur.
+    /// </summary>
+    public static SortedDictionary<string, CompiledModel> CompileModels(IReadOnlyList<ModuleModel> models, Core.Design.ModuleFamilies families,
+        Dictionary<string, ModuleDef> modules, Dictionary<string, WeaponDef> weapons)
+    {
+        var errors = new List<string>();
+        var result = new SortedDictionary<string, CompiledModel>(StringComparer.Ordinal);
+        foreach (var model in models)
+        {
+            var family = families.Families.FirstOrDefault(f => f.Id == model.Design.FamilyId);
+            if (family is null) { errors.Add($"{model.Id} : famille inconnue {model.Design.FamilyId}"); continue; }
+            try
+            {
+                var compiled = ModuleCompiler.Compile(model, family);
+                if (!modules.TryAdd(model.Id, compiled.Module)) { errors.Add($"Module en double : {model.Id}"); continue; }
+                if (compiled.Weapon is { } w && !weapons.TryAdd(w.Id, w)) { errors.Add($"Arme en double : {w.Id}"); continue; }
+                result[model.Id] = compiled;
+            }
+            catch (CatalogException ex) { errors.AddRange(ex.Errors); }
+        }
+        if (errors.Count > 0) throw new CatalogException(errors);
+        return result;
     }
 
     public static IReadOnlyDictionary<string, MissileDef> LoadMissiles(string json)

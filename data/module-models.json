@@ -1,0 +1,15 @@
+{
+  "_comment": "Modèles homologués de référence, compilés depuis les familles revues (module-families.json) vers le moteur de bataille (GO du 14/12). Un modèle par famille branchée, taille calquée sur le module de niveau 1 qu'il doit remplacer. Retenu (CODE), valeurs de départ ; les classes de designs.json ne les emploient pas encore.",
+  "models": [
+    { "id": "generator.ref", "family": "generator", "name": "Générateur de référence", "size": 2, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "thruster.ref", "family": "thruster", "name": "Propulseur de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "sensor.ref", "family": "sensor", "name": "Senseur de référence", "size": 1, "targetRange": 10, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "deflector.ref", "family": "deflector", "name": "Déflecteur de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "jammer.ref", "family": "jammer", "name": "Brouilleur de référence", "size": 1, "targetRange": 10, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "tank.ref", "family": "tank", "name": "Réservoir de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "magazine.ref", "family": "magazine", "name": "Soute de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "rack.ref", "family": "rack", "name": "Rack de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "cannon.heavy.ref", "family": "cannon", "name": "Canon lourd de référence", "size": 2, "dimensions": { "calibre": 4, "mounts": 1 }, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "cannon.light.ref", "family": "cannon", "name": "Canon léger de référence", "size": 1, "dimensions": { "calibre": 1, "mounts": 3 }, "designer": "Bureau d'études de référence", "date": "tranche 1" }
+  ]
+}
