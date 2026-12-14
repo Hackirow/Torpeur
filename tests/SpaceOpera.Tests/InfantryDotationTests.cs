@@ -16,11 +16,11 @@ public class InfantryDotationTests
     [Fact]
     public void Line_company_matches_level_zero_values()
     {
-        // n° 1108 : Choc 6, Feu 4 (portée 2), Défense 6, Reco 4, Camouflage 6, Pénétration 2, Destruction 3, Protection 2,
-        // Manœuvre 3, poids 2 ; 90 soldats, 8 experts, 2 officiers ; 100 rations, 10 munitions ; 4 points (n° 1110).
+        // n° 1108 en base 100 (n° 1113) : Choc 60, Feu 40 (portée 2), Défense 60, Reco 40, Camouflage 60, Pénétration 20,
+        // Destruction 30, Protection 20, Manœuvre 30, poids 20 ; 90 soldats, 8 experts, 2 officiers ; 100 rations, 10 munitions ; 4 points (n° 1110).
         var s = Sheet();
         Assert.Empty(s.Issues);
-        Assert.Equal(new double[] { 6, 4, 2, 6, 4, 6, 2, 3, 2, 3, 2, 10, 100, 2, 4 },
+        Assert.Equal(new double[] { 60, 40, 2, 60, 40, 60, 20, 30, 20, 30, 20, 10, 100, 2, 4 },
             new[] { "shock", "fire", "range", "defense", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "ammoCarried", "rations", "officers", "price" }.Select(id => V(s, id)));
         Assert.Equal((90, 8), (s.Sailors, s.Specialists));
     }
@@ -28,10 +28,10 @@ public class InfantryDotationTests
     [Fact]
     public void Support_and_armor_follow_the_review()
     {
-        // Appui 2 : Feu +4, Pénétration +2, Choc −2, poids +2 ; protection 3 = exosquelette, Manœuvre 3 ; prix +1 par cran.
+        // Appui 2 : Feu +40, Pénétration +20, Choc −20, poids +20 ; protection 3 = exosquelette, Manœuvre 30 ; prix +1 par cran.
         var s = Sheet(dims: [("support", 2), ("armor", 3)]);
-        Assert.Equal((8.0, 4.0, 4.0, 5.0, 7.0, 3.0, 9.0), (V(s, "fire"), V(s, "penetration"), V(s, "shock"), V(s, "protection"), V(s, "weight"), V(s, "maneuver"), V(s, "price")));
-        Assert.Equal(1.0, V(Sheet(dims: [("armor", 2)]), "maneuver"));
+        Assert.Equal((80.0, 40.0, 40.0, 50.0, 70.0, 30.0, 9.0), (V(s, "fire"), V(s, "penetration"), V(s, "shock"), V(s, "protection"), V(s, "weight"), V(s, "maneuver"), V(s, "price")));
+        Assert.Equal(10.0, V(Sheet(dims: [("armor", 2)]), "maneuver"));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class InfantryDotationTests
     {
         var s = Sheet(sliders: [("posture", 2), (ModuleDesigner.Automation, 2)]);
         Assert.Equal(4.0, V(s, "price"));
-        Assert.Equal(6.0, V(s, "fire"));
+        Assert.Equal(60.0, V(s, "fire"));
         Assert.Equal(12, s.Specialists);
         Assert.Equal(98, s.Sailors + s.Specialists);
         Assert.DoesNotContain(ModuleDesigner.SlidersOf(Family), sl => sl.Label == "Automatisation");
