@@ -146,22 +146,17 @@ public sealed class ModuleWorkshop : Window
         }
 
         _controls.Children.Add(Caption("Taille (emplacements)"));
-        var size = new NumericUpDown { Minimum = 1, Maximum = ModuleDesigner.MaxSize, Increment = 1, Value = _design.Size, FormatString = "0" };
-        size.ValueChanged += (_, e) => Update(_design with { Size = (int)(e.NewValue ?? 1) });
+        var size = new SizeStepper { Min = 1, Max = ModuleDesigner.MaxSize, Value = _design.Size };
+        size.ValueChanged += v => Update(_design with { Size = v });
         _controls.Children.Add(size);
 
-        // Dimensions (n° 973) : pas à pas en cases pleines sur cases vides, même dessin que le plan (planche ART 25) ;
-        // la taille suit la taille minimale qu'elles imposent.
+        // Dimensions (n° 973) : même réglage que la taille (n° 983) ; la taille suit la taille minimale qu'elles imposent.
         foreach (var dim in _family.Dimensions ?? [])
         {
-            var caption = Caption("");
-            var step = new DimensionSteps { Min = dim.Min, Max = dim.Max, Value = ModuleDesigner.Dimension(dim, _design) };
-            void Label(int v) => caption.Text = $"{dim.Label} {DimensionSteps.Label(v, dim.Min, dim.Max)}"
-                + (dim.Minus is { } m && dim.Plus is { } pl ? $"  ({m} ↔ {pl})" : "");
-            Label(step.Value);
+            var caption = Caption(dim.Label + (dim.Minus is { } m && dim.Plus is { } pl ? $"  ({m} ↔ {pl})" : ""));
+            var step = new SizeStepper { Min = dim.Min, Max = dim.Max, Value = ModuleDesigner.Dimension(dim, _design) };
             step.ValueChanged += v =>
             {
-                Label(v);
                 var dims = new SortedDictionary<string, int>(StringComparer.Ordinal);
                 foreach (var (k, x) in _design.Dimensions ?? new SortedDictionary<string, int>()) dims[k] = x;
                 dims[dim.Id] = v;
@@ -326,59 +321,77 @@ public sealed class NotchSelector : Control
 }
 
 /// <summary>
-/// Dimension réglée pas à pas (n° 973) : une case par pas jusqu'au maximum, pleines jusqu'à la valeur (planche ART 25).
-/// En conception la valeur est en chartreuse ; sur le plan, figée, en faux-blanc (<see cref="Draw"/>).
+/// Réglage de taille et de dimension (n° 983, planches ART 25-26 v108) : le nombre dans une case unique 2 × 2 de taille
+/// fixe (unité 12 : 24 × 24, contour 1,2, chiffre de 14 en gras), à droite un bouton 1 × 1 vert « + » et dessous un
+/// rouge « − », signes blancs en gras ; « / max » en gris à droite. Conception : chartreuse, boutons actifs, estompés
+/// (0,35) en butée. Plan figé : faux-blanc, boutons à 0,35 (<see cref="Draw"/>).
 /// </summary>
-public sealed class DimensionSteps : Control
+public sealed class SizeStepper : Control
 {
+    private const double U = 12;
+    private static readonly Color Plus = Color.Parse("#4C9A2A");
+    private static readonly Color Minus = Color.Parse("#C8372D");
+    private static readonly Typeface BoldFace = new(FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
+    private static readonly Typeface NormalFace = new(FontFamily.Default);
+    private int _value = 1;
+
     public int Min { get; set; } = 1;
     public int Max { get; set; } = 4;
-    public int Value { get; set; } = 1;
+    public int Value { get => _value; set { _value = value; InvalidateVisual(); } }
     public event Action<int>? ValueChanged;
-    private const double Gap = 2;
 
-    public DimensionSteps()
+    public SizeStepper()
     {
-        Height = 12;
-        MinWidth = 200;
+        Height = 2 * U;
+        Width = 3 * U + 60;
+        HorizontalAlignment = HorizontalAlignment.Left;
         Cursor = new Cursor(StandardCursorType.Hand);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
-        int count = Count(Min, Max);
-        double cell = (Bounds.Width - Gap * (count - 1)) / count;
-        int first = Min < 0 ? Min : 1;
-        int n = Math.Clamp((int)(e.GetPosition(this).X / (cell + Gap)) + first, Min, Max);
+        var p = e.GetPosition(this);
+        if (p.X < 2 * U || p.X > 3 * U) return;
+        int n = Math.Clamp(Value + (p.Y < U ? 1 : -1), Min, Max);
         if (n == Value) return;
         Value = n;
-        InvalidateVisual();
         ValueChanged?.Invoke(n);
     }
 
-    public override void Render(DrawingContext context) =>
-        Draw(context, new Rect(0, 1, Bounds.Width, 10), Value, Min, Max, Palette.Chartreuse);
+    public override void Render(DrawingContext context) => Draw(context, new Point(0, 0), Value, Min, Max, true);
 
-    /// <summary>Nombre de cases : une par pas de 1 au maximum ; dimension signée (générateur) : une par pas de min à max.</summary>
-    public static int Count(int min, int max) => min < 0 ? max - min + 1 : max;
+    /// <summary>Valeur affichée : « +2 » pour une dimension signée (générateur, n° 982).</summary>
+    public static string Show(int value, int min) => min < 0 && value > 0 ? $"+{value}" : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Libellé de la valeur : « 4 / 10 », ou « +2 » pour une dimension signée.</summary>
-    public static string Label(int value, int min, int max) => min < 0 ? (value > 0 ? $"+{value}" : $"{value}") : $"{value} / {max}";
+    /// <summary>Borne affichée à droite : « / max », ou « / ±max » pour une dimension signée.</summary>
+    public static string Bound(int min, int max) => min < 0 ? $"/ ±{max}" : $"/ {max}";
 
-    public static void Draw(DrawingContext c, Rect area, int value, int min, int max, Color fill)
+    public static void Draw(DrawingContext c, Point at, int value, int min, int max, bool active)
     {
-        var outline = new Pen(Palette.Brush(Color.Parse("#8A949C")), 1);
-        int count = Count(min, max);
-        double cell = (area.Width - Gap * (count - 1)) / count;
-        for (int i = 0; i < count; i++)
+        var ink = active ? Palette.Chartreuse : Palette.FauxBlanc;
+        var box = new Rect(at.X, at.Y, 2 * U, 2 * U);
+        c.DrawRectangle(Palette.Brush(Palette.FauxNoir), new Pen(Palette.Brush(ink), 1.2), box.Deflate(0.6));
+        Centered(c, Show(value, min), box, 14, ink);
+        Button(c, new Rect(at.X + 2 * U, at.Y, U, U), Plus, "+", active && value < max);
+        Button(c, new Rect(at.X + 2 * U, at.Y + U, U, U), Minus, "−", active && value > min);
+        var bound = new FormattedText(Bound(min, max), System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            NormalFace, 12, Palette.Brush(Color.Parse("#8A949C")));
+        c.DrawText(bound, new Point(at.X + 3 * U + 8, at.Y + U - bound.Height / 2));
+    }
+
+    private static void Button(DrawingContext c, Rect r, Color color, string sign, bool enabled)
+    {
+        using (c.PushOpacity(enabled ? 1 : 0.35))
         {
-            var r = new Rect(area.X + i * (cell + Gap), area.Y, cell, area.Height);
-            // Signée : une seule case pleine, comme un cran, trait au neutre ; sinon cases pleines jusqu'à la valeur.
-            bool full = min < 0 ? min + i == value : i < value;
-            if (full) { c.DrawRectangle(Palette.Brush(fill), null, r); continue; }
-            c.DrawRectangle(Palette.Brush(Palette.FauxNoir), outline, r);
-            if (min < 0 && min + i == 0) c.DrawLine(outline, new Point(r.Center.X, r.Top + 2), new Point(r.Center.X, r.Bottom - 2));
+            c.DrawRectangle(Palette.Brush(color), null, r.Deflate(0.5));
+            Centered(c, sign, r, 11, Colors.White);
         }
+    }
+
+    private static void Centered(DrawingContext c, string text, Rect r, double size, Color color)
+    {
+        var t = new FormattedText(text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BoldFace, size, Palette.Brush(color));
+        c.DrawText(t, new Point(r.Center.X - t.Width / 2, r.Center.Y - t.Height / 2));
     }
 }
 
@@ -513,20 +526,18 @@ public sealed class Blueprint : Control
         if (arc > 0)
             Text(c, $"ARC {arc}° · " + string.Join(", ", s.Family.Sectors).ToLowerInvariant(), center.X - 90, center.Y + (arc >= 360 ? radius + 10 : 18), 12, color: Dim);
 
-        // Dimensions (n° 973), sous l'arc : cases pleines sur cases vides (planche ART 25).
-        if (s.Family.Dimensions is { Count: > 0 } dimensions)
+        // Taille et dimensions (n° 973), sous l'arc : réglage figé (n° 983), libellé au-dessus, trois par ligne.
         {
-            double dx = gx0, dy = arc > 0 ? center.Y + (arc >= 360 ? radius + 10 : 18) + 40 : gridBottom + 64;
+            var items = new List<(string Label, int Value, int Min, int Max)> { ("Taille (empl.)", size, 1, ModuleDesigner.MaxSize) };
+            foreach (var d in s.Family.Dimensions ?? []) items.Add((d.Label, ModuleDesigner.Dimension(d, s.Design), d.Min, d.Max));
+            double dx = gx0, dy = arc > 0 ? center.Y + (arc >= 360 ? radius + 10 : 18) + 36 : gridBottom + 64;
             Text(c, "DIMENSIONS", dx, dy, 11, color: Dim);
             dy += 18;
-            foreach (var d in dimensions)
+            for (int i = 0; i < items.Count; i++)
             {
-                int v = ModuleDesigner.Dimension(d, s.Design);
-                int count = DimensionSteps.Count(d.Min, d.Max);
-                Text(c, d.Label, dx, dy - 2, 13);
-                DimensionSteps.Draw(c, new Rect(dx + 160, dy + 2, 12 * count + 2 * (count - 1), 10), v, d.Min, d.Max, Palette.FauxBlanc);
-                Text(c, DimensionSteps.Label(v, d.Min, d.Max), dx + 160 + 14 * count + 6, dy - 2, 13, true);
-                dy += 20;
+                double x = dx + (i % 3) * 150, y = dy + (i / 3) * 50;
+                Text(c, items[i].Label, x, y, 12, color: Dim);
+                SizeStepper.Draw(c, new Point(x, y + 18), items[i].Value, items[i].Min, items[i].Max, false);
             }
         }
 
