@@ -428,7 +428,7 @@ public sealed class Blueprint : Control
     private static readonly Dictionary<string, string> GroupLabels = new(StringComparer.Ordinal)
     {
         ["energy"] = "ÉNERGIE ET MOBILITÉ", ["detection"] = "DÉTECTION ET PROTECTION", ["logistics"] = "LOGISTIQUE",
-        ["weapons"] = "ARMES", ["management"] = "MANAGEMENT",
+        ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES",
     };
 
     public Blueprint()
@@ -576,7 +576,8 @@ public sealed class Blueprint : Control
         }
         ty += 12;
         Text(c, "ÉQUIPAGE", tx, ty, 11, color: Dim);
-        Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
+        if (s.Family.CrewPending) Text(c, "à fixer", tx + 100, ty - 2, 13, true);
+        else Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
         ty += 26;
 
         // Pastilles de ressources : contour fin sur fond sombre, pictogramme noir ou blanc selon la clarté (n° 888).

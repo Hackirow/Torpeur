@@ -267,4 +267,27 @@ public class ModuleDesignerTests
         Assert.Contains(ex.Errors, e => e.Contains("tubes"));
         Assert.Contains(ex.Errors, e => e.Contains("calculé plus bas b"));
     }
+
+    [Fact]
+    public void Crew_and_parasite_modules_match_the_review()
+    {
+        // n° 1003 : 3 emplacements dont 1 de cabines = 40 couchettes et 6 cabines.
+        var quarters = ModuleDesigner.Compute(Family("quarters"), Dimensioned("quarters", 3, ("cabinSlots", 1)));
+        Assert.Equal(40, quarters.Line("bunks")!.Total);
+        Assert.Equal(6, quarters.Line("cabins")!.Total);
+        Assert.Contains(ModuleDesigner.Compute(Family("quarters"), Dimensioned("quarters", 1, ("cabinSlots", 2))).Issues, i => i.Contains("Quartiers"));
+        // n° 999 : une compagnie d'environ 120 hommes tient en 4 emplacements (3 de soldats, 1 d'officiers).
+        var barracks = ModuleDesigner.Compute(Family("barracks"), Dimensioned("barracks", 4, ("officerSlots", 1)));
+        Assert.Equal(120, barracks.Line("soldiers")!.Total);
+        Assert.Equal(8, barracks.Line("officers")!.Total);
+        // n° 1004, 1005 : Foyer au cran lourd « loisirs » = loisirs ×1,5, lits ×0,5.
+        var foyer = ModuleDesigner.Compute(Family("foyer"), Design("foyer", 1, ("care", 2)));
+        Assert.Equal(30, foyer.Line("leisure")!.Total!.Value, 6);
+        Assert.Equal(2.5, foyer.Line("beds")!.Total!.Value, 6);
+        // n° 993 : hangar de 2 emplacements = 4 places, 4 traitées par round.
+        var hangar = ModuleDesigner.Compute(Family("hangar"), Design("hangar", 2));
+        Assert.Equal(4, hangar.Line("places")!.Total);
+        Assert.Equal(4, hangar.Line("throughput")!.Total);
+        Assert.True(Family("hangar").CrewPending);
+    }
 }

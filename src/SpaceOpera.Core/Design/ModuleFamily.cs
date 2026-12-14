@@ -78,7 +78,8 @@ public sealed record StorageRule(string Resource, double FillMassPer = 0);
 /// Famille de modules navals (n° 789) : base commune (taille, masse, équipage) plus ses propriétés propres,
 /// ses curseurs et son arc (n° 847, 848). <see cref="TargetRange"/> : portée cible de conception (n° 861).
 /// <see cref="Dimensions"/> : réglages pas à pas (n° 973) ; <see cref="MinSize"/> : formule de la taille minimale
-/// (canon : calibre × affûts ≤ 4 par emplacement, n° 890).
+/// (canon : calibre × affûts ≤ 4 par emplacement, n° 890). <see cref="CrewPending"/> : équipage pas encore chiffré
+/// par la revue, affiché « à fixer ».
 /// </summary>
 public sealed record ModuleFamilyDef(
     string Id,
@@ -97,7 +98,8 @@ public sealed record ModuleFamilyDef(
     string? GlossaryKey = null,
     IReadOnlyList<DesignDimension>? Dimensions = null,
     string? MinSize = null,
-    IReadOnlyList<DesignCheck>? Checks = null)
+    IReadOnlyList<DesignCheck>? Checks = null,
+    bool CrewPending = false)
 {
     public DesignProperty? Property(string id) => Properties.FirstOrDefault(p => p.Id == id);
 }
