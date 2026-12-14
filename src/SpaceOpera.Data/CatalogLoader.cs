@@ -291,6 +291,8 @@ public static class CatalogLoader
                 known.Add(p.Id);
             }
             if (f.Storage is not null && !props.Contains("capacity")) errors.Add($"{f.Id} : module logistique sans capacité");
+            foreach (var dup in (f.Storage?.Choices ?? []).GroupBy(c => c.Resource).Where(g => g.Count() > 1))
+                errors.Add($"{f.Id} : ressource en double {dup.Key}");
         }
         if (errors.Count > 0) throw new CatalogException(errors);
         return families;
@@ -314,7 +316,7 @@ public static class CatalogLoader
             var design = new Core.Design.ModuleDesign(
                 m.GetProperty("family").GetString()!, Str(m, "name") ?? id, m.GetProperty("size").GetInt32(), Ints(m, "sliders"),
                 m.TryGetProperty("targetRange", out var tr) ? tr.GetDouble() : null, 1,
-                Str(m, "designer"), Str(m, "place"), Str(m, "date"), Ints(m, "dimensions"));
+                Str(m, "designer"), Str(m, "place"), Str(m, "date"), Ints(m, "dimensions"), Str(m, "resource"));
             result.Add(new ModuleModel(id, design));
         }
         return result;

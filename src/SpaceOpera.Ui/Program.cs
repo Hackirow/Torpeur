@@ -1,7 +1,7 @@
 // IHM de base de Torpeur (n° 441, Avalonia). Usage :
 //   SpaceOpera.Ui [graine] [doctrine attaquant] [doctrine défenseur] [--camp N] [--mj]
 //   SpaceOpera.Ui --screenshot fichier.png [graine] [round] [vue 0|1|2] [vaisseau] [--scenario id]   rendu sans écran
-//   SpaceOpera.Ui --atelier [famille] [plan|conception] [taille] [curseur=cran (−2 à +2) …] [dimension=valeur …] [responsable=… lieu=… date=…] [--screenshot fichier.png]
+//   SpaceOpera.Ui --atelier [famille] [plan|conception] [taille] [curseur=cran (−2 à +2) …] [dimension=valeur …] [responsable=… lieu=… date=…] [ressource=munitions|ordonnance|rations|pieces|civil] [--screenshot fichier.png]
 //     atelier des modules : plan d'ingénierie et conception par famille revue (consigne JB du 13/12)
 // Mode MJ (n° 852) : --mj (ou --debug, --triche), ou TORPEUR_MJ=1 dans l'environnement. Il ouvre la vérité, les deux
 // camps, le journal complet et la chronique de l'IA ; sans lui, le joueur (camp 0, ou --camp N) ne voit que ce que son
@@ -37,7 +37,7 @@ if (args.Length > 0 && args[0] == "--atelier")
     string? family = rest.Length > 0 && !rest[0].Contains('=') ? rest[0] : null;
     int tab = rest.Contains("conception") ? 1 : 0;
     int size = rest.Select(a => int.TryParse(a, CultureInfo.InvariantCulture, out int n) ? n : 0).FirstOrDefault(n => n > 0, 0);
-    string[] texts = ["portee=", "responsable=", "lieu=", "date="];
+    string[] texts = ["portee=", "responsable=", "lieu=", "date=", "ressource="];
     var sliders = rest.Where(a => a.Contains('=') && !texts.Any(t => a.StartsWith(t, StringComparison.Ordinal)))
         .ToDictionary(a => a.Split('=')[0], a => int.Parse(a.Split('=')[1], CultureInfo.InvariantCulture));
     string? rangeArg = rest.FirstOrDefault(a => a.StartsWith("portee=", StringComparison.Ordinal));
@@ -48,6 +48,7 @@ if (args.Length > 0 && args[0] == "--atelier")
         if (size > 0 || sliders.Count > 0 || range is not null) w.Apply(size, sliders, range);
         string? Arg(string key) => rest.FirstOrDefault(a => a.StartsWith(key + "=", StringComparison.Ordinal))?[(key.Length + 1)..];
         w.Sign(Arg("responsable"), Arg("lieu"), Arg("date"));
+        if (Arg("ressource") is { } resource) w.ChooseResource(resource);
         w.SetTab(tab);
         return w;
     }
