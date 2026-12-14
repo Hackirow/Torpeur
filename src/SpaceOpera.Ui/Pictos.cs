@@ -23,10 +23,17 @@ public static class Pictos
     public static readonly IReadOnlyDictionary<string, string> FamilyIcon = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["generator"] = "reacteur", ["thruster"] = "propulseur", ["hyperdrive"] = "distorpeur", ["sensor"] = "senseurs",
-        ["deflector"] = "deflecteur", ["jammer"] = "brouilleur", ["tank"] = "reservoir", ["magazine"] = "munitions",
-        ["rack"] = "rack", ["cannon"] = "canon", ["ray"] = "rayon", ["launcher"] = "lanceur", ["bridge"] = "pont",
-        ["central"] = "conduite", ["staff"] = "pont-amiral", ["workshop"] = "avaries", ["tower"] = "tour",
+        ["deflector"] = "deflecteur", ["jammer"] = "brouilleur", ["tank"] = "reservoir", ["store"] = "magasin",
+        ["hold"] = "soute", ["rack"] = "rack", ["cannon"] = "canon", ["ray"] = "rayon", ["launcher"] = "lanceur", ["bridge"] = "pont",
+        ["central"] = "central", ["staff"] = "pont-amiral", ["workshop"] = "avaries", ["tower"] = "tour",
         ["quarters"] = "quartiers", ["hangar"] = "baie", ["foyer"] = "foyer", ["barracks"] = "baraquement",
+    };
+
+    /// <summary>Anciennes clés ART et leur remplaçante (n° 1026-1028, planche v112) : un ancien export reste lisible.</summary>
+    public static readonly IReadOnlyDictionary<string, string> Aliases = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["munitions"] = "rack", ["cambuse"] = "magasin", ["fret"] = "soute", ["conduite"] = "central", ["hangar"] = "baie",
+        ["rack"] = "munitions", ["magasin"] = "cambuse", ["soute"] = "fret", ["central"] = "conduite",
     };
 
     public static void Load(string path)
@@ -50,7 +57,8 @@ public static class Pictos
     /// <summary>Icône de module de côté <paramref name="size"/> centrée en <paramref name="center"/>.</summary>
     public static bool DrawModule(DrawingContext c, string key, Point center, double size, Color empire, double opacity = 1)
     {
-        if (!_modules.TryGetValue(key, out var svg)) return false;
+        if (!_modules.TryGetValue(key, out var svg) && !(Aliases.TryGetValue(key, out var alias) && _modules.TryGetValue(alias, out svg)))
+            return false;
         using (c.PushOpacity(opacity))
         using (c.PushTransform(Matrix.CreateScale(size / 28, size / 28) * Matrix.CreateTranslation(center.X, center.Y)))
             Draw(c, svg, col => col.Equals(ExportEmpire, StringComparison.OrdinalIgnoreCase) ? empire : Color.Parse(col));

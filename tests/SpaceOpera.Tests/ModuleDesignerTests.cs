@@ -296,4 +296,29 @@ public class ModuleDesignerTests
         Assert.Equal(10, tower.Line("bays")!.Total);
         Assert.Equal(0, quarters.Crew); // n° 1011
     }
+
+    [Fact]
+    public void Storage_resource_is_chosen_at_design_time()
+    {
+        // n° 1026 : le Rack porte munitions (100) ou ordonnance (10), le Magasin vivres ou pièces (100), une ressource par modèle.
+        var ammo = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "munitions" });
+        var ordnance = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "ordonnance" });
+        Assert.Equal(("munitions", 75.0), (ammo.Storage!.Resource, ammo.Storage.Capacity!.Value));
+        Assert.Equal(("ordonnance", 7.5), (ordnance.Storage!.Resource, ordnance.Storage.Capacity!.Value));
+        Assert.True(ammo.Storage.Volatile);
+        var parts = ModuleDesigner.Compute(Family("store"), Design("store", 2) with { Resource = "pieces" });
+        Assert.Equal(150, parts.Storage!.Capacity);
+        Assert.False(parts.Storage.Volatile);
+        Assert.Equal("rations", ModuleDesigner.Compute(Family("store"), Design("store", 1)).Storage!.Resource);
+    }
+
+    [Fact]
+    public void Civil_hold_capacity_is_still_to_be_set_and_foreign_resource_is_refused()
+    {
+        var hold = ModuleDesigner.Compute(Family("hold"), Design("hold", 1));
+        Assert.Null(hold.Storage!.Capacity);
+        Assert.Empty(hold.Issues);
+        Assert.Contains(ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "rations" }).Issues,
+            i => i.Contains("rations", StringComparison.Ordinal));
+    }
 }
