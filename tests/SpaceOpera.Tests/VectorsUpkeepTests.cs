@@ -117,14 +117,28 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
-    public void Bays_launch_at_most_two_places_each_per_round()
+    public void Sorties_are_capped_by_bays_and_towers()
     {
+        // n° 994 : chaque round, le plus petit du débit des baies (2 places chacune, n° 993) et des opérations des Tours.
         var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
-        int bays = carrier.Modules.Count(m => m.Def.EffectsOf<Bay>().Any());
         var state = new BattleState { Seed = 1, Ships = [carrier] };
         var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, ParasiteMission.Protect)]);
         int launched = journal.Events.Where(e => e.Type == "ParasitesLaunched").Sum(e => (int)e.Values[1]);
-        Assert.Equal(Math.Min(16, bays * Launch.PlacesPerBayPerRound), launched);
+        int bays = carrier.Modules.Count(m => m.Def.EffectsOf<Bay>().Any());
+        int towers = carrier.Modules.Count(m => m.Def.EffectsOf<FlightControl>().Any());
+        Assert.Equal(Math.Min(bays * Bay.DefaultThroughput, towers * 2), Launch.SortieCeiling(carrier));
+        Assert.Equal(Launch.SortieCeiling(carrier), launched);
+    }
+
+    [Fact]
+    public void Without_a_served_tower_nothing_sorties()
+    {
+        var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
+        foreach (var tower in carrier.Modules.Where(m => m.Def.EffectsOf<FlightControl>().Any())) tower.CellsAlive = 0;
+        var state = new BattleState { Seed = 1, Ships = [carrier] };
+        var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, ParasiteMission.Protect)]);
+        Assert.DoesNotContain(journal.Events, e => e.Type == "ParasitesLaunched");
+        Assert.Equal(0, Launch.TowerOperations(carrier));
     }
 
     [Fact]
