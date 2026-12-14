@@ -6,6 +6,7 @@
     { "id": "logistics", "label": "Logistique", "ready": true },
     { "id": "weapons", "label": "Armes", "ready": true },
     { "id": "management", "label": "Management", "ready": true },
+    { "id": "maintenance", "label": "Maintenance", "ready": true },
     { "id": "crew", "label": "Équipage et parasites", "ready": true },
     { "id": "infantry", "label": "Terrestre · infanterie", "ready": true }
   ],
@@ -296,17 +297,42 @@
       ]
     },
     {
-      "id": "workshop", "label": "Atelier", "group": "management", "arc": 0, "sectors": ["Cœur"],
-      "sailors": 4, "specialists": 0, "decisions": "n° 935-937, 948, 950",
+      "id": "workshop", "label": "Atelier", "group": "maintenance", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 4, "specialists": 0, "decisions": "n° 1036, 1037, 1040-1042, 1045",
+      "dimensions": [
+        { "id": "repairSize", "label": "Taille des réparations", "min": 0, "max": 1, "default": 0, "options": ["légère", "lourde"], "note": "Légère : pannes et cases endommagées ; lourde : aussi un module entier endommagé ; un module détruit revient au chantier (n° 1041)" }
+      ],
       "properties": [
-        { "id": "maintenance", "label": "Maintenance", "unit": "points", "perSlot": 5, "note": "1 par 10 modules (n° 936)" },
-        { "id": "repair", "label": "Réparation", "unit": "cases/round", "perSlot": 1, "note": "n° 948" },
+        { "id": "upkeep", "label": "Entretien", "unit": "modules suivis", "perSlot": 5, "note": "Au-delà, l'usure coûte double en pièces (n° 1040, 1042, 1045)" },
+        { "id": "cadence", "label": "Cadence", "unit": "cases/round", "perSlot": 1, "note": "n° 1040, 1045" },
+        { "id": "consumption", "label": "Consommation", "unit": "pièces/case", "perSlot": 1, "aggregate": "Rate", "note": "n° 1040, 1045" },
+        { "id": "flow", "label": "Flux de pièces", "unit": "pièces/round", "formula": "cadence * consumption", "aggregate": "Rate", "note": "Cadence × consommation, sans valeur propre (n° 1037, 1040)" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [],
       "sliders": [
-        { "id": "yard", "label": "Chantier", "minus": "maintenance", "plus": "réparation", "effects": [ { "property": "repair", "percent": 1 }, { "property": "maintenance", "percent": -1 } ], "note": "n° 948" }
+        { "id": "pace", "label": "Spécialisation", "minus": "efficience", "plus": "cadence", "effects": [ { "property": "cadence", "percent": 1 }, { "property": "consumption", "percent": 1 } ], "note": "Plus de cases par round contre plus de pièces par case (n° 1041)" }
       ]
+    },
+    {
+      "id": "yard", "label": "Chantier", "group": "maintenance", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 4, "specialists": 1, "decisions": "n° 1035, 1038, 1043-1046",
+      "dimensions": [
+        { "id": "specialty", "label": "Spécialité", "min": 0, "max": 2, "default": 0, "options": ["réparation", "assemblage", "réforme"], "note": "× 1,5 dans sa spécialité, × 0,5 hors de sa spécialité (n° 1044) ; réparation par défaut, Retenu (CODE)" }
+      ],
+      "properties": [
+        { "id": "capacity", "label": "Capacité", "unit": "emplacements", "perSlot": 2, "note": "Taille maximale du module traité (n° 1043, 1045)" },
+        { "id": "cadence", "label": "Cadence", "unit": "cases/jour", "perSlot": 2, "note": "Emplacements posés ou refaits par jour, hors combat (n° 1043, 1045)" },
+        { "id": "repairRate", "label": "En réparation", "unit": "cases/jour", "formula": "cadence * (0.5 + specialty_0)", "aggregate": "Rate", "note": "n° 1044" },
+        { "id": "assemblyRate", "label": "En assemblage", "unit": "cases/jour", "formula": "cadence * (0.5 + specialty_1)", "aggregate": "Rate" },
+        { "id": "refitRate", "label": "En réforme", "unit": "cases/jour", "formula": "cadence * (0.5 + specialty_2)", "aggregate": "Rate" },
+        { "id": "queues", "label": "Files", "unit": "projets", "perSlot": 1, "aggregate": "Rate", "note": "Un projet par module de base (n° 1038)" },
+        { "id": "consumption", "label": "Consommation", "unit": "pièces/case", "perSlot": 1, "aggregate": "Rate", "note": "Modules neufs pris aux Soutes du porteur ou de la base (n° 1043)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": []
     },
     {
       "id": "tower", "label": "Tour", "group": "management", "arc": 0, "sectors": ["Cœur"],

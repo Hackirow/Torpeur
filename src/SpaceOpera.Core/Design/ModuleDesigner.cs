@@ -76,11 +76,19 @@ public static class ModuleDesigner
     public static int Dimension(DesignDimension dimension, ModuleDesign design) =>
         design.Dimensions is { } d && d.TryGetValue(dimension.Id, out int v) ? v : dimension.Default;
 
+    /// <summary>Libellé de l'option retenue d'une dimension à options, sinon null.</summary>
+    public static string? OptionLabel(DesignDimension dimension, ModuleDesign design) =>
+        dimension.Options is { Count: > 0 } o ? o[Math.Clamp(Dimension(dimension, design), 0, o.Count - 1)] : null;
+
     private static Dictionary<string, double> DimensionValues(ModuleFamilyDef family, ModuleDesign design)
     {
         var vars = new Dictionary<string, double>(StringComparer.Ordinal);
         foreach (var dim in family.Dimensions ?? [])
-            vars[dim.Id] = Math.Clamp(Dimension(dim, design), dim.Min, dim.Max);
+        {
+            int value = Math.Clamp(Dimension(dim, design), dim.Min, dim.Max);
+            vars[dim.Id] = value;
+            for (int i = 0; i < (dim.Options?.Count ?? 0); i++) vars[dim.OptionVariable(i)] = i == value ? 1 : 0;
+        }
         return vars;
     }
 
