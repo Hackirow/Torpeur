@@ -53,6 +53,8 @@ public sealed record DesignSlider(
 /// Dimension d'un module (n° 973) : tout ce qui n'est pas un curseur, réglé pas à pas (calibre, affûts…). Elle nourrit
 /// les formules ; ses <see cref="Effects"/> éventuels donnent <c>Percent</c> % par pas, comme un curseur sans la règle
 /// un pour un (générateur, n° 982). <see cref="Unit"/> : libellé du pas (« × 10 % »…).
+/// <see cref="Options"/> : dimension à options exclusives (taille des réparations, spécialité du chantier, n° 1041, 1044) ;
+/// la valeur est l'indice de l'option retenue, et les formules lisent aussi <c>id_i</c> = 1 pour l'option retenue, 0 sinon.
 /// </summary>
 public sealed record DesignDimension(
     string Id,
@@ -63,7 +65,12 @@ public sealed record DesignDimension(
     string? Note = null,
     IReadOnlyList<SliderEffect>? Effects = null,
     string? Minus = null,
-    string? Plus = null);
+    string? Plus = null,
+    IReadOnlyList<string>? Options = null)
+{
+    /// <summary>Nom de la variable de formule qui vaut 1 quand l'option <paramref name="index"/> est retenue.</summary>
+    public string OptionVariable(int index) => $"{Id}_{index}";
+}
 
 /// <summary>Part d'une répartition (n° 1007) : libellé court et formule du nombre d'emplacements qu'elle occupe.</summary>
 public sealed record SplitPart(string Label, string Slots);
