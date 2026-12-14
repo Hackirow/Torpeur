@@ -37,7 +37,7 @@ public static class Energy
                 case Jammer: return Rank(EnergyUse.Jammers);
                 case FireControl: return Rank(EnergyUse.FireControl);
                 case Bay or FlightControl: return Rank(EnergyUse.Bays);
-                case DamageControl: return Rank(EnergyUse.DamageControl);
+                case DamageControl or Workshop: return Rank(EnergyUse.DamageControl);
             }
         return order.Count + 1;
     }

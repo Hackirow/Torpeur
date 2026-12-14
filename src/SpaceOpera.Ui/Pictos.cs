@@ -25,7 +25,7 @@ public static class Pictos
         ["generator"] = "reacteur", ["thruster"] = "propulseur", ["hyperdrive"] = "distorpeur", ["sensor"] = "senseurs",
         ["deflector"] = "deflecteur", ["jammer"] = "brouilleur", ["tank"] = "reservoir", ["magazine"] = "munitions",
         ["rack"] = "rack", ["cannon"] = "canon", ["ray"] = "rayon", ["launcher"] = "lanceur", ["bridge"] = "pont",
-        ["central"] = "conduite", ["staff"] = "pont-amiral", ["workshop"] = "avaries", ["tower"] = "tour",
+        ["central"] = "conduite", ["staff"] = "pont-amiral", ["workshop"] = "avaries", ["yard"] = "chantier", ["tower"] = "tour",
         ["quarters"] = "quartiers", ["hangar"] = "baie", ["foyer"] = "foyer", ["barracks"] = "baraquement",
     };
 

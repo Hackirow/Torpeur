@@ -130,6 +130,7 @@ public static class Damage
         if (boom.NextBelow(capacity) >= module.Stock) return;
         int damage = module.Stock / 10;
         module.Stock = 0;
+        module.Exploded = true;
         var e = journal.Add(state.Round, "Damage", "Explosion", -1, target.Id.Value, cause, (int)module.Sector, moduleIndex, damage);
         for (int i = 0; i < damage && target.Status != ShipStatus.Destroyed; i++)
             DestroyCell(state, target, module.Sector, ref rng, journal, e, chain + 1);

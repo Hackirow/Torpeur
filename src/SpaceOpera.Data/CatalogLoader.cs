@@ -269,7 +269,14 @@ public static class CatalogLoader
             // Formules : dimensions, taille et propriétés déjà calculées (plus haut dans la fiche) seulement.
             var known = new HashSet<string>((f.Dimensions ?? []).Select(d => d.Id), StringComparer.Ordinal) { "size" };
             foreach (var d in f.Dimensions ?? [])
+            {
                 if (d.Min > d.Max || d.Default < d.Min || d.Default > d.Max) errors.Add($"{f.Id} : bornes de la dimension {d.Id} invalides");
+                if (d.Options is { } options)
+                {
+                    if (d.Min != 0 || d.Max != options.Count - 1) errors.Add($"{f.Id} : la dimension {d.Id} doit aller de 0 à {options.Count - 1} (une valeur par option)");
+                    for (int i = 0; i < options.Count; i++) known.Add(d.OptionVariable(i));
+                }
+            }
             foreach (var e in (f.Dimensions ?? []).SelectMany(d => d.Effects ?? []).Where(e => !props.Contains(e.Property)))
                 errors.Add($"{f.Id} : dimension sur une propriété inconnue {e.Property}");
             foreach (var id in (f.Split ?? []).SelectMany(sp => Core.Design.Formula.Identifiers(sp.Slots)).Where(id => !known.Contains(id)))
@@ -435,6 +442,7 @@ public static class CatalogLoader
             "Tower" => new FlightControl(Int("operations"), Int("supervised"), energy),
             "Command" => new Command(Int("crewCapacity"), energy),
             "DamageControl" => new DamageControl(Int("roundsPerRepair"), energy),
+            "Workshop" => new Workshop(Int("upkeep"), Int("cellsPercent"), Int("partsPercent"), e.TryGetProperty("heavy", out var h) && h.GetBoolean(), energy),
             "Infirmary" => new Infirmary(energy),
             "HyperDrive" => new HyperDrive(Dbl("maxMass"), energy),
             "Storage" => new Storage(Enum.Parse<StockKind>(e.GetProperty("stock").GetString()!), Int("capacity")),
