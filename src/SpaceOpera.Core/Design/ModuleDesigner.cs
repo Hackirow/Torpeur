@@ -96,6 +96,9 @@ public static class ModuleDesigner
     public static int MinSizeOf(ModuleFamilyDef family, ModuleDesign design) =>
         family.MinSize is { } f ? (int)Math.Ceiling(Formula.Evaluate(f, DimensionValues(family, design))) : 1;
 
+    /// <summary>Variable de formule qui vaut le cran du curseur (−2 à +2 pour un axe).</summary>
+    public static string NotchVariable(string sliderId) => "n_" + sliderId;
+
     /// <summary>Cran choisi, ou le cran central par défaut (n° 972 : neutre d'un axe, 25 % de sécurité).</summary>
     public static int Notch(DesignSlider slider, ModuleDesign design) =>
         design.Sliders.TryGetValue(slider.Id, out int n) ? n : slider.Steps is { } st ? st.Count / 2 : 0;
@@ -150,6 +153,8 @@ public static class ModuleDesigner
         int minSize = MinSizeOf(family, design);
         if (size < minSize) issues.Add($"Taille insuffisante : {size} emplacement(s) pour {minSize} requis");
         vars["size"] = size;
+        // Cran de chaque curseur, lisible par les formules et les contrôles (portée de l'artillerie, n° 1129).
+        foreach (var slider in sliders) vars[NotchVariable(slider.Id)] = Math.Clamp(Notch(slider, design), Range(slider).Min, Range(slider).Max);
         foreach (var (id, value) in design.Sliders.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var slider = sliders.FirstOrDefault(s => s.Id == id);

@@ -1,0 +1,56 @@
+namespace SpaceOpera.Tests;
+
+using SpaceOpera.Core.Design;
+
+/// <summary>Dotation d'artillerie (n° 1127-1132) : batterie moyenne tractée de niveau 0, trois axes, spécialités.</summary>
+public class ArtilleryDotationTests
+{
+    private static ModuleFamilyDef Family => TestData.Catalog.ModuleFamilies.Family("artillery");
+
+    private static ModuleSheet Sheet((string Id, int Value)[]? sliders = null, (string Id, int Value)[]? dims = null) =>
+        ModuleDesigner.Compute(Family, new ModuleDesign("artillery", "Batterie", 1,
+            (sliders ?? []).ToDictionary(s => s.Id, s => s.Value), Dimensions: (dims ?? []).ToDictionary(d => d.Id, d => d.Value)));
+
+    private static double V(ModuleSheet s, string id) => s.Line(id)!.Total!.Value;
+
+    [Fact]
+    public void Medium_towed_battery_matches_level_zero_values()
+    {
+        // n° 1131 : portée 3, Choc 10, Feu 80, Défense 30, Reco 20, Camouflage 40, Pénétration 50, Destruction 70, Protection 20,
+        // Manœuvre 30, poids 60, Cohésion 50, Communications et Détection 40 ; 64/14/2 ; 80 rations, 2 munitions par action, 10 emportées, 1 Carburant.
+        var s = Sheet();
+        Assert.Empty(s.Issues);
+        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 70, 20, 30, 60, 50, 40, 40, 80, 2, 10, 1, 2 },
+            new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerAction", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
+        Assert.Equal((64, 14), (s.Sailors, s.Specialists));
+    }
+
+    [Fact]
+    public void Reach_against_power_sets_the_range_and_the_inverse_power()
+    {
+        // n° 1129 : 2, 3, 3, 4, 4 cases du pôle Puissance au pôle Portée ; Feu et Destruction en sens inverse.
+        Assert.Equal(new double[] { 2, 3, 3, 4, 4 }, new[] { -2, -1, 0, 1, 2 }.Select(n => V(Sheet(sliders: [("reach", n)]), "range")));
+        var far = Sheet(sliders: [("reach", 2)]);
+        Assert.Equal((40.0, 35.0), (V(far, "fire"), V(far, "destruction")));
+        var saturating = Sheet(sliders: [("aim", 2)]);
+        Assert.Equal((75.0, 25.0), (V(saturating, "saturation"), V(saturating, "precision")));
+    }
+
+    [Fact]
+    public void Specialties_impose_their_settings()
+    {
+        // n° 1132 : mortier à pied portée 2 ; lance-roquettes Saturation max, 3 munitions ; TOW Précision et Pénétration max, portée 2.
+        Assert.Contains(Sheet(dims: [("specialty", 1)]).Issues, i => i.Contains("mortier"));
+        var mortar = Sheet(dims: [("specialty", 1), ("movement", 0)], sliders: [("reach", 2)]);
+        Assert.Empty(mortar.Issues);
+        Assert.Equal((2.0, 0.0), (V(mortar, "range"), V(mortar, "fuelPerMove")));
+        Assert.Contains(Sheet(dims: [("specialty", 2)]).Issues, i => i.Contains("Saturation"));
+        var rockets = Sheet(dims: [("specialty", 2)], sliders: [("aim", 2)]);
+        Assert.Empty(rockets.Issues);
+        Assert.Equal(3.0, V(rockets, "ammoPerAction"));
+        Assert.Equal(2, Sheet(dims: [("specialty", 3)]).Issues.Count);
+        var tow = Sheet(dims: [("specialty", 3)], sliders: [("aim", -2), ("breach", -2)]);
+        Assert.Empty(tow.Issues);
+        Assert.Equal(2.0, V(tow, "range"));
+    }
+}

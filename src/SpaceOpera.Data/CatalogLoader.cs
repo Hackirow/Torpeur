@@ -270,6 +270,7 @@ public static class CatalogLoader
                 errors.Add($"{f.Id} : échelle sur une propriété inconnue {r}");
             // Formules : dimensions, taille et propriétés déjà calculées (plus haut dans la fiche) seulement.
             var known = new HashSet<string>((f.Dimensions ?? []).Select(d => d.Id), StringComparer.Ordinal) { "size" };
+            foreach (var sl in Core.Design.ModuleDesigner.SlidersOf(f)) known.Add(Core.Design.ModuleDesigner.NotchVariable(sl.Id));
             foreach (var d in f.Dimensions ?? [])
             {
                 if (d.Min > d.Max || d.Default < d.Min || d.Default > d.Max) errors.Add($"{f.Id} : bornes de la dimension {d.Id} invalides");

@@ -9,7 +9,8 @@
     { "id": "maintenance", "label": "Maintenance", "ready": true },
     { "id": "crew", "label": "Équipage et parasites", "ready": true },
     { "id": "infantry", "label": "Terrestre · infanterie", "ready": true },
-    { "id": "cavalry", "label": "Terrestre · cavalerie", "ready": true }
+    { "id": "cavalry", "label": "Terrestre · cavalerie", "ready": true },
+    { "id": "artillery", "label": "Terrestre · artillerie", "ready": true }
   ],
   "families": [
     {
@@ -502,6 +503,58 @@
         { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
         { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
         { "id": "autonomy", "label": "Autonomie", "minus": "poids", "plus": "réserves", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Carburant et Munitions emportés ↔ poids (n° 1119)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "artillery", "label": "Batterie d'artillerie", "group": "artillery", "arc": 0, "sectors": ["Batterie"],
+      "sailors": 64, "specialists": 14, "ground": true,
+      "decisions": "n° 1072-1078, 1104-1107, 1113-1116, 1124, 1127-1132",
+      "dimensions": [
+        { "id": "specialty", "label": "Spécialité", "min": 0, "max": 3, "default": 0, "options": ["obusier", "mortier", "lance-roquettes", "antichar TOW"], "note": "Symbole dédié, même arme. Mortier : à pied, portée 2 ; lance-roquettes : Saturation au maximum, 3 Munitions par action ; TOW : Précision et Pénétration au maximum, portée 2 (n° 1132)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 2, "default": 1, "options": ["à pied", "roues", "chenilles"], "note": "À pied sans Carburant, ou tractée sur roues ou chenilles ; l'automoteur est l'artillerie mobile, un design à part (n° 1130)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "n° 1131" },
+        { "id": "fire", "label": "Feu", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "Puissance, en sens inverse de la Portée (n° 1129)" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "min(3 + ceil(n_reach / 2), 4 - 2 * (specialty_1 + specialty_3))", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4, 4 cases selon le cran Portée ↔ Puissance ; 2 pour le mortier et le TOW (n° 1129, 1132)" },
+        { "id": "precision", "label": "Précision", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Chance de toucher, vise une compagnie (n° 1129) ; base 50 Retenu (CODE)" },
+        { "id": "saturation", "label": "Saturation", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Coups répartis sur la pile, plus d'effet sur le Moral (n° 1129) ; base 50 Retenu (CODE)" },
+        { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Protège le Moral (n° 1114, 1131)" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "destruction", "label": "Destruction", "perSlot": 70, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "maneuver", "label": "Manœuvre", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "weight", "label": "Poids", "perSlot": 60, "aggregate": "Rate", "field": "—" },
+        { "id": "ammoPerAction", "label": "Munitions par action", "formula": "2 + specialty_2", "aggregate": "Rate", "field": "—", "note": "3 pour le lance-roquettes (n° 1131, 1132)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "fuelPerMove", "label": "Carburant par déplacement", "formula": "1 - movement_0", "aggregate": "Rate", "field": "—", "note": "Condensat, par événement ; aucun à pied (n° 1097, 1130)" },
+        { "id": "rations", "label": "Rations", "unit": "par jour", "perSlot": 80, "aggregate": "Rate", "field": "—" },
+        { "id": "parts", "label": "Pièces", "unit": "par tour", "aggregate": "Rate", "field": "—", "note": "À fixer" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1131" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer" }
+      ],
+      "checks": [
+        { "formula": "0 - specialty_1 * (movement_1 + movement_2)", "message": "Le mortier est à pied (n° 1132)" },
+        { "formula": "specialty_2 * (n_aim - 2)", "message": "Lance-roquettes : Saturation au maximum (n° 1132)" },
+        { "formula": "specialty_3 * (-2 - n_aim)", "message": "TOW : Précision au maximum (n° 1132)" },
+        { "formula": "specialty_3 * (-2 - n_breach)", "message": "TOW : Pénétration au maximum (n° 1132)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "aim", "label": "Précision ↔ Saturation", "minus": "Précision", "plus": "Saturation", "effects": [ { "property": "saturation", "percent": 1 }, { "property": "precision", "percent": -1 } ], "note": "Une compagnie visée ou toute la pile (n° 1129)" },
+        { "id": "breach", "label": "Pénétration ↔ Destruction", "minus": "Pénétration", "plus": "Destruction", "effects": [ { "property": "destruction", "percent": 1 }, { "property": "penetration", "percent": -1 } ], "note": "n° 1129" },
+        { "id": "reach", "label": "Portée ↔ Puissance", "minus": "Puissance", "plus": "Portée", "effects": [ { "property": "fire", "percent": -1 }, { "property": "destruction", "percent": -1 } ], "note": "Portée 2, 3, 3, 4, 4 cases ; Feu et Destruction en sens inverse (n° 1129)" },
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "n° 1105" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "autonomy", "label": "Autonomie", "minus": "poids", "plus": "Munitions", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1107" },
         { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
       ]
     }
