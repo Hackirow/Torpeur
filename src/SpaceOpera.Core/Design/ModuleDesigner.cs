@@ -126,7 +126,7 @@ public static class ModuleDesigner
             list.Add(new DesignSlider(Safety, "Sécurité", [new SliderEffect("capacity", -1)], Steps: SafetySteps,
                 Note: "Survie à un coup au but = 2 × sécurité, −10 par emplacement au-delà de 2 (n° 874)"));
         if (family.Ground)
-            list.Add(new DesignSlider(Automation, "Encadrement", [new SliderEffect("defense", 1)], Minus: "soldats", Plus: "experts",
+            list.Add(new DesignSlider(Automation, "Encadrement", [new SliderEffect("defense", 1), new SliderEffect("cohesion", 1)], Minus: "soldats", Plus: "experts",
                 Note: "Plus d'experts : meilleure Défense et meilleure Cohésion, coût plus élevé, recrutement en strate moyenne (n° 1106)"));
         else
             list.Add(new DesignSlider(Automation, "Automatisation", [], Minus: "manuel", Plus: "automatisation",
@@ -215,8 +215,13 @@ public static class ModuleDesigner
         if (family.Ground)
         {
             // Encadrement (n° 1106) : effectif inchangé, experts × (100 + X) ÷ 100, le reste en soldats (Retenu CODE).
-            crew = baseCrew;
-            specialists = (int)Math.Round(family.Specialists * size * (100 + auto) / 100.0, MidpointRounding.AwayFromZero);
+            // Effectif réglé par une dimension (hommes par véhicule, n° 1121) : experts au prorata (Retenu CODE).
+            int fileCrew = baseCrew;
+            if (family.Crew is { } crewFormula)
+                crew = baseCrew = (int)Math.Round(Formula.Evaluate(crewFormula, vars) * size, MidpointRounding.AwayFromZero);
+            else crew = baseCrew;
+            double experts = fileCrew == 0 ? 0 : family.Specialists * size * (double)baseCrew / fileCrew;
+            specialists = (int)Math.Round(experts * (100 + auto) / 100.0, MidpointRounding.AwayFromZero);
         }
         specialists = Math.Min(crew, specialists);
 

@@ -44,4 +44,14 @@ public class InfantryDotationTests
         Assert.Equal(98, s.Sailors + s.Specialists);
         Assert.DoesNotContain(ModuleDesigner.SlidersOf(Family), sl => sl.Label == "Automatisation");
     }
+
+    [Fact]
+    public void Cohesion_communications_and_detection_follow_the_common_values()
+    {
+        // n° 1124 : Cohésion 60, Communications et Détection 40, +25 % par cran ; l'Encadrement relève la Cohésion (n° 1114).
+        var s = Sheet();
+        Assert.Equal((60.0, 40.0, 40.0), (V(s, "cohesion"), V(s, "communications"), V(s, "detectionValue")));
+        var t = Sheet(sliders: [(ModuleDesigner.Automation, 1)], dims: [("comms", 4), ("detection", 2)]);
+        Assert.Equal((75.0, 70.0, 50.0), (V(t, "cohesion"), V(t, "communications"), V(t, "detectionValue")));
+    }
 }

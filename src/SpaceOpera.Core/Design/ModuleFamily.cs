@@ -99,7 +99,8 @@ public sealed record StorageChoice(string Resource, double? PerSlot, double Fill
 /// par la revue, affiché « à fixer ». <see cref="Split"/> : répartition des emplacements dessinée en barre partagée ;
 /// <see cref="NoComfort"/> : module de logement sans confort (n° 1002, 1007). <see cref="Ground"/> : dotation terrestre
 /// (n° 1072, 1108) : valeurs par compagnie, personnel en soldats et experts, curseur commun Encadrement au lieu de
-/// l'automatisation (n° 1106).
+/// l'automatisation (n° 1106). <see cref="Crew"/> : formule de l'effectif hors officiers par emplacement, quand une
+/// dimension le règle (cavalerie, hommes par véhicule, n° 1121) ; les experts suivent au prorata.
 /// </summary>
 public sealed record ModuleFamilyDef(
     string Id,
@@ -122,7 +123,8 @@ public sealed record ModuleFamilyDef(
     bool CrewPending = false,
     IReadOnlyList<SplitPart>? Split = null,
     bool NoComfort = false,
-    bool Ground = false)
+    bool Ground = false,
+    string? Crew = null)
 {
     public DesignProperty? Property(string id) => Properties.FirstOrDefault(p => p.Id == id);
 }
