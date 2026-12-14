@@ -1,0 +1,94 @@
+namespace SpaceOpera.Tests;
+
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Design;
+using SpaceOpera.Data;
+
+/// <summary>Branchement des familles revues sur le moteur : modèle homologué → module à effets typés.</summary>
+public class ModuleCompilerTests
+{
+    private static Catalog C => TestData.Catalog;
+
+    [Fact]
+    public void Reference_models_are_in_the_engine_catalog()
+    {
+        Assert.NotEmpty(C.ModuleModels);
+        foreach (var (id, compiled) in C.ModuleModels)
+        {
+            Assert.Same(compiled.Module, C.Module(id));
+            if (compiled.Weapon is { } w) Assert.Same(w, C.Weapon(w.Id));
+        }
+    }
+
+    [Fact]
+    public void Generator_sensor_thruster_and_jammer_reproduce_level_one()
+    {
+        var reactor = C.Module("reactor.mk1");
+        var generator = C.Module("generator.ref");
+        Assert.Equal(reactor.EffectsOf<EnergyProduction>().Single().Amount, generator.EffectsOf<EnergyProduction>().Single().Amount);
+        Assert.True(generator.Volatile);
+        Assert.Equal(1.0, C.Module("sensor.ref").EffectsOf<Sensor>().Single().Strength, 6);
+        Assert.Equal(C.Module("thruster.mk1").EffectsOf<Thrust>().Single(), C.Module("thruster.ref").EffectsOf<Thrust>().Single());
+        Assert.Equal(0.1, C.Module("jammer.ref").EffectsOf<Jammer>().Single().Evasion, 6);
+    }
+
+    [Fact]
+    public void Deflector_and_stores_follow_their_sheet()
+    {
+        var shield = C.Module("deflector.ref").EffectsOf<Shield>().Single();
+        Assert.Equal((10, 2, 3), (shield.Stock, shield.Regen, shield.Energy));
+        // Sécurité au cran par défaut (25 %) : 100 − 25 % = 75 (n° 874, 972).
+        Assert.Equal(new Storage(StockKind.Ammo, 75), C.Module("magazine.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(StockKind.Fuel, C.Module("tank.ref").EffectsOf<Storage>().Single().Kind);
+        Assert.True(C.Module("rack.ref").Volatile);
+        Assert.False(C.Module("magazine.ref").Volatile);
+    }
+
+    [Fact]
+    public void Cannon_gets_a_weapon_from_calibre_and_mounts()
+    {
+        var w = C.Weapon(ModuleCompiler.WeaponIdOf("cannon.heavy.ref"));
+        // Calibre 4, 1 affût : perturbation 2c, pénétration et destruction c, portée 20c (n° 890), munition c par coup (n° 884).
+        Assert.Equal((WeaponFamily.Cannon, 8, 4, 4, 80.0, 1, 4), (w.Family, w.ShieldDisruption, w.Penetration, w.HullDestruction, w.Range, w.ShotsPerRound, w.AmmoPerShot));
+        Assert.Equal(0.6, w.Accuracy, 6);
+        Assert.Equal(3, C.Weapon(ModuleCompiler.WeaponIdOf("cannon.light.ref")).ShotsPerRound);
+    }
+
+    [Fact]
+    public void Unplugged_family_and_invalid_design_are_refused()
+    {
+        var ray = C.ModuleFamilies.Family("ray");
+        Assert.Throws<CatalogException>(() => ModuleCompiler.Compile(new ModuleModel("ray.x", ModuleDesigner.Default(ray)), ray));
+        var cannon = C.ModuleFamilies.Family("cannon");
+        var tooSmall = ModuleDesigner.Default(cannon) with { Size = 1, Dimensions = new Dictionary<string, int> { ["calibre"] = 8, ["mounts"] = 4 } };
+        Assert.Throws<CatalogException>(() => ModuleCompiler.Compile(new ModuleModel("cannon.x", tooSmall), cannon));
+    }
+
+    [Fact]
+    public void Model_id_colliding_with_level_one_is_refused()
+    {
+        var models = CatalogLoader.LoadModuleModels("""{ "models": [ { "id": "reactor.mk1", "family": "generator", "size": 2 } ] }""");
+        var modules = new Dictionary<string, ModuleDef>(C.Modules, StringComparer.Ordinal);
+        var weapons = new Dictionary<string, WeaponDef>(C.Weapons, StringComparer.Ordinal);
+        var ex = Assert.Throws<CatalogException>(() => CatalogLoader.CompileModels(models, C.ModuleFamilies, modules, weapons));
+        Assert.Contains(ex.Errors, e => e.Contains("reactor.mk1"));
+    }
+
+    [Fact]
+    public void A_class_built_with_reference_models_validates()
+    {
+        // Les modèles dont l'effet reproduit le niveau 1 se substituent sans erreur de conception.
+        var swap = new Dictionary<string, string>
+        {
+            ["reactor.mk1"] = "generator.ref", ["thruster.mk1"] = "thruster.ref", ["sensors.mk1"] = "sensor.ref", ["jammer.mk1"] = "jammer.ref",
+        };
+        var cruiser = C.Designs["cruiser.ref1"];
+        var sectors = cruiser.Sectors.ToDictionary(s => s.Key, s => s.Value with
+        {
+            Modules = s.Value.Modules.Select(p => swap.TryGetValue(p.ModuleId, out var id) ? p with { ModuleId = id } : p).ToList(),
+        });
+        var design = cruiser with { Id = "cruiser.models", Sectors = sectors };
+        Assert.Empty(DesignValidator.Validate(design, C));
+        Assert.Equal(DesignStats.Compute(cruiser, C).EnergyProduced, DesignStats.Compute(design, C).EnergyProduced);
+    }
+}

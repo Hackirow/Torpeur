@@ -19,6 +19,8 @@ public sealed class Catalog
     public IReadOnlyDictionary<string, GlossaryTerm> Glossary { get; init; } = new Dictionary<string, GlossaryTerm>();
     /// <summary>Familles de modules revues, pour les IHM de consultation et de conception (onglet « Modules navals »).</summary>
     public Core.Design.ModuleFamilies ModuleFamilies { get; init; } = Core.Design.ModuleFamilies.Empty;
+    /// <summary>Modèles homologués compilés depuis les familles revues (module-models.json), déjà versés dans <see cref="Modules"/>.</summary>
+    public IReadOnlyDictionary<string, CompiledModel> ModuleModels { get; init; } = new SortedDictionary<string, CompiledModel>(StringComparer.Ordinal);
 
     /// <summary>Définition d'une clé, ou null si le glossaire ne l'a pas.</summary>
     public GlossaryTerm? Term(string key) => Glossary.GetValueOrDefault(key);

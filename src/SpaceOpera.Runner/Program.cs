@@ -49,6 +49,20 @@ switch (command)
         }
         return 0;
     }
+    case "models":
+    {
+        // Modèles homologués compilés vers le moteur (module-models.json) : ce que la bataille lit de chaque fiche.
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        Console.WriteLine("modèle             famille    empl.  masse  équip.  points  volatil  effet");
+        foreach (var c in catalog.ModuleModels.Values)
+        {
+            var m = c.Module;
+            string effect = string.Join(", ", m.Effects.Select(e => e.ToString()));
+            if (c.Weapon is { } w) effect += $" ; {w.ShieldDisruption}/{w.Penetration}/{w.HullDestruction} portée {w.Range:0} précision {w.Accuracy:0.00} tirs {w.ShotsPerRound} munition {w.AmmoPerShot}";
+            Console.WriteLine($"{m.Id,-18} {c.Sheet.Family.Id,-10} {m.Volume,5} {m.Mass,6:0.#} {m.Crew,7} {m.Points,7}  {(m.Volatile ? "oui" : "non"),-7}  {effect}");
+        }
+        return 0;
+    }
     case "weapons":
     {
         // Trois valeurs de dégâts (n° 783) et écarts à l'identité de base des familles (n° 779), pour la revue des modules.
