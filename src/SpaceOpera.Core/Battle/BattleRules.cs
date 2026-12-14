@@ -234,6 +234,6 @@ public sealed class BattleRules
 
     /// <summary>Armé : au moins une arme vivante, ou une baie vivante avec des parasites à bord.</summary>
     public static bool IsArmed(ShipState ship) =>
-        ship.Modules.Any(m => m.Alive && m.Weapon is not null)
-        || (ship.Hangar.Any(h => h.Ready + h.Rearming.Count > 0) && ship.Modules.Any(m => m.Alive && m.Def.EffectsOf<Definitions.Bay>().Any()));
+        ship.Modules.Any(m => m.Functional && m.Weapon is not null)
+        || (ship.Hangar.Any(h => h.Ready + h.Rearming.Count > 0) && ship.Modules.Any(m => m.Functional && m.Def.EffectsOf<Definitions.Bay>().Any()));
 }

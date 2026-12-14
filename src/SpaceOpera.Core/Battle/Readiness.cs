@@ -85,7 +85,7 @@ public static class ReadinessRules
         {
             int cap = store.Def.EffectsOf<Storage>().Where(e => e.Kind == k).Sum(e => e.Capacity);
             capacity += cap;
-            if (cap > 0 && store.Alive) stock += store.Stock;
+            if (cap > 0 && store.Functional) stock += store.Stock;
         }
         return capacity == 0 ? 0 : Math.Min(100, 100 * stock / capacity);
     }

@@ -124,7 +124,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         if (sq.Broken || sq.PointsLost > 0) return true;
         if (target is null) return false;
-        double reach = ships.SelectMany(s => s.Modules).Where(m => m.Alive && m.Weapon is not null)
+        double reach = ships.SelectMany(s => s.Modules).Where(m => m.Functional && m.Weapon is not null)
             .Select(m => m.Weapon!.Range).DefaultIfEmpty(0).Max();
         return (target.LastPosition - centroid).Length <= reach;
     }
@@ -155,7 +155,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         double range = ships.Max(PreferredRange);
         double distance = (target.LastPosition - centroid).Length;
-        bool flankGuns = ships.Any(s => s.Modules.Any(m => m.Alive && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank));
+        bool flankGuns = ships.Any(s => s.Modules.Any(m => m.Functional && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank));
         return posture switch
         {
             Posture.Aggressive => Maneuver.Close,
@@ -421,7 +421,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         var r = aim - ship.Position;
         double bearing = Math.Atan2(r.Y, r.X);
-        bool flankGuns = ship.Modules.Any(m => m.Alive && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank);
+        bool flankGuns = ship.Modules.Any(m => m.Functional && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank);
         if (!flankGuns) return bearing;
         // Bâbord est à +90° du cap (repère direct), tribord à −90° ; l'inversion les échange (n° 81).
         bool portBest = BestFlank(ship) == Sector.Port;
@@ -431,13 +431,13 @@ public sealed class SideAi(SideId side) : IBattleAi
 
     private static Sector BestFlank(ShipState ship)
     {
-        int Count(Sector s) => ship.Modules.Count(m => m.Alive && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank && m.Sector == s);
+        int Count(Sector s) => ship.Modules.Count(m => m.Functional && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank && m.Sector == s);
         return Count(Sector.Starboard) > Count(Sector.Port) ? Sector.Starboard : Sector.Port;
     }
 
     public static double PreferredRange(ShipState ship)
     {
-        var ranges = ship.Modules.Where(m => m.Alive && m.Weapon is { IsDirect: true }).Select(m => m.Weapon!.Range).ToList();
+        var ranges = ship.Modules.Where(m => m.Functional && m.Weapon is { IsDirect: true }).Select(m => m.Weapon!.Range).ToList();
         return ranges.Count == 0 ? 50 : ranges.Max() * PreferredRangeShare;
     }
 
@@ -445,7 +445,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     public static WeaponFamily? FavoredFamily(ShipState ship)
     {
         if (ship.Design.Favored is { } favored) return favored;
-        return ship.Modules.Where(m => m.Alive && m.Weapon is { IsShortRange: false })
+        return ship.Modules.Where(m => m.Functional && m.Weapon is { IsShortRange: false })
             .GroupBy(m => m.Weapon!.Family)
             .Select(g => (Family: g.Key, Power: g.Sum(m => m.Weapon!.HullDestruction * m.Weapon.ShotsPerRound)))
             .OrderByDescending(x => x.Power).ThenBy(x => x.Family)
@@ -456,14 +456,14 @@ public sealed class SideAi(SideId side) : IBattleAi
     public static double EngagementRange(ShipState ship)
     {
         var family = FavoredFamily(ship);
-        var ranges = ship.Modules.Where(m => m.Alive && m.Weapon is { } w && w.Family == family).Select(m => m.Weapon!.Range).ToList();
+        var ranges = ship.Modules.Where(m => m.Functional && m.Weapon is { } w && w.Family == family).Select(m => m.Weapon!.Range).ToList();
         return ranges.Count == 0 ? PreferredRange(ship) : ranges.Max() * PreferredRangeShare;
     }
 
     /// <summary>Plus longue portée des armes en état, lanceurs compris, torpilles exclues.</summary>
     public static double OuterRange(ShipState ship)
     {
-        var ranges = ship.Modules.Where(m => m.Alive && m.Weapon is { IsShortRange: false }).Select(m => m.Weapon!.Range).ToList();
+        var ranges = ship.Modules.Where(m => m.Functional && m.Weapon is { IsShortRange: false }).Select(m => m.Weapon!.Range).ToList();
         return ranges.Count == 0 ? 50 : ranges.Max();
     }
 
@@ -471,7 +471,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         if (ship.Mass <= 0) return 0;
         if (ship.Modules.Length == 0) return ship.Thrust / ship.Mass;
-        double thrust = ship.Modules.Where(m => m.Alive)
+        double thrust = ship.Modules.Where(m => m.Functional)
             .Sum(m => (double)m.Def.EffectsOf<Thrust>().Sum(t => t.Amount) * m.EfficiencyPercent / 100);
         return thrust / ship.Mass;
     }

@@ -122,7 +122,7 @@ public static class ShipSheetText
             sb.AppendLine(CultureInfo.InvariantCulture, $"{SectorName(ship, group.Key)} — {Condition(SectorDiagram.ConditionOf(ship, group.Key))}");
             foreach (var m in group.GroupBy(m => m.Def.Id).OrderBy(g => g.Key, StringComparer.Ordinal))
             {
-                int alive = m.Count(x => x.Alive);
+                int alive = m.Count(x => x.Functional);
                 int cells = m.Sum(x => x.CellsAlive), volume = m.Sum(x => x.Def.Volume);
                 string stock = m.Any(x => x.Def.EffectsOf<Storage>().Any()) ? $", stock {m.Sum(x => x.Stock)}" : "";
                 sb.AppendLine(CultureInfo.InvariantCulture, $"  {m.Key} ×{m.Count()} : {alive} en état, cases {cells}/{volume}{stock}");

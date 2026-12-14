@@ -3,8 +3,10 @@ namespace SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
 
 /// <summary>
-/// Une instance de module dans un secteur. N cases = N points de vie ; le rendement suit les cases vivantes
-/// et l'équipage présent (P7). Les valeurs de rendement sont en pourcentage entier (n° 590).
+/// Une instance de module dans un secteur. N cases = N points de vie. États (n° 1053, 1054, 1056) : nominal tant que les
+/// cases perdues restent dans la redondance du modèle, et il fonctionne alors pleinement ; endommagé au-delà, il ne
+/// fonctionne plus (Atelier) ; détruit quand toutes ses cases sont touchées ou qu'il a explosé (chantier). Plein ou rien :
+/// ni les cases perdues dans la redondance ni l'équipage manquant ne réduisent le rendement (Retenu CODE, remplace P7).
 /// </summary>
 public sealed class ModuleState
 {
@@ -32,19 +34,20 @@ public sealed class ModuleState
     /// <summary>Reste de la part d'interception, en centièmes de tir, reporté au round suivant (Retenu CODE).</summary>
     public int InterceptCarry { get; set; }
 
-    public bool Alive => CellsAlive > 0;
+    /// <summary>Module volatil qui a explosé : détruit, seul le chantier le refait (n° 1055).</summary>
+    public bool Exploded { get; set; }
 
-    /// <summary>Rendement en % : cases vivantes ÷ volume, multiplié par équipage présent ÷ postes (borné à 100).</summary>
-    public int EfficiencyPercent
-    {
-        get
-        {
-            if (Def.Volume == 0 || CellsAlive == 0) return 0;
-            int cells = 100 * CellsAlive / Def.Volume;
-            int crew = Def.Crew == 0 ? 100 : Math.Min(100, 100 * CrewPresent / Def.Crew);
-            return cells * crew / 100;
-        }
-    }
+    /// <summary>Cases perdues.</summary>
+    public int CellsLost => Def.Volume - CellsAlive;
+    /// <summary>Détruit : toutes les cases touchées ou explosion (n° 1054) ; il revient au chantier.</summary>
+    public bool Destroyed => CellsAlive == 0 || Exploded;
+    /// <summary>Endommagé : pertes au-delà de la redondance, hors service, réparable à l'Atelier (n° 1054).</summary>
+    public bool Damaged => !Destroyed && CellsLost > Def.Redundancy;
+    /// <summary>Nominal, donc pleinement fonctionnel (n° 1053, 1056).</summary>
+    public bool Functional => !Destroyed && CellsLost <= Def.Redundancy;
+
+    /// <summary>Rendement en % : 100 si le module est nominal, 0 sinon (n° 1056, plein ou rien).</summary>
+    public int EfficiencyPercent => Def.Volume > 0 && Functional ? 100 : 0;
 
     public ModuleState Clone() => (ModuleState)MemberwiseClone();
 

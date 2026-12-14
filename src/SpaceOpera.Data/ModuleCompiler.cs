@@ -85,7 +85,9 @@ public static class ModuleCompiler
                 Charge: new RayCharge(I("accumulation"), I("transformation")));
         }
         var module = new ModuleDef(model.Id, size, V("mass"), sheet.Crew,
-            PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id), [effect]);
+            PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id), [effect],
+            // Redondance au cran neutre de la protection (n° 1053) ; le curseur viendra avec la refonte de la sécurité.
+            Redundancy: ModuleDef.NeutralRedundancy(size));
         return new CompiledModel(model, sheet, module, weapon);
     }
 }

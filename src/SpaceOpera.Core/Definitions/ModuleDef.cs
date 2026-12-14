@@ -47,8 +47,15 @@ public sealed record ModuleDef(
     int Crew,
     int Points,
     bool Volatile,
-    IReadOnlyList<ModuleEffect> Effects)
+    IReadOnlyList<ModuleEffect> Effects,
+    int Redundancy = 0)
 {
+    // Redundancy : cases que le module peut perdre en restant nominal (n° 1053, protection à la conception).
+
+    /// <summary>Protection au cran neutre (n° 1053, 972) : 25 % des cases, arrondi à l'inférieur.</summary>
+    public const int NeutralProtectionPercent = 25;
+
+    public static int NeutralRedundancy(int volume) => volume * NeutralProtectionPercent / 100;
     public IEnumerable<T> EffectsOf<T>() where T : ModuleEffect => Effects.OfType<T>();
     public int EnergyDemand => Effects.Sum(e => e.Energy);
 }

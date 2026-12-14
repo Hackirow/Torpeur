@@ -103,7 +103,8 @@ public static class Damage
             pick -= m.CellsAlive;
         }
 
-        module!.CellsAlive--;
+        bool wasFunctional = module!.Functional;
+        module.CellsAlive--;
         target.DestroyedCells[sector] = target.DestroyedCells.GetValueOrDefault(sector) + 1;
         // Pertes d'équipage : postes ÷ volume par case, moitié tués, moitié blessés (P7).
         int loss = Math.Min(module.CrewPresent, module.Def.Volume == 0 ? 0 : (module.Def.Crew + module.Def.Volume - 1) / module.Def.Volume);
@@ -112,24 +113,27 @@ public static class Damage
         module.CrewWounded += wounded;
         var cellEvent = journal.Add(state.Round, "Damage", "CellDestroyed", -1, target.Id.Value, cause, (int)sector, moduleIndex, loss - wounded, wounded);
 
+        // Au-delà de la redondance, le module passe endommagé et ne fonctionne plus (n° 1054, 1056).
+        if (wasFunctional && !module.Functional && module.CellsAlive > 0)
+            journal.Add(state.Round, "Damage", "ModuleDamaged", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
+        if (!module.Functional && module.Def.Effects.OfType<Shield>().Any())
+            target.SetShield(sector, Math.Min(target.ShieldOf(sector), target.ShieldCapacity(sector)));
         if (module.CellsAlive > 0) { CheckCore(state, target, sector, journal, cellEvent); return; }
 
         journal.Add(state.Round, "Damage", "ModuleDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
-        if (module.Def.Effects.OfType<Shield>().Any()) target.SetShield(sector, Math.Min(target.ShieldOf(sector), target.ShieldCapacity(sector)));
         if (module.Def.Volatile && chain < MaxChain) Explode(state, target, module, moduleIndex, ref rng, journal, cellEvent, chain);
         CheckCore(state, target, sector, journal, cellEvent);
     }
 
-    /// <summary>Un module volatil détruit explose avec la probabilité stock ÷ capacité et inflige stock ÷ 10 dégâts
-    /// à son secteur, sans bouclier ni armure (P6).</summary>
+    /// <summary>Un module volatil qui passe détruit explose s'il contient quelque chose (n° 1055, remplace la probabilité
+    /// stock ÷ capacité de P6) et inflige stock ÷ 10 dégâts à son secteur, sans bouclier ni armure (Retenu CODE).</summary>
     private static void Explode(BattleState state, ShipState target, ModuleState module, int moduleIndex, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
     {
         int capacity = module.Def.EffectsOf<Storage>().Sum(s => s.Capacity);
         if (capacity == 0 || module.Stock == 0) return;
-        var boom = new RngStream(state.Seed, DrawPurpose.Explosion, state.Round, target.Id.Value * 1024 + moduleIndex);
-        if (boom.NextBelow(capacity) >= module.Stock) return;
         int damage = module.Stock / 10;
         module.Stock = 0;
+        module.Exploded = true;
         var e = journal.Add(state.Round, "Damage", "Explosion", -1, target.Id.Value, cause, (int)module.Sector, moduleIndex, damage);
         for (int i = 0; i < damage && target.Status != ShipStatus.Destroyed; i++)
             DestroyCell(state, target, module.Sector, ref rng, journal, e, chain + 1);
@@ -144,7 +148,7 @@ public static class Damage
             target.Status = ShipStatus.Destroyed;
             journal.Add(state.Round, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
         }
-        else if (!target.Modules.Any(m => m.Alive && m.Def.EffectsOf<EnergyProduction>().Any()))
+        else if (!target.Modules.Any(m => !m.Destroyed && m.Def.EffectsOf<EnergyProduction>().Any()))
         {
             target.Status = ShipStatus.Wreck;
             journal.Add(state.Round, "Damage", "ShipWrecked", -1, target.Id.Value, cause);

@@ -111,7 +111,7 @@ public sealed class ShipState
 
     /// <summary>Stock maximal de bouclier d'un flanc : déflecteurs vivants du secteur.</summary>
     public int ShieldCapacity(Sector sector) =>
-        Modules.Where(m => m.Sector == sector && m.Alive).Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Stock));
+        Modules.Where(m => m.Sector == sector && m.Functional).Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Stock));
 
     public void ResetShields()
     {
