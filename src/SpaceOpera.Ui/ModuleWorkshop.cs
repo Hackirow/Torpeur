@@ -103,6 +103,13 @@ public sealed class ModuleWorkshop : Window
     }
 
     /// <summary>Date, lieu et responsable de la conception (JB, 13/12).</summary>
+    /// <summary>Ressource stockée, une seule par modèle (n° 863, 1026).</summary>
+    public void ChooseResource(string resource)
+    {
+        _design = _design with { Resource = resource };
+        Rebuild();
+    }
+
     public void Sign(string? designer, string? place, string? date)
     {
         _design = _design with { Designer = designer ?? _design.Designer, Place = place ?? _design.Place, Date = date ?? _design.Date };
@@ -420,6 +427,9 @@ public sealed class Blueprint : Control
         ["condensat"] = (Color.Parse("#5A2F86"), "Condensat", "car"),
         ["munitions"] = (Color.Parse("#7E2419"), "Munitions", "mun"),
         ["ordonnance"] = (Color.Parse("#1F4A8F"), "Ordonnance", "ord"),
+        ["rations"] = (Color.Parse("#1E6B3F"), "Vivres", "rat"),
+        ["pieces"] = (Color.Parse("#7A5230"), "Pièces", "pie"),
+        ["civil"] = (Color.Parse("#F39C34"), "Ressources civiles", "bie"),
     };
 
     /// <summary>Couleur de l'empire du concepteur (Hollmark par défaut, comme la planche).</summary>
@@ -619,6 +629,7 @@ public sealed class Blueprint : Control
         if (s.Line("energy")?.Total is { } energy) Chip("energy", $"−{Num(energy)}/round");
         if (s.Family.Id is "generator" or "hyperdrive") Chip("condensat", Num(s.Line("consumption")?.Total));
         if (s.Storage is { } st) Chip(st.Resource, Num(st.Capacity));
+        if (s.Storage is { Capacity: null }) Text(c, "capacité à fixer", cx, ty + 1, 13, color: Palette.Rose);
         if (!chips) Text(c, "aucune", cx, ty, 13, color: Dim);
         ty += 30;
 

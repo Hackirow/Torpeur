@@ -38,10 +38,14 @@ public class ModuleCompilerTests
         var shield = C.Module("deflector.ref").EffectsOf<Shield>().Single();
         Assert.Equal((10, 2, 3), (shield.Stock, shield.Regen, shield.Energy));
         // Sécurité au cran par défaut (25 %) : 100 − 25 % = 75 (n° 874, 972).
-        Assert.Equal(new Storage(StockKind.Ammo, 75), C.Module("magazine.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Ammo, 75), C.Module("rack.ammo.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Ordnance, 8), C.Module("rack.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Rations, 75), C.Module("store.rations.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Parts, 75), C.Module("store.parts.ref").EffectsOf<Storage>().Single());
         Assert.Equal(StockKind.Fuel, C.Module("tank.ref").EffectsOf<Storage>().Single().Kind);
         Assert.True(C.Module("rack.ref").Volatile);
-        Assert.False(C.Module("magazine.ref").Volatile);
+        Assert.True(C.Module("rack.ammo.ref").Volatile); // Rack : contenus explosifs (n° 1026)
+        Assert.False(C.Module("store.rations.ref").Volatile);
     }
 
     [Fact]
