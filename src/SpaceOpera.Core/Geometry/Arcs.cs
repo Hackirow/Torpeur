@@ -27,6 +27,27 @@ public static class Arcs
         return portSide ? Sector.Port : Sector.Starboard;
     }
 
+    /// <summary>Demi-angle du cône nu, droit devant et droit derrière (n° 1052 : arc de 135° par flanc, 45° nus).</summary>
+    public const double BareConeHalfDegrees = 22.5;
+
+    /// <summary>
+    /// Flanc dont le déflecteur reçoit un tir venant de <paramref name="threatPosition"/> (n° 1052) : chaque déflecteur de
+    /// flanc couvre 135°, selon l'angle d'arrivée et non le secteur touché ; null dans le cône nu de 45° devant ou derrière.
+    /// Un angle exactement sur la limite est couvert (Retenu CODE). Ne vaut que pour un vaisseau : une station garde un
+    /// déflecteur par côté (n° 687).
+    /// </summary>
+    public static Sector? ShieldSide(Vec2 shipPosition, double heading, bool rolled, Vec2 threatPosition)
+    {
+        var d = threatPosition - shipPosition;
+        double cos = Math.Cos(heading), sin = Math.Sin(heading);
+        double forward = d.X * cos + d.Y * sin;
+        double left = -d.X * sin + d.Y * cos;
+        if (Math.Abs(left) < Math.Abs(forward) * Math.Tan(BareConeHalfDegrees * Math.PI / 180.0)) return null;
+        bool portSide = left > 0;
+        if (rolled) portSide = !portSide;
+        return portSide ? Sector.Port : Sector.Starboard;
+    }
+
     /// <summary>Ramène un angle en degrés dans ]-180, 180].</summary>
     public static double NormalizeDegrees(double degrees)
     {

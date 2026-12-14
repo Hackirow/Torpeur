@@ -7,7 +7,7 @@ using SpaceOpera.Core.Random;
 
 /// <summary>
 /// Phase 8 : dégâts. Pour chaque coup au but, dans l'ordre des tirs : secteur touché selon l'angle d'arrivée (n° 291),
-/// bouclier puis armure (n° 292), puis chaque point restant détruit une case vivante du secteur, tirée au hasard.
+/// bouclier du flanc couvrant l'angle d'arrivée (n° 1052) puis armure du secteur touché (n° 292), puis chaque point restant détruit une case vivante du secteur, tirée au hasard.
 /// Trois valeurs par arme (n° 783) : la perturbation use le bouclier, la pénétration réduit l'armure, la destruction
 /// de coque fait les points qui détruisent des cases.
 /// Avant chaque case, le cœur est atteint avec la probabilité cases détruites ÷ cases du secteur (n° 33).
@@ -49,15 +49,18 @@ public static class Damage
     private static void Resolve(BattleState state, ShipState target, PendingHit hit, ref RngStream rng, BattleJournal journal)
     {
         var sector = Arcs.ExposedSector(target.Position, target.Heading, target.Rolled, hit.From);
-        int before = target.ShieldOf(sector);
+        // Déflecteur selon l'angle d'arrivée (n° 1052) : un vaisseau n'en porte qu'aux flancs, chacun sur 135° ;
+        // une station garde celui du côté touché (n° 687).
+        Sector? shieldSide = target.Design.IsStation ? sector : Arcs.ShieldSide(target.Position, target.Heading, target.Rolled, hit.From);
+        int before = shieldSide is { } ss ? target.ShieldOf(ss) : 0;
         // Station en rotation (n° 758) : le déflecteur n'est plein qu'à la fin du quart de tour.
         int usable = StationRotation.IsRotating(target) ? before * StationRotation.ShieldSharePercent / 100 : before;
         int left = usable;
         int damage = AfterShield(hit.HullDestruction, hit.Weapon.ShieldDisruption, ref left);
         int stock = before - (usable - left);
-        target.SetShield(sector, stock);
+        if (shieldSide is { } side) target.SetShield(side, stock);
         if (before != stock)
-            journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, before - stock, stock);
+            journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)shieldSide!.Value, before - stock, stock);
         if (damage == 0) return;
 
         int armor = target.Design.Sectors.TryGetValue(sector, out var layout) ? layout.Armor : 0;
