@@ -16,7 +16,8 @@ public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, ModuleD
 /// générateur → production (puissance) ; propulseur → poussée et énergie ; senseur → force = puissance ÷ 10 ;
 /// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 50 (le moteur compte
 /// encore les brouilleurs servis) ; réservoir, soute, rack → stock de condensat, munitions, ordonnance ;
-/// canon → arme à coups = affûts, dégâts et portée par calibre, précision ÷ 100, chute 0,5 (n° 890), munition = calibre par coup.
+/// canon → arme à coups = affûts, dégâts et portée par calibre, précision ÷ 100, chute 0,5 (n° 890), munition = calibre par coup ;
+/// tout canon intercepte missiles et parasites (n° 916 : chaque missile en vol est une cible pour les canons et les rayons).
 /// Volatils : générateur (n° 575), réservoir, rack (n° 723). Le stock d'énergie du générateur n'est pas encore lu par le moteur.
 /// </summary>
 public static class ModuleCompiler
@@ -70,7 +71,7 @@ public static class ModuleCompiler
                 ShieldDisruption: I("disruption"), Penetration: I("penetration"), HullDestruction: I("destruction"),
                 Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
                 AmmoPerShot: shots > 0 ? I("ammo") / shots : 0, ShotsPerRound: shots, RoundsBetweenSalvos: 0,
-                CanIntercept: false);
+                CanIntercept: true);
         }
         var module = new ModuleDef(model.Id, size, V("mass"), sheet.Crew,
             PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id), [effect]);

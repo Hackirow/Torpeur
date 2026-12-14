@@ -51,6 +51,7 @@ public class ModuleCompilerTests
         // Calibre 4, 1 affût : perturbation 2c, pénétration et destruction c, portée 20c (n° 890), munition c par coup (n° 884).
         Assert.Equal((WeaponFamily.Cannon, 8, 4, 4, 80.0, 1, 4), (w.Family, w.ShieldDisruption, w.Penetration, w.HullDestruction, w.Range, w.ShotsPerRound, w.AmmoPerShot));
         Assert.Equal(0.6, w.Accuracy, 6);
+        Assert.True(w.CanIntercept); // n° 916
         Assert.Equal(3, C.Weapon(ModuleCompiler.WeaponIdOf("cannon.light.ref")).ShotsPerRound);
     }
 
