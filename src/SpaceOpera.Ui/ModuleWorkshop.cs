@@ -479,29 +479,40 @@ public sealed class Blueprint : Control
 
         // Grille des emplacements (une case par emplacement), cotée.
         int size = s.Design.Size;
-        double cell = size <= 2 ? 110 : size <= 4 ? 78 : 52;
-        int perRow = Math.Min(size <= 4 ? 4 : 6, size);
-        int rows = (size + perRow - 1) / perRow;
-        double gx0 = 84, gy0 = 136;
-        string head = $"{string.Join(", ", s.Family.Sectors).ToUpperInvariant()} · {size} EMPLACEMENT{(size > 1 ? "S" : "")}";
-        var headText = new FormattedText(head, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Normal, 13, Palette.Brush(Palette.FauxBlanc));
-        c.DrawText(headText, new Point(gx0 + Math.Max(0, (perRow * cell - headText.Width) / 2), 86));
-        c.DrawLine(thin, new Point(gx0, 108), new Point(gx0 + perRow * cell, 108));
-        c.DrawLine(thin, new Point(gx0, 100), new Point(gx0, 116));
-        c.DrawLine(thin, new Point(gx0 + perRow * cell, 100), new Point(gx0 + perRow * cell, 116));
-        for (int i = 0; i < size; i++)
+        // Module dans une case unique de taille fixe (n° 997, planches ART 25-26 v109) : contour faux-blanc, croix d'axes en
+        // pointillé, icône au centre à 40 % ; nombre d'emplacements dans une petite case au coin haut droit, « EMPL. » au-dessus.
+        const double cell = 150;
+        double gx0 = 84, gy0 = 120;
+        var r = new Rect(gx0, gy0, cell, cell);
+        c.DrawRectangle(null, new Pen(Palette.Brush(Palette.FauxBlanc), 1), r);
+        var dash = new Pen(Palette.Brush(Dim), 1) { DashStyle = new DashStyle([3, 3], 0) };
+        c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
+        c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
+        if (Pictos.FamilyIcon.TryGetValue(s.Family.Id, out var icon))
+            Pictos.DrawModule(c, icon, r.Center, cell * 0.4, Empire, 1);
+        double corner = Math.Max(14, cell * 0.28);
+        var cornerBox = new Rect(r.Right - corner, r.Top, corner, corner);
+        c.DrawRectangle(Palette.Brush(Palette.FauxNoir), new Pen(Palette.Brush(Palette.FauxBlanc), 1), cornerBox);
+        var count = new FormattedText(size.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Bold, corner * 0.55, Palette.Brush(Palette.FauxBlanc));
+        c.DrawText(count, new Point(cornerBox.Center.X - count.Width / 2, cornerBox.Center.Y - count.Height / 2));
+        var empl = new FormattedText("EMPL.", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Normal, 11, Palette.Brush(Dim));
+        c.DrawText(empl, new Point(cornerBox.Center.X - empl.Width / 2, r.Top - empl.Height - 4));
+        // Cotes des dimensions à droite de la case (calibre, affûts…).
+        if (s.Family.Dimensions is { Count: > 0 } cotes)
         {
-            var r = new Rect(gx0 + i % perRow * cell, gy0 + i / perRow * cell, cell, cell).Deflate(3);
-            c.DrawRectangle(null, pen, r);
-            var dash = new Pen(Palette.Brush(Dim), 1) { DashStyle = new DashStyle([3, 3], 0) };
-            c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
-            c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
-            // Icône du module en filigrane, 40 % de la case (planche ART 25).
-            if (Pictos.FamilyIcon.TryGetValue(s.Family.Id, out var icon))
-                Pictos.DrawModule(c, icon, r.Center, r.Width * 0.4, Empire, 0.35);
+            double ax = r.Right + 18;
+            c.DrawLine(thin, new Point(ax, r.Top), new Point(ax, r.Bottom));
+            c.DrawLine(thin, new Point(ax - 5, r.Top), new Point(ax + 5, r.Top));
+            c.DrawLine(thin, new Point(ax - 5, r.Bottom), new Point(ax + 5, r.Bottom));
+            double ly = r.Center.Y - cotes.Count * 9;
+            foreach (var d in cotes)
+            {
+                Text(c, $"{d.Label.ToUpperInvariant()} {SizeStepper.Show(ModuleDesigner.Dimension(d, s.Design), d.Min)}", ax + 10, ly, 12);
+                ly += 18;
+            }
         }
-        double gridBottom = gy0 + rows * cell;
-        Text(c, $"une case par emplacement · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
+        double gridBottom = gy0 + cell;
+        Text(c, $"{string.Join(", ", s.Family.Sectors).ToLowerInvariant()} · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
 
         // Éventail d'arc (n° 847), proue en haut.
         var center = new Point(gx0 + 110, Math.Max(gridBottom + 150, 440));
