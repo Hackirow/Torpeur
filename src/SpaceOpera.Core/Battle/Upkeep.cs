@@ -48,7 +48,7 @@ public static class Upkeep
             for (int w = 0; w < ship.Modules.Length; w++)
             {
                 var workshop = ship.Modules[w];
-                if (!workshop.Powered || !workshop.Alive) continue;
+                if (!workshop.Powered || !workshop.Functional) continue;
                 foreach (var effect in workshop.Def.EffectsOf<Workshop>())
                     RunWorkshop(state, ship, workshop, w, effect, journal);
             }
@@ -68,7 +68,7 @@ public static class Upkeep
         workshop.RepairCarry += effect.CellsPercent * workshop.EfficiencyPercent / 100;
         while (workshop.RepairCarry >= 100)
         {
-            int target = Array.FindIndex(ship.Modules, m => !m.Exploded && m.CellsAlive < m.Def.Volume && (m.Alive || effect.Heavy));
+            int target = Array.FindIndex(ship.Modules, m => !m.Exploded && m.CellsAlive < m.Def.Volume && (m.CellsAlive > 0 || effect.Heavy));
             if (target < 0) { workshop.RepairCarry = 0; return; }
             int debt = workshop.PartsCarry + effect.PartsPercent;
             if (!Fire.TakeStock(ship, StockKind.Parts, debt / 100))
