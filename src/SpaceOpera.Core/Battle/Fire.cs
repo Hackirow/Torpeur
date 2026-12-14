@@ -160,6 +160,11 @@ public static class Fire
                 var weapon = shooter.Modules[index];
                 weapon.ReservedShots = 0;
                 if (weapon.Weapon is not { IsDirect: true } w || !weapon.Powered || !weapon.Alive || weapon.Cooldown > 0) continue;
+                if (w.IsCharged)
+                {
+                    if (FireCharged(state, shooter, index, table, byId, ref rng, journal) is { } rayHit) hits.Add(rayHit);
+                    continue;
+                }
 
                 int shots = (w.ShotsPerRound * weapon.EfficiencyPercent + 99) / 100;
                 if (w.CanIntercept)
@@ -195,11 +200,46 @@ public static class Fire
                 if (w.RoundsBetweenSalvos > 0) weapon.Cooldown = w.RoundsBetweenSalvos;
                 if (fired) shooter.FireNoise += Detection.FireNoise(w.Family);
             }
-            // Une arme ne consomme son énergie que si elle tire.
+            // Une arme ne consomme son énergie que si elle tire ; un rayon à charge la consomme en chargeant (Upkeep).
             if (fired)
-                shooter.EnergySpent += shooter.Modules.Where(m => m.Powered && m.Weapon is { IsDirect: true }).Sum(m => m.Def.EnergyDemand);
+                shooter.EnergySpent += shooter.Modules.Where(m => m.Powered && m.Weapon is { IsDirect: true, IsCharged: false }).Sum(m => m.Def.EnergyDemand);
         }
         return hits;
+    }
+
+    /// <summary>
+    /// Tir d'un rayon à charge (n° 922, 928-930) : une cible par round, quand la charge atteint le rythme de la doctrine.
+    /// Il vide toute sa charge, touché ou non ; dégâts = valeurs par unité × charge × atténuation (1 − distance ÷ 2 portée,
+    /// soit la moitié à 60 cases pour une portée de 60) ; l'éclair ajoute la charge déchargée au bruit du round (n° 930).
+    /// </summary>
+    private static PendingHit? FireCharged(BattleState state, ShipState shooter, int index, ContactTable table,
+        Dictionary<int, ShipState> byId, ref RngStream rng, BattleJournal journal)
+    {
+        var weapon = shooter.Modules[index];
+        var w = weapon.Weapon!;
+        int threshold = Math.Max(1, (w.Charge!.Accumulation * shooter.RayFirePercent + 99) / 100);
+        if (weapon.Charge < threshold) return null;
+        var target = ChooseTarget(shooter, weapon, table, byId, state.Round);
+        if (target is null) return null;
+        var (ship, contact) = target.Value;
+        int charge = weapon.Charge;
+        weapon.Charge = 0;
+        shooter.FireNoise += charge;
+        int solution = FireSolution(state, shooter, ship, journal);
+        double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter), solution);
+        bool hit = rng.Chance(p);
+        var shotId = journal.Add(state.Round, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p, charge);
+        if (!hit) return null;
+        var discharge = Discharge(w, charge, (ship.Position - shooter.Position).Length);
+        return new PendingHit(shooter.Id, ship.Id, discharge, shooter.Position, discharge.HullDestruction, shotId);
+    }
+
+    /// <summary>Arme équivalente à une décharge : valeurs par unité × charge × atténuation, arrondies au plus proche (n° 928).</summary>
+    public static WeaponDef Discharge(WeaponDef w, int charge, double distance)
+    {
+        double k = charge * Math.Max(0, 1 - w.Falloff * distance / w.Range);
+        int V(int perUnit) => (int)Math.Round(perUnit * k, MidpointRounding.AwayFromZero);
+        return w with { ShieldDisruption = V(w.ShieldDisruption), Penetration = V(w.Penetration), HullDestruction = V(w.HullDestruction) };
     }
 
     /// <summary>La piste désignée si elle est valable, sinon la plus proche dans l'arc et à portée.</summary>

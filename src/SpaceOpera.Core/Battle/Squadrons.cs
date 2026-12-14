@@ -27,6 +27,8 @@ public sealed class SquadronState
     public int? TargetTrack { get; set; }
     public List<Vec2> Waypoints { get; set; } = [];
     public int InterceptSharePercent { get; set; } = Doctrine.Standard.InterceptSharePercent;
+    /// <summary>Rythme de tir des rayons à charge (n° 929), tiré de la doctrine.</summary>
+    public int RayFirePercent { get; set; } = 100;
     public int RiskAcceptedPercent { get; set; } = Doctrine.Standard.RiskAcceptedPercent;
     public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
     public int PointsCommitted { get; set; }
@@ -81,6 +83,7 @@ public sealed class SquadronState
     {
         ParasiteEchelons = doctrine.ParasiteEchelons ?? ParasiteEchelons.Default;
         InterceptSharePercent = doctrine.InterceptSharePercent;
+        RayFirePercent = doctrine.RayFirePercent;
         RiskAcceptedPercent = doctrine.RiskAcceptedPercent;
         EnergyPriority = doctrine.EnergyPriority;
         Posture = doctrine.Posture;
@@ -109,6 +112,7 @@ public static class Squadrons
             if (state.SquadronOf(ship) is { } sq)
             {
                 ship.InterceptReservePercent = sq.InterceptSharePercent;
+                ship.RayFirePercent = sq.RayFirePercent;
                 ship.EnergyPriority = sq.EnergyPriority;
                 ship.Emission = sq.Emission;
             }

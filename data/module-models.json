@@ -10,6 +10,7 @@
     { "id": "magazine.ref", "family": "magazine", "name": "Soute de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "rack.ref", "family": "rack", "name": "Rack de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "cannon.heavy.ref", "family": "cannon", "name": "Canon lourd de référence", "size": 2, "dimensions": { "calibre": 4, "mounts": 1 }, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "ray.ref", "family": "ray", "name": "Rayon de référence", "size": 2, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "cannon.light.ref", "family": "cannon", "name": "Canon léger de référence", "size": 1, "dimensions": { "calibre": 1, "mounts": 3 }, "designer": "Bureau d'études de référence", "date": "tranche 1" }
   ]
 }

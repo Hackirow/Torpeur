@@ -17,22 +17,23 @@ public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, ModuleD
 /// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 50 (le moteur compte
 /// encore les brouilleurs servis) ; réservoir, soute, rack → stock de condensat, munitions, ordonnance ;
 /// canon → arme à coups = affûts, dégâts et portée par calibre, précision ÷ 100, chute 0,5 (n° 890), munition = calibre par coup ;
-/// tout canon intercepte missiles et parasites (n° 916 : chaque missile en vol est une cible pour les canons et les rayons).
+/// rayon → arme à charge (accumulation, transformation, valeurs par unité de charge, n° 925-932) ;
+/// tout canon et tout rayon intercepte missiles et parasites (n° 916 : chaque missile en vol est une cible pour les canons et les rayons).
 /// Volatils : générateur (n° 575), réservoir, rack (n° 723). Le stock d'énergie du générateur n'est pas encore lu par le moteur.
 /// </summary>
 public static class ModuleCompiler
 {
     /// <summary>Familles que le moteur sait jouer ; les autres attendent leur mécanique (rayon, lanceur, management, équipage).</summary>
     public static readonly IReadOnlyList<string> Supported =
-        ["generator", "thruster", "sensor", "deflector", "jammer", "tank", "magazine", "rack", "cannon"];
+        ["generator", "thruster", "sensor", "deflector", "jammer", "tank", "magazine", "rack", "cannon", "ray"];
 
     private static readonly HashSet<string> VolatileFamilies = new(["generator", "tank", "rack"], StringComparer.Ordinal);
 
-    /// <summary>Points de valeur par emplacement (n° 1018, À équilibrer).</summary>
+    /// <summary>Points de valeur par emplacement (n° 1018, 1025, À équilibrer).</summary>
     public static readonly IReadOnlyDictionary<string, int> PointsPerSlot = new SortedDictionary<string, int>(StringComparer.Ordinal)
     {
         ["generator"] = 4, ["thruster"] = 3, ["sensor"] = 3, ["deflector"] = 5, ["jammer"] = 4,
-        ["tank"] = 1, ["magazine"] = 2, ["rack"] = 4, ["cannon"] = 3,
+        ["tank"] = 1, ["magazine"] = 2, ["rack"] = 4, ["cannon"] = 3, ["ray"] = 3,
     };
 
     public static string WeaponIdOf(string modelId) => modelId + ".w";
@@ -61,7 +62,7 @@ public static class ModuleCompiler
             "tank" => new Storage(StockKind.Fuel, I("capacity")),
             "magazine" => new Storage(StockKind.Ammo, I("capacity")),
             "rack" => new Storage(StockKind.Ordnance, I("capacity")),
-            "cannon" => new WeaponMount(WeaponIdOf(model.Id), I("energy")),
+            "cannon" or "ray" => new WeaponMount(WeaponIdOf(model.Id), I("energy")),
             _ => throw new InvalidOperationException(family.Id),
         };
         if (family.Id == "cannon")
@@ -72,6 +73,16 @@ public static class ModuleCompiler
                 Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
                 AmmoPerShot: shots > 0 ? I("ammo") / shots : 0, ShotsPerRound: shots, RoundsBetweenSalvos: 0,
                 CanIntercept: true);
+        }
+        if (family.Id == "ray")
+        {
+            // Rayon à charge (n° 925-932) : valeurs par unité de charge, portée d'une seconde-lumière (60 cases, n° 924),
+            // atténuation 1 − distance ÷ 120 (chute 0,5), précision constante (n° 923), intercepte (n° 916).
+            weapon = new WeaponDef(WeaponIdOf(model.Id), WeaponFamily.Ray,
+                ShieldDisruption: I("disruption"), Penetration: I("penetration"), HullDestruction: I("destruction"),
+                Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
+                AmmoPerShot: 0, ShotsPerRound: 1, RoundsBetweenSalvos: 0, CanIntercept: true,
+                Charge: new RayCharge(I("accumulation"), I("transformation")));
         }
         var module = new ModuleDef(model.Id, size, V("mass"), sheet.Crew,
             PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id), [effect]);

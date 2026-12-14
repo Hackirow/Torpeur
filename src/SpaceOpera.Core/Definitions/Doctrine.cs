@@ -17,6 +17,13 @@ public sealed record Doctrine(
     /// <summary>Plans types de la doctrine (n° 455, 728), par identifiant dans plans.json.</summary>
     public IReadOnlyList<string> PlanTypes { get; init; } = [];
 
+    /// <summary>
+    /// Rythme de tir des rayons à charge (n° 929) : un rayon tire quand sa charge atteint ce pourcentage de son
+    /// accumulation. 100 = attendre la pleine charge (frappe forte, rare), bas = tirer chaque round, faible.
+    /// 100 par défaut (Retenu CODE).
+    /// </summary>
+    public int RayFirePercent { get; init; } = 100;
+
     public static readonly IReadOnlyList<EnergyUse> DefaultEnergyPriority =
     [
         EnergyUse.Thrust, EnergyUse.Weapons, EnergyUse.Shields, EnergyUse.Sensors,

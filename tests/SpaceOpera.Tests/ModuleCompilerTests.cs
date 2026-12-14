@@ -58,8 +58,8 @@ public class ModuleCompilerTests
     [Fact]
     public void Unplugged_family_and_invalid_design_are_refused()
     {
-        var ray = C.ModuleFamilies.Family("ray");
-        Assert.Throws<CatalogException>(() => ModuleCompiler.Compile(new ModuleModel("ray.x", ModuleDesigner.Default(ray)), ray));
+        var launcher = C.ModuleFamilies.Family("launcher");
+        Assert.Throws<CatalogException>(() => ModuleCompiler.Compile(new ModuleModel("launcher.x", ModuleDesigner.Default(launcher)), launcher));
         var cannon = C.ModuleFamilies.Family("cannon");
         var tooSmall = ModuleDesigner.Default(cannon) with { Size = 1, Dimensions = new Dictionary<string, int> { ["calibre"] = 8, ["mounts"] = 4 } };
         Assert.Throws<CatalogException>(() => ModuleCompiler.Compile(new ModuleModel("cannon.x", tooSmall), cannon));

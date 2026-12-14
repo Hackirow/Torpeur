@@ -59,6 +59,7 @@ switch (command)
             var m = c.Module;
             string effect = string.Join(", ", m.Effects.Select(e => e.ToString()));
             if (c.Weapon is { } w) effect += $" ; {w.ShieldDisruption}/{w.Penetration}/{w.HullDestruction} portée {w.Range:0} précision {w.Accuracy:0.00} tirs {w.ShotsPerRound} munition {w.AmmoPerShot}";
+            if (c.Weapon?.Charge is { } rc) effect += $" ; charge {rc.Transformation}/round jusqu'à {rc.Accumulation}";
             Console.WriteLine($"{m.Id,-18} {c.Sheet.Family.Id,-10} {m.Volume,5} {m.Mass,6:0.#} {m.Crew,7} {m.Points,7}  {(m.Volatile ? "oui" : "non"),-7}  {effect}");
         }
         return 0;
