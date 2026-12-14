@@ -44,8 +44,48 @@ public static class Upkeep
                 foreach (var effect in dc.Def.EffectsOf<DamageControl>())
                     if (effect.RoundsPerRepair > 0 && state.Round % effect.RoundsPerRepair == 0)
                         Repair(state, ship, journal);
+
+            for (int w = 0; w < ship.Modules.Length; w++)
+            {
+                var workshop = ship.Modules[w];
+                if (!workshop.Powered || !workshop.Alive) continue;
+                foreach (var effect in workshop.Def.EffectsOf<Workshop>())
+                    RunWorkshop(state, ship, workshop, w, effect, journal);
+            }
         }
         Squadrons.UpdateLosses(state, journal);
+    }
+
+    /// <summary>
+    /// Atelier revu (n° 1040, 1041) : la cadence, au rendement du module, s'accumule en centièmes de case ; chaque case
+    /// refaite coûte la consommation en pièces, prélevée dans les magasins (centièmes reportés). Priorité : ordre des
+    /// modules du plan, cœur compris (Retenu CODE, en attendant la liste de la doctrine, n° 1036). Réparation légère :
+    /// cases d'un module qui en garde une ; lourde : aussi un module dont toutes les cases sont touchées, sauf s'il a
+    /// explosé (Retenu CODE, soumis à JB). Sans pièces, l'atelier s'arrête et le journal le dit.
+    /// </summary>
+    private static void RunWorkshop(BattleState state, ShipState ship, ModuleState workshop, int index, Workshop effect, BattleJournal journal)
+    {
+        workshop.RepairCarry += effect.CellsPercent * workshop.EfficiencyPercent / 100;
+        while (workshop.RepairCarry >= 100)
+        {
+            int target = Array.FindIndex(ship.Modules, m => !m.Exploded && m.CellsAlive < m.Def.Volume && (m.Alive || effect.Heavy));
+            if (target < 0) { workshop.RepairCarry = 0; return; }
+            int debt = workshop.PartsCarry + effect.PartsPercent;
+            if (!Fire.TakeStock(ship, StockKind.Parts, debt / 100))
+            {
+                workshop.RepairCarry = 100; // en attente de pièces, sans accumuler
+                journal.Add(state.Round, "Upkeep", "RepairStalled", ship.Id.Value, -1, null, index, debt / 100);
+                return;
+            }
+            workshop.PartsCarry = debt % 100;
+            workshop.RepairCarry -= 100;
+            var m = ship.Modules[target];
+            bool restored = m.CellsAlive == 0;
+            m.CellsAlive++;
+            ship.DestroyedCells[m.Sector] = Math.Max(0, ship.DestroyedCells.GetValueOrDefault(m.Sector) - 1);
+            var e = journal.Add(state.Round, "Upkeep", "CellRepaired", ship.Id.Value, -1, null, (int)m.Sector, target, index);
+            if (restored) journal.Add(state.Round, "Upkeep", "ModuleRestored", ship.Id.Value, -1, e, (int)m.Sector, target);
+        }
     }
 
     /// <summary>Remet une case au premier module endommagé hors cœur, dans l'ordre des modules.</summary>
