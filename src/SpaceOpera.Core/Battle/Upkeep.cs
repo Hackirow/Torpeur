@@ -23,6 +23,16 @@ public static class Upkeep
             foreach (var module in ship.Modules)
                 if (module.Cooldown > 0) module.Cooldown--;
 
+            // Charge des rayons servis (n° 927) : + Transformation × rendement, plafonnée à l'Accumulation ;
+            // l'énergie de charge compte dans la dépense du round, donc dans la signature.
+            foreach (var ray in ship.Modules.Where(m => m.Powered && m.Alive && m.Weapon is { IsCharged: true }))
+            {
+                var charge = ray.Weapon!.Charge!;
+                if (ray.Charge >= charge.Accumulation) continue;
+                ray.Charge = Math.Min(charge.Accumulation, ray.Charge + charge.Transformation * ray.EfficiencyPercent / 100);
+                ship.EnergySpent += ray.Def.EnergyDemand;
+            }
+
             foreach (var entry in ship.Hangar)
             {
                 for (int i = 0; i < entry.Rearming.Count; i++) entry.Rearming[i]--;

@@ -81,10 +81,12 @@ public static class CatalogLoader
                     ? new ParasiteEchelons(pe.GetProperty("aileMax").GetInt32(), pe.GetProperty("escadrilleMax").GetInt32()) : null)
             {
                 PlanTypes = d.TryGetProperty("plans", out var pl) ? [.. pl.EnumerateArray().Select(x => x.GetString()!)] : [],
+                RayFirePercent = d.TryGetProperty("rayFirePercent", out var rf) ? rf.GetInt32() : 100,
             };
             var errors = new List<string>();
             if (order.Distinct().Count() != order.Count) errors.Add($"{def.Id} : usage d'énergie en double");
             if (def.InterceptSharePercent is < 0 or > 100) errors.Add($"{def.Id} : part d'interception hors de 0 à 100");
+            if (def.RayFirePercent is < 1 or > 100) errors.Add($"{def.Id} : rythme de tir des rayons hors de 1 à 100");
             if (def.RiskAcceptedPercent is < 0 or > 100) errors.Add($"{def.Id} : risque accepté hors de 0 à 100");
             if (def.ParasiteEchelons is { } e && (e.AileMax < 1 || e.EscadrilleMax <= e.AileMax))
                 errors.Add($"{def.Id} : seuils de rangs de parasites invalides");

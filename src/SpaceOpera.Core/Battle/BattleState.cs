@@ -75,6 +75,8 @@ public sealed class ShipState
     public int? TargetTrack { get; set; }
     /// <summary>Part des tirs des armes d'interception gardée contre salves et essaims, en % (doctrine ; 34 par défaut).</summary>
     public int InterceptReservePercent { get; set; } = 34;
+    /// <summary>Rythme de tir des rayons à charge, en % de l'accumulation (doctrine, n° 929).</summary>
+    public int RayFirePercent { get; set; } = 100;
     /// <summary>Parasites à bord.</summary>
     public List<HangarEntry> Hangar { get; init; } = [];
     /// <summary>Ordres de lancement de parasites reçus ce round (phase 1 vers phase 6).</summary>
@@ -127,7 +129,7 @@ public sealed class ShipState
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
-            InterceptReservePercent = InterceptReservePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
+            InterceptReservePercent = InterceptReservePercent, RayFirePercent = RayFirePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
             RotationQuarters = RotationQuarters, RotationProgress = RotationProgress,
             LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission, FireNoise = FireNoise, Detached = Detached,
             FireSolutions = new Dictionary<int, int>(FireSolutions),

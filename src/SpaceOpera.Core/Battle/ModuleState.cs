@@ -21,6 +21,8 @@ public sealed class ModuleState
     public int CrewWounded { get; set; }
     /// <summary>Rounds avant la prochaine salve ou réparation.</summary>
     public int Cooldown { get; set; }
+    /// <summary>Charge d'un rayon à charge, en unités de puissance (n° 927).</summary>
+    public int Charge { get; set; }
     /// <summary>Contenu d'une soute ou d'un réservoir.</summary>
     public int Stock { get; set; }
     /// <summary>Servi en énergie ce round (phase 2).</summary>
