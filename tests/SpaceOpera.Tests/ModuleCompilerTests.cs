@@ -37,11 +37,11 @@ public class ModuleCompilerTests
     {
         var shield = C.Module("deflector.ref").EffectsOf<Shield>().Single();
         Assert.Equal((10, 2, 3), (shield.Stock, shield.Regen, shield.Energy));
-        // Sécurité au cran par défaut (25 %) : 100 − 25 % = 75 (n° 874, 972).
-        Assert.Equal(new Storage(StockKind.Ammo, 75), C.Module("rack.ammo.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Ordnance, 8), C.Module("rack.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Rations, 75), C.Module("store.rations.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Parts, 75), C.Module("store.parts.ref").EffectsOf<Storage>().Single());
+        // Capacité de la fiche, sans sécurité depuis la redondance commune (n° 1055, 1065).
+        Assert.Equal(new Storage(StockKind.Ammo, 100), C.Module("rack.ammo.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Ordnance, 10), C.Module("rack.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Rations, 100), C.Module("store.rations.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Parts, 100), C.Module("store.parts.ref").EffectsOf<Storage>().Single());
         Assert.Equal(StockKind.Fuel, C.Module("tank.ref").EffectsOf<Storage>().Single().Kind);
         Assert.True(C.Module("rack.ref").Volatile);
         Assert.True(C.Module("rack.ammo.ref").Volatile); // Rack : contenus explosifs (n° 1026)
@@ -95,5 +95,23 @@ public class ModuleCompilerTests
         var design = cruiser with { Id = "cruiser.models", Sectors = sectors };
         Assert.Empty(DesignValidator.Validate(design, C));
         Assert.Equal(DesignStats.Compute(cruiser, C).EnergyProduced, DesignStats.Compute(design, C).EnergyProduced);
+    }
+
+    [Fact]
+    public void Protection_cells_become_volume_points_and_redundancy()
+    {
+        // n° 1065 : générateur de 4 emplacements à 50 % = 6 cases dont 2 encaissées, points et masse en proportion.
+        var family = C.ModuleFamilies.Family("generator");
+        var design = ModuleDesigner.Default(family) with
+        {
+            Size = 4, Dimensions = new Dictionary<string, int> { [ModuleDesigner.Protection] = 2 },
+        };
+        var plain = ModuleCompiler.Compile(new ModuleModel("g.plain", design with { Dimensions = null }), family).Module;
+        var guarded = ModuleCompiler.Compile(new ModuleModel("g.guarded", design), family).Module;
+        Assert.Equal((4, 0), (plain.Volume, plain.Redundancy));
+        Assert.Equal((6, 2), (guarded.Volume, guarded.Redundancy));
+        Assert.Equal(plain.Points * 6 / 4, guarded.Points);
+        Assert.Equal(plain.Mass * 6 / 4, guarded.Mass, 6);
+        Assert.Equal(plain.EffectsOf<EnergyProduction>().Single(), guarded.EffectsOf<EnergyProduction>().Single());
     }
 }

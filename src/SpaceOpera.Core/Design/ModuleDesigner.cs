@@ -30,11 +30,14 @@ public sealed record RangeBand(double Short, double Nominal, double Long, double
 
 /// <summary>
 /// Contenu d'un module logistique (n° 864, 874) : ressource choisie, capacité utile (null = à fixer), chance de survie à un
-/// coup au but, masse pleine, contenu volatil.
+/// masse pleine, contenu volatil. La sécurité du réservoir et du Rack a fusionné dans la redondance commune (n° 1055).
 /// </summary>
-public sealed record StorageSheet(string Resource, double? Capacity, int SurvivalPercent, double FullMass, bool Volatile = false);
+public sealed record StorageSheet(string Resource, double? Capacity, double FullMass, bool Volatile = false);
 
-/// <summary>Fiche calculée d'un modèle : ce que l'IHM de consultation et l'aperçu de conception affichent.</summary>
+/// <summary>
+/// Fiche calculée d'un modèle : ce que l'IHM de consultation et l'aperçu de conception affichent.
+/// <see cref="ProtectionCells"/> : cases ajoutées par la protection (n° 1058, 1065), qui sont aussi la redondance du module.
+/// </summary>
 public sealed record ModuleSheet(
     ModuleFamilyDef Family,
     ModuleDesign Design,
@@ -43,8 +46,11 @@ public sealed record ModuleSheet(
     int Specialists,
     RangeBand? Band,
     StorageSheet? Storage,
-    IReadOnlyList<string> Issues)
+    IReadOnlyList<string> Issues,
+    int ProtectionCells = 0)
 {
+    /// <summary>Cases du module : emplacements de la conception plus cases de protection.</summary>
+    public int Cells => Design.Size + ProtectionCells;
     public SheetLine? Line(string property) => Lines.FirstOrDefault(l => l.Property.Id == property);
     public int Crew => Sailors + Specialists;
 }
@@ -59,11 +65,29 @@ public static class ModuleDesigner
 {
     /// <summary>Curseur commun à toutes les familles : axe manuel ↔ automatisé (n° 961, 972 : ±25/50 % d'équipage).</summary>
     public const string Automation = "automation";
-    /// <summary>Curseur commun aux modules logistiques (n° 874) : 0, 12, 25, 37 ou 50 % de capacité sacrifiée, 25 par défaut (n° 972).</summary>
-    public const string Safety = "safety";
+    /// <summary>
+    /// Dimension commune à tous les modules (n° 1058, 1065, 1066) : 0, 25, 50, 75 ou 100 % de redondance, 0 % par défaut.
+    /// Elle se paie en cases ajoutées (part des emplacements arrondie à l'inférieur), avec la masse et les points en
+    /// proportion, sans toucher à la capacité : 4 cases à 25 % = 5 cases dont 1 encaissée. Remplace la sécurité (n° 1055).
+    /// </summary>
+    public const string Protection = "protection";
+    public static readonly IReadOnlyList<int> ProtectionPercents = [0, 25, 50, 75, 100];
     /// <summary>Valeur de X au cran léger et au cran lourd (n° 970 : 25 et 50, même table pour tous les curseurs, à équilibrer).</summary>
     public static readonly IReadOnlyList<int> Notches = [25, 50];
-    public static readonly IReadOnlyList<int> SafetySteps = [0, 12, 25, 37, 50];
+
+    private static readonly DesignDimension ProtectionDimension = new(Protection, "Protection", 0, ProtectionPercents.Count - 1, 0,
+        Note: "Cases ajoutées au module, avec masse et points en proportion ; elles sont encaissées sans perte de fonction (n° 1058, 1065, 1066)",
+        Options: ProtectionPercents.Select(p => $"{p} %").ToArray());
+
+    /// <summary>Dimensions de la famille, suivies de la protection commune.</summary>
+    public static IReadOnlyList<DesignDimension> DimensionsOf(ModuleFamilyDef family) => [.. family.Dimensions ?? [], ProtectionDimension];
+
+    /// <summary>Cases de protection d'une conception : part des emplacements, arrondie à l'inférieur (n° 1053, 1065).</summary>
+    public static int ProtectionCellsOf(ModuleDesign design)
+    {
+        int index = Math.Clamp(Dimension(ProtectionDimension, design), 0, ProtectionPercents.Count - 1);
+        return design.Size * ProtectionPercents[index] / 100;
+    }
     public const int MaxSize = 12;
 
     public static ModuleDesign Default(ModuleFamilyDef family)
@@ -83,7 +107,7 @@ public static class ModuleDesigner
     private static Dictionary<string, double> DimensionValues(ModuleFamilyDef family, ModuleDesign design)
     {
         var vars = new Dictionary<string, double>(StringComparer.Ordinal);
-        foreach (var dim in family.Dimensions ?? [])
+        foreach (var dim in DimensionsOf(family))
         {
             int value = Math.Clamp(Dimension(dim, design), dim.Min, dim.Max);
             vars[dim.Id] = value;
@@ -122,9 +146,6 @@ public static class ModuleDesigner
     public static IReadOnlyList<DesignSlider> SlidersOf(ModuleFamilyDef family)
     {
         var list = new List<DesignSlider>(family.Sliders);
-        if (family.Storage is not null)
-            list.Add(new DesignSlider(Safety, "Sécurité", [new SliderEffect("capacity", -1)], Steps: SafetySteps,
-                Note: "Survie à un coup au but = 2 × sécurité, −10 par emplacement au-delà de 2 (n° 874)"));
         list.Add(new DesignSlider(Automation, "Automatisation", [], Minus: "manuel", Plus: "automatisation",
             Note: "Automatisé : équipage −X %, part de spécialistes 50 + X ÷ 2. Manuel : équipage +X %, en marins"));
         return list;
@@ -138,7 +159,7 @@ public static class ModuleDesigner
         size = Math.Clamp(size, 1, MaxSize);
         var sliders = SlidersOf(family);
         var vars = DimensionValues(family, design);
-        foreach (var dim in family.Dimensions ?? [])
+        foreach (var dim in DimensionsOf(family))
         {
             int value = Dimension(dim, design);
             if (value < dim.Min || value > dim.Max) issues.Add($"{dim.Label} : {value} hors bornes ({dim.Min} à {dim.Max})");
@@ -154,6 +175,8 @@ public static class ModuleDesigner
             if (value < min || value > max) issues.Add($"{slider.Label} : cran {value} hors bornes ({min} à {max})");
         }
 
+        int protection = ProtectionCellsOf(design with { Size = size });
+
         // Pourcentages cumulés des curseurs, par propriété.
         var percent = new Dictionary<string, double>(StringComparer.Ordinal);
         foreach (var slider in sliders)
@@ -162,7 +185,7 @@ public static class ModuleDesigner
             foreach (var e in slider.Effects)
                 percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * x;
         }
-        foreach (var dim in family.Dimensions ?? [])
+        foreach (var dim in DimensionsOf(family))
             foreach (var e in dim.Effects ?? [])
                 percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * vars[dim.Id];
         var chosen = ChosenResource(family, design);
@@ -196,6 +219,8 @@ public static class ModuleDesigner
             }
             perSlot[p.Id] = slot;
             double? total = slot is { } s ? (p.Aggregate == Aggregate.Sum ? s * size : s) : null;
+            // Protection (n° 1065) : la masse suit les cases ajoutées ; capacité et autres propriétés inchangées.
+            if (p.Id == "mass" && protection > 0 && total is { } m) total = m * (size + protection) / size;
             if (total is { } t) vars[p.Id] = t;
             lines.Add(new SheetLine(p, p.Aggregate == Aggregate.Sum ? slot : null, total));
         }
@@ -218,15 +243,12 @@ public static class ModuleDesigner
         if (family.Storage is { } st && lines.Any(l => l.Property.Id == "capacity"))
         {
             double? capacity = lines.First(l => l.Property.Id == "capacity").Total;
-            var safetySlider = sliders.First(sl => sl.Id == Safety);
-            int safety = X(safetySlider, Notch(safetySlider, design));
-            int survival = Math.Clamp(2 * safety - 10 * Math.Max(0, size - 2), 0, 100);
             double emptyMass = lines.FirstOrDefault(l => l.Property.Id == "mass")?.Total ?? 0;
             double fill = chosen?.FillMassPer ?? st.FillMassPer;
             double full = emptyMass + (fill > 0 && capacity is { } cap ? cap / fill : 0);
-            storage = new StorageSheet(chosen?.Resource ?? st.Resource, capacity, survival, full, chosen?.Volatile ?? false);
+            storage = new StorageSheet(chosen?.Resource ?? st.Resource, capacity, full, chosen?.Volatile ?? false);
         }
 
-        return new ModuleSheet(family, design with { Size = size }, lines, crew - specialists, specialists, band, storage, issues);
+        return new ModuleSheet(family, design with { Size = size }, lines, crew - specialists, specialists, band, storage, issues, protection);
     }
 }

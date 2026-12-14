@@ -82,23 +82,41 @@ public class ModuleDesignerTests
     }
 
     [Fact]
-    public void Storage_safety_trades_capacity_for_survival()
+    public void Protection_adds_cells_and_mass_without_touching_capacity()
     {
-        // n° 867, 874 : réservoir de 3 emplacements, sécurité au 2e cran (25 %) → capacité 225, survie 2 × 25 − 10 = 40 %.
-        var sheet = ModuleDesigner.Compute(Family("tank"), Design("tank", 3, (ModuleDesigner.Safety, 2)));
-        Assert.Equal(new StorageSheet("condensat", 225, 40, 3 + 225 / 50.0), sheet.Storage);
-        // Cinq crans seulement : 0, 12, 25, 37, 50 %.
-        Assert.Contains(ModuleDesigner.Compute(Family("rack"), Design("rack", 1, (ModuleDesigner.Safety, 5))).Issues,
-            i => i.Contains("Sécurité"));
+        // n° 1065 : 4 cases à 25 % = 5 cases, 1 encaissée ; à 100 % = 8 cases ; masse en proportion, capacité intacte.
+        var plain = ModuleDesigner.Compute(Family("tank"), Design("tank", 4));
+        var guarded = ModuleDesigner.Compute(Family("tank"), Design("tank", 4) with
+        {
+            Dimensions = new Dictionary<string, int> { [ModuleDesigner.Protection] = 1 },
+        });
+        Assert.Equal((0, 4), (plain.ProtectionCells, plain.Cells));
+        Assert.Equal((1, 5), (guarded.ProtectionCells, guarded.Cells));
+        Assert.Equal(plain.Storage!.Capacity, guarded.Storage!.Capacity);
+        Assert.Equal(plain.Line("mass")!.Total * 5 / 4, guarded.Line("mass")!.Total);
+        var mirror = ModuleDesigner.Compute(Family("generator"), Design("generator", 4) with
+        {
+            Dimensions = new Dictionary<string, int> { [ModuleDesigner.Protection] = 4 },
+        });
+        Assert.Equal(8, mirror.Cells);
+        // Arrondi à l'inférieur : 3 cases à 25 % n'en ajoutent aucune.
+        Assert.Equal(0, ModuleDesigner.Compute(Family("generator"), Design("generator", 3) with
+        {
+            Dimensions = new Dictionary<string, int> { [ModuleDesigner.Protection] = 1 },
+        }).ProtectionCells);
+        Assert.Contains(ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with
+        {
+            Dimensions = new Dictionary<string, int> { [ModuleDesigner.Protection] = 5 },
+        }).Issues, i => i.Contains("Protection"));
     }
 
     [Fact]
     public void Central_notch_is_the_default()
     {
-        // n° 972 : sans choix, cran neutre ; la sécurité logistique vaut alors 25 %.
+        // n° 972 : sans choix, cran neutre ; la protection vaut 0 % (n° 1066), la capacité est celle de la fiche.
         var tank = ModuleDesigner.Compute(Family("tank"), Design("tank", 1));
-        Assert.Equal(75, tank.Storage!.Capacity);
-        Assert.Equal(50, tank.Storage.SurvivalPercent);
+        Assert.Equal(100, tank.Storage!.Capacity);
+        Assert.Equal(0, tank.ProtectionCells);
         Assert.Equal(24, ModuleDesigner.Compute(Family("generator"), Design("generator", 2)).Line("power")!.Total);
     }
 
@@ -303,11 +321,11 @@ public class ModuleDesignerTests
         // n° 1026 : le Rack porte munitions (100) ou ordonnance (10), le Magasin vivres ou pièces (100), une ressource par modèle.
         var ammo = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "munitions" });
         var ordnance = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "ordonnance" });
-        Assert.Equal(("munitions", 75.0), (ammo.Storage!.Resource, ammo.Storage.Capacity!.Value));
-        Assert.Equal(("ordonnance", 7.5), (ordnance.Storage!.Resource, ordnance.Storage.Capacity!.Value));
+        Assert.Equal(("munitions", 100.0), (ammo.Storage!.Resource, ammo.Storage.Capacity!.Value));
+        Assert.Equal(("ordonnance", 10.0), (ordnance.Storage!.Resource, ordnance.Storage.Capacity!.Value));
         Assert.True(ammo.Storage.Volatile);
         var parts = ModuleDesigner.Compute(Family("store"), Design("store", 2) with { Resource = "pieces" });
-        Assert.Equal(150, parts.Storage!.Capacity);
+        Assert.Equal(200, parts.Storage!.Capacity);
         Assert.False(parts.Storage.Volatile);
         Assert.Equal("rations", ModuleDesigner.Compute(Family("store"), Design("store", 1)).Storage!.Resource);
     }
