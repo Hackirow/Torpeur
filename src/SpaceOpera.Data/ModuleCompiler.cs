@@ -15,26 +15,34 @@ public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, ModuleD
 /// Correspondances Retenu (CODE), valeurs de départ :
 /// générateur → production (puissance) ; propulseur → poussée et énergie ; senseur → force = puissance ÷ 10 ;
 /// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 50 (le moteur compte
-/// encore les brouilleurs servis) ; réservoir, soute, rack → stock de condensat, munitions, ordonnance ;
+/// encore les brouilleurs servis) ; réservoir → condensat ; Rack → munitions ou ordonnance, Magasin → vivres ou pièces, selon la ressource choisie (n° 1026) ;
 /// canon → arme à coups = affûts, dégâts et portée par calibre, précision ÷ 100, chute 0,5 (n° 890), munition = calibre par coup ;
 /// atelier → réparation au combat (cadence, consommation de pièces, taille des réparations) ;
 /// rayon → arme à charge (accumulation, transformation, valeurs par unité de charge, n° 925-932) ;
 /// tout canon et tout rayon intercepte missiles et parasites (n° 916 : chaque missile en vol est une cible pour les canons et les rayons).
-/// Volatils : générateur (n° 575), réservoir, rack (n° 723). Le stock d'énergie du générateur n'est pas encore lu par le moteur.
+/// Volatils : générateur (n° 575), réservoir, Rack (n° 723, 1026). Le stock d'énergie du générateur n'est pas encore lu par le moteur.
 /// </summary>
 public static class ModuleCompiler
 {
     /// <summary>Familles que le moteur sait jouer ; les autres attendent leur mécanique (rayon, lanceur, management, équipage).</summary>
     public static readonly IReadOnlyList<string> Supported =
-        ["generator", "thruster", "sensor", "deflector", "jammer", "tank", "magazine", "rack", "cannon", "ray", "workshop"];
+        ["generator", "thruster", "sensor", "deflector", "jammer", "tank", "rack", "store", "cannon", "ray", "workshop"];
 
-    private static readonly HashSet<string> VolatileFamilies = new(["generator", "tank", "rack"], StringComparer.Ordinal);
+    /// <summary>Familles volatiles par nature ; un module de stockage l'est selon sa ressource (n° 1026).</summary>
+    private static readonly HashSet<string> VolatileFamilies = new(["generator", "tank"], StringComparer.Ordinal);
+
+    /// <summary>Stock du moteur pour chaque ressource de stockage (n° 1026, 1029, 1030).</summary>
+    public static readonly IReadOnlyDictionary<string, StockKind> StockOf = new SortedDictionary<string, StockKind>(StringComparer.Ordinal)
+    {
+        ["condensat"] = StockKind.Fuel, ["munitions"] = StockKind.Ammo, ["ordonnance"] = StockKind.Ordnance,
+        ["rations"] = StockKind.Rations, ["pieces"] = StockKind.Parts,
+    };
 
     /// <summary>Points de valeur par emplacement (n° 1018, 1025, À équilibrer).</summary>
     public static readonly IReadOnlyDictionary<string, int> PointsPerSlot = new SortedDictionary<string, int>(StringComparer.Ordinal)
     {
         ["generator"] = 4, ["thruster"] = 3, ["sensor"] = 3, ["deflector"] = 5, ["jammer"] = 4,
-        ["tank"] = 1, ["magazine"] = 2, ["rack"] = 4, ["cannon"] = 3, ["ray"] = 3, ["workshop"] = 3,
+        ["tank"] = 1, ["rack"] = 4, ["store"] = 2, ["cannon"] = 3, ["ray"] = 3, ["workshop"] = 3,
     };
 
     public static string WeaponIdOf(string modelId) => modelId + ".w";
@@ -60,9 +68,7 @@ public static class ModuleCompiler
             "sensor" => new Sensor(V("power") / 10.0, I("energy")),
             "deflector" => new Shield(I("capacity"), I("power"), I("energy")),
             "jammer" => new Jammer(V("power") / 50.0, I("energy")),
-            "tank" => new Storage(StockKind.Fuel, I("capacity")),
-            "magazine" => new Storage(StockKind.Ammo, I("capacity")),
-            "rack" => new Storage(StockKind.Ordnance, I("capacity")),
+            "tank" or "rack" or "store" => new Storage(StockOf[sheet.Storage!.Resource], I("capacity")),
             "cannon" or "ray" => new WeaponMount(WeaponIdOf(model.Id), I("energy")),
             // Atelier (n° 1040, 1041) : cadence et consommation en centièmes ; taille des réparations lourde = option 1.
             "workshop" => new Workshop(I("upkeep"), (int)Math.Round(V("cadence") * 100), (int)Math.Round(V("consumption") * 100),
@@ -89,7 +95,7 @@ public static class ModuleCompiler
                 Charge: new RayCharge(I("accumulation"), I("transformation")));
         }
         var module = new ModuleDef(model.Id, size, V("mass"), sheet.Crew,
-            PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id), [effect]);
+            PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id) || sheet.Storage?.Volatile == true, [effect]);
         return new CompiledModel(model, sheet, module, weapon);
     }
 }

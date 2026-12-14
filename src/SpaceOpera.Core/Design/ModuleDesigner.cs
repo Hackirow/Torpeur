@@ -17,7 +17,8 @@ public sealed record ModuleDesign(
     string? Designer = null,
     string? Place = null,
     string? Date = null,
-    IReadOnlyDictionary<string, int>? Dimensions = null)
+    IReadOnlyDictionary<string, int>? Dimensions = null,
+    string? Resource = null)
 {
 }
 
@@ -27,8 +28,11 @@ public sealed record SheetLine(DesignProperty Property, double? PerSlot, double?
 /// <summary>Bande verte, jaune, rouge (n° 861) : puissance effective à 50 %, 100 % et 200 % de la portée cible.</summary>
 public sealed record RangeBand(double Short, double Nominal, double Long, double ShortPower, double NominalPower, double LongPower);
 
-/// <summary>Contenu d'un module logistique (n° 864, 874) : capacité utile, chance de survie à un coup au but, masse pleine.</summary>
-public sealed record StorageSheet(string Resource, double Capacity, int SurvivalPercent, double FullMass);
+/// <summary>
+/// Contenu d'un module logistique (n° 864, 874) : ressource choisie, capacité utile (null = à fixer), chance de survie à un
+/// coup au but, masse pleine, contenu volatil.
+/// </summary>
+public sealed record StorageSheet(string Resource, double? Capacity, int SurvivalPercent, double FullMass, bool Volatile = false);
 
 /// <summary>Fiche calculée d'un modèle : ce que l'IHM de consultation et l'aperçu de conception affichent.</summary>
 public sealed record ModuleSheet(
@@ -108,6 +112,12 @@ public static class ModuleDesigner
         return notch == 0 ? 0 : Math.Sign(notch) * Notches[Math.Abs(notch) - 1];
     }
 
+    /// <summary>Ressource retenue d'un module de stockage (n° 863, 1026) : celle de la conception, ou la première permise.</summary>
+    public static StorageChoice? ChosenResource(ModuleFamilyDef family, ModuleDesign design) =>
+        family.Storage?.Choices is { Count: > 0 } choices
+            ? choices.FirstOrDefault(c => c.Resource == design.Resource) ?? choices[0]
+            : null;
+
     /// <summary>Curseurs de la famille, suivis des curseurs communs (sécurité pour la logistique, automatisation).</summary>
     public static IReadOnlyList<DesignSlider> SlidersOf(ModuleFamilyDef family)
     {
@@ -155,6 +165,10 @@ public static class ModuleDesigner
         foreach (var dim in family.Dimensions ?? [])
             foreach (var e in dim.Effects ?? [])
                 percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * vars[dim.Id];
+        var chosen = ChosenResource(family, design);
+        if (design.Resource is { } wanted && family.Storage is { } storageRule
+            && (storageRule.Choices is { Count: > 0 } ch ? ch.All(c => c.Resource != wanted) : storageRule.Resource != wanted))
+            issues.Add($"Ressource non permise : {wanted}");
         foreach (var check in family.Checks ?? [])
             if (Formula.Evaluate(check.Formula, vars) < 0) issues.Add(check.Message);
 
@@ -167,7 +181,8 @@ public static class ModuleDesigner
             if (p.SameAs is { } src) slot = perSlot.GetValueOrDefault(src) * p.Factor;
             else
             {
-                double? v = p.Formula is { } f ? Formula.Evaluate(f, vars) : p.PerSlot;
+                double? v = p.Formula is { } f ? Formula.Evaluate(f, vars)
+                    : p.Id == "capacity" && chosen is not null ? chosen.PerSlot : p.PerSlot;
                 if (v is { } baseValue)
                 {
                     foreach (var rule in family.Scale.Where(r => r.Properties.Contains(p.Id)))
@@ -200,14 +215,16 @@ public static class ModuleDesigner
             band = new RangeBand(r / 2, r, r * 2, power * 2, power, power / 2); // puissance × portée ÷ distance (n° 835)
 
         StorageSheet? storage = null;
-        if (family.Storage is { } st && lines.FirstOrDefault(l => l.Property.Id == "capacity")?.Total is { } capacity)
+        if (family.Storage is { } st && lines.Any(l => l.Property.Id == "capacity"))
         {
+            double? capacity = lines.First(l => l.Property.Id == "capacity").Total;
             var safetySlider = sliders.First(sl => sl.Id == Safety);
             int safety = X(safetySlider, Notch(safetySlider, design));
             int survival = Math.Clamp(2 * safety - 10 * Math.Max(0, size - 2), 0, 100);
             double emptyMass = lines.FirstOrDefault(l => l.Property.Id == "mass")?.Total ?? 0;
-            double full = emptyMass + (st.FillMassPer > 0 ? capacity / st.FillMassPer : 0);
-            storage = new StorageSheet(st.Resource, capacity, survival, full);
+            double fill = chosen?.FillMassPer ?? st.FillMassPer;
+            double full = emptyMass + (fill > 0 && capacity is { } cap ? cap / fill : 0);
+            storage = new StorageSheet(chosen?.Resource ?? st.Resource, capacity, survival, full, chosen?.Volatile ?? false);
         }
 
         return new ModuleSheet(family, design with { Size = size }, lines, crew - specialists, specialists, band, storage, issues);
