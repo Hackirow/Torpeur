@@ -17,11 +17,10 @@ public class ModuleStatesTests
     };
 
     [Fact]
-    public void Neutral_protection_gives_a_quarter_of_the_cells_rounded_down()
+    public void Protection_sets_redundancy_rounded_down_and_defaults_to_none()
     {
-        Assert.Equal((0, 0, 1, 2), (ModuleDef.NeutralRedundancy(1), ModuleDef.NeutralRedundancy(3), ModuleDef.NeutralRedundancy(4), ModuleDef.NeutralRedundancy(8)));
-        Assert.Equal(0, TestData.Catalog.Module("sensors.mk1").Redundancy);
-        Assert.Equal(2, TestData.Catalog.Module("hyperdrive.heavy").Redundancy);
+        Assert.Equal((0, 1, 2, 3, 6), (ModuleDef.RedundancyOf(3, 0), ModuleDef.RedundancyOf(4, 25), ModuleDef.RedundancyOf(5, 50), ModuleDef.RedundancyOf(4, 75), ModuleDef.RedundancyOf(6, 100)));
+        Assert.Equal(0, TestData.Catalog.Module("hyperdrive.heavy").Redundancy);
     }
 
     [Fact]

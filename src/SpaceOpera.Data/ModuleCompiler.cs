@@ -86,8 +86,8 @@ public static class ModuleCompiler
         }
         var module = new ModuleDef(model.Id, size, V("mass"), sheet.Crew,
             PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id), [effect],
-            // Redondance au cran neutre de la protection (n° 1053) ; le curseur viendra avec la refonte de la sécurité.
-            Redundancy: ModuleDef.NeutralRedundancy(size));
+            // Redondance (n° 1058) : dimension protection, 0 % par défaut tant que son coût n'est pas fixé.
+            Redundancy: ModuleDef.RedundancyOf(size));
         return new CompiledModel(model, sheet, module, weapon);
     }
 }

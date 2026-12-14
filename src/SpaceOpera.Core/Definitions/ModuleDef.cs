@@ -52,10 +52,14 @@ public sealed record ModuleDef(
 {
     // Redundancy : cases que le module peut perdre en restant nominal (n° 1053, protection à la conception).
 
-    /// <summary>Protection au cran neutre (n° 1053, 972) : 25 % des cases, arrondi à l'inférieur.</summary>
-    public const int NeutralProtectionPercent = 25;
+    /// <summary>Positions de la dimension protection (n° 1058) : part des cases en redondance ; coût encore à fixer.</summary>
+    public static readonly IReadOnlyList<int> ProtectionPercents = [0, 25, 50, 75, 100];
 
-    public static int NeutralRedundancy(int volume) => volume * NeutralProtectionPercent / 100;
+    /// <summary>Protection par défaut : 0 %, tant que son coût n'est pas fixé (Retenu CODE).</summary>
+    public const int DefaultProtectionPercent = 0;
+
+    /// <summary>Redondance d'un module de <paramref name="volume"/> cases protégé à <paramref name="percent"/> %, arrondie à l'inférieur.</summary>
+    public static int RedundancyOf(int volume, int percent = DefaultProtectionPercent) => volume * percent / 100;
     public IEnumerable<T> EffectsOf<T>() where T : ModuleEffect => Effects.OfType<T>();
     public int EnergyDemand => Effects.Sum(e => e.Energy);
 }
