@@ -1,5 +1,5 @@
 {
-  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5. Redondance militaire (n° 656, Retenu CODE) : au moins deux réacteurs, deux senseurs, deux conduites de tir et deux ponts (à partir de l'escorteur), chacun dans deux secteurs, et 10 % de marge d'énergie sur la demande à un flanc.",
+  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5. Redondance militaire (n° 656, Retenu CODE) : au moins deux réacteurs, deux senseurs, deux conduites de tir et deux ponts (à partir de l'escorteur), chacun dans deux secteurs, et 10 % de marge d'énergie sur la demande à un flanc. Porteurs : deux Tours (proue et cœur), plafond de sortie de 4 parasites par round (n° 994, Retenu CODE) ; sur carrier.ref2, la Tour du cœur prend la place du magasin de pièces, inerte en bataille, pour tenir la capacité des ponts.",
   "designs": [
     {
       "id": "patrol.ref1",
@@ -482,7 +482,7 @@
       "hull": "Carrier",
       "sectors": {
         "bow": {
-          "cells": 7,
+          "cells": 8,
           "armor": 1,
           "modules": [
             {
@@ -499,6 +499,9 @@
             },
             {
               "module": "lightbridge.mk1"
+            },
+            {
+              "module": "tower.mk1"
             }
           ]
         },
@@ -568,7 +571,7 @@
           ]
         },
         "core": {
-          "cells": 26,
+          "cells": 27,
           "armor": 1,
           "modules": [
             {
@@ -608,6 +611,9 @@
             },
             {
               "module": "damagecontrol.mk1"
+            },
+            {
+              "module": "tower.mk1"
             }
           ]
         }
@@ -624,7 +630,7 @@
       "hull": "Carrier",
       "sectors": {
         "bow": {
-          "cells": 6,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -638,6 +644,9 @@
             {
               "module": "jammer.mk1",
               "count": 2
+            },
+            {
+              "module": "tower.mk1"
             }
           ]
         },
@@ -752,13 +761,13 @@
               "count": 2
             },
             {
-              "module": "partsstore.mk1"
-            },
-            {
               "module": "infirmary.mk1"
             },
             {
               "module": "damagecontrol.mk1"
+            },
+            {
+              "module": "tower.mk1"
             }
           ]
         }
@@ -1044,7 +1053,10 @@
         "core": {
           "cells": 13,
           "armor": 5,
-          "modules": [ { "module": "stationdrive.mk1" },
+          "modules": [
+            {
+              "module": "stationdrive.mk1"
+            },
             {
               "module": "reactor.mk1",
               "count": 3
@@ -1183,7 +1195,10 @@
         "core": {
           "cells": 15,
           "armor": 5,
-          "modules": [ { "module": "stationdrive.mk1" },
+          "modules": [
+            {
+              "module": "stationdrive.mk1"
+            },
             {
               "module": "reactor.mk1",
               "count": 3
@@ -1330,7 +1345,10 @@
         "core": {
           "cells": 18,
           "armor": 5,
-          "modules": [ { "module": "stationdrive.mk1" },
+          "modules": [
+            {
+              "module": "stationdrive.mk1"
+            },
             {
               "module": "reactor.mk1",
               "count": 4

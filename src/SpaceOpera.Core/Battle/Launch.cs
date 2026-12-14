@@ -6,12 +6,26 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Phase 6 : lancements. Un lanceur prêt tire une salve d'un missile vers une piste dans son arc et à portée ;
-/// une conduite de tir guide une salve en vol. Une baie lance au plus 2 places par round ; chaque sortie consomme
-/// carburant et munitions par place, pris dans les soutes du porteur (n° 125).
+/// une conduite de tir guide une salve en vol. Chaque round, sortent les places permises par le plus petit de deux
+/// plafonds : le débit des baies servies et les opérations des Tours servies (n° 994) ; sans Tour, rien ne sort.
+/// Chaque sortie consomme carburant et munitions par place, pris dans les soutes du porteur (n° 125).
 /// </summary>
 public static class Launch
 {
-    public const int PlacesPerBayPerRound = 2;
+    /// <summary>Débit des baies servies, en places par round (n° 993).</summary>
+    public static int BayThroughput(ShipState ship) =>
+        ship.Modules.Where(m => m.Powered && m.Alive).Sum(m => m.Def.EffectsOf<Bay>().Sum(b => b.Throughput));
+
+    /// <summary>Opérations des Tours servies, en parasites par round (n° 994, 1009).</summary>
+    public static int TowerOperations(ShipState ship) =>
+        ship.Modules.Where(m => m.Powered && m.Alive).Sum(m => m.Def.EffectsOf<FlightControl>().Sum(t => t.Operations));
+
+    /// <summary>
+    /// Plafond de sortie du round (n° 994), en parasites de <paramref name="placesEach"/> places : le plus petit du débit des
+    /// baies (en places) et des opérations des Tours (en parasites).
+    /// </summary>
+    public static int SortieCeiling(ShipState ship, int placesEach = 1) =>
+        placesEach <= 0 ? 0 : Math.Min(BayThroughput(ship) / placesEach, TowerOperations(ship));
 
     public static void Apply(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
     {
@@ -65,7 +79,7 @@ public static class Launch
     private static void LaunchParasites(BattleState state, ShipState ship, Dictionary<int, ShipState> byId, BattleJournal journal)
     {
         if (ship.LaunchOrders.Count == 0) return;
-        int places = ship.Modules.Count(m => m.Powered && m.Alive && m.Def.EffectsOf<Bay>().Any()) * PlacesPerBayPerRound;
+        int places = BayThroughput(ship), operations = TowerOperations(ship);
         foreach (var order in ship.LaunchOrders)
         {
             var entry = ship.Hangar.FirstOrDefault(h => h.Def.Id == order.ParasiteId);
@@ -85,7 +99,7 @@ public static class Launch
                 journal.Add(state.Round, "Launch", "LaunchBlocked", ship.Id.Value, -1, null);
                 continue;
             }
-            int count = Math.Min(order.Count, Math.Min(entry.Ready, def.BaySlots == 0 ? 0 : places / def.BaySlots));
+            int count = Math.Min(order.Count, Math.Min(entry.Ready, def.BaySlots == 0 ? 0 : Math.Min(places / def.BaySlots, operations)));
             // Réarmement d'une sortie (n° 723, Retenu CODE) : ordonnance pour un parasite armé de torpilles ou de missiles,
             // munitions pour un parasite armé de canons.
             var sortieStock = entry.Weapons.Any(w => w.Family is WeaponFamily.Launcher or WeaponFamily.Torpedo) ? StockKind.Ordnance : StockKind.Ammo;
@@ -98,6 +112,7 @@ public static class Launch
             Fire.TakeStock(ship, sortieStock, def.AmmoPerSortie * def.BaySlots * count);
             entry.Ready -= count;
             places -= count * def.BaySlots;
+            operations -= count;
 
             var swarm = new SwarmState
             {

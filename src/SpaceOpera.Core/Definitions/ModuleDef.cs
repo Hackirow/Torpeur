@@ -14,7 +14,19 @@ public sealed record Sensor(double Strength, int Energy) : ModuleEffect(Energy);
 public sealed record FireControl(int GuidedSalvos, int Energy) : ModuleEffect(Energy);
 public sealed record Jammer(double Evasion, int Energy) : ModuleEffect(Energy);
 public sealed record WeaponMount(string WeaponId, int Energy) : ModuleEffect(Energy);
-public sealed record Bay(int Slots, int Energy) : ModuleEffect(Energy);
+/// <summary>
+/// Baie ou hangar (n° 987, synonymes) : <see cref="Slots"/> places de parasite, <see cref="Throughput"/> places traitées
+/// par round (entrée, sortie, réarmement ; 2 par emplacement, n° 993).
+/// </summary>
+public sealed record Bay(int Slots, int Energy, int Throughput = Bay.DefaultThroughput) : ModuleEffect(Energy)
+{
+    public const int DefaultThroughput = 2;
+}
+/// <summary>
+/// Tour (n° 949, 988, 1009) : <see cref="Operations"/> parasites qui entrent ou sortent en un round, <see cref="Supervised"/>
+/// parasites encadrés à la fois (inerte en bataille tant qu'aucune règle ne le chiffre).
+/// </summary>
+public sealed record FlightControl(int Operations, int Supervised, int Energy) : ModuleEffect(Energy);
 public sealed record Command(int CrewCapacity, int Energy) : ModuleEffect(Energy);
 public sealed record DamageControl(int RoundsPerRepair, int Energy) : ModuleEffect(Energy);
 public sealed record Infirmary(int Energy) : ModuleEffect(Energy);
