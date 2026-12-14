@@ -28,7 +28,7 @@ public static class ModuleCompiler
 
     private static readonly HashSet<string> VolatileFamilies = new(["generator", "tank", "rack"], StringComparer.Ordinal);
 
-    /// <summary>Points de valeur par emplacement, faute de coût fixé par la revue des modules (provisoire, Retenu CODE).</summary>
+    /// <summary>Points de valeur par emplacement (n° 1018, À équilibrer).</summary>
     public static readonly IReadOnlyDictionary<string, int> PointsPerSlot = new SortedDictionary<string, int>(StringComparer.Ordinal)
     {
         ["generator"] = 4, ["thruster"] = 3, ["sensor"] = 3, ["deflector"] = 5, ["jammer"] = 4,
