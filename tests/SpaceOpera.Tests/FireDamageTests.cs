@@ -194,4 +194,26 @@ public class FireDamageTests
             Damage.DestroyCell(state, ship, Sector.Port, ref rng, journal, new Core.Journal.EventId(0), 0);
         Assert.Contains(journal.Events, e => e.Type == "CorePenetration");
     }
+
+    [Fact]
+    public void Flank_deflector_absorbs_a_hit_on_the_bow_quarter_but_not_dead_ahead()
+    {
+        // n° 1052 : à 40° de la proue, le coup frappe la proue (n° 291) mais le déflecteur bâbord l'absorbe ;
+        // droit devant, cône nu : aucun bouclier.
+        var weapon = TestData.Catalog.Weapons.Values.First(w => w.ShieldDisruption > 0) with { HullDestruction = 1 };
+        ShipState Cruiser() { var c = ShipBuilder.Create(TestData.Catalog, 1, 1, 1, "cruiser.ref1", Vec2.Zero, 0); c.ResetShields(); return c; }
+        var quarter = Cruiser();
+        int port = quarter.ShieldOf(Sector.Port);
+        double rad = 40 * Math.PI / 180;
+        var from = new Vec2(Math.Cos(rad) * 50, Math.Sin(rad) * 50);
+        Damage.Apply(new BattleState { Seed = 1, Ships = [quarter] }, [new PendingHit(new ShipId(9), quarter.Id, weapon, from, 1, default)], new BattleJournal());
+        Assert.Equal(port - weapon.ShieldDisruption, quarter.ShieldOf(Sector.Port));
+        Assert.Equal(0, quarter.DestroyedCells.Values.Sum());
+
+        var ahead = Cruiser();
+        var journal = new BattleJournal();
+        Damage.Apply(new BattleState { Seed = 1, Ships = [ahead] }, [new PendingHit(new ShipId(9), ahead.Id, weapon, new Vec2(50, 0), 1, default)], journal);
+        Assert.Equal(port, ahead.ShieldOf(Sector.Port));
+        Assert.DoesNotContain(journal.Events, e => e.Type == "ShieldHit");
+    }
 }
