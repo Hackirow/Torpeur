@@ -74,8 +74,15 @@ public sealed record DesignCheck(string Formula, string Message);
 /// <summary>Rendement d'échelle : <see cref="Step"/> par emplacement au-delà du <see cref="From"/>-ième, jusqu'à <see cref="Cap"/>.</summary>
 public sealed record ScaleRule(IReadOnlyList<string> Properties, ScaleKind Kind, int From, double Step, double Cap);
 
-/// <summary>Stockage d'un module logistique (n° 863-878) : ressource, masse ajoutée par unité de contenu.</summary>
-public sealed record StorageRule(string Resource, double FillMassPer = 0);
+/// <summary>
+/// Stockage d'un module logistique (n° 863-878) : ressource, masse ajoutée par unité de contenu.
+/// <see cref="Choices"/> : ressources permises, une seule par modèle, choisie à la conception (n° 863, 1026) ;
+/// la première est celle par défaut.
+/// </summary>
+public sealed record StorageRule(string Resource, double FillMassPer = 0, IReadOnlyList<StorageChoice>? Choices = null);
+
+/// <summary>Ressource permise d'un module de stockage : capacité par emplacement (null = à fixer), masse par unité, contenu volatil.</summary>
+public sealed record StorageChoice(string Resource, double? PerSlot, double FillMassPer = 0, bool Volatile = false);
 
 /// <summary>
 /// Famille de modules navals (n° 789) : base commune (taille, masse, équipage) plus ses propriétés propres,

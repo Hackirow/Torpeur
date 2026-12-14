@@ -121,22 +121,40 @@
       "scale": [], "sliders": []
     },
     {
-      "id": "magazine", "label": "Soute", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
-      "sailors": 1, "specialists": 0, "decisions": "n° 876-878, 884", "glossaryKey": "module.magazine",
-      "storage": { "resource": "munitions" },
+      "id": "rack", "label": "Rack", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 877-878, 884, 916, 1026", "glossaryKey": "module.rack",
+      "storage": { "resource": "munitions", "choices": [
+        { "resource": "munitions", "perSlot": 100, "volatile": true },
+        { "resource": "ordonnance", "perSlot": 10, "volatile": true }
+      ] },
       "properties": [
-        { "id": "capacity", "label": "Capacité", "unit": "points de munition", "perSlot": 100, "field": "Métallurgie" },
+        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "Munitions 100 ou ordonnance 10 par emplacement, ressource choisie à la conception (n° 878, 1026)" },
         { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—" }
       ],
       "scale": [], "sliders": []
     },
     {
-      "id": "rack", "label": "Rack", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
-      "sailors": 1, "specialists": 0, "decisions": "n° 876-878, 916", "glossaryKey": "module.rack",
-      "storage": { "resource": "ordonnance" },
+      "id": "store", "label": "Magasin", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 1026, 1029-1031, 1037",
+      "storage": { "resource": "rations", "choices": [
+        { "resource": "rations", "perSlot": 100 },
+        { "resource": "pieces", "perSlot": 100 }
+      ] },
       "properties": [
-        { "id": "capacity", "label": "Capacité", "unit": "points d'ordonnance", "perSlot": 10, "field": "Métallurgie" },
-        { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—" }
+        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "100 vivres (1 point = 1 homme 10 jours, n° 1029) ou 100 pièces (n° 1030) par emplacement (n° 1031)" },
+        { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—", "note": "Comme le réservoir (n° 1026) ; masse et équipage Retenu (CODE)" }
+      ],
+      "scale": [], "sliders": []
+    },
+    {
+      "id": "hold", "label": "Soute", "group": "logistics", "arc": 0, "sectors": ["Cœur", "Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 1026",
+      "storage": { "resource": "civil", "choices": [
+        { "resource": "civil", "perSlot": null }
+      ] },
+      "properties": [
+        { "id": "capacity", "label": "Capacité", "unit": "points", "field": "Métallurgie", "note": "Ressources civiles ; valeurs fixées par le fil civil" },
+        { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—", "note": "Comme le réservoir (n° 1026) ; masse et équipage Retenu (CODE)" }
       ],
       "scale": [], "sliders": []
     },
