@@ -24,6 +24,18 @@
    "volatil": false,
    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-14 -14 28 28\"><path d=\"M-14 -14H14V14H-14Z\" fill=\"#157A73\"></path><path d=\"M-8 -6H8M-8 0H8M-8 6H8\" fill=\"none\" stroke=\"#ECE9E0\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>"
   },
+  "foyer": {
+   "nom": "Foyer",
+   "famille": "Commandement",
+   "volatil": false,
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-14 -14 28 28\"><path d=\"M-14 -14H14V14H-14Z\" fill=\"#157A73\"></path><path d=\"M0 8C-9 2 -9 -6 -4 -7C-2 -7.5 -0.5 -6 0 -4.5C0.5 -6 2 -7.5 4 -7C9 -6 9 2 0 8Z\" fill=\"none\" stroke=\"#ECE9E0\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>"
+  },
+  "baraquement": {
+   "nom": "Baraquement",
+   "famille": "Commandement",
+   "volatil": false,
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-14 -14 28 28\"><path d=\"M-14 -14H14V14H-14Z\" fill=\"#157A73\"></path><path d=\"M-10 8L0 -8L10 8Z\" fill=\"none\" stroke=\"#ECE9E0\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><path d=\"M-2.5 8L0 2L2.5 8Z\" fill=\"#ECE9E0\"></path></svg>"
+  },
   "infirmerie": {
    "nom": "Infirmerie",
    "famille": "Commandement",

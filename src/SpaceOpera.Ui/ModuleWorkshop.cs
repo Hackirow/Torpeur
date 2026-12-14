@@ -86,12 +86,19 @@ public sealed class ModuleWorkshop : Window
         Rebuild();
     }
 
-    /// <summary>Applique une conception (taille, curseurs) : ligne de commande et rendu sans écran.</summary>
-    public void Apply(int size, IReadOnlyDictionary<string, int> sliders, double? targetRange = null)
+    /// <summary>
+    /// Applique une conception (taille, curseurs, dimensions) : ligne de commande et rendu sans écran. Une clé qui
+    /// nomme une dimension de la famille (n° 973) règle cette dimension ; les autres règlent les curseurs. Taille 0 =
+    /// taille minimale imposée par les dimensions.
+    /// </summary>
+    public void Apply(int size, IReadOnlyDictionary<string, int> settings, double? targetRange = null)
     {
-        var merged = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (k, v) in sliders) merged[k] = v;
-        _design = _design with { Size = size, Sliders = merged, TargetRange = targetRange ?? _design.TargetRange };
+        var dimensionIds = (_family.Dimensions ?? []).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        var sliders = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var dimensions = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (k, v) in settings) (dimensionIds.Contains(k) ? dimensions : sliders)[k] = v;
+        _design = _design with { Sliders = sliders, Dimensions = dimensions, TargetRange = targetRange ?? _design.TargetRange };
+        _design = _design with { Size = size > 0 ? size : Math.Max(1, ModuleDesigner.MinSizeOf(_family, _design)) };
         Rebuild();
     }
 
@@ -139,9 +146,28 @@ public sealed class ModuleWorkshop : Window
         }
 
         _controls.Children.Add(Caption("Taille (emplacements)"));
-        var size = new NumericUpDown { Minimum = 1, Maximum = ModuleDesigner.MaxSize, Increment = 1, Value = _design.Size, FormatString = "0" };
-        size.ValueChanged += (_, e) => Update(_design with { Size = (int)(e.NewValue ?? 1) });
+        var size = new SizeStepper { Min = 1, Max = ModuleDesigner.MaxSize, Value = _design.Size };
+        size.ValueChanged += v => Update(_design with { Size = v });
         _controls.Children.Add(size);
+
+        // Dimensions (n° 973) : même réglage que la taille (n° 983) ; la taille suit la taille minimale qu'elles imposent.
+        foreach (var dim in _family.Dimensions ?? [])
+        {
+            var caption = Caption(dim.Label + (dim.Minus is { } m && dim.Plus is { } pl ? $"  ({m} ↔ {pl})" : ""));
+            var step = new SizeStepper { Min = dim.Min, Max = dim.Max, Value = ModuleDesigner.Dimension(dim, _design) };
+            step.ValueChanged += v =>
+            {
+                var dims = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                foreach (var (k, x) in _design.Dimensions ?? new SortedDictionary<string, int>()) dims[k] = x;
+                dims[dim.Id] = v;
+                var next = _design with { Dimensions = dims };
+                int min = ModuleDesigner.MinSizeOf(_family, next);
+                if (next.Size < min) { next = next with { Size = min }; size.Value = min; }
+                Update(next);
+            };
+            _controls.Children.Add(caption);
+            _controls.Children.Add(step);
+        }
 
         if (_family.TargetRange is not null)
         {
@@ -295,6 +321,81 @@ public sealed class NotchSelector : Control
 }
 
 /// <summary>
+/// Réglage de taille et de dimension (n° 983, planches ART 25-26 v108) : le nombre dans une case unique 2 × 2 de taille
+/// fixe (unité 12 : 24 × 24, contour 1,2, chiffre de 14 en gras), à droite un bouton 1 × 1 vert « + » et dessous un
+/// rouge « − », signes blancs en gras ; « / max » en gris à droite. Conception : chartreuse, boutons actifs, estompés
+/// (0,35) en butée. Plan figé : faux-blanc, boutons à 0,35 (<see cref="Draw"/>).
+/// </summary>
+public sealed class SizeStepper : Control
+{
+    private const double U = 12;
+    private static readonly Color Plus = Color.Parse("#4C9A2A");
+    private static readonly Color Minus = Color.Parse("#C8372D");
+    private static readonly Typeface BoldFace = new(FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
+    private static readonly Typeface NormalFace = new(FontFamily.Default);
+    private int _value = 1;
+
+    public int Min { get; set; } = 1;
+    public int Max { get; set; } = 4;
+    public int Value { get => _value; set { _value = value; InvalidateVisual(); } }
+    public event Action<int>? ValueChanged;
+
+    public SizeStepper()
+    {
+        Height = 2 * U;
+        Width = 3 * U + 60;
+        HorizontalAlignment = HorizontalAlignment.Left;
+        Cursor = new Cursor(StandardCursorType.Hand);
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        var p = e.GetPosition(this);
+        if (p.X < 2 * U || p.X > 3 * U) return;
+        int n = Math.Clamp(Value + (p.Y < U ? 1 : -1), Min, Max);
+        if (n == Value) return;
+        Value = n;
+        ValueChanged?.Invoke(n);
+    }
+
+    public override void Render(DrawingContext context) => Draw(context, new Point(0, 0), Value, Min, Max, true);
+
+    /// <summary>Valeur affichée : « +2 » pour une dimension signée (générateur, n° 982).</summary>
+    public static string Show(int value, int min) => min < 0 && value > 0 ? $"+{value}" : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Borne affichée à droite : « / max », ou « / ±max » pour une dimension signée.</summary>
+    public static string Bound(int min, int max) => min < 0 ? $"/ ±{max}" : $"/ {max}";
+
+    public static void Draw(DrawingContext c, Point at, int value, int min, int max, bool active)
+    {
+        var ink = active ? Palette.Chartreuse : Palette.FauxBlanc;
+        var box = new Rect(at.X, at.Y, 2 * U, 2 * U);
+        c.DrawRectangle(Palette.Brush(Palette.FauxNoir), new Pen(Palette.Brush(ink), 1.2), box.Deflate(0.6));
+        Centered(c, Show(value, min), box, 14, ink);
+        Button(c, new Rect(at.X + 2 * U, at.Y, U, U), Plus, "+", active && value < max);
+        Button(c, new Rect(at.X + 2 * U, at.Y + U, U, U), Minus, "−", active && value > min);
+        var bound = new FormattedText(Bound(min, max), System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            NormalFace, 12, Palette.Brush(Color.Parse("#8A949C")));
+        c.DrawText(bound, new Point(at.X + 3 * U + 8, at.Y + U - bound.Height / 2));
+    }
+
+    private static void Button(DrawingContext c, Rect r, Color color, string sign, bool enabled)
+    {
+        using (c.PushOpacity(enabled ? 1 : 0.35))
+        {
+            c.DrawRectangle(Palette.Brush(color), null, r.Deflate(0.5));
+            Centered(c, sign, r, 11, Colors.White);
+        }
+    }
+
+    private static void Centered(DrawingContext c, string text, Rect r, double size, Color color)
+    {
+        var t = new FormattedText(text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, BoldFace, size, Palette.Brush(color));
+        c.DrawText(t, new Point(r.Center.X - t.Width / 2, r.Center.Y - t.Height / 2));
+    }
+}
+
+/// <summary>
 /// Plan d'ingénierie d'un MODÈLE de module (planche ART 25, v101 ; précision JB du 13/12 : l'état d'un module installé
 /// relève d'un autre écran, le synoptique du vaisseau) : en-tête « plan · famille · module », grille des emplacements cotée, éventail d'arc (n° 847), tableau « par emplacement / total / champ » à droite,
 /// pastilles de ressources (n° 888), équipage, bande de portée (n° 861), cartouche en bas à droite.
@@ -327,7 +428,7 @@ public sealed class Blueprint : Control
     private static readonly Dictionary<string, string> GroupLabels = new(StringComparer.Ordinal)
     {
         ["energy"] = "ÉNERGIE ET MOBILITÉ", ["detection"] = "DÉTECTION ET PROTECTION", ["logistics"] = "LOGISTIQUE",
-        ["weapons"] = "ARMES", ["management"] = "MANAGEMENT",
+        ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES",
     };
 
     public Blueprint()
@@ -378,29 +479,59 @@ public sealed class Blueprint : Control
 
         // Grille des emplacements (une case par emplacement), cotée.
         int size = s.Design.Size;
-        double cell = size <= 2 ? 110 : size <= 4 ? 78 : 52;
-        int perRow = Math.Min(size <= 4 ? 4 : 6, size);
-        int rows = (size + perRow - 1) / perRow;
-        double gx0 = 84, gy0 = 136;
-        string head = $"{string.Join(", ", s.Family.Sectors).ToUpperInvariant()} · {size} EMPLACEMENT{(size > 1 ? "S" : "")}";
-        var headText = new FormattedText(head, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Normal, 13, Palette.Brush(Palette.FauxBlanc));
-        c.DrawText(headText, new Point(gx0 + Math.Max(0, (perRow * cell - headText.Width) / 2), 86));
-        c.DrawLine(thin, new Point(gx0, 108), new Point(gx0 + perRow * cell, 108));
-        c.DrawLine(thin, new Point(gx0, 100), new Point(gx0, 116));
-        c.DrawLine(thin, new Point(gx0 + perRow * cell, 100), new Point(gx0 + perRow * cell, 116));
-        for (int i = 0; i < size; i++)
+        // Module dans une case unique de taille fixe (n° 997, planches ART 25-26 v109) : contour faux-blanc, croix d'axes en
+        // pointillé, icône au centre à 40 % ; nombre d'emplacements dans une petite case au coin haut droit, « EMPL. » au-dessus.
+        const double cell = 150;
+        double gx0 = 84, gy0 = 120;
+        var r = new Rect(gx0, gy0, cell, cell);
+        c.DrawRectangle(null, new Pen(Palette.Brush(Palette.FauxBlanc), 1), r);
+        var dash = new Pen(Palette.Brush(Dim), 1) { DashStyle = new DashStyle([3, 3], 0) };
+        c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
+        c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
+        if (Pictos.FamilyIcon.TryGetValue(s.Family.Id, out var icon))
+            Pictos.DrawModule(c, icon, r.Center, cell * 0.4, Empire, 1);
+        double corner = Math.Max(14, cell * 0.28);
+        var cornerBox = new Rect(r.Right - corner, r.Top, corner, corner);
+        c.DrawRectangle(Palette.Brush(Palette.FauxNoir), new Pen(Palette.Brush(Palette.FauxBlanc), 1), cornerBox);
+        var count = new FormattedText(size.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Bold, corner * 0.55, Palette.Brush(Palette.FauxBlanc));
+        c.DrawText(count, new Point(cornerBox.Center.X - count.Width / 2, cornerBox.Center.Y - count.Height / 2));
+        var empl = new FormattedText("EMPL.", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Normal, 11, Palette.Brush(Dim));
+        c.DrawText(empl, new Point(cornerBox.Center.X - empl.Width / 2, r.Top - empl.Height - 4));
+        // Cotes des dimensions à droite de la case (calibre, affûts…).
+        if (s.Family.Dimensions is { Count: > 0 } cotes)
         {
-            var r = new Rect(gx0 + i % perRow * cell, gy0 + i / perRow * cell, cell, cell).Deflate(3);
-            c.DrawRectangle(null, pen, r);
-            var dash = new Pen(Palette.Brush(Dim), 1) { DashStyle = new DashStyle([3, 3], 0) };
-            c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
-            c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
-            // Icône du module en filigrane, 40 % de la case (planche ART 25).
-            if (Pictos.FamilyIcon.TryGetValue(s.Family.Id, out var icon))
-                Pictos.DrawModule(c, icon, r.Center, r.Width * 0.4, Empire, 0.35);
+            double ax = r.Right + 18;
+            c.DrawLine(thin, new Point(ax, r.Top), new Point(ax, r.Bottom));
+            c.DrawLine(thin, new Point(ax - 5, r.Top), new Point(ax + 5, r.Top));
+            c.DrawLine(thin, new Point(ax - 5, r.Bottom), new Point(ax + 5, r.Bottom));
+            double ly = r.Center.Y - cotes.Count * 9;
+            foreach (var d in cotes)
+            {
+                Text(c, $"{d.Label.ToUpperInvariant()} {SizeStepper.Show(ModuleDesigner.Dimension(d, s.Design), d.Min)}", ax + 10, ly, 12);
+                ly += 18;
+            }
         }
-        double gridBottom = gy0 + rows * cell;
-        Text(c, $"une case par emplacement · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
+        double gridBottom = gy0 + cell;
+        // Répartition en barre partagée de 7 de haut (n° 1007) : parts en faux-blanc à opacité décroissante, légende dessous.
+        if (s.Family.Split is { Count: > 0 } split)
+        {
+            var vars = new Dictionary<string, double>(StringComparer.Ordinal) { ["size"] = size };
+            foreach (var d in s.Family.Dimensions ?? []) vars[d.Id] = ModuleDesigner.Dimension(d, s.Design);
+            var parts = split.Select(p => (p.Label, Slots: Math.Max(0, (int)Formula.Evaluate(p.Slots, vars)))).ToList();
+            double[] opacity = [0.9, 0.55, 0.3];
+            double bx = gx0, by = gridBottom + 10, total = Math.Max(1, parts.Sum(p => p.Slots));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                double w = cell * parts[i].Slots / total;
+                if (w > 0) c.DrawRectangle(Palette.Brush(Color.FromArgb((byte)(255 * opacity[Math.Min(i, 2)]), 0xEC, 0xE9, 0xE0)), null, new Rect(bx, by, w, 7));
+                bx += w;
+            }
+            Text(c, string.Join(" · ", parts.Select(p => $"{p.Label} {p.Slots}")), gx0, by + 10, 12, color: Dim);
+            gridBottom += 34;
+        }
+        Text(c, $"{string.Join(", ", s.Family.Sectors).ToLowerInvariant()} · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
+        // Mention grise des modules de logement (n° 1002, 1007), sous la ligne des secteurs.
+        if (s.Family.NoComfort) { Text(c, "sans confort (n° 1002)", gx0, gridBottom + 30, 12, color: Dim); gridBottom += 18; }
 
         // Éventail d'arc (n° 847), proue en haut.
         var center = new Point(gx0 + 110, Math.Max(gridBottom + 150, 440));
@@ -425,6 +556,21 @@ public sealed class Blueprint : Control
         if (arc > 0)
             Text(c, $"ARC {arc}° · " + string.Join(", ", s.Family.Sectors).ToLowerInvariant(), center.X - 90, center.Y + (arc >= 360 ? radius + 10 : 18), 12, color: Dim);
 
+        // Taille et dimensions (n° 973), sous l'arc : réglage figé (n° 983), libellé au-dessus, trois par ligne.
+        {
+            var items = new List<(string Label, int Value, int Min, int Max)> { ("Taille (empl.)", size, 1, ModuleDesigner.MaxSize) };
+            foreach (var d in s.Family.Dimensions ?? []) items.Add((d.Label, ModuleDesigner.Dimension(d, s.Design), d.Min, d.Max));
+            double dx = gx0, dy = arc > 0 ? center.Y + (arc >= 360 ? radius + 10 : 18) + 36 : gridBottom + 64;
+            Text(c, "DIMENSIONS", dx, dy, 11, color: Dim);
+            dy += 18;
+            for (int i = 0; i < items.Count; i++)
+            {
+                double x = dx + (i % 3) * 150, y = dy + (i / 3) * 50;
+                Text(c, items[i].Label, x, y, 12, color: Dim);
+                SizeStepper.Draw(c, new Point(x, y + 18), items[i].Value, items[i].Min, items[i].Max, false);
+            }
+        }
+
         // Tableau des propriétés, à droite.
         double tx = 522, ty = 92, right = Width - 24;
         double[] col = [tx, tx + 250, tx + 320, tx + 330];
@@ -435,6 +581,7 @@ public sealed class Blueprint : Control
         ty += 18;
         c.DrawLine(pen, new Point(tx, ty), new Point(right, ty));
         ty += 8;
+        double rowH = s.Lines.Count > 15 ? 16 : s.Lines.Count > 11 ? 18 : 22; // fiches longues (rayon) : lignes resserrées
         foreach (var line in s.Lines)
         {
             var p = line.Property;
@@ -443,12 +590,13 @@ public sealed class Blueprint : Control
             Text(c, Num(line.Total), col[2], ty, 13, true, right: true);
             if (p.Field is { } field) Text(c, field, col[3], ty, 13, color: Dim);
             else Text(c, "à créer", col[3], ty, 13, color: Palette.Rose);
-            ty += 22;
+            ty += rowH;
             c.DrawLine(new Pen(Palette.Brush(GridMajor), 1), new Point(tx, ty - 3), new Point(right, ty - 3));
         }
         ty += 12;
         Text(c, "ÉQUIPAGE", tx, ty, 11, color: Dim);
-        Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
+        if (s.Family.CrewPending) Text(c, "à fixer", tx + 100, ty - 2, 13, true);
+        else Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
         ty += 26;
 
         // Pastilles de ressources : contour fin sur fond sombre, pictogramme noir ou blanc selon la clarté (n° 888).

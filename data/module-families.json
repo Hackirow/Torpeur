@@ -4,13 +4,14 @@
     { "id": "energy", "label": "Énergie et mobilité", "ready": true },
     { "id": "detection", "label": "Détection et protection", "ready": true },
     { "id": "logistics", "label": "Logistique", "ready": true },
-    { "id": "weapons", "label": "Armes", "ready": false },
-    { "id": "management", "label": "Management", "ready": false }
+    { "id": "weapons", "label": "Armes", "ready": true },
+    { "id": "management", "label": "Management", "ready": true },
+    { "id": "crew", "label": "Équipage et parasites", "ready": true }
   ],
   "families": [
     {
       "id": "generator", "label": "Générateur", "group": "energy", "arc": 0, "sectors": ["Cœur"],
-      "sailors": 1, "specialists": 1, "decisions": "n° 788, 791-798", "glossaryKey": "module.generator",
+      "sailors": 1, "specialists": 1, "decisions": "n° 788, 791-798, 982", "glossaryKey": "module.generator",
       "properties": [
         { "id": "power", "label": "Puissance", "unit": "charges/round", "perSlot": 12, "field": "Génération" },
         { "id": "storage", "label": "Stockage", "unit": "charges", "perSlot": 6, "field": "Accumulation" },
@@ -20,9 +21,11 @@
         { "id": "mass", "label": "Masse", "perSlot": 2 }
       ],
       "scale": [ { "properties": ["power"], "kind": "Flat", "from": 2, "step": 1, "cap": 4 } ],
+      "dimensions": [
+        { "id": "overdrive", "label": "Régime", "min": -4, "max": 4, "default": 0, "minus": "économie", "plus": "surrégime", "effects": [ { "property": "power", "percent": 10 }, { "property": "consumption", "percent": 20 } ], "note": "n° 798, 982 ; pas de 10 % Retenu (CODE)" },
+        { "id": "accumulators", "label": "Accumulateurs", "min": -4, "max": 4, "default": 0, "minus": "puissance", "plus": "stockage", "effects": [ { "property": "power", "percent": -10 }, { "property": "storage", "percent": 20 } ], "note": "n° 798, 982 ; pas de 10 % Retenu (CODE)" }
+      ],
       "sliders": [
-        { "id": "overdrive", "label": "Surrégime", "minus": "économie", "plus": "surrégime", "effects": [ { "property": "power", "percent": 1 }, { "property": "consumption", "percent": 2 } ] },
-        { "id": "accumulators", "label": "Accumulateurs", "minus": "puissance", "plus": "stockage", "effects": [ { "property": "power", "percent": -1 }, { "property": "storage", "percent": 2 } ] },
         { "id": "lightening", "label": "Allègement", "minus": "robustesse", "plus": "légèreté", "effects": [ { "property": "mass", "percent": -1 }, { "property": "explosion", "percent": 1 } ] }
       ]
     },
@@ -134,6 +137,231 @@
       "properties": [
         { "id": "capacity", "label": "Capacité", "unit": "points d'ordonnance", "perSlot": 10, "field": "Métallurgie" },
         { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [], "sliders": []
+    },
+    {
+      "id": "cannon", "label": "Canon", "group": "weapons", "arc": 90, "sectors": ["Proue", "Flancs", "Poupe"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 880-896, 967, 980", "glossaryKey": "weapon.cannon",
+      "dimensions": [
+        { "id": "calibre", "label": "Calibre", "min": 1, "max": 10, "default": 2, "note": "Dégâts et portée (n° 883, 890) ; valeur par défaut Retenu (CODE)" },
+        { "id": "mounts", "label": "Affûts", "min": 1, "max": 4, "default": 2, "note": "Cadence (n° 889, 890) ; valeur par défaut Retenu (CODE)" }
+      ],
+      "minSize": "ceil(calibre * mounts / 4)",
+      "properties": [
+        { "id": "shots", "label": "Coups par round", "formula": "mounts", "aggregate": "Rate", "field": "Balistique" },
+        { "id": "disruption", "label": "Perturbation par coup", "formula": "2 * calibre", "aggregate": "Rate", "field": "Balistique" },
+        { "id": "penetration", "label": "Pénétration par coup", "formula": "calibre", "aggregate": "Rate", "field": "Balistique" },
+        { "id": "destruction", "label": "Destruction par coup", "formula": "calibre", "aggregate": "Rate", "field": "Balistique" },
+        { "id": "range", "label": "Portée", "unit": "cases par round", "formula": "20 * calibre", "aggregate": "Rate", "field": "Balistique", "note": "Distance parcourue par l'obus en un round ; au-delà il est perdu (n° 887)" },
+        { "id": "precision", "label": "Précision de base", "unit": "%", "perSlot": 60, "aggregate": "Rate", "field": "Balistique", "note": "Effective = base − base × distance ÷ (2 × portée) (n° 890, 898)" },
+        { "id": "ammo", "label": "Munition par round", "unit": "points", "formula": "calibre * mounts", "aggregate": "Rate", "field": "—", "note": "Pris dans la Soute (n° 884)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "signature", "label": "Signature par tir (flash)", "formula": "calibre * mounts", "aggregate": "Rate", "note": "Calibre × affûts à chaque tir (n° 980) ; champ manquant (n° 893)" },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "firecontrol", "label": "Contrôle de tir", "minus": "légèreté", "plus": "précision", "effects": [ { "property": "precision", "percent": 1 }, { "property": "mass", "percent": 1 } ], "note": "n° 967" }
+      ]
+    },
+    {
+      "id": "launcher", "label": "Lanceur", "group": "weapons", "arc": 180, "sectors": ["Proue", "Flancs", "Poupe"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 910-920, 968, 975-977, 980", "glossaryKey": "weapon.launcher",
+      "dimensions": [
+        { "id": "calibre", "label": "Calibre du missile", "min": 1, "max": 4, "default": 1, "note": "En emplacements, 10 points chacun (n° 968, 975) ; bornes Retenu (CODE)" },
+        { "id": "mounts", "label": "Affûts", "min": 1, "max": 4, "default": 1, "note": "Un missile par affût et par salve (n° 911, 916, 975) ; bornes Retenu (CODE)" },
+        { "id": "links", "label": "Liaisons", "min": 1, "max": 8, "default": 2, "note": "Une liaison par missile en vol (n° 917, 975) ; 2 par défaut (n° 918), bornes Retenu (CODE)" },
+        { "id": "payloadShare", "label": "Charge", "min": 0, "max": 10, "default": 4, "note": "Points par emplacement de calibre (n° 968, 976)" },
+        { "id": "propulsionShare", "label": "Propulsion", "min": 0, "max": 10, "default": 4, "note": "Points par emplacement de calibre ; la cybernétique prend le reste (n° 976)" }
+      ],
+      "checks": [ { "formula": "10 - payloadShare - propulsionShare", "message": "Missile : charge et propulsion dépassent 10 points par emplacement de calibre (n° 968)" } ],
+      "properties": [
+        { "id": "salvo", "label": "Missiles par salve", "formula": "mounts", "aggregate": "Rate", "field": "—" },
+        { "id": "reload", "label": "Rechargement", "unit": "rounds par salve", "perSlot": 2, "aggregate": "Rate", "note": "n° 918" },
+        { "id": "links", "label": "Liaisons", "unit": "missiles suivis", "formula": "links", "aggregate": "Rate", "field": "—", "note": "n° 917, 975" },
+        { "id": "lock", "label": "Conduite de tir", "unit": "%", "perSlot": 70, "aggregate": "Rate", "note": "n° 968" },
+        { "id": "payload", "label": "Charge", "unit": "points", "formula": "payloadShare * calibre", "aggregate": "Rate", "field": "—", "note": "n° 976" },
+        { "id": "propulsion", "label": "Propulsion", "unit": "points", "formula": "propulsionShare * calibre", "aggregate": "Rate", "field": "—" },
+        { "id": "cybernetics", "label": "Cybernétique", "unit": "points", "formula": "(10 - payloadShare - propulsionShare) * calibre", "aggregate": "Rate", "field": "—" },
+        { "id": "disruption", "label": "Perturbation par missile", "formula": "2 * payload", "aggregate": "Rate", "field": "—", "note": "n° 977" },
+        { "id": "destruction", "label": "Destruction par missile", "formula": "2 * payload", "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration par missile", "formula": "payload", "aggregate": "Rate", "field": "—" },
+        { "id": "speed", "label": "Vitesse", "unit": "cases par round", "formula": "10 * propulsion", "aggregate": "Rate", "field": "—", "note": "n° 977" },
+        { "id": "endurance", "label": "Endurance", "unit": "rounds", "perSlot": 3, "aggregate": "Rate", "note": "Base de la technologie (n° 976, 977)" },
+        { "id": "range", "label": "Portée", "unit": "cases", "formula": "speed * endurance", "aggregate": "Rate", "field": "—", "note": "Vitesse × endurance (n° 914)" },
+        { "id": "antiIntercept", "label": "Malus aux intercepteurs", "unit": "%", "formula": "10 * cybernetics", "aggregate": "Rate", "field": "—", "note": "n° 977" },
+        { "id": "resolution", "label": "Résolution", "formula": "10 / max(cybernetics, 1)", "aggregate": "Rate", "field": "—", "note": "10 ÷ points (n° 977) ; sans cybernétique, compté comme 1 point (Retenu CODE)" },
+        { "id": "ordnance", "label": "Ordonnance par missile", "unit": "points", "formula": "calibre", "aggregate": "Rate", "field": "—", "note": "n° 916, 980" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "firecontrol", "label": "Conduite de tir", "minus": "légèreté", "plus": "précision", "effects": [ { "property": "lock", "percent": 1 }, { "property": "mass", "percent": 1 } ], "note": "n° 975" },
+        { "id": "reloading", "label": "Rechargement", "minus": "légèreté", "plus": "cadence", "effects": [ { "property": "reload", "percent": -1 }, { "property": "mass", "percent": 1 } ], "note": "Moins de rounds par salve (n° 975)" }
+      ]
+    },
+    {
+      "id": "ray", "label": "Rayon", "group": "weapons", "arc": 90, "sectors": ["Proue", "Flancs", "Poupe"],
+      "sailors": 0, "specialists": 1, "decisions": "n° 921-932, 969, 978", "glossaryKey": "weapon.ray",
+      "properties": [
+        { "id": "accumulation", "label": "Accumulation", "unit": "charges", "perSlot": 10, "note": "Charge maximale (n° 925)" },
+        { "id": "transformation", "label": "Transformation", "unit": "charges/round", "perSlot": 5, "note": "Charge ajoutée par round (n° 927)" },
+        { "id": "consumption", "label": "Consommation", "unit": "énergie/charge", "perSlot": 1, "aggregate": "Rate", "note": "Rendement (n° 926)" },
+        { "id": "energy", "label": "Énergie en charge", "unit": "charges/round", "formula": "transformation * consumption", "aggregate": "Rate", "note": "Transformation × Consommation (n° 927)" },
+        { "id": "precision", "label": "Précision", "unit": "%", "perSlot": 70, "aggregate": "Rate", "note": "Constante sur toute la portée (n° 923)" },
+        { "id": "range", "label": "Portée", "unit": "cases", "perSlot": 60, "aggregate": "Rate", "field": "—", "note": "Une seconde-lumière (n° 921, 924)" },
+        { "id": "hit15", "label": "Décharge pleine à 15 cases", "formula": "accumulation * (1 - 15 / 120)", "aggregate": "Rate", "field": "—", "note": "Charge × (1 − distance ÷ 120) (n° 928)" },
+        { "id": "hit30", "label": "Décharge pleine à 30 cases", "formula": "accumulation * (1 - 30 / 120)", "aggregate": "Rate", "field": "—" },
+        { "id": "hit60", "label": "Décharge pleine à 60 cases", "formula": "accumulation * (1 - 60 / 120)", "aggregate": "Rate", "field": "—" },
+        { "id": "destruction", "label": "Destruction par charge", "perSlot": 2, "aggregate": "Rate", "field": "—", "note": "n° 928" },
+        { "id": "penetration", "label": "Pénétration par charge", "perSlot": 1, "aggregate": "Rate", "field": "—" },
+        { "id": "disruption", "label": "Perturbation par charge", "perSlot": 1, "aggregate": "Rate", "field": "—" },
+        { "id": "signature", "label": "Signature (éclair)", "sameAs": "accumulation", "note": "Au tir, la charge déchargée (n° 930)" },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "cybernetics", "label": "Cybernétique", "minus": "transformation", "plus": "précision", "effects": [ { "property": "precision", "percent": 1 }, { "property": "transformation", "percent": -1 } ], "note": "n° 969" },
+        { "id": "accumulation", "label": "Accumulation", "minus": "transformation", "plus": "accumulation", "effects": [ { "property": "accumulation", "percent": 1 }, { "property": "transformation", "percent": -1 } ], "note": "n° 978" },
+        { "id": "transformation", "label": "Transformation", "minus": "économie", "plus": "transformation", "effects": [ { "property": "transformation", "percent": 1 }, { "property": "consumption", "percent": 2 } ], "note": "Payé en énergie : double (n° 962, 978)" },
+        { "id": "consumption", "label": "Consommation", "minus": "légèreté", "plus": "rendement", "effects": [ { "property": "consumption", "percent": -1 }, { "property": "mass", "percent": 1 } ], "note": "n° 978" }
+      ]
+    },
+    {
+      "id": "bridge", "label": "Pont", "group": "management", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 2, "specialists": 1, "decisions": "n° 935-944, 979",
+      "dimensions": [
+        { "id": "pilotShare", "label": "Console de pilotage", "min": 0, "max": 4, "default": 2, "note": "Points par emplacement (n° 979) ; répartition par défaut Retenu (CODE)" },
+        { "id": "repairShare", "label": "Console de réparation", "min": 0, "max": 4, "default": 1, "note": "Points par emplacement ; la console de tir prend le reste (n° 979)" }
+      ],
+      "checks": [ { "formula": "4 - pilotShare - repairShare", "message": "Consoles : plus de 4 points par emplacement (n° 944)" } ],
+      "properties": [
+        { "id": "command", "label": "Commandement", "unit": "points", "perSlot": 4, "note": "Besoin : 1 point par 5 emplacements de coque (n° 943)" },
+        { "id": "pilot", "label": "Console de pilotage", "unit": "points", "formula": "pilotShare", "note": "n° 942, 944, 979" },
+        { "id": "repair", "label": "Console de réparation", "unit": "points", "formula": "repairShare" },
+        { "id": "fire", "label": "Console de tir", "unit": "points", "formula": "4 - pilotShare - repairShare" },
+        { "id": "support", "label": "Autres activités", "unit": "% du taux", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Polyvalence du Pont (n° 938)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [], "sliders": []
+    },
+    {
+      "id": "central", "label": "Central", "group": "management", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 0, "specialists": 2, "decisions": "n° 935-937, 946, 950",
+      "properties": [
+        { "id": "targets", "label": "Cibles", "unit": "points", "perSlot": 4, "note": "1 par cible suivie à la fois : saturation (n° 936)" },
+        { "id": "weapons", "label": "Armes", "unit": "points", "perSlot": 4, "note": "1 par 2 armes (n° 936)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "processing", "label": "Traitement", "minus": "armes", "plus": "cibles", "effects": [ { "property": "targets", "percent": 1 }, { "property": "weapons", "percent": -1 } ], "note": "n° 946" }
+      ]
+    },
+    {
+      "id": "staff", "label": "État-major", "group": "management", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 0, "specialists": 3, "decisions": "n° 935-937, 947, 950",
+      "properties": [
+        { "id": "group", "label": "Groupe (tactique)", "unit": "points", "perSlot": 6, "note": "1 par vaisseau (n° 936)" },
+        { "id": "force", "label": "Force (stratégique)", "unit": "points", "perSlot": 2, "note": "1 par groupe (n° 936)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "echelon", "label": "Échelon", "minus": "tactique", "plus": "stratégie", "effects": [ { "property": "force", "percent": 1 }, { "property": "group", "percent": -1 } ], "note": "n° 947" }
+      ]
+    },
+    {
+      "id": "workshop", "label": "Atelier", "group": "management", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 4, "specialists": 0, "decisions": "n° 935-937, 948, 950",
+      "properties": [
+        { "id": "maintenance", "label": "Maintenance", "unit": "points", "perSlot": 5, "note": "1 par 10 modules (n° 936)" },
+        { "id": "repair", "label": "Réparation", "unit": "cases/round", "perSlot": 1, "note": "n° 948" },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "yard", "label": "Chantier", "minus": "maintenance", "plus": "réparation", "effects": [ { "property": "repair", "percent": 1 }, { "property": "maintenance", "percent": -1 } ], "note": "n° 948" }
+      ]
+    },
+    {
+      "id": "tower", "label": "Tour", "group": "management", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 0, "specialists": 2, "decisions": "n° 935-937, 988, 994, 1009",
+      "properties": [
+        { "id": "bays", "label": "Volume encadré", "unit": "parasites", "perSlot": 10, "note": "Parasites suivis en même temps (n° 988, 1009)" },
+        { "id": "operations", "label": "Opérations en parallèle", "unit": "parasites/round", "perSlot": 2, "note": "Entrées et sorties par round (n° 988, 1009)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "supervision", "label": "Supervision", "minus": "volume encadré", "plus": "opérations en parallèle", "effects": [ { "property": "operations", "percent": 1 }, { "property": "bays", "percent": -1 } ], "note": "Sorties par round = min(débit des hangars, opérations de la Tour) (n° 994)" }
+      ]
+    },
+    {
+      "id": "hangar", "label": "Hangar", "group": "crew", "arc": 135, "sectors": ["Proue", "Flancs", "Poupe"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 850-854, 987, 993, 994, 1002, 1010", "glossaryKey": "module.bay", "noComfort": true,
+      "properties": [
+        { "id": "places", "label": "Places de parasite", "unit": "places", "perSlot": 2, "note": "Loge aussi les pilotes (n° 1002)" },
+        { "id": "throughput", "label": "Places traitées", "unit": "par round", "perSlot": 2, "note": "Entrée, sortie, réarmement ; goulot de chargement des troupes (n° 993, 999)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "specialization", "label": "Spécialisation", "minus": "logistique", "plus": "espace", "effects": [ { "property": "places", "percent": 1 }, { "property": "throughput", "percent": -1 } ], "note": "n° 987, 1002" }
+      ]
+    },
+    {
+      "id": "quarters", "label": "Quartiers", "group": "crew", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 0, "specialists": 0, "decisions": "n° 1001-1003, 1011",
+      "dimensions": [
+        { "id": "cabinSlots", "label": "Emplacements de cabines", "min": 0, "max": 12, "default": 0, "note": "Le reste en couchettes (n° 1001)" }
+      ],
+      "checks": [ { "formula": "size - cabinSlots", "message": "Quartiers : plus d'emplacements de cabines que d'emplacements" } ],
+      "split": [ { "label": "couch.", "slots": "size - cabinSlots" }, { "label": "cab.", "slots": "cabinSlots" } ],
+      "noComfort": true,
+      "properties": [
+        { "id": "bunks", "label": "Couchettes (marins)", "formula": "20 * (size - cabinSlots)", "aggregate": "Rate", "field": "—", "note": "20 par emplacement (n° 1003)" },
+        { "id": "cabins", "label": "Cabines (officiers, spécialistes, experts)", "formula": "6 * cabinSlots", "aggregate": "Rate", "field": "—", "note": "6 par emplacement (n° 1003)" },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [], "sliders": []
+    },
+    {
+      "id": "foyer", "label": "Foyer", "group": "crew", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 1, "specialists": 1, "decisions": "n° 1000, 1004-1006",
+      "properties": [
+        { "id": "beds", "label": "Lits", "perSlot": 5, "note": "Besoin : 1 lit pour 20 voyageurs ; déficit = accidents et morts (n° 1006)" },
+        { "id": "leisure", "label": "Loisirs", "unit": "voyageurs", "perSlot": 20, "note": "Confort = loisirs ÷ voyageurs (n° 1006)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "care", "label": "Infirmerie ou loisirs", "minus": "infirmerie", "plus": "loisirs", "effects": [ { "property": "leisure", "percent": 1 }, { "property": "beds", "percent": -1 } ], "note": "×1,5 / ×0,5 aux crans lourds (n° 1004)" }
+      ]
+    },
+    {
+      "id": "barracks", "label": "Baraquement", "group": "crew", "arc": 0, "sectors": ["Cœur", "Flancs"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 998, 999",
+      "dimensions": [
+        { "id": "officerSlots", "label": "Emplacements d'officiers", "min": 0, "max": 12, "default": 0, "note": "8 officiers par emplacement (n° 999)" },
+        { "id": "materielSlots", "label": "Emplacements de matériel", "min": 0, "max": 12, "default": 0, "note": "10 points par emplacement ; le reste en soldats (n° 998, 999)" }
+      ],
+      "checks": [ { "formula": "size - officerSlots - materielSlots", "message": "Baraquement : plus d'emplacements répartis que d'emplacements" } ],
+      "split": [ { "label": "sold.", "slots": "size - officerSlots - materielSlots" }, { "label": "off.", "slots": "officerSlots" }, { "label": "mat.", "slots": "materielSlots" } ],
+      "noComfort": true,
+      "properties": [
+        { "id": "soldiers", "label": "Soldats", "formula": "40 * (size - officerSlots - materielSlots)", "aggregate": "Rate", "field": "—", "note": "40 par emplacement (n° 999)" },
+        { "id": "officers", "label": "Officiers", "formula": "8 * officerSlots", "aggregate": "Rate", "field": "—" },
+        { "id": "materiel", "label": "Matériel", "unit": "points", "formula": "10 * materielSlots", "aggregate": "Rate", "field": "—", "note": "Véhicule léger 2, lourd 5 (n° 999)" },
+        { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
       ],
       "scale": [], "sliders": []
     }

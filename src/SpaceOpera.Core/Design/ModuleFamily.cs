@@ -13,7 +13,9 @@ public enum ScaleKind { Flat, Percent }
 /// Propriété d'une famille de modules, telle que la fiche de l'onglet « Modules navals » la donne.
 /// <see cref="PerSlot"/> nul = valeur encore à fixer : l'IHM l'affiche comme telle, sans l'inventer.
 /// <see cref="SameAs"/> : la propriété recopie une autre, × <see cref="Factor"/> (signature du senseur = sa puissance,
-/// n° 836 ; du générateur = production ÷ 10, n° 964).
+/// n° 836 ; du générateur = production ÷ 10, n° 964). <see cref="Formula"/> : valeur calculée (<see cref="Design.Formula"/>)
+/// à partir des dimensions, de la taille (<c>size</c>) et des totaux des propriétés précédentes ; par emplacement si
+/// <see cref="Aggregate.Sum"/>, telle quelle si <see cref="Aggregate.Rate"/>.
 /// </summary>
 public sealed record DesignProperty(
     string Id,
@@ -24,7 +26,8 @@ public sealed record DesignProperty(
     Aggregate Aggregate = Aggregate.Sum,
     string? SameAs = null,
     string? Note = null,
-    double Factor = 1);
+    double Factor = 1,
+    string? Formula = null);
 
 /// <summary>Effet d'un curseur : <see cref="Percent"/> % de la propriété par point de curseur (n° 798).</summary>
 public sealed record SliderEffect(string Property, double Percent);
@@ -46,6 +49,28 @@ public sealed record DesignSlider(
     bool Provisional = false,
     string? Note = null);
 
+/// <summary>
+/// Dimension d'un module (n° 973) : tout ce qui n'est pas un curseur, réglé pas à pas (calibre, affûts…). Elle nourrit
+/// les formules ; ses <see cref="Effects"/> éventuels donnent <c>Percent</c> % par pas, comme un curseur sans la règle
+/// un pour un (générateur, n° 982). <see cref="Unit"/> : libellé du pas (« × 10 % »…).
+/// </summary>
+public sealed record DesignDimension(
+    string Id,
+    string Label,
+    int Min,
+    int Max,
+    int Default,
+    string? Note = null,
+    IReadOnlyList<SliderEffect>? Effects = null,
+    string? Minus = null,
+    string? Plus = null);
+
+/// <summary>Part d'une répartition (n° 1007) : libellé court et formule du nombre d'emplacements qu'elle occupe.</summary>
+public sealed record SplitPart(string Label, string Slots);
+
+/// <summary>Contrainte d'une famille : la formule doit rester positive ou nulle, sinon <see cref="Message"/> (n° 976).</summary>
+public sealed record DesignCheck(string Formula, string Message);
+
 /// <summary>Rendement d'échelle : <see cref="Step"/> par emplacement au-delà du <see cref="From"/>-ième, jusqu'à <see cref="Cap"/>.</summary>
 public sealed record ScaleRule(IReadOnlyList<string> Properties, ScaleKind Kind, int From, double Step, double Cap);
 
@@ -55,6 +80,10 @@ public sealed record StorageRule(string Resource, double FillMassPer = 0);
 /// <summary>
 /// Famille de modules navals (n° 789) : base commune (taille, masse, équipage) plus ses propriétés propres,
 /// ses curseurs et son arc (n° 847, 848). <see cref="TargetRange"/> : portée cible de conception (n° 861).
+/// <see cref="Dimensions"/> : réglages pas à pas (n° 973) ; <see cref="MinSize"/> : formule de la taille minimale
+/// (canon : calibre × affûts ≤ 4 par emplacement, n° 890). <see cref="CrewPending"/> : équipage pas encore chiffré
+/// par la revue, affiché « à fixer ». <see cref="Split"/> : répartition des emplacements dessinée en barre partagée ;
+/// <see cref="NoComfort"/> : module de logement sans confort (n° 1002, 1007).
 /// </summary>
 public sealed record ModuleFamilyDef(
     string Id,
@@ -70,7 +99,13 @@ public sealed record ModuleFamilyDef(
     double? TargetRange,
     StorageRule? Storage,
     string Decisions,
-    string? GlossaryKey = null)
+    string? GlossaryKey = null,
+    IReadOnlyList<DesignDimension>? Dimensions = null,
+    string? MinSize = null,
+    IReadOnlyList<DesignCheck>? Checks = null,
+    bool CrewPending = false,
+    IReadOnlyList<SplitPart>? Split = null,
+    bool NoComfort = false)
 {
     public DesignProperty? Property(string id) => Properties.FirstOrDefault(p => p.Id == id);
 }

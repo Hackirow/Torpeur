@@ -16,7 +16,8 @@ public sealed record ModuleDesign(
     int Level = 1,
     string? Designer = null,
     string? Place = null,
-    string? Date = null)
+    string? Date = null,
+    IReadOnlyDictionary<string, int>? Dimensions = null)
 {
 }
 
@@ -61,8 +62,27 @@ public static class ModuleDesigner
     public static readonly IReadOnlyList<int> SafetySteps = [0, 12, 25, 37, 50];
     public const int MaxSize = 12;
 
-    public static ModuleDesign Default(ModuleFamilyDef family) =>
-        new(family.Id, family.Label, 1, new SortedDictionary<string, int>(StringComparer.Ordinal), family.TargetRange);
+    public static ModuleDesign Default(ModuleFamilyDef family)
+    {
+        var design = new ModuleDesign(family.Id, family.Label, 1, new SortedDictionary<string, int>(StringComparer.Ordinal), family.TargetRange);
+        return design with { Size = Math.Max(1, MinSizeOf(family, design)) };
+    }
+
+    /// <summary>Valeur d'une dimension, ou sa valeur par défaut.</summary>
+    public static int Dimension(DesignDimension dimension, ModuleDesign design) =>
+        design.Dimensions is { } d && d.TryGetValue(dimension.Id, out int v) ? v : dimension.Default;
+
+    private static Dictionary<string, double> DimensionValues(ModuleFamilyDef family, ModuleDesign design)
+    {
+        var vars = new Dictionary<string, double>(StringComparer.Ordinal);
+        foreach (var dim in family.Dimensions ?? [])
+            vars[dim.Id] = Math.Clamp(Dimension(dim, design), dim.Min, dim.Max);
+        return vars;
+    }
+
+    /// <summary>Taille minimale imposée par les dimensions (canon, n° 890).</summary>
+    public static int MinSizeOf(ModuleFamilyDef family, ModuleDesign design) =>
+        family.MinSize is { } f ? (int)Math.Ceiling(Formula.Evaluate(f, DimensionValues(family, design))) : 1;
 
     /// <summary>Cran choisi, ou le cran central par défaut (n° 972 : neutre d'un axe, 25 % de sécurité).</summary>
     public static int Notch(DesignSlider slider, ModuleDesign design) =>
@@ -99,6 +119,15 @@ public static class ModuleDesigner
         if (size < 1 || size > MaxSize) issues.Add($"Taille hors bornes : {size} (1 à {MaxSize})");
         size = Math.Clamp(size, 1, MaxSize);
         var sliders = SlidersOf(family);
+        var vars = DimensionValues(family, design);
+        foreach (var dim in family.Dimensions ?? [])
+        {
+            int value = Dimension(dim, design);
+            if (value < dim.Min || value > dim.Max) issues.Add($"{dim.Label} : {value} hors bornes ({dim.Min} à {dim.Max})");
+        }
+        int minSize = MinSizeOf(family, design);
+        if (size < minSize) issues.Add($"Taille insuffisante : {size} emplacement(s) pour {minSize} requis");
+        vars["size"] = size;
         foreach (var (id, value) in design.Sliders.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var slider = sliders.FirstOrDefault(s => s.Id == id);
@@ -115,29 +144,37 @@ public static class ModuleDesigner
             foreach (var e in slider.Effects)
                 percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * x;
         }
+        foreach (var dim in family.Dimensions ?? [])
+            foreach (var e in dim.Effects ?? [])
+                percent[e.Property] = percent.GetValueOrDefault(e.Property) + e.Percent * vars[dim.Id];
+        foreach (var check in family.Checks ?? [])
+            if (Formula.Evaluate(check.Formula, vars) < 0) issues.Add(check.Message);
 
+        // Propriétés dans l'ordre de la fiche : base (valeur par emplacement ou formule), échelle, curseurs, total.
         var perSlot = new Dictionary<string, double?>(StringComparer.Ordinal);
-        foreach (var p in family.Properties.Where(p => p.SameAs is null))
-        {
-            double? v = p.PerSlot;
-            if (v is { } baseValue)
-            {
-                foreach (var rule in family.Scale.Where(r => r.Properties.Contains(p.Id)))
-                {
-                    double bonus = Math.Min(rule.Cap, Math.Max(0, size - rule.From) * rule.Step);
-                    baseValue = rule.Kind == ScaleKind.Flat ? baseValue + bonus : baseValue * (1 + bonus / 100);
-                }
-                v = Math.Max(0, baseValue * (1 + percent.GetValueOrDefault(p.Id) / 100));
-            }
-            perSlot[p.Id] = v;
-        }
-
         var lines = new List<SheetLine>();
         foreach (var p in family.Properties)
         {
-            double? slot = p.SameAs is { } src ? perSlot.GetValueOrDefault(src) * p.Factor : perSlot[p.Id];
+            double? slot;
+            if (p.SameAs is { } src) slot = perSlot.GetValueOrDefault(src) * p.Factor;
+            else
+            {
+                double? v = p.Formula is { } f ? Formula.Evaluate(f, vars) : p.PerSlot;
+                if (v is { } baseValue)
+                {
+                    foreach (var rule in family.Scale.Where(r => r.Properties.Contains(p.Id)))
+                    {
+                        double bonus = Math.Min(rule.Cap, Math.Max(0, size - rule.From) * rule.Step);
+                        baseValue = rule.Kind == ScaleKind.Flat ? baseValue + bonus : baseValue * (1 + bonus / 100);
+                    }
+                    v = Math.Max(0, baseValue * (1 + percent.GetValueOrDefault(p.Id) / 100));
+                }
+                slot = v;
+            }
+            perSlot[p.Id] = slot;
             double? total = slot is { } s ? (p.Aggregate == Aggregate.Sum ? s * size : s) : null;
-            lines.Add(new SheetLine(p, slot, total));
+            if (total is { } t) vars[p.Id] = t;
+            lines.Add(new SheetLine(p, p.Aggregate == Aggregate.Sum ? slot : null, total));
         }
 
         // Automatisation, axe manuel ↔ automatisé (n° 961, 972). Automatisé : équipage × (100 − X) ÷ 100 arrondi au

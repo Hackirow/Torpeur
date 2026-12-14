@@ -258,6 +258,30 @@ public static class CatalogLoader
                 errors.Add($"{f.Id} : curseur sur une propriété inconnue {e.Property}");
             foreach (var r in f.Scale.SelectMany(r => r.Properties).Where(p => !props.Contains(p)))
                 errors.Add($"{f.Id} : échelle sur une propriété inconnue {r}");
+            // Formules : dimensions, taille et propriétés déjà calculées (plus haut dans la fiche) seulement.
+            var known = new HashSet<string>((f.Dimensions ?? []).Select(d => d.Id), StringComparer.Ordinal) { "size" };
+            foreach (var d in f.Dimensions ?? [])
+                if (d.Min > d.Max || d.Default < d.Min || d.Default > d.Max) errors.Add($"{f.Id} : bornes de la dimension {d.Id} invalides");
+            foreach (var e in (f.Dimensions ?? []).SelectMany(d => d.Effects ?? []).Where(e => !props.Contains(e.Property)))
+                errors.Add($"{f.Id} : dimension sur une propriété inconnue {e.Property}");
+            foreach (var id in (f.Split ?? []).SelectMany(sp => Core.Design.Formula.Identifiers(sp.Slots)).Where(id => !known.Contains(id)))
+                errors.Add($"{f.Id} : répartition sur un identifiant inconnu {id}");
+            foreach (var id in (f.Checks ?? []).SelectMany(c => Core.Design.Formula.Identifiers(c.Formula)).Where(id => !known.Contains(id)))
+                errors.Add($"{f.Id} : contrôle sur un identifiant inconnu {id}");
+            if (f.MinSize is { } ms)
+                foreach (var id in Core.Design.Formula.Identifiers(ms).Where(id => id != "size" && !known.Contains(id)))
+                    errors.Add($"{f.Id} : taille minimale sur un identifiant inconnu {id}");
+            foreach (var p in f.Properties)
+            {
+                if (p.Formula is { } formula)
+                {
+                    foreach (var id in Core.Design.Formula.Identifiers(formula).Where(id => !known.Contains(id)))
+                        errors.Add($"{f.Id} : {p.Id} emploie un identifiant inconnu ou calculé plus bas {id}");
+                    try { Core.Design.Formula.Evaluate(formula, known.ToDictionary(k => k, _ => 1.0, StringComparer.Ordinal)); }
+                    catch (Exception ex) when (ex is FormatException or KeyNotFoundException) { errors.Add($"{f.Id} : {ex.Message}"); }
+                }
+                known.Add(p.Id);
+            }
             if (f.Storage is not null && !props.Contains("capacity")) errors.Add($"{f.Id} : module logistique sans capacité");
         }
         if (errors.Count > 0) throw new CatalogException(errors);
