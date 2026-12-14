@@ -512,7 +512,26 @@ public sealed class Blueprint : Control
             }
         }
         double gridBottom = gy0 + cell;
+        // Répartition en barre partagée de 7 de haut (n° 1007) : parts en faux-blanc à opacité décroissante, légende dessous.
+        if (s.Family.Split is { Count: > 0 } split)
+        {
+            var vars = new Dictionary<string, double>(StringComparer.Ordinal) { ["size"] = size };
+            foreach (var d in s.Family.Dimensions ?? []) vars[d.Id] = ModuleDesigner.Dimension(d, s.Design);
+            var parts = split.Select(p => (p.Label, Slots: Math.Max(0, (int)Formula.Evaluate(p.Slots, vars)))).ToList();
+            double[] opacity = [0.9, 0.55, 0.3];
+            double bx = gx0, by = gridBottom + 10, total = Math.Max(1, parts.Sum(p => p.Slots));
+            for (int i = 0; i < parts.Count; i++)
+            {
+                double w = cell * parts[i].Slots / total;
+                if (w > 0) c.DrawRectangle(Palette.Brush(Color.FromArgb((byte)(255 * opacity[Math.Min(i, 2)]), 0xEC, 0xE9, 0xE0)), null, new Rect(bx, by, w, 7));
+                bx += w;
+            }
+            Text(c, string.Join(" · ", parts.Select(p => $"{p.Label} {p.Slots}")), gx0, by + 10, 12, color: Dim);
+            gridBottom += 34;
+        }
         Text(c, $"{string.Join(", ", s.Family.Sectors).ToLowerInvariant()} · fiche {s.Family.Decisions}", gx0, gridBottom + 12, 12, color: Dim);
+        // Mention grise des modules de logement (n° 1002, 1007), sous la ligne des secteurs.
+        if (s.Family.NoComfort) { Text(c, "sans confort (n° 1002)", gx0, gridBottom + 30, 12, color: Dim); gridBottom += 18; }
 
         // Éventail d'arc (n° 847), proue en haut.
         var center = new Point(gx0 + 110, Math.Max(gridBottom + 150, 440));

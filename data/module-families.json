@@ -305,7 +305,7 @@
     },
     {
       "id": "hangar", "label": "Hangar", "group": "crew", "arc": 135, "sectors": ["Proue", "Flancs", "Poupe"],
-      "sailors": 1, "specialists": 0, "decisions": "n° 850-854, 987, 993, 994, 1002, 1010", "glossaryKey": "module.bay",
+      "sailors": 1, "specialists": 0, "decisions": "n° 850-854, 987, 993, 994, 1002, 1010", "glossaryKey": "module.bay", "noComfort": true,
       "properties": [
         { "id": "places", "label": "Places de parasite", "unit": "places", "perSlot": 2, "note": "Loge aussi les pilotes (n° 1002)" },
         { "id": "throughput", "label": "Places traitées", "unit": "par round", "perSlot": 2, "note": "Entrée, sortie, réarmement ; goulot de chargement des troupes (n° 993, 999)" },
@@ -324,6 +324,8 @@
         { "id": "cabinSlots", "label": "Emplacements de cabines", "min": 0, "max": 12, "default": 0, "note": "Le reste en couchettes (n° 1001)" }
       ],
       "checks": [ { "formula": "size - cabinSlots", "message": "Quartiers : plus d'emplacements de cabines que d'emplacements" } ],
+      "split": [ { "label": "couch.", "slots": "size - cabinSlots" }, { "label": "cab.", "slots": "cabinSlots" } ],
+      "noComfort": true,
       "properties": [
         { "id": "bunks", "label": "Couchettes (marins)", "formula": "20 * (size - cabinSlots)", "aggregate": "Rate", "field": "—", "note": "20 par emplacement (n° 1003)" },
         { "id": "cabins", "label": "Cabines (officiers, spécialistes, experts)", "formula": "6 * cabinSlots", "aggregate": "Rate", "field": "—", "note": "6 par emplacement (n° 1003)" },
@@ -353,6 +355,8 @@
         { "id": "materielSlots", "label": "Emplacements de matériel", "min": 0, "max": 12, "default": 0, "note": "10 points par emplacement ; le reste en soldats (n° 998, 999)" }
       ],
       "checks": [ { "formula": "size - officerSlots - materielSlots", "message": "Baraquement : plus d'emplacements répartis que d'emplacements" } ],
+      "split": [ { "label": "sold.", "slots": "size - officerSlots - materielSlots" }, { "label": "off.", "slots": "officerSlots" }, { "label": "mat.", "slots": "materielSlots" } ],
+      "noComfort": true,
       "properties": [
         { "id": "soldiers", "label": "Soldats", "formula": "40 * (size - officerSlots - materielSlots)", "aggregate": "Rate", "field": "—", "note": "40 par emplacement (n° 999)" },
         { "id": "officers", "label": "Officiers", "formula": "8 * officerSlots", "aggregate": "Rate", "field": "—" },

@@ -264,6 +264,8 @@ public static class CatalogLoader
                 if (d.Min > d.Max || d.Default < d.Min || d.Default > d.Max) errors.Add($"{f.Id} : bornes de la dimension {d.Id} invalides");
             foreach (var e in (f.Dimensions ?? []).SelectMany(d => d.Effects ?? []).Where(e => !props.Contains(e.Property)))
                 errors.Add($"{f.Id} : dimension sur une propriété inconnue {e.Property}");
+            foreach (var id in (f.Split ?? []).SelectMany(sp => Core.Design.Formula.Identifiers(sp.Slots)).Where(id => !known.Contains(id)))
+                errors.Add($"{f.Id} : répartition sur un identifiant inconnu {id}");
             foreach (var id in (f.Checks ?? []).SelectMany(c => Core.Design.Formula.Identifiers(c.Formula)).Where(id => !known.Contains(id)))
                 errors.Add($"{f.Id} : contrôle sur un identifiant inconnu {id}");
             if (f.MinSize is { } ms)

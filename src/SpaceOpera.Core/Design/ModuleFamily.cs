@@ -65,6 +65,9 @@ public sealed record DesignDimension(
     string? Minus = null,
     string? Plus = null);
 
+/// <summary>Part d'une répartition (n° 1007) : libellé court et formule du nombre d'emplacements qu'elle occupe.</summary>
+public sealed record SplitPart(string Label, string Slots);
+
 /// <summary>Contrainte d'une famille : la formule doit rester positive ou nulle, sinon <see cref="Message"/> (n° 976).</summary>
 public sealed record DesignCheck(string Formula, string Message);
 
@@ -79,7 +82,8 @@ public sealed record StorageRule(string Resource, double FillMassPer = 0);
 /// ses curseurs et son arc (n° 847, 848). <see cref="TargetRange"/> : portée cible de conception (n° 861).
 /// <see cref="Dimensions"/> : réglages pas à pas (n° 973) ; <see cref="MinSize"/> : formule de la taille minimale
 /// (canon : calibre × affûts ≤ 4 par emplacement, n° 890). <see cref="CrewPending"/> : équipage pas encore chiffré
-/// par la revue, affiché « à fixer ».
+/// par la revue, affiché « à fixer ». <see cref="Split"/> : répartition des emplacements dessinée en barre partagée ;
+/// <see cref="NoComfort"/> : module de logement sans confort (n° 1002, 1007).
 /// </summary>
 public sealed record ModuleFamilyDef(
     string Id,
@@ -99,7 +103,9 @@ public sealed record ModuleFamilyDef(
     IReadOnlyList<DesignDimension>? Dimensions = null,
     string? MinSize = null,
     IReadOnlyList<DesignCheck>? Checks = null,
-    bool CrewPending = false)
+    bool CrewPending = false,
+    IReadOnlyList<SplitPart>? Split = null,
+    bool NoComfort = false)
 {
     public DesignProperty? Property(string id) => Properties.FirstOrDefault(p => p.Id == id);
 }
