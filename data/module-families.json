@@ -507,7 +507,7 @@
     {
       "id": "artillery", "label": "Batterie d'artillerie", "group": "artillery", "arc": 0, "sectors": ["Batterie"],
       "sailors": 64, "specialists": 14, "ground": true,
-      "decisions": "n° 1072-1078, 1104-1107, 1113-1116, 1124, 1127-1132",
+      "decisions": "n° 1072-1078, 1104-1107, 1113-1116, 1124, 1127-1132, 1142-1144",
       "dimensions": [
         { "id": "specialty", "label": "Spécialité", "min": 0, "max": 3, "default": 0, "options": ["obusier", "mortier", "lance-roquettes", "antichar TOW"], "note": "Symbole dédié, même arme. Mortier : à pied, portée 2 ; lance-roquettes : Saturation au maximum, 3 Munitions par action ; TOW : Précision et Pénétration au maximum, portée 2 (n° 1132)" },
         { "id": "movement", "label": "Mouvement", "min": 0, "max": 2, "default": 1, "options": ["à pied", "roues", "chenilles"], "note": "À pied sans Carburant, ou tractée sur roues ou chenilles ; l'automoteur est l'artillerie mobile, un design à part (n° 1130)" },
@@ -518,8 +518,8 @@
         { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "n° 1131" },
         { "id": "fire", "label": "Feu", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "Puissance, en sens inverse de la Portée (n° 1129)" },
         { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "min(3 + ceil(n_reach / 2), 4 - 2 * (specialty_1 + specialty_3))", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4, 4 cases selon le cran Portée ↔ Puissance ; 2 pour le mortier et le TOW (n° 1129, 1132)" },
-        { "id": "precision", "label": "Précision", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Chance de toucher, vise une compagnie (n° 1129) ; base 50 Retenu (CODE)" },
-        { "id": "saturation", "label": "Saturation", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Coups répartis sur la pile, plus d'effet sur le Moral (n° 1129) ; base 50 Retenu (CODE)" },
+        { "id": "precision", "label": "Précision", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Chance de toucher, vise une compagnie (n° 1129) ; base 50 (n° 1142)" },
+        { "id": "saturation", "label": "Saturation", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Coups répartis sur la pile, plus d'effet sur le Moral (n° 1129) ; base 50 (n° 1142)" },
         { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
         { "id": "cohesion", "label": "Cohésion", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Protège le Moral (n° 1114, 1131)" },
         { "id": "recon", "label": "Reconnaissance", "perSlot": 20, "aggregate": "Rate", "field": "—" },
@@ -536,7 +536,7 @@
         { "id": "fuelPerMove", "label": "Carburant par déplacement", "formula": "1 - movement_0", "aggregate": "Rate", "field": "—", "note": "Condensat, par événement ; aucun à pied (n° 1097, 1130)" },
         { "id": "rations", "label": "Rations", "unit": "par jour", "perSlot": 80, "aggregate": "Rate", "field": "—" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1131" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer" }
+        { "id": "price", "label": "Prix", "unit": "points", "perSlot": 6, "aggregate": "Rate", "field": "—", "note": "Valeur de combat, mesure d'équilibrage (n° 1144)" }
       ],
       "checks": [
         { "formula": "0 - specialty_1 * (movement_1 + movement_2)", "message": "Le mortier est à pied (n° 1132)" },
