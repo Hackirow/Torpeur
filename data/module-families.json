@@ -457,16 +457,16 @@
     {
       "id": "cavalry", "label": "Escadron de cavalerie", "group": "cavalry", "arc": 0, "sectors": ["Escadron"],
       "sailors": 40, "specialists": 8, "ground": true, "crew": "10 * crewPerVehicle - 2",
-      "decisions": "n° 1072-1078, 1104-1107, 1113, 1114, 1116-1125",
+      "decisions": "n° 1072-1078, 1104-1107, 1113, 1114, 1116-1125, 1135-1139",
       "dimensions": [
         { "id": "gauge", "label": "Gabarit", "min": 0, "max": 2, "default": 1, "options": ["léger", "moyen", "lourd"], "note": "Plafonne Canon + Moteur + Blindage à 6, 8 ou 10 crans (n° 1118)" },
-        { "id": "canon", "label": "Canon", "min": 1, "max": 4, "default": 3, "note": "Feu +10, Pénétration et Destruction +20, poids +10 par cran (n° 1118 ; incréments Retenu CODE)" },
-        { "id": "engine", "label": "Moteur", "min": 1, "max": 4, "default": 3, "note": "Manœuvre +20, poids +10 par cran (n° 1118 ; incréments Retenu CODE)" },
-        { "id": "armor", "label": "Blindage", "min": 1, "max": 4, "default": 2, "note": "Protection +20, Défense +10, poids +10 par cran (n° 1118 ; incréments Retenu CODE)" },
-        { "id": "carry", "label": "Emport", "min": 0, "max": 3, "default": 0, "options": ["aucun", "¼ compagnie", "½ compagnie", "1 compagnie"], "note": "Infanterie embarquée, à la Manœuvre du véhicule ; par compagnie : poids +20, Protection −20 (n° 1120 ; valeurs Retenu CODE)" },
+        { "id": "canon", "label": "Canon", "min": 1, "max": 4, "default": 3, "note": "Feu +10, Pénétration et Destruction +20, poids +10 par cran ; référence 3 (n° 1118, 1135)" },
+        { "id": "engine", "label": "Moteur", "min": 1, "max": 4, "default": 3, "note": "Manœuvre +20, poids +10 par cran ; référence 3 (n° 1118, 1135)" },
+        { "id": "armor", "label": "Blindage", "min": 1, "max": 4, "default": 2, "note": "Protection +20, Défense +10, poids +10 par cran ; référence 2 (n° 1118, 1135)" },
+        { "id": "carry", "label": "Emport", "min": 0, "max": 3, "default": 0, "options": ["aucun", "¼ compagnie", "½ compagnie", "1 compagnie"], "note": "Infanterie embarquée, à la Manœuvre du véhicule ; par compagnie : poids +20, Protection −20 (n° 1120, 1135)" },
         { "id": "crewPerVehicle", "label": "Équipage par véhicule", "min": 1, "max": 5, "default": 5, "minus": "automatisé", "plus": "manuel", "note": "5 à 1 homme par véhicule, 10 véhicules ; moins d'hommes = moins de rations et de recrues, prix plus élevé (n° 1121)" },
-        { "id": "movement", "label": "Mouvement", "min": 0, "max": 3, "default": 1, "options": ["roues", "chenilles", "lévitation", "marcheur lourd"], "note": "Jamais à pied (n° 1122) ; effets des types à fixer" },
-        { "id": "fireRange", "label": "Portée de Feu", "min": 2, "max": 4, "default": 2, "note": "Par case au-delà de 2 : poids +10, +1 Munition par action (n° 1104 ; valeurs Retenu CODE)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 3, "default": 1, "options": ["roues", "chenilles", "lévitation", "marcheur lourd"], "note": "Jamais à pied (n° 1122). Roues : Manœuvre +20 en terrain ouvert, −20 en terrain dense ; chenilles neutres ; lévitation : Manœuvre +20, franchit les fleuves, Protection −10, Carburant ×2 ; marcheur lourd : ignore le terrain dense, Manœuvre −20 (n° 1139)" },
+        { "id": "fireRange", "label": "Portée de Feu", "min": 2, "max": 4, "default": 2, "note": "Par case au-delà de 2 : poids +10, +1 Munition par action (n° 1104, 1135)" },
         { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
         { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
       ],
@@ -482,18 +482,18 @@
         { "id": "camouflage", "label": "Camouflage", "perSlot": 20, "aggregate": "Rate", "field": "—" },
         { "id": "penetration", "label": "Pénétration", "formula": "60 + 20 * (canon - 3)", "aggregate": "Rate", "field": "—", "note": "Portée par le Canon (n° 1118)" },
         { "id": "destruction", "label": "Destruction", "formula": "60 + 20 * (canon - 3)", "aggregate": "Rate", "field": "—", "note": "Portée par le Canon (n° 1118)" },
-        { "id": "protection", "label": "Protection", "formula": "60 + 20 * (armor - 2) - 20 * (0.25 * carry_1 + 0.5 * carry_2 + carry_3)", "aggregate": "Rate", "field": "—", "note": "Portée par le Blindage, réduite par l'Emport (n° 1118, 1120)" },
-        { "id": "maneuver", "label": "Manœuvre", "formula": "60 + 20 * (engine - 3)", "aggregate": "Rate", "field": "—", "note": "Portée par le Moteur ; l'infanterie embarquée avance à cette Manœuvre (n° 1118, 1120)" },
+        { "id": "protection", "label": "Protection", "formula": "60 + 20 * (armor - 2) - 20 * (0.25 * carry_1 + 0.5 * carry_2 + carry_3) - 10 * movement_2", "aggregate": "Rate", "field": "—", "note": "Portée par le Blindage, réduite par l'Emport et la lévitation (n° 1118, 1120, 1139)" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "60 + 20 * (engine - 3) + 20 * movement_2 - 20 * movement_3", "aggregate": "Rate", "field": "—", "note": "Portée par le Moteur, +20 en lévitation, −20 en marcheur lourd ; roues ±20 selon le terrain ; l'infanterie embarquée avance à cette Manœuvre (n° 1118, 1120, 1139)" },
         { "id": "carried", "label": "Infanterie embarquée", "unit": "compagnie", "formula": "0.25 * carry_1 + 0.5 * carry_2 + carry_3", "aggregate": "Rate", "field": "—", "note": "n° 1120" },
         { "id": "weight", "label": "Poids", "formula": "10 * (canon + engine + armor) + 20 * (0.25 * carry_1 + 0.5 * carry_2 + carry_3) + 10 * (fireRange - 2)", "aggregate": "Rate", "field": "—", "note": "80 au réglage de référence (n° 1123)" },
         { "id": "ammoPerAction", "label": "Munitions par action", "formula": "1 + (fireRange - 2)", "aggregate": "Rate", "field": "—", "note": "n° 1104, 1123" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
-        { "id": "fuelPerMove", "label": "Carburant par déplacement", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "Condensat, par événement (n° 1097, 1123)" },
-        { "id": "fuelCarried", "label": "Carburant emporté", "aggregate": "Rate", "field": "—", "note": "Réglé par l'Autonomie (n° 1119) ; valeur à fixer" },
+        { "id": "fuelPerMove", "label": "Carburant par déplacement", "formula": "1 + movement_2", "aggregate": "Rate", "field": "—", "note": "Condensat, par événement ; ×2 en lévitation (n° 1097, 1123, 1139)" },
+        { "id": "fuelCarried", "label": "Carburant emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par l'Autonomie (n° 1119, 1137)" },
         { "id": "rations", "label": "Rations", "unit": "par jour", "formula": "10 * crewPerVehicle", "aggregate": "Rate", "field": "—", "note": "Une ration par homme et par jour (n° 1080, 1123)" },
-        { "id": "parts", "label": "Pièces", "unit": "par tour", "aggregate": "Rate", "field": "—", "note": "À fixer" },
+        { "id": "parts", "label": "Pièces", "unit": "par tour", "perSlot": 3, "aggregate": "Rate", "field": "—", "note": "n° 1138" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1123" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer : plus élevé quand l'équipage par véhicule baisse (n° 1121)" }
+        { "id": "price", "label": "Prix", "unit": "points", "formula": "8 + (5 - crewPerVehicle)", "aggregate": "Rate", "field": "—", "note": "8 points, +1 par homme retiré par véhicule (n° 1121, 1136)" }
       ],
       "checks": [
         { "formula": "6 + 2 * gauge - canon - engine - armor", "message": "Canon + Moteur + Blindage > plafond du Gabarit (6, 8, 10)" }
@@ -537,7 +537,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "fuelPerMove", "label": "Carburant par déplacement", "formula": "1 - movement_0", "aggregate": "Rate", "field": "—", "note": "Condensat, par événement ; aucun à pied (n° 1097, 1130)" },
         { "id": "rations", "label": "Rations", "unit": "par jour", "perSlot": 80, "aggregate": "Rate", "field": "—" },
-        { "id": "parts", "label": "Pièces", "unit": "par tour", "aggregate": "Rate", "field": "—", "note": "À fixer" },
+        { "id": "parts", "label": "Pièces", "unit": "par tour", "perSlot": 2, "aggregate": "Rate", "field": "—", "note": "n° 1138" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1131" },
         { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer" }
       ],

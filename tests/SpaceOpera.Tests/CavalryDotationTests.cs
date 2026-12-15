@@ -24,7 +24,8 @@ public class CavalryDotationTests
             new[] { "shock", "fire", "defense", "cohesion", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "ammoPerAction", "ammoCarried", "fuelPerMove", "rations", "officers" }.Select(id => V(s, id)));
         Assert.Equal((40, 8), (s.Sailors, s.Specialists));
         Assert.Equal("chenilles", ModuleDesigner.OptionLabel(Family.Dimensions!.First(d => d.Id == "movement"), s.Design));
-        Assert.Null(s.Line("price")!.Total);
+        // n° 1136-1138 : 8 points, 10 de condensat emporté, 3 pièces par tour.
+        Assert.Equal((8.0, 10.0, 3.0), (V(s, "price"), V(s, "fuelCarried"), V(s, "parts")));
     }
 
     [Fact]
@@ -50,8 +51,18 @@ public class CavalryDotationTests
     {
         // n° 1121 : 1 homme par véhicule = 10 hommes dont 2 officiers ; experts au prorata (Retenu CODE).
         var s = Sheet(dims: [("crewPerVehicle", 1)]);
-        Assert.Equal((8, 1, 10.0), (s.Sailors + s.Specialists, s.Specialists, V(s, "rations")));
+        Assert.Equal((8, 1, 10.0, 12.0), (s.Sailors + s.Specialists, s.Specialists, V(s, "rations"), V(s, "price")));
         var f = Sheet(sliders: [(ModuleDesigner.Automation, 2)]);
         Assert.Equal((48, 12, 75.0), (f.Sailors + f.Specialists, f.Specialists, V(f, "cohesion")));
+    }
+
+    [Fact]
+    public void Movement_types_follow_the_review()
+    {
+        // n° 1139 : lévitation Manœuvre +20, Protection −10, Carburant ×2 ; marcheur lourd Manœuvre −20 ; chenilles et roues neutres hors terrain.
+        var hover = Sheet(dims: [("movement", 2)]);
+        Assert.Equal((80.0, 50.0, 2.0), (V(hover, "maneuver"), V(hover, "protection"), V(hover, "fuelPerMove")));
+        Assert.Equal(40.0, V(Sheet(dims: [("movement", 3)]), "maneuver"));
+        Assert.Equal(60.0, V(Sheet(dims: [("movement", 0)]), "maneuver"));
     }
 }
