@@ -24,8 +24,9 @@ public class CavalryDotationTests
             new[] { "shock", "fire", "defense", "cohesion", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "ammoPerAction", "ammoCarried", "fuelPerMove", "rations", "officers" }.Select(id => V(s, id)));
         Assert.Equal((40, 8), (s.Sailors, s.Specialists));
         Assert.Equal("chenilles", ModuleDesigner.OptionLabel(Family.Dimensions!.First(d => d.Id == "movement"), s.Design));
-        // n° 1136-1138 : 8 points, 10 de condensat emporté, 3 pièces par tour.
-        Assert.Equal((8.0, 10.0, 3.0), (V(s, "price"), V(s, "fuelCarried"), V(s, "parts")));
+        // n° 1136, 1137 : 8 points, 10 de condensat emporté ; plus de pièces sur les dotations (n° 1141).
+        Assert.Equal((8.0, 10.0), (V(s, "price"), V(s, "fuelCarried")));
+        Assert.Null(s.Line("parts"));
     }
 
     [Fact]

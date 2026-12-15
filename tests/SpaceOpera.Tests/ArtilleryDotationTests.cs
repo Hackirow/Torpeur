@@ -23,7 +23,7 @@ public class ArtilleryDotationTests
         Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 70, 20, 30, 60, 50, 40, 40, 80, 2, 10, 1, 2 },
             new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerAction", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
         Assert.Equal((64, 14), (s.Sailors, s.Specialists));
-        Assert.Equal(2.0, V(s, "parts")); // n° 1138
+        Assert.Null(s.Line("parts")); // n° 1141
     }
 
     [Fact]

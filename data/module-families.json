@@ -441,7 +441,6 @@
         { "id": "ammoPerAction", "label": "Munitions par action de Feu", "formula": "1 + support", "aggregate": "Rate", "field": "—", "note": "1 par action de Choc (n° 1108)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "rations", "label": "Rations", "unit": "par jour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "Pas de Carburant (n° 1092)" },
-        { "id": "parts", "label": "Pièces", "unit": "par tour", "perSlot": 1, "aggregate": "Rate", "field": "—" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant (n° 1108)" },
         { "id": "price", "label": "Prix", "unit": "points", "formula": "4 + support + armor", "aggregate": "Rate", "field": "—", "note": "Les crans des curseurs ne changent pas le prix (n° 1110)" }
       ],
@@ -457,7 +456,7 @@
     {
       "id": "cavalry", "label": "Escadron de cavalerie", "group": "cavalry", "arc": 0, "sectors": ["Escadron"],
       "sailors": 40, "specialists": 8, "ground": true, "crew": "10 * crewPerVehicle - 2",
-      "decisions": "n° 1072-1078, 1104-1107, 1113, 1114, 1116-1125, 1135-1139",
+      "decisions": "n° 1072-1078, 1104-1107, 1113, 1114, 1116-1125, 1135-1141",
       "dimensions": [
         { "id": "gauge", "label": "Gabarit", "min": 0, "max": 2, "default": 1, "options": ["léger", "moyen", "lourd"], "note": "Plafonne Canon + Moteur + Blindage à 6, 8 ou 10 crans (n° 1118)" },
         { "id": "canon", "label": "Canon", "min": 1, "max": 4, "default": 3, "note": "Feu +10, Pénétration et Destruction +20, poids +10 par cran ; référence 3 (n° 1118, 1135)" },
@@ -491,7 +490,6 @@
         { "id": "fuelPerMove", "label": "Carburant par déplacement", "formula": "1 + movement_2", "aggregate": "Rate", "field": "—", "note": "Condensat, par événement ; ×2 en lévitation (n° 1097, 1123, 1139)" },
         { "id": "fuelCarried", "label": "Carburant emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par l'Autonomie (n° 1119, 1137)" },
         { "id": "rations", "label": "Rations", "unit": "par jour", "formula": "10 * crewPerVehicle", "aggregate": "Rate", "field": "—", "note": "Une ration par homme et par jour (n° 1080, 1123)" },
-        { "id": "parts", "label": "Pièces", "unit": "par tour", "perSlot": 3, "aggregate": "Rate", "field": "—", "note": "n° 1138" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1123" },
         { "id": "price", "label": "Prix", "unit": "points", "formula": "8 + (5 - crewPerVehicle)", "aggregate": "Rate", "field": "—", "note": "8 points, +1 par homme retiré par véhicule (n° 1121, 1136)" }
       ],
@@ -537,7 +535,6 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "fuelPerMove", "label": "Carburant par déplacement", "formula": "1 - movement_0", "aggregate": "Rate", "field": "—", "note": "Condensat, par événement ; aucun à pied (n° 1097, 1130)" },
         { "id": "rations", "label": "Rations", "unit": "par jour", "perSlot": 80, "aggregate": "Rate", "field": "—" },
-        { "id": "parts", "label": "Pièces", "unit": "par tour", "perSlot": 2, "aggregate": "Rate", "field": "—", "note": "n° 1138" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1131" },
         { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer" }
       ],
