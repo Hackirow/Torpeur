@@ -61,4 +61,4 @@ public enum Posture { Cautious, Balanced, Aggressive }
 public enum Emission { Normal, Reduced, Silent }
 
 /// <summary>Usages de l'énergie, dans l'ordre de priorité de la doctrine (phase 2).</summary>
-public enum EnergyUse { Thrust, Weapons, Shields, Sensors, Jammers, FireControl, Bays, DamageControl }
+public enum EnergyUse { Thrust, Weapons, Shields, Sensors, Jammers, Bays, DamageControl }

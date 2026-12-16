@@ -78,7 +78,7 @@
     },
     {
       "id": "siege.bastion",
-      "description": "Règle des 3 contre 1 (JB, P52, n° 711) : trois croiseurs (657 points) attaquent un Bastion seul (239), soit 2,7 fois sa valeur ; cible : une chance sur deux vers 3 fois.",
+      "description": "Règle des 3 contre 1 (JB, P52, n° 711) : trois croiseurs (672 points de valeur) attaquent un Bastion seul (238), soit 2,8 fois sa valeur ; cible : une chance sur deux vers 3 fois.",
       "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },

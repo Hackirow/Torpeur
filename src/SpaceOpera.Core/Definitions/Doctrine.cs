@@ -27,7 +27,7 @@ public sealed record Doctrine(
     public static readonly IReadOnlyList<EnergyUse> DefaultEnergyPriority =
     [
         EnergyUse.Thrust, EnergyUse.Weapons, EnergyUse.Shields, EnergyUse.Sensors,
-        EnergyUse.Jammers, EnergyUse.FireControl, EnergyUse.Bays, EnergyUse.DamageControl,
+        EnergyUse.Jammers, EnergyUse.Bays, EnergyUse.DamageControl,
     ];
 
     public static readonly Doctrine Standard = new("standard", DefaultEnergyPriority, 24, 55, Posture.Balanced);

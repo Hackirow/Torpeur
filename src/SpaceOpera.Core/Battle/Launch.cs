@@ -38,7 +38,7 @@ public static class Launch
     }
 
     public static int GuidanceCapacity(ShipState ship) =>
-        ship.Modules.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<FireControl>().Sum(f => f.GuidedSalvos));
+        ship.Modules.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<WeaponMount>().Sum(w => w.Links));
 
     private static void LaunchMissiles(BattleState state, ShipState ship, Dictionary<int, ShipState> byId, BattleJournal journal)
     {

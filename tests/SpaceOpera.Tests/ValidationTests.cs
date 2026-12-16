@@ -15,7 +15,7 @@ public class ValidationTests
     [Fact]
     public void Sector_over_budget_is_rejected()
     {
-        var bad = WithBow(TestData.Catalog.Designs["patrol.ref1"], cells: 2);
+        var bad = WithBow(TestData.Catalog.Designs["patrol.ref1"], cells: 1);
         Assert.Contains(DesignValidator.Validate(bad, TestData.Catalog), e => e.Contains("budget"));
     }
 
