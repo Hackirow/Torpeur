@@ -443,6 +443,7 @@ public sealed class Blueprint : Control
         ["energy"] = "ÉNERGIE ET MOBILITÉ", ["detection"] = "DÉTECTION ET PROTECTION", ["logistics"] = "LOGISTIQUE",
         ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES", ["maintenance"] = "MAINTENANCE",
         ["infantry"] = "DOTATION · INFANTERIE", ["cavalry"] = "DOTATION · CAVALERIE", ["armored"] = "DOTATION · BLINDÉS", ["artillery"] = "DOTATION · ARTILLERIE",
+        ["mixed"] = "DOTATION · MIXTE", ["support"] = "DOTATION · SUPPORT",
     };
 
     public Blueprint()

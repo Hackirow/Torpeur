@@ -2,7 +2,7 @@ namespace SpaceOpera.Tests;
 
 using SpaceOpera.Core.Design;
 
-/// <summary>Dotation d'infanterie (n° 1099-1111) : valeurs de niveau 0, dimensions Appui et Protection individuelle, prix.</summary>
+/// <summary>Dotation d'infanterie (n° 1099-1111, 1172) : valeurs de niveau 0, triangle Assaut / Appui / Protection individuelle, prix.</summary>
 public class InfantryDotationTests
 {
     private static ModuleFamilyDef Family => TestData.Catalog.ModuleFamilies.Family("infantry");
@@ -26,12 +26,13 @@ public class InfantryDotationTests
     }
 
     [Fact]
-    public void Support_and_armor_follow_the_review()
+    public void The_triangle_follows_the_common_rule()
     {
-        // Appui 2 : Feu +40, Pénétration +20, Choc −20, poids +20 ; protection 3 = exosquelette, Manœuvre 30 ; prix +1 par cran.
-        var s = Sheet(dims: [("support", 2), ("armor", 3)]);
-        Assert.Equal((80.0, 40.0, 40.0, 50.0, 70.0, 30.0, 9.0), (V(s, "fire"), V(s, "penetration"), V(s, "shock"), V(s, "protection"), V(s, "weight"), V(s, "maneuver"), V(s, "price")));
-        Assert.Equal(10.0, V(Sheet(dims: [("armor", 2)]), "maneuver"));
+        // n° 1172 : Assaut Choc +20, Appui Feu +20, Protection +20, poids +10 par cran ; somme plafonnée à 8 ; le prix ne bouge pas.
+        var s = Sheet(dims: [("assault", 2), ("support", 2), ("armor", 4)]);
+        Assert.Empty(s.Issues);
+        Assert.Equal((40.0, 20.0, 60.0, 20.0, 30.0, 4.0), (V(s, "shock"), V(s, "fire"), V(s, "protection"), V(s, "weight"), V(s, "maneuver"), V(s, "price")));
+        Assert.Contains(Sheet(dims: [("armor", 3)]).Issues, i => i.Contains("> 8"));
     }
 
     [Fact]

@@ -11,7 +11,9 @@
     { "id": "infantry", "label": "Terrestre · infanterie", "ready": true },
     { "id": "cavalry", "label": "Terrestre · cavalerie", "ready": true },
     { "id": "armored", "label": "Terrestre · blindés", "ready": true },
-    { "id": "artillery", "label": "Terrestre · artillerie", "ready": true }
+    { "id": "artillery", "label": "Terrestre · artillerie", "ready": true },
+    { "id": "mixed", "label": "Terrestre · mixtes", "ready": true },
+    { "id": "support", "label": "Terrestre · support", "ready": true }
   ],
   "families": [
     {
@@ -416,17 +418,18 @@
     {
       "id": "infantry", "label": "Compagnie d'infanterie", "group": "infantry", "arc": 0, "sectors": ["Compagnie"],
       "sailors": 90, "specialists": 8, "ground": true,
-      "decisions": "n° 1072-1078, 1086-1111, 1113-1116, 1124",
+      "decisions": "n° 1072-1078, 1101-1116, 1124, 1154, 1159, 1164, 1170, 1172",
       "dimensions": [
-        { "id": "support", "label": "Appui", "min": 0, "max": 2, "default": 0, "note": "Sections d'armes d'appui : Feu +20, Pénétration +10, Choc −10, poids +10 ; pas d'antichar (n° 1099, 1108)" },
-        { "id": "armor", "label": "Protection individuelle", "min": 0, "max": 3, "default": 0, "note": "Protection +10, poids +10, Manœuvre −10 par niveau ; niveau 3 = exosquelette, mouvement marcheur, Manœuvre 30 (n° 1100, 1108)" },
+        { "id": "assault", "label": "Assaut", "min": 1, "max": 4, "default": 3, "note": "Choc +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "support", "label": "Appui", "min": 1, "max": 4, "default": 3, "note": "Feu +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "armor", "label": "Protection individuelle", "min": 1, "max": 4, "default": 2, "note": "Protection +20, poids +10 par cran ; référence 2 (n° 1172)" },
         { "id": "fireRange", "label": "Portée de Feu", "min": 2, "max": 2, "default": 2, "note": "2 à 4 cases selon la famille, fixée à la conception ; l'infanterie est bornée à 2 (n° 1104)" },
         { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
         { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
       ],
       "properties": [
-        { "id": "shock", "label": "Choc", "formula": "60 - 10 * support", "aggregate": "Rate", "field": "—", "note": "Contact, 1 case, frappe surtout la Force (n° 1076)" },
-        { "id": "fire", "label": "Feu", "formula": "40 + 20 * support", "aggregate": "Rate", "field": "—", "note": "Distance, harcèle la Cohésion (n° 1076)" },
+        { "id": "shock", "label": "Choc", "aggregate": "Rate", "field": "—", "note": "Porté par l'Assaut (n° 1172) ; contact, 1 case (n° 1076)", "formula": "60 + 20 * (assault - 3)" },
+        { "id": "fire", "label": "Feu", "formula": "40 + 20 * (support - 3)", "aggregate": "Rate", "field": "—", "note": "Porté par l'Appui (n° 1172) ; distance, vise plutôt le Moral (n° 1162)" },
         { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "fireRange", "aggregate": "Rate", "field": "—" },
         { "id": "defense", "label": "Défense", "perSlot": 60, "aggregate": "Rate", "field": "—", "note": "S'oppose au Choc et au Feu (n° 1074)" },
         { "id": "cohesion", "label": "Cohésion", "perSlot": 60, "aggregate": "Rate", "field": "—", "note": "Protège le Moral comme la Protection protège la Force (n° 1114, 1124)" },
@@ -434,15 +437,18 @@
         { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
         { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
         { "id": "camouflage", "label": "Camouflage", "perSlot": 60, "aggregate": "Rate", "field": "—" },
-        { "id": "penetration", "label": "Pénétration", "formula": "20 + 10 * support", "aggregate": "Rate", "field": "—" },
-        { "id": "protection", "label": "Protection", "formula": "20 + 10 * armor", "aggregate": "Rate", "field": "—" },
-        { "id": "maneuver", "label": "Manœuvre", "formula": "30 - 10 * armor + 30 * floor(armor / 3)", "aggregate": "Rate", "field": "—", "note": "À pied ; marcheur avec l'exosquelette (n° 1091, 1100)" },
-        { "id": "weight", "label": "Poids", "formula": "20 + 10 * support + 10 * armor", "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "aggregate": "Rate", "field": "—", "perSlot": 20 },
+        { "id": "protection", "label": "Protection", "formula": "20 + 20 * (armor - 2)", "aggregate": "Rate", "field": "—", "note": "Portée par la Protection individuelle (n° 1172)" },
+        { "id": "maneuver", "label": "Manœuvre", "aggregate": "Rate", "field": "—", "note": "À la Marche (n° 1159)", "perSlot": 30 },
+        { "id": "weight", "label": "Poids", "formula": "20 + 10 * (assault + support + armor - 8)", "aggregate": "Rate", "field": "—", "note": "20 au réglage de référence (n° 1172)" },
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant (n° 1108)" },
-        { "id": "price", "label": "Prix", "unit": "points", "formula": "4 + support + armor", "aggregate": "Rate", "field": "—", "note": "Les crans des curseurs ne changent pas le prix (n° 1110)" }
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "4 points (n° 1110) ; les crans ne changent pas le prix", "perSlot": 4 }
+      ],
+      "checks": [
+        { "formula": "8 - assault - support - armor", "message": "Assaut + Appui + Protection > 8 (n° 1172)" }
       ],
       "scale": [],
       "sliders": [
@@ -548,17 +554,20 @@
     {
       "id": "artillery", "label": "Batterie d'artillerie", "group": "artillery", "arc": 0, "sectors": ["Batterie"],
       "sailors": 64, "specialists": 14, "ground": true,
-      "decisions": "n° 1072-1078, 1104-1107, 1113-1116, 1124, 1127-1132, 1142-1144, 1148, 1159",
+      "decisions": "n° 1072-1078, 1104-1107, 1113-1116, 1124, 1127-1132, 1142-1144, 1148, 1154, 1159, 1164, 1170, 1172",
       "dimensions": [
         { "id": "specialty", "label": "Spécialité", "min": 0, "max": 2, "default": 0, "options": ["obusier", "mortier", "lance-roquettes"], "note": "Symbole dédié, même arme. Mortier : à pied, portée 2 ; lance-roquettes : Saturation au maximum (n° 1132, 1164) ; l'antichar TOW sort de la V1 (n° 1148)" },
+        { "id": "reach", "label": "Portée", "min": 1, "max": 4, "default": 3, "note": "2, 3, 3 ou 4 cases, poids +10 par cran ; référence 3 ; mortier plafonné à 2 (n° 1143, 1172)" },
+        { "id": "power", "label": "Puissance", "min": 1, "max": 4, "default": 3, "note": "Feu +20, Pénétration +10, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "mobility", "label": "Mobilité", "min": 1, "max": 4, "default": 2, "note": "Manœuvre +20 (mise en batterie et déplacement), poids +10 par cran ; référence 2 (n° 1154, 1172)" },
         { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 1, "options": ["marche", "roues tractées"], "note": "Marche sans Carburant, ou tractée sur roues (n° 1159) ; l'automoteur est l'artillerie mobile, un design à part (n° 1130)" },
         { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
         { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
       ],
       "properties": [
         { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "n° 1131" },
-        { "id": "fire", "label": "Feu", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "Puissance, en sens inverse de la Portée (n° 1129, 1162)" },
-        { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "min(3 + ceil(n_reach / 2), 4 - 2 * specialty_1)", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4, 4 cases selon le cran Portée ↔ Puissance ; 2 pour le mortier (n° 1129, 1132)" },
+        { "id": "fire", "label": "Feu", "aggregate": "Rate", "field": "—", "note": "Porté par la Puissance (n° 1172)", "formula": "80 + 20 * (power - 3)" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "min(2 + floor(reach / 2), 4 - 2 * specialty_1)", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4 cases selon le cran de Portée ; 2 pour le mortier (n° 1143, 1172)" },
         { "id": "precision", "label": "Précision", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Chance de toucher, vise une compagnie (n° 1129) ; base 50 (n° 1142)" },
         { "id": "saturation", "label": "Saturation", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Coups répartis sur la pile, plus d'effet sur le Moral (n° 1129) ; base 50 (n° 1142)" },
         { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
@@ -567,10 +576,10 @@
         { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
         { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
         { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
-        { "id": "penetration", "label": "Pénétration", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "aggregate": "Rate", "field": "—", "formula": "50 + 10 * (power - 3)", "note": "Portée par la Puissance (n° 1172)" },
         { "id": "protection", "label": "Protection", "perSlot": 20, "aggregate": "Rate", "field": "—" },
-        { "id": "maneuver", "label": "Manœuvre", "perSlot": 30, "aggregate": "Rate", "field": "—" },
-        { "id": "weight", "label": "Poids", "perSlot": 60, "aggregate": "Rate", "field": "—" },
+        { "id": "maneuver", "label": "Manœuvre", "aggregate": "Rate", "field": "—", "formula": "30 + 20 * (mobility - 2)", "note": "Portée par la Mobilité (n° 1172)" },
+        { "id": "weight", "label": "Poids", "aggregate": "Rate", "field": "—", "formula": "60 + 10 * (reach + power + mobility - 8)", "note": "60 au réglage de référence (n° 1172)" },
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "1 - movement_0", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie, aucun à la marche (n° 1130, 1150, 1164)" },
@@ -579,16 +588,425 @@
         { "id": "price", "label": "Prix", "unit": "points", "perSlot": 6, "aggregate": "Rate", "field": "—", "note": "Valeur de combat, mesure d'équilibrage (n° 1144)" }
       ],
       "checks": [
+        { "formula": "8 - reach - power - mobility", "message": "Portée + Puissance + Mobilité > 8 (n° 1172)" },
         { "formula": "0 - specialty_1 * movement_1", "message": "Le mortier va à la marche (n° 1132)" },
         { "formula": "specialty_2 * (n_aim - 2)", "message": "Lance-roquettes : Saturation au maximum (n° 1132)" }
       ],
       "scale": [],
       "sliders": [
         { "id": "aim", "label": "Précision ↔ Saturation", "minus": "Précision", "plus": "Saturation", "effects": [ { "property": "saturation", "percent": 1 }, { "property": "precision", "percent": -1 } ], "note": "Une compagnie visée ou toute la pile (n° 1129)" },
-        { "id": "reach", "label": "Portée ↔ Puissance", "minus": "Puissance", "plus": "Portée", "effects": [ { "property": "fire", "percent": -1 } ], "note": "Portée 2, 3, 3, 4, 4 cases ; Puissance (Feu) en sens inverse (n° 1129, 1162)" },
         { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "n° 1105" },
         { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
         { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "mechanized", "label": "Compagnie mécanisée (INF+BLD)", "group": "mixed", "arc": 0, "sectors": ["Compagnie"],
+      "sailors": 90, "specialists": 8, "ground": true,
+      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172",
+      "dimensions": [
+        { "id": "transport", "label": "Transport", "min": 1, "max": 4, "default": 3, "note": "Manœuvre +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "fireSupport", "label": "Appui feu", "min": 1, "max": 4, "default": 3, "note": "Feu +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "platform", "label": "Plateforme", "min": 1, "max": 4, "default": 2, "note": "Choc +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 2, "default": 1, "options": ["roues", "chenilles", "lévitation"], "note": "Modes du parent motorisé (n° 1159). Roues : Manœuvre +20 en terrain ouvert, −20 en terrain dense ; chenilles neutres ; lévitation : Manœuvre +20, franchit les fleuves, Protection −10 (n° 1139)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "formula": "70 + 20 * (platform - 2)", "aggregate": "Rate", "field": "—", "note": "Porté par Plateforme (n° 1172)" },
+        { "id": "fire", "label": "Feu", "formula": "50 + 20 * (fireSupport - 3)", "aggregate": "Rate", "field": "—", "note": "Porté par Appui feu (n° 1172)" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "perSlot": 2, "aggregate": "Rate", "field": "—", "note": "n° 1165" },
+        { "id": "defense", "label": "Défense", "perSlot": 60, "aggregate": "Rate", "field": "—" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "formula": "50 - 10 * movement_2", "aggregate": "Rate", "field": "—" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "60 + 20 * (transport - 3) + 20 * movement_2", "aggregate": "Rate", "field": "—", "note": "Porté par Transport (n° 1172)" },
+        { "id": "weight", "label": "Poids", "formula": "70 + 10 * (transport + fireSupport + platform - 8)", "aggregate": "Rate", "field": "—", "note": "70 au réglage de référence (n° 1165, 1172)" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 60, "aggregate": "Rate", "field": "—" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - transport - fireSupport - platform", "message": "Transport + Appui feu + Plateforme > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "armoredCavalry", "label": "Escadron de cavalerie blindée (CAV+BLD)", "group": "mixed", "arc": 0, "sectors": ["Escadron"],
+      "sailors": 50, "specialists": 8, "ground": true,
+      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172",
+      "dimensions": [
+        { "id": "scouting", "label": "Éclairage", "min": 1, "max": 4, "default": 3, "note": "Reconnaissance +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "breakthrough", "label": "Rupture", "min": 1, "max": 4, "default": 3, "note": "Choc +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "screen", "label": "Écran", "min": 1, "max": 4, "default": 2, "note": "Protection +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 2, "default": 0, "options": ["roues", "chenilles", "lévitation"], "note": "Modes du parent motorisé (n° 1159). Roues : Manœuvre +20 en terrain ouvert, −20 en terrain dense ; chenilles neutres ; lévitation : Manœuvre +20, franchit les fleuves, Protection −10 (n° 1139)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "formula": "60 + 20 * (breakthrough - 3)", "aggregate": "Rate", "field": "—", "note": "Porté par Rupture (n° 1172)" },
+        { "id": "fire", "label": "Feu", "perSlot": 60, "aggregate": "Rate", "field": "—" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "perSlot": 2, "aggregate": "Rate", "field": "—", "note": "n° 1165" },
+        { "id": "defense", "label": "Défense", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "recon", "label": "Reconnaissance", "formula": "60 + 20 * (scouting - 3)", "aggregate": "Rate", "field": "—", "note": "Porté par Éclairage (n° 1172)" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "formula": "50 + 20 * (screen - 2) - 10 * movement_2", "aggregate": "Rate", "field": "—", "note": "Porté par Écran (n° 1172)" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "70 + 20 * movement_2", "aggregate": "Rate", "field": "—" },
+        { "id": "weight", "label": "Poids", "formula": "60 + 10 * (scouting + breakthrough + screen - 8)", "aggregate": "Rate", "field": "—", "note": "60 au réglage de référence (n° 1165, 1172)" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - scouting - breakthrough - screen", "message": "Éclairage + Rupture + Écran > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "armoredArtillery", "label": "Batterie blindée (ART+BLD)", "group": "mixed", "arc": 0, "sectors": ["Batterie"],
+      "sailors": 64, "specialists": 14, "ground": true,
+      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172",
+      "dimensions": [
+        { "id": "directSupport", "label": "Appui direct", "min": 1, "max": 4, "default": 3, "note": "Feu +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "counterBattery", "label": "Contre-batterie", "min": 1, "max": 4, "default": 3, "note": "Feu +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "bastion", "label": "Bastion mobile", "min": 1, "max": 4, "default": 2, "note": "Protection +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 2, "default": 1, "options": ["roues", "chenilles", "lévitation"], "note": "Modes du parent motorisé (n° 1159). Roues : Manœuvre +20 en terrain ouvert, −20 en terrain dense ; chenilles neutres ; lévitation : Manœuvre +20, franchit les fleuves, Protection −10 (n° 1139)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "fire", "label": "Feu", "formula": "80 + 20 * (directSupport - 3) + 20 * (counterBattery - 3)", "aggregate": "Rate", "field": "—", "note": "Porté par Appui direct et Contre-batterie (n° 1172)" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "perSlot": 3, "aggregate": "Rate", "field": "—", "note": "n° 1165" },
+        { "id": "defense", "label": "Défense", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "formula": "50 + 20 * (bastion - 2) - 10 * movement_2", "aggregate": "Rate", "field": "—", "note": "Porté par Bastion mobile (n° 1172)" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "50 + 20 * movement_2", "aggregate": "Rate", "field": "—" },
+        { "id": "weight", "label": "Poids", "formula": "80 + 10 * (directSupport + counterBattery + bastion - 8)", "aggregate": "Rate", "field": "—", "note": "80 au réglage de référence (n° 1165, 1172)" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - directSupport - counterBattery - bastion", "message": "Appui direct + Contre-batterie + Bastion mobile > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "selfPropelled", "label": "Batterie automotrice (ART+CAV)", "group": "mixed", "arc": 0, "sectors": ["Batterie"],
+      "sailors": 64, "specialists": 14, "ground": true,
+      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172",
+      "dimensions": [
+        { "id": "raid", "label": "Raid", "min": 1, "max": 4, "default": 3, "note": "Manœuvre +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "cover", "label": "Couverture", "min": 1, "max": 4, "default": 3, "note": "Portée 2, 3, 3, 4 cases, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "escort", "label": "Accompagnement", "min": 1, "max": 4, "default": 2, "note": "Manœuvre +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 0, "options": ["roues", "lévitation"], "note": "Modes du parent motorisé (n° 1159). Roues : Manœuvre +20 en terrain ouvert, −20 en terrain dense ; lévitation : Manœuvre +20, franchit les fleuves, Protection −10 (n° 1139)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "fire", "label": "Feu", "perSlot": 70, "aggregate": "Rate", "field": "—" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "2 + floor(cover / 2)", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4 cases selon le cran de Couverture (n° 1172)" },
+        { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "formula": "20 - 10 * movement_1", "aggregate": "Rate", "field": "—" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "70 + 20 * (raid - 3) + 20 * (escort - 2) + 20 * movement_1", "aggregate": "Rate", "field": "—", "note": "Porté par Raid et Accompagnement (n° 1172)" },
+        { "id": "weight", "label": "Poids", "formula": "50 + 10 * (raid + cover + escort - 8)", "aggregate": "Rate", "field": "—", "note": "50 au réglage de référence (n° 1165, 1172)" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - raid - cover - escort", "message": "Raid + Couverture + Accompagnement > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "assaultTroops", "label": "Compagnie d'assaut (INF+ART)", "group": "mixed", "arc": 0, "sectors": ["Compagnie"],
+      "sailors": 90, "specialists": 8, "ground": true,
+      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172",
+      "dimensions": [
+        { "id": "assault", "label": "Assaut", "min": 1, "max": 4, "default": 3, "note": "Choc +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "siege", "label": "Siège", "min": 1, "max": 4, "default": 3, "note": "Choc +20, poids +10 par cran ; référence 3 (n° 1172)" },
+        { "id": "fortress", "label": "Forteresse", "min": 1, "max": 4, "default": 2, "note": "Protection +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "formula": "70 + 20 * (assault - 3) + 20 * (siege - 3)", "aggregate": "Rate", "field": "—", "note": "Porté par Assaut et Siège (n° 1172)" },
+        { "id": "fire", "label": "Feu", "perSlot": 60, "aggregate": "Rate", "field": "—" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "perSlot": 2, "aggregate": "Rate", "field": "—", "note": "n° 1165" },
+        { "id": "defense", "label": "Défense", "perSlot": 70, "aggregate": "Rate", "field": "—" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 50, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "formula": "30 + 20 * (fortress - 2)", "aggregate": "Rate", "field": "—", "note": "Porté par Forteresse (n° 1172)" },
+        { "id": "maneuver", "label": "Manœuvre", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "weight", "label": "Poids", "formula": "40 + 10 * (assault + siege + fortress - 8)", "aggregate": "Rate", "field": "—", "note": "40 au réglage de référence (n° 1165, 1172)" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 70, "aggregate": "Rate", "field": "—" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - assault - siege - fortress", "message": "Assaut + Siège + Forteresse > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "hq", "label": "Compagnie de QG", "group": "support", "arc": 0, "sectors": ["Compagnie"],
+      "sailors": 80, "specialists": 18, "ground": true,
+      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172",
+      "dimensions": [
+        { "id": "capacity", "label": "Capacité (radio)", "min": 1, "max": 4, "default": 3, "note": "+4 compagnies au TOE par cran ; référence 3 = 16 compagnies, un régiment (n° 1167, 1172)" },
+        { "id": "quality", "label": "Qualité", "min": 1, "max": 4, "default": 3, "note": "Qualité du commandement +10 % par cran ; référence 3 = 50 % (Retenu CODE, n° 1172)" },
+        { "id": "mobility", "label": "Mobilité", "min": 1, "max": 4, "default": 2, "note": "Manœuvre +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 1, "options": ["marche", "roues"], "note": "Marche ou Roues (n° 1159) ; Manœuvre 30 à la Marche, 60 sur Roues (n° 1171)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "fire", "label": "Feu", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 40, "aggregate": "Rate", "field": "—", "note": "Protège le Moral (n° 1114, 1171)" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "communications", "label": "Communications", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "Commandement : la radio est l'axe Capacité (n° 1167, 1172)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "30 + 30 * movement_1 + 20 * (mobility - 2)", "aggregate": "Rate", "field": "—", "note": "30 à la Marche, 60 sur Roues, +20 par cran de Mobilité (n° 1171, 1172)" },
+        { "id": "weight", "label": "Poids", "formula": "30 + 10 * (capacity + quality + mobility - 8)", "aggregate": "Rate", "field": "—", "note": "30 au réglage de référence (n° 1171, 1172)" },
+        { "id": "toeCompanies", "label": "Taille du TOE", "unit": "compagnies", "formula": "16 + 4 * (capacity - 3)", "aggregate": "Rate", "field": "—", "note": "Compagnies commandées : 16 (un régiment) au niveau 0, +4 par cran de radio (n° 1167, 1172)" },
+        { "id": "successChance", "label": "Qualité", "unit": "%", "formula": "50 + 10 * (quality - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : qualité du commandement, base 50 %" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - capacity - quality - mobility", "message": "Capacité (radio) + Qualité + Mobilité > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "medical", "label": "Compagnie de santé", "group": "support", "arc": 0, "sectors": ["Compagnie"],
+      "sailors": 80, "specialists": 18, "ground": true,
+      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172",
+      "dimensions": [
+        { "id": "capacity", "label": "Capacité", "min": 1, "max": 4, "default": 3, "note": "+1 point sauvé par tour et par cran ; référence 3 = facteur de soutien 4 (n° 1148, 1168, 1172)" },
+        { "id": "quality", "label": "Qualité", "min": 1, "max": 4, "default": 3, "note": "Qualité +10 % par cran ; référence 3 = 50 % (n° 1168, 1172)" },
+        { "id": "mobility", "label": "Mobilité", "min": 1, "max": 4, "default": 2, "note": "Manœuvre +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 1, "options": ["marche", "roues"], "note": "Marche ou Roues (n° 1159) ; Manœuvre 30 à la Marche, 60 sur Roues (n° 1171)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "fire", "label": "Feu", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 40, "aggregate": "Rate", "field": "—", "note": "Protège le Moral (n° 1114, 1171)" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "30 + 30 * movement_1 + 20 * (mobility - 2)", "aggregate": "Rate", "field": "—", "note": "30 à la Marche, 60 sur Roues, +20 par cran de Mobilité (n° 1171, 1172)" },
+        { "id": "weight", "label": "Poids", "formula": "30 + 10 * (capacity + quality + mobility - 8)", "aggregate": "Rate", "field": "—", "note": "30 au réglage de référence (n° 1171, 1172)" },
+        { "id": "savedPerTurn", "label": "Capacité", "unit": "points par tour", "formula": "4 + (capacity - 3)", "aggregate": "Rate", "field": "—", "note": "Points de Personnel que l'on peut tenter de sauver par tour (n° 1168)" },
+        { "id": "successChance", "label": "Qualité", "unit": "%", "formula": "50 + 10 * (quality - 3)", "aggregate": "Rate", "field": "—", "note": "Chance de réussite, modulée par les officiers, les Rations et le contexte (n° 1168)" },
+        { "id": "rationsPerCare", "label": "Rations de soin", "unit": "point par soin", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par soin (n° 1150)" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - capacity - quality - mobility", "message": "Capacité + Qualité + Mobilité > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "repair", "label": "Compagnie de maintenance", "group": "support", "arc": 0, "sectors": ["Compagnie"],
+      "sailors": 80, "specialists": 18, "ground": true,
+      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172",
+      "dimensions": [
+        { "id": "capacity", "label": "Capacité", "min": 1, "max": 4, "default": 3, "note": "+1 point sauvé par tour et par cran ; référence 3 = facteur de soutien 4 (n° 1148, 1168, 1172)" },
+        { "id": "quality", "label": "Qualité", "min": 1, "max": 4, "default": 3, "note": "Qualité +10 % par cran ; référence 3 = 50 % (n° 1168, 1172)" },
+        { "id": "mobility", "label": "Mobilité", "min": 1, "max": 4, "default": 2, "note": "Manœuvre +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 1, "options": ["marche", "roues"], "note": "Marche ou Roues (n° 1159) ; Manœuvre 30 à la Marche, 60 sur Roues (n° 1171)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "fire", "label": "Feu", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 40, "aggregate": "Rate", "field": "—", "note": "Protège le Moral (n° 1114, 1171)" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "perSlot": 20, "aggregate": "Rate", "field": "—" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "30 + 30 * movement_1 + 20 * (mobility - 2)", "aggregate": "Rate", "field": "—", "note": "30 à la Marche, 60 sur Roues, +20 par cran de Mobilité (n° 1171, 1172)" },
+        { "id": "weight", "label": "Poids", "formula": "30 + 10 * (capacity + quality + mobility - 8)", "aggregate": "Rate", "field": "—", "note": "30 au réglage de référence (n° 1171, 1172)" },
+        { "id": "savedPerTurn", "label": "Capacité", "unit": "points par tour", "formula": "4 + (capacity - 3)", "aggregate": "Rate", "field": "—", "note": "Points de Matériel que l'on peut tenter de sauver par tour (n° 1168)" },
+        { "id": "successChance", "label": "Qualité", "unit": "%", "formula": "50 + 10 * (quality - 3)", "aggregate": "Rate", "field": "—", "note": "Chance de réussite, modulée par les officiers, les Kits et le contexte (n° 1168)" },
+        { "id": "kitsPerRepair", "label": "Kits", "unit": "point par réparation", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par réparation (n° 1150)" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - capacity - quality - mobility", "message": "Capacité + Qualité + Mobilité > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "train", "label": "Compagnie du train", "group": "support", "arc": 0, "sectors": ["Compagnie"],
+      "sailors": 80, "specialists": 18, "ground": true,
+      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172",
+      "dimensions": [
+        { "id": "speed", "label": "Vitesse", "min": 1, "max": 4, "default": 3, "note": "Manœuvre +20, poids +10 par cran ; référence 3 (n° 1169, 1172)" },
+        { "id": "transport", "label": "Transport", "min": 1, "max": 4, "default": 3, "note": "+2 points de chaque ressource transportée par cran ; référence 3 (n° 1172)" },
+        { "id": "plating", "label": "Protection", "min": 1, "max": 4, "default": 2, "note": "Protection +20, poids +10 par cran ; référence 2 (n° 1172)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 1, "options": ["marche", "roues"], "note": "Marche ou Roues (n° 1159) ; Manœuvre 30 à la Marche, 60 sur Roues (n° 1171)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "fire", "label": "Feu", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 40, "aggregate": "Rate", "field": "—", "note": "Protège le Moral (n° 1114, 1171)" },
+        { "id": "recon", "label": "Reconnaissance", "perSlot": 30, "aggregate": "Rate", "field": "—" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "40 * (1 + 0.25 * (detection - 1))", "aggregate": "Rate", "field": "—", "note": "Reconnaissance et vision (n° 1116, 1124)" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "perSlot": 10, "aggregate": "Rate", "field": "—" },
+        { "id": "protection", "label": "Protection", "formula": "20 + 20 * (plating - 2)", "aggregate": "Rate", "field": "—", "note": "Portée par la Protection (n° 1172)" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "30 + 30 * movement_1 + 20 * (speed - 3)", "aggregate": "Rate", "field": "—", "note": "30 à la Marche, 60 sur Roues, +20 par cran de Vitesse (n° 1171, 1172)" },
+        { "id": "weight", "label": "Poids", "formula": "30 + 10 * (speed + transport + plating - 8)", "aggregate": "Rate", "field": "—", "note": "30 au réglage de référence (n° 1171, 1172)" },
+        { "id": "rationsTransported", "label": "Rations transportées", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence ; ravitaille sa troupe en combat, sa formation hors combat (n° 1169, 1172)" },
+        { "id": "ammoTransported", "label": "Munitions transportées", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence (n° 1172)" },
+        { "id": "fuelTransported", "label": "Condensat transporté", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence (n° 1172)" },
+        { "id": "kitsTransported", "label": "Kits transportés", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence (n° 1172)" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - speed - transport - plating", "message": "Vitesse + Transport + Protection > 8 (n° 1172)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
         { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
       ]
     }

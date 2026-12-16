@@ -2,7 +2,7 @@ namespace SpaceOpera.Tests;
 
 using SpaceOpera.Core.Design;
 
-/// <summary>Dotation d'artillerie (n° 1127-1132) : batterie moyenne tractée de niveau 0, trois axes, spécialités.</summary>
+/// <summary>Dotation d'artillerie (n° 1127-1132) : batterie moyenne tractée de niveau 0, triangle Portée / Puissance / Mobilité (n° 1172), spécialités.</summary>
 public class ArtilleryDotationTests
 {
     private static ModuleFamilyDef Family => TestData.Catalog.ModuleFamilies.Family("artillery");
@@ -28,13 +28,15 @@ public class ArtilleryDotationTests
     }
 
     [Fact]
-    public void Reach_against_power_sets_the_range_and_the_inverse_power()
+    public void The_triangle_sets_range_power_and_mobility()
     {
-        // n° 1129 : 2, 3, 3, 4, 4 cases du pôle Puissance au pôle Portée ; Feu en sens inverse.
-        Assert.Equal(new double[] { 2, 3, 3, 4, 4 }, new[] { -2, -1, 0, 1, 2 }.Select(n => V(Sheet(sliders: [("reach", n)]), "range")));
-        var far = Sheet(sliders: [("reach", 2)]);
-        Assert.Equal(40.0, V(far, "fire"));
-        Assert.Null(far.Line("destruction")); // Destruction retirée (n° 1162)
+        // n° 1172 : Portée 2, 3, 3, 4 cases ; Puissance Feu +20 et Pénétration +10 ; Mobilité Manœuvre +20 ; poids +10 par cran.
+        Assert.Equal(new double[] { 2, 3, 3, 4 }, new[] { 1, 2, 3, 4 }.Select(n => V(Sheet(dims: [("reach", n), ("power", 2)]), "range")));
+        var s = Sheet(dims: [("reach", 1), ("power", 4), ("mobility", 3)]);
+        Assert.Empty(s.Issues);
+        Assert.Equal((100.0, 60.0, 50.0, 60.0), (V(s, "fire"), V(s, "penetration"), V(s, "maneuver"), V(s, "weight")));
+        Assert.Contains(Sheet(dims: [("mobility", 3)]).Issues, i => i.Contains("> 8"));
+        Assert.DoesNotContain(ModuleDesigner.SlidersOf(Family), sl => sl.Id == "reach"); // la Portée devient un axe
         var saturating = Sheet(sliders: [("aim", 2)]);
         Assert.Equal((75.0, 25.0), (V(saturating, "saturation"), V(saturating, "precision")));
     }
@@ -45,7 +47,7 @@ public class ArtilleryDotationTests
         // n° 1132 : mortier à pied portée 2 ; lance-roquettes Saturation max, 3 munitions ; plus de TOW en V1 (n° 1148).
         Assert.Contains(Sheet(dims: [("specialty", 1)]).Issues, i => i.Contains("mortier"));
         Assert.Contains(Sheet(dims: [("movement", 2)]).Issues, i => i.Contains("Mouvement")); // marche ou roues tractées (n° 1159)
-        var mortar = Sheet(dims: [("specialty", 1), ("movement", 0)], sliders: [("reach", 2)]);
+        var mortar = Sheet(dims: [("specialty", 1), ("movement", 0), ("reach", 4), ("power", 2)]);
         Assert.Empty(mortar.Issues);
         Assert.Equal((2.0, 0.0), (V(mortar, "range"), V(mortar, "fuelPerMove")));
         Assert.Contains(Sheet(dims: [("specialty", 2)]).Issues, i => i.Contains("Saturation"));
