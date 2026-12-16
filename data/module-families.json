@@ -461,7 +461,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant (n° 1108)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "4 points (n° 1110) ; les crans ne changent pas le prix", "perSlot": 4 }
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "4 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - assault - support - armor", "message": "Assaut + Appui + Protection > 8 (n° 1172)" }
@@ -505,8 +505,8 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel 60 (n° 1163) ; répartition 50 / 8 / 2 Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel 60 (n° 1163), répartition 50 / 8 / 2 actée (n° 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "6 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - speed - scouting - arms", "message": "Vitesse + Reconnaissance + Armement > 8 (n° 1166)" }
@@ -554,7 +554,7 @@
         { "id": "fuelCarried", "label": "Carburant emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par le curseur Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1123" },
-        { "id": "price", "label": "Prix", "unit": "points", "formula": "8 + (5 - crewPerVehicle)", "aggregate": "Rate", "field": "—", "note": "8 points, +1 par homme retiré par véhicule (n° 1121, 1136)" }
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "8 + (5 - crewPerVehicle) + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier ; +1 par homme retiré par véhicule (n° 1136)" }
       ],
       "checks": [
         { "formula": "6 + 2 * gauge - canon - engine - armor", "message": "Canon + Moteur + Blindage > plafond du Gabarit (6, 8, 10)" }
@@ -601,7 +601,7 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "1 - movement_0", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie, aucun à la marche (n° 1130, 1150, 1164)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1131" },
-        { "id": "price", "label": "Prix", "unit": "points", "perSlot": 6, "aggregate": "Rate", "field": "—", "note": "Valeur de combat, mesure d'équilibrage (n° 1144)" }
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "6 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - reach - power - mobility", "message": "Portée + Puissance + Mobilité > 8 (n° 1172)" },
@@ -648,8 +648,8 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "8 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - transport - fireSupport - platform", "message": "Transport + Appui feu + Plateforme > 8 (n° 1172)" }
@@ -693,8 +693,8 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "9 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - scouting - breakthrough - screen", "message": "Éclairage + Rupture + Écran > 8 (n° 1172)" }
@@ -710,7 +710,7 @@
     {
       "id": "armoredArtillery", "label": "Batterie blindée (ART+BLD)", "group": "mixed", "arc": 0, "sectors": ["Batterie"],
       "sailors": 64, "specialists": 14, "ground": true,
-      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172",
+      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172, 1184",
       "dimensions": [
         { "id": "directSupport", "label": "Appui direct", "min": 1, "max": 4, "default": 3, "note": "Feu +20, poids +10 par cran ; référence 3 (n° 1172)" },
         { "id": "counterBattery", "label": "Contre-batterie", "min": 1, "max": 4, "default": 3, "note": "Feu +20, poids +10 par cran ; référence 3 (n° 1172)" },
@@ -723,6 +723,8 @@
         { "id": "shock", "label": "Choc", "perSlot": 20, "aggregate": "Rate", "field": "—" },
         { "id": "fire", "label": "Feu", "formula": "80 + 20 * (directSupport - 3) + 20 * (counterBattery - 3)", "aggregate": "Rate", "field": "—", "note": "Porté par Appui direct et Contre-batterie (n° 1172)" },
         { "id": "range", "label": "Portée de Feu", "unit": "cases", "perSlot": 3, "aggregate": "Rate", "field": "—", "note": "n° 1165" },
+        { "id": "precision", "label": "Précision", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Chance de toucher, vise une compagnie (n° 1129, 1142)" },
+        { "id": "saturation", "label": "Saturation", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Coups répartis sur la pile (n° 1129, 1142)" },
         { "id": "defense", "label": "Défense", "perSlot": 50, "aggregate": "Rate", "field": "—" },
         { "id": "recon", "label": "Reconnaissance", "perSlot": 20, "aggregate": "Rate", "field": "—" },
         { "id": "camouflage", "label": "Camouflage", "perSlot": 20, "aggregate": "Rate", "field": "—" },
@@ -738,14 +740,15 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "9 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - directSupport - counterBattery - bastion", "message": "Appui direct + Contre-batterie + Bastion mobile > 8 (n° 1172)" }
       ],
       "scale": [],
       "sliders": [
+        { "id": "aim", "label": "Précision ↔ Saturation", "minus": "Précision", "plus": "Saturation", "effects": [ { "property": "saturation", "percent": 1 }, { "property": "precision", "percent": -1 } ], "note": "Une compagnie visée ou toute la pile (n° 1129, 1184)" },
         { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
         { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
         { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
@@ -755,7 +758,7 @@
     {
       "id": "selfPropelled", "label": "Batterie automotrice (ART+CAV)", "group": "mixed", "arc": 0, "sectors": ["Batterie"],
       "sailors": 64, "specialists": 14, "ground": true,
-      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172",
+      "decisions": "n° 1149, 1158, 1159, 1160, 1164, 1165, 1170, 1172, 1184",
       "dimensions": [
         { "id": "raid", "label": "Raid", "min": 1, "max": 4, "default": 3, "note": "Manœuvre +20, poids +10 par cran ; référence 3 (n° 1172)" },
         { "id": "cover", "label": "Couverture", "min": 1, "max": 4, "default": 3, "note": "Portée 2, 3, 3, 4 cases, poids +10 par cran ; référence 3 (n° 1172)" },
@@ -768,6 +771,8 @@
         { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "fire", "label": "Feu", "perSlot": 70, "aggregate": "Rate", "field": "—" },
         { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "2 + floor(cover / 2)", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4 cases selon le cran de Couverture (n° 1172)" },
+        { "id": "precision", "label": "Précision", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Chance de toucher, vise une compagnie (n° 1129, 1142)" },
+        { "id": "saturation", "label": "Saturation", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Coups répartis sur la pile (n° 1129, 1142)" },
         { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
         { "id": "recon", "label": "Reconnaissance", "perSlot": 30, "aggregate": "Rate", "field": "—" },
         { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
@@ -783,14 +788,15 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "8 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - raid - cover - escort", "message": "Raid + Couverture + Accompagnement > 8 (n° 1172)" }
       ],
       "scale": [],
       "sliders": [
+        { "id": "aim", "label": "Précision ↔ Saturation", "minus": "Précision", "plus": "Saturation", "effects": [ { "property": "saturation", "percent": 1 }, { "property": "precision", "percent": -1 } ], "note": "Une compagnie visée ou toute la pile (n° 1129, 1184)" },
         { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
         { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
         { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
@@ -825,8 +831,8 @@
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant ; personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "6 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - assault - siege - fortress", "message": "Assaut + Siège + Forteresse > 8 (n° 1172)" }
@@ -845,7 +851,7 @@
       "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172, 1174",
       "dimensions": [
         { "id": "capacity", "label": "Capacité (radio)", "min": 1, "max": 4, "default": 3, "note": "+4 compagnies au TOE par cran ; référence 3 = 16 compagnies, un régiment (n° 1167, 1172)" },
-        { "id": "quality", "label": "Qualité", "min": 1, "max": 4, "default": 3, "note": "Qualité du commandement +10 % par cran ; référence 3 = 50 % (Retenu CODE, n° 1172)" },
+        { "id": "quality", "label": "Qualité", "min": 1, "max": 4, "default": 3, "note": "Qualité du commandement +10 % par cran ; référence 3 = 50 % (n° 1172, 1183)" },
         { "id": "mobility", "label": "Mobilité", "min": 1, "max": 4, "default": 2, "note": "Manœuvre +20, poids +10 par cran ; référence 2 (n° 1172)" },
         { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 1, "options": ["marche", "roues"], "note": "Marche ou Roues (n° 1159) ; Manœuvre 30 à la Marche, 60 sur Roues (n° 1171)" },
         { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
@@ -864,14 +870,14 @@
         { "id": "maneuver", "label": "Manœuvre", "formula": "30 + 30 * movement_1 + 20 * (mobility - 2)", "aggregate": "Rate", "field": "—", "note": "30 à la Marche, 60 sur Roues, +20 par cran de Mobilité (n° 1171, 1172)" },
         { "id": "weight", "label": "Poids", "formula": "30 + 10 * (capacity + quality + mobility - 8)", "aggregate": "Rate", "field": "—", "note": "30 au réglage de référence (n° 1171, 1172)" },
         { "id": "toeCompanies", "label": "Taille du TOE", "unit": "compagnies", "formula": "16 + 4 * (capacity - 3)", "aggregate": "Rate", "field": "—", "note": "Compagnies commandées : 16 (un régiment) au niveau 0, +4 par cran de radio (n° 1167, 1172)" },
-        { "id": "successChance", "label": "Qualité", "unit": "%", "formula": "50 + 10 * (quality - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : qualité du commandement, base 50 %" },
+        { "id": "successChance", "label": "Qualité", "unit": "%", "formula": "50 + 10 * (quality - 3)", "aggregate": "Rate", "field": "—", "note": "Chance de réussite des moves de commandement de la formation, base 50 % (n° 1183, À tester)" },
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "3 + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - capacity - quality - mobility", "message": "Capacité (radio) + Qualité + Mobilité > 8 (n° 1172)" }
@@ -917,8 +923,8 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "3 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - capacity - quality - mobility", "message": "Capacité + Qualité + Mobilité > 8 (n° 1172)" }
@@ -964,8 +970,8 @@
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "3 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - capacity - quality - mobility", "message": "Capacité + Qualité + Mobilité > 8 (n° 1172)" }
@@ -1003,17 +1009,17 @@
         { "id": "protection", "label": "Protection", "formula": "20 + 20 * (plating - 2)", "aggregate": "Rate", "field": "—", "note": "Portée par la Protection (n° 1172)" },
         { "id": "maneuver", "label": "Manœuvre", "formula": "30 + 30 * movement_1 + 20 * (speed - 3)", "aggregate": "Rate", "field": "—", "note": "30 à la Marche, 60 sur Roues, +20 par cran de Vitesse (n° 1171, 1172)" },
         { "id": "weight", "label": "Poids", "formula": "30 + 10 * (speed + transport + plating - 8)", "aggregate": "Rate", "field": "—", "note": "30 au réglage de référence (n° 1171, 1172)" },
-        { "id": "rationsTransported", "label": "Rations transportées", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence ; ravitaille sa troupe en combat, sa formation hors combat (n° 1169, 1172)" },
-        { "id": "ammoTransported", "label": "Munitions transportées", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence (n° 1172)" },
-        { "id": "fuelTransported", "label": "Condensat transporté", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence (n° 1172)" },
-        { "id": "kitsTransported", "label": "Kits transportés", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "Retenu (CODE) : 10 au réglage de référence (n° 1172)" },
+        { "id": "rationsTransported", "label": "Rations transportées", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "10 au réglage de référence (n° 1181) ; ravitaille sa troupe en combat, sa formation hors combat (n° 1169, 1172)" },
+        { "id": "ammoTransported", "label": "Munitions transportées", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "10 au réglage de référence (n° 1181) (n° 1172)" },
+        { "id": "fuelTransported", "label": "Condensat transporté", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "10 au réglage de référence (n° 1181) (n° 1172)" },
+        { "id": "kitsTransported", "label": "Kits transportés", "unit": "points", "formula": "10 + 2 * (transport - 3)", "aggregate": "Rate", "field": "—", "note": "10 au réglage de référence (n° 1181) (n° 1172)" },
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
-        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel Retenu (CODE)" },
-        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
+        { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "2 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
       "checks": [
         { "formula": "8 - speed - transport - plating", "message": "Vitesse + Transport + Protection > 8 (n° 1172)" }

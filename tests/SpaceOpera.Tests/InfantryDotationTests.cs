@@ -21,7 +21,7 @@ public class InfantryDotationTests
         var s = Sheet();
         Assert.Empty(s.Issues);
         Assert.Equal(new double[] { 60, 40, 2, 60, 40, 60, 20, 20, 30, 20, 10, 1, 2, 4 },
-            new[] { "shock", "fire", "range", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "ammoCarried", "rations", "officers", "price" }.Select(id => V(s, id)));
+            new[] { "shock", "fire", "range", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "ammoCarried", "rations", "officers", "value" }.Select(id => V(s, id)));
         Assert.Equal((90, 8), (s.Sailors, s.Specialists));
     }
 
@@ -31,15 +31,15 @@ public class InfantryDotationTests
         // n° 1172 : Assaut Choc +20, Appui Feu +20, Protection +20, poids +10 par cran ; somme plafonnée à 8 ; le prix ne bouge pas.
         var s = Sheet(dims: [("assault", 2), ("support", 2), ("armor", 4)]);
         Assert.Empty(s.Issues);
-        Assert.Equal((40.0, 20.0, 60.0, 20.0, 30.0, 4.0), (V(s, "shock"), V(s, "fire"), V(s, "protection"), V(s, "weight"), V(s, "maneuver"), V(s, "price")));
+        Assert.Equal((40.0, 20.0, 60.0, 20.0, 30.0, 4.0), (V(s, "shock"), V(s, "fire"), V(s, "protection"), V(s, "weight"), V(s, "maneuver"), V(s, "value")));
         Assert.Contains(Sheet(dims: [("armor", 3)]).Issues, i => i.Contains("> 8"));
     }
 
     [Fact]
-    public void Sliders_do_not_change_the_price_and_framing_adds_experts()
+    public void Sliders_do_not_change_the_value_and_framing_adds_experts()
     {
         var s = Sheet(sliders: [("posture", 2), (ModuleDesigner.Automation, 2)]);
-        Assert.Equal(4.0, V(s, "price"));
+        Assert.Equal(4.0, V(s, "value"));
         Assert.Equal(60.0, V(s, "fire"));
         Assert.Equal(12, s.Specialists);
         Assert.Equal(98, s.Sailors + s.Specialists);

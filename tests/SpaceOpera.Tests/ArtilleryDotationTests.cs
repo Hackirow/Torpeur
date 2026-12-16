@@ -24,7 +24,7 @@ public class ArtilleryDotationTests
             new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerCombat", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
         Assert.Equal((64, 14), (s.Sailors, s.Specialists));
         Assert.Null(s.Line("parts")); // n° 1141
-        Assert.Equal(6.0, V(s, "price")); // n° 1144
+        Assert.Equal(6.0, V(s, "value")); // n° 1144
     }
 
     [Fact]

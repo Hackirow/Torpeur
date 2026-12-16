@@ -66,4 +66,32 @@ public class MixedDotationTests
             Assert.DoesNotContain(ModuleDesigner.DimensionsOf(family), d => d.Id == ModuleDesigner.Protection);
         Assert.Equal(0, Sheet("mechanized").ProtectionCells);
     }
+
+    [Fact]
+    public void Combat_values_follow_the_v1_table()
+    {
+        // n° 1182 : valeur de combat (et non prix, n° 1175) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier.
+        // La dotation de commandement (SIG, n° 1174) est reconnue à sa propriété, pas à son identifiant.
+        string signal = TestData.Catalog.ModuleFamilies.Families.Single(f => f.Properties.Any(p => p.Id == "toeCompanies")).Id;
+        var expected = new (string Family, double Value)[]
+        {
+            ("infantry", 4), ("cavalry", 6), ("armored", 8), ("artillery", 6), (signal, 3), ("medical", 3), ("repair", 3), ("train", 2),
+            ("mechanized", 8), ("armoredCavalry", 9), ("armoredArtillery", 9), ("selfPropelled", 8), ("assaultTroops", 6),
+        };
+        foreach (var (family, value) in expected) Assert.Equal(value, V(Sheet(family), "value"));
+        Assert.Equal(8.0, V(Sheet("mechanized", [("transport", 4), ("fireSupport", 2), ("platform", 2)]), "value"));
+        Assert.Equal(12.0, V(Sheet("mechanized", [("comms", 3), ("detection", 3)]), "value"));
+        Assert.All(TestData.Catalog.ModuleFamilies.Families, f => Assert.DoesNotContain(f.Properties, p => p.Id == "price" || p.Label == "Prix"));
+    }
+
+    [Fact]
+    public void Mixed_batteries_keep_the_precision_saturation_slider()
+    {
+        // n° 1184 : ART+BLD et ART+CAV gardent Précision ↔ Saturation.
+        foreach (var family in new[] { "armoredArtillery", "selfPropelled" })
+        {
+            var s = ModuleDesigner.Compute(TestData.Catalog.ModuleFamilies.Family(family), new ModuleDesign(family, "Mixte", 1, new Dictionary<string, int> { ["aim"] = 2 }));
+            Assert.Equal((75.0, 25.0), (V(s, "saturation"), V(s, "precision")));
+        }
+    }
 }

@@ -7,13 +7,13 @@ public class DesignStatsTests
 {
     [Theory]
     //          modèle            masse  accél  prod  dem  1 flanc  équip  capacité  points
-    [InlineData("patrol.ref1",     42,   0.48,   48,  29,  24,      33,    40,       89)]
-    [InlineData("patrol.ref2",     42,   0.48,   48,  30,  24,      30,    30,       90)]
-    [InlineData("escort.ref1",     58,   0.52,   48,  34,  28,      38,    70,      116)]
-    [InlineData("cruiser.ref1",   121,   0.50,   72,  63,  50,      71,    80,      225)]
-    [InlineData("carrier.ref1",   117,   0.68,   72,  67,  63,      89,   110,      234)]
-    [InlineData("carrier.ref2",   121,   0.66,   72,  60,  58,      80,    80,      223)]
-    [InlineData("battleship.ref1",255,   0.47,  120, 116,  92,     142,   160,      453)]
+    [InlineData("patrol.ref1",     42,   0.48,   48,  29,  24,      33,    40,       91)]
+    [InlineData("patrol.ref2",     42,   0.48,   48,  30,  24,      30,    30,       92)]
+    [InlineData("escort.ref1",     58,   0.52,   48,  34,  28,      38,    70,      121)]
+    [InlineData("cruiser.ref1",   121,   0.50,   72,  63,  50,      71,    80,      231)]
+    [InlineData("carrier.ref1",   117,   0.68,   72,  67,  63,      89,   110,      255)]
+    [InlineData("carrier.ref2",   121,   0.66,   72,  60,  58,      80,    80,      243)]
+    [InlineData("battleship.ref1",255,   0.47,  120, 116,  92,     142,   160,      460)]
     public void Reference_hulls_match_catalogue(string id, double mass, double accel, int prod, int demand,
         int oneFlank, int crew, int capacity, double points)
     {
