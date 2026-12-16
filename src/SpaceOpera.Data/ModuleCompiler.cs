@@ -26,7 +26,7 @@ public static class ModuleCompiler
 {
     /// <summary>Familles que le moteur sait jouer ; les autres attendent leur mécanique (rayon, lanceur, management, équipage).</summary>
     public static readonly IReadOnlyList<string> Supported =
-        ["generator", "thruster", "sensor", "deflector", "jammer", "tank", "rack", "store", "cannon", "ray", "workshop"];
+        ["generator", "thruster", "stationdrive", "sensor", "deflector", "jammer", "tank", "rack", "store", "cannon", "ray", "workshop"];
 
     /// <summary>Familles volatiles par nature ; un module de stockage l'est selon sa ressource (n° 1026).</summary>
     private static readonly HashSet<string> VolatileFamilies = new(["generator", "tank"], StringComparer.Ordinal);
@@ -42,7 +42,7 @@ public static class ModuleCompiler
     public static readonly IReadOnlyDictionary<string, int> PointsPerSlot = new SortedDictionary<string, int>(StringComparer.Ordinal)
     {
         ["generator"] = 4, ["thruster"] = 3, ["sensor"] = 3, ["deflector"] = 5, ["jammer"] = 4,
-        ["tank"] = 1, ["rack"] = 4, ["store"] = 2, ["cannon"] = 3, ["ray"] = 3, ["workshop"] = 3,
+        ["tank"] = 1, ["rack"] = 4, ["store"] = 2, ["cannon"] = 3, ["ray"] = 3, ["workshop"] = 3, ["stationdrive"] = 3,
     };
 
     public static string WeaponIdOf(string modelId) => modelId + ".w";
@@ -65,6 +65,8 @@ public static class ModuleCompiler
         {
             "generator" => new EnergyProduction(I("power")),
             "thruster" => new Thrust(I("thrust"), I("energy")),
+            // Moteur de station (n° 1060, 1063) : puissance et énergie de rotation ; le maintien d'orbite relève du régime de repos.
+            "stationdrive" => new StationDrive(I("power"), I("energy")),
             "sensor" => new Sensor(V("power") / 10.0, I("energy")),
             "deflector" => new Shield(I("capacity"), I("power"), I("energy")),
             "jammer" => new Jammer(V("power") / 50.0, I("energy")),
