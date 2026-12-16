@@ -79,8 +79,9 @@ public static class ModuleDesigner
         Note: "Cases ajoutées au module, avec masse et points en proportion ; elles sont encaissées sans perte de fonction (n° 1058, 1065, 1066)",
         Options: ProtectionPercents.Select(p => $"{p} %").ToArray());
 
-    /// <summary>Dimensions de la famille, suivies de la protection commune.</summary>
-    public static IReadOnlyList<DesignDimension> DimensionsOf(ModuleFamilyDef family) => [.. family.Dimensions ?? [], ProtectionDimension];
+    /// <summary>Dimensions de la famille, suivies de la protection commune ; les dotations terrestres n'en ont pas (n° 1058, réservée aux modules).</summary>
+    public static IReadOnlyList<DesignDimension> DimensionsOf(ModuleFamilyDef family) =>
+        family.Ground ? family.Dimensions ?? [] : [.. family.Dimensions ?? [], ProtectionDimension];
 
     /// <summary>Cases de protection d'une conception : part des emplacements, arrondie à l'inférieur (n° 1053, 1065).</summary>
     public static int ProtectionCellsOf(ModuleDesign design)
@@ -120,6 +121,9 @@ public static class ModuleDesigner
     public static int MinSizeOf(ModuleFamilyDef family, ModuleDesign design) =>
         family.MinSize is { } f ? (int)Math.Ceiling(Formula.Evaluate(f, DimensionValues(family, design))) : 1;
 
+    /// <summary>Variable de formule qui vaut le cran du curseur (−2 à +2 pour un axe).</summary>
+    public static string NotchVariable(string sliderId) => "n_" + sliderId;
+
     /// <summary>Cran choisi, ou le cran central par défaut (n° 972 : neutre d'un axe, 25 % de sécurité).</summary>
     public static int Notch(DesignSlider slider, ModuleDesign design) =>
         design.Sliders.TryGetValue(slider.Id, out int n) ? n : slider.Steps is { } st ? st.Count / 2 : 0;
@@ -146,8 +150,12 @@ public static class ModuleDesigner
     public static IReadOnlyList<DesignSlider> SlidersOf(ModuleFamilyDef family)
     {
         var list = new List<DesignSlider>(family.Sliders);
-        list.Add(new DesignSlider(Automation, "Automatisation", [], Minus: "manuel", Plus: "automatisation",
-            Note: "Automatisé : équipage −X %, part de spécialistes 50 + X ÷ 2. Manuel : équipage +X %, en marins"));
+        if (family.Ground)
+            list.Add(new DesignSlider(Automation, "Encadrement", [new SliderEffect("defense", 1), new SliderEffect("cohesion", 1)], Minus: "soldats", Plus: "experts",
+                Note: "Plus d'experts : meilleure Défense et meilleure Cohésion, coût plus élevé, recrutement en strate moyenne (n° 1106)"));
+        else
+            list.Add(new DesignSlider(Automation, "Automatisation", [], Minus: "manuel", Plus: "automatisation",
+                Note: "Automatisé : équipage −X %, part de spécialistes 50 + X ÷ 2. Manuel : équipage +X %, en marins"));
         return list;
     }
 
@@ -167,6 +175,8 @@ public static class ModuleDesigner
         int minSize = MinSizeOf(family, design);
         if (size < minSize) issues.Add($"Taille insuffisante : {size} emplacement(s) pour {minSize} requis");
         vars["size"] = size;
+        // Cran de chaque curseur, lisible par les formules et les contrôles (portée de l'artillerie, n° 1129).
+        foreach (var slider in sliders) vars[NotchVariable(slider.Id)] = Math.Clamp(Notch(slider, design), Range(slider).Min, Range(slider).Max);
         foreach (var (id, value) in design.Sliders.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var slider = sliders.FirstOrDefault(s => s.Id == id);
@@ -175,7 +185,7 @@ public static class ModuleDesigner
             if (value < min || value > max) issues.Add($"{slider.Label} : cran {value} hors bornes ({min} à {max})");
         }
 
-        int protection = ProtectionCellsOf(design with { Size = size });
+        int protection = family.Ground ? 0 : ProtectionCellsOf(design with { Size = size });
 
         // Pourcentages cumulés des curseurs, par propriété.
         var percent = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -233,6 +243,17 @@ public static class ModuleDesigner
         int baseCrew = (family.Sailors + family.Specialists) * size;
         int crew = (int)Math.Ceiling(baseCrew * (100 - auto) / 100.0);
         int specialists = auto <= 0 ? family.Specialists * size : (int)Math.Ceiling(crew * (50 + auto / 2.0) / 100.0);
+        if (family.Ground)
+        {
+            // Encadrement (n° 1106) : effectif inchangé, experts × (100 + X) ÷ 100, le reste en soldats (Retenu CODE).
+            // Effectif réglé par une dimension (hommes par véhicule, n° 1121) : experts au prorata (Retenu CODE).
+            int fileCrew = baseCrew;
+            if (family.Crew is { } crewFormula)
+                crew = baseCrew = (int)Math.Round(Formula.Evaluate(crewFormula, vars) * size, MidpointRounding.AwayFromZero);
+            else crew = baseCrew;
+            double experts = fileCrew == 0 ? 0 : family.Specialists * size * (double)baseCrew / fileCrew;
+            specialists = (int)Math.Round(experts * (100 + auto) / 100.0, MidpointRounding.AwayFromZero);
+        }
         specialists = Math.Min(crew, specialists);
 
         RangeBand? band = null;
