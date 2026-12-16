@@ -2,7 +2,7 @@ namespace SpaceOpera.Tests;
 
 using SpaceOpera.Core.Design;
 
-/// <summary>Dotations de support (n° 1149, 1153, 1167-1172) : QG, Santé, Maintenance, Train.</summary>
+/// <summary>Dotations de support (n° 1149, 1153, 1167-1172) : Signal (SIG, ex-QG, n° 1174), Santé, Maintenance, Train.</summary>
 public class SupportDotationTests
 {
     private static ModuleSheet Sheet(string family, (string Id, int Value)[]? dims = null) =>
@@ -12,14 +12,14 @@ public class SupportDotationTests
     private static double V(ModuleSheet s, string id) => s.Line(id)!.Total!.Value;
 
     [Theory]
-    [InlineData("hq", 80)]
+    [InlineData("signal", 80)]
     [InlineData("medical", 40)]
     [InlineData("repair", 40)]
     [InlineData("train", 40)]
     public void Reference_setting_matches_the_starting_values(string family, double communications)
     {
         // n° 1171 : Choc 10, Feu 10, Défense 30, Reco 30, Camouflage 40, Pénétration 10, Protection 20, poids 30, Cohésion 40,
-        // Communications 40 (80 pour le QG), Détection 40 ; Manœuvre 30 à la Marche, 60 sur Roues.
+        // Communications 40 (80 pour le Signal), Détection 40 ; Manœuvre 30 à la Marche, 60 sur Roues.
         var s = Sheet(family);
         Assert.Empty(s.Issues);
         Assert.Equal(new double[] { 10, 10, 30, 30, 40, 10, 20, 30, 40, communications, 40, 60 },
@@ -29,11 +29,11 @@ public class SupportDotationTests
     }
 
     [Fact]
-    public void The_headquarters_radio_sets_the_size_of_the_toe()
+    public void The_signal_radio_sets_the_size_of_the_toe()
     {
         // n° 1167, 1172 : 16 compagnies (un régiment) au réglage de référence, +4 par cran de Capacité (radio).
-        Assert.Equal(new double[] { 8, 12, 16, 20 }, new[] { 1, 2, 3, 4 }.Select(n => V(Sheet("hq", [("capacity", n), ("quality", 2)]), "toeCompanies")));
-        Assert.Null(TestData.Catalog.ModuleFamilies.Family("hq").Dimensions!.FirstOrDefault(d => d.Id == "comms")); // pas de compagnie de transmission
+        Assert.Equal(new double[] { 8, 12, 16, 20 }, new[] { 1, 2, 3, 4 }.Select(n => V(Sheet("signal", [("capacity", n), ("quality", 2)]), "toeCompanies")));
+        Assert.Null(TestData.Catalog.ModuleFamilies.Family("signal").Dimensions!.FirstOrDefault(d => d.Id == "comms")); // pas de compagnie de transmission
     }
 
     [Fact]
