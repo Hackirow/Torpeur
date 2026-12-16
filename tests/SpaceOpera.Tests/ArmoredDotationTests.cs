@@ -26,7 +26,7 @@ public class ArmoredDotationTests
         Assert.Equal((40, 8), (s.Sailors, s.Specialists));
         Assert.Equal("chenilles", ModuleDesigner.OptionLabel(Family.Dimensions!.First(d => d.Id == "movement"), s.Design));
         // n° 1136, 1137 : 8 points, 10 de condensat emporté ; plus de pièces sur les dotations (n° 1141).
-        Assert.Equal((8.0, 10.0), (V(s, "price"), V(s, "fuelCarried")));
+        Assert.Equal((8.0, 10.0), (V(s, "value"), V(s, "fuelCarried")));
         Assert.Null(s.Line("parts"));
     }
 
@@ -45,7 +45,7 @@ public class ArmoredDotationTests
     {
         // n° 1121 : 1 homme par véhicule = 10 hommes dont 2 officiers ; experts au prorata (Retenu CODE).
         var s = Sheet(dims: [("crewPerVehicle", 1)]);
-        Assert.Equal((8, 1, 1.0, 12.0), (s.Sailors + s.Specialists, s.Specialists, V(s, "rations"), V(s, "price"))); // rations par compagnie (n° 1164)
+        Assert.Equal((8, 1, 1.0, 12.0), (s.Sailors + s.Specialists, s.Specialists, V(s, "rations"), V(s, "value"))); // rations par compagnie (n° 1164)
         var f = Sheet(sliders: [(ModuleDesigner.Automation, 2)]);
         Assert.Equal((48, 12, 75.0), (f.Sailors + f.Specialists, f.Specialists, V(f, "cohesion")));
     }
