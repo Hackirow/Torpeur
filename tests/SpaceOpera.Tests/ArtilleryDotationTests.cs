@@ -43,6 +43,7 @@ public class ArtilleryDotationTests
     {
         // n° 1132 : mortier à pied portée 2 ; lance-roquettes Saturation max, 3 munitions ; plus de TOW en V1 (n° 1148).
         Assert.Contains(Sheet(dims: [("specialty", 1)]).Issues, i => i.Contains("mortier"));
+        Assert.Contains(Sheet(dims: [("movement", 2)]).Issues, i => i.Contains("Mouvement")); // marche ou roues tractées (n° 1159)
         var mortar = Sheet(dims: [("specialty", 1), ("movement", 0)], sliders: [("reach", 2)]);
         Assert.Empty(mortar.Issues);
         Assert.Equal((2.0, 0.0), (V(mortar, "range"), V(mortar, "fuelPerMove")));

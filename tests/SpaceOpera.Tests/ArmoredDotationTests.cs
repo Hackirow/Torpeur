@@ -20,6 +20,7 @@ public class ArmoredDotationTests
         // Manœuvre 60, poids 80 ; 40 soldats, 8 experts, 2 officiers ; 50 rations, 1 Carburant par déplacement, 10 munitions ; Cohésion 50 (n° 1124).
         var s = Sheet();
         Assert.Empty(s.Issues);
+        Assert.Null(s.Line("carried")); // Emport retiré (n° 1160)
         Assert.Equal(new double[] { 80, 50, 50, 50, 40, 20, 60, 60, 60, 60, 80, 1, 10, 1, 50, 2 },
             new[] { "shock", "fire", "defense", "cohesion", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "ammoPerAction", "ammoCarried", "fuelPerMove", "rations", "officers" }.Select(id => V(s, id)));
         Assert.Equal((40, 8), (s.Sailors, s.Specialists));
@@ -40,14 +41,6 @@ public class ArmoredDotationTests
     }
 
     [Fact]
-    public void Carrying_infantry_costs_weight_and_protection()
-    {
-        var s = Sheet(dims: [("carry", 3)]);
-        Assert.Equal((1.0, 100.0, 40.0), (V(s, "carried"), V(s, "weight"), V(s, "protection")));
-        Assert.Equal(0.5, V(Sheet(dims: [("carry", 2)]), "carried"));
-    }
-
-    [Fact]
     public void Automation_cuts_the_crew_and_rations_and_framing_keeps_the_total()
     {
         // n° 1121 : 1 homme par véhicule = 10 hommes dont 2 officiers ; experts au prorata (Retenu CODE).
@@ -60,10 +53,10 @@ public class ArmoredDotationTests
     [Fact]
     public void Movement_types_follow_the_review()
     {
-        // n° 1139 : lévitation Manœuvre +20, Protection −10, Carburant ×2 ; marcheur lourd Manœuvre −20 ; chenilles et roues neutres hors terrain.
+        // n° 1139, 1159 : chenilles, roues ou lévitation ; lévitation Manœuvre +20, Protection −10, Carburant ×2 ; chenilles et roues neutres hors terrain.
         var hover = Sheet(dims: [("movement", 2)]);
         Assert.Equal((80.0, 50.0, 2.0), (V(hover, "maneuver"), V(hover, "protection"), V(hover, "fuelPerMove")));
-        Assert.Equal(40.0, V(Sheet(dims: [("movement", 3)]), "maneuver"));
+        Assert.Contains(Sheet(dims: [("movement", 3)]).Issues, i => i.Contains("Mouvement")); // marcheur lourd retiré (n° 1159)
         Assert.Equal(60.0, V(Sheet(dims: [("movement", 0)]), "maneuver"));
     }
 }
