@@ -16,13 +16,13 @@ public class ArmoredDotationTests
     [Fact]
     public void Medium_tracked_squadron_matches_level_zero_values()
     {
-        // n° 1123 : Choc 80, Feu 50, Défense 50, Reco 40, Camouflage 20, Pénétration 60, Destruction 60, Protection 60,
+        // n° 1123 : Choc 80, Feu 50, Défense 50, Reco 40, Camouflage 20, Pénétration 60, Protection 60 (Destruction retirée, n° 1162),
         // Manœuvre 60, poids 80 ; 40 soldats, 8 experts, 2 officiers ; 50 rations, 1 Carburant par déplacement, 10 munitions ; Cohésion 50 (n° 1124).
         var s = Sheet();
         Assert.Empty(s.Issues);
         Assert.Null(s.Line("carried")); // Emport retiré (n° 1160)
-        Assert.Equal(new double[] { 80, 50, 50, 50, 40, 20, 60, 60, 60, 60, 80, 1, 10, 1, 50, 2 },
-            new[] { "shock", "fire", "defense", "cohesion", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "ammoPerAction", "ammoCarried", "fuelPerMove", "rations", "officers" }.Select(id => V(s, id)));
+        Assert.Equal(new double[] { 80, 50, 50, 50, 40, 20, 60, 60, 60, 80, 1, 10, 1, 50, 2 },
+            new[] { "shock", "fire", "defense", "cohesion", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "ammoPerAction", "ammoCarried", "fuelPerMove", "rations", "officers" }.Select(id => V(s, id)));
         Assert.Equal((40, 8), (s.Sailors, s.Specialists));
         Assert.Equal("chenilles", ModuleDesigner.OptionLabel(Family.Dimensions!.First(d => d.Id == "movement"), s.Design));
         // n° 1136, 1137 : 8 points, 10 de condensat emporté ; plus de pièces sur les dotations (n° 1141).

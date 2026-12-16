@@ -16,12 +16,12 @@ public class ArtilleryDotationTests
     [Fact]
     public void Medium_towed_battery_matches_level_zero_values()
     {
-        // n° 1131 : portée 3, Choc 10, Feu 80, Défense 30, Reco 20, Camouflage 40, Pénétration 50, Destruction 70, Protection 20,
+        // n° 1131 : portée 3, Choc 10, Feu 80, Défense 30, Reco 20, Camouflage 40, Pénétration 50, Protection 20 (Destruction retirée, n° 1162),
         // Manœuvre 30, poids 60, Cohésion 50, Communications et Détection 40 ; 64/14/2 ; 80 rations, 2 munitions par action, 10 emportées, 1 Carburant.
         var s = Sheet();
         Assert.Empty(s.Issues);
-        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 70, 20, 30, 60, 50, 40, 40, 80, 2, 10, 1, 2 },
-            new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "destruction", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerAction", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
+        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 20, 30, 60, 50, 40, 40, 80, 2, 10, 1, 2 },
+            new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerAction", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
         Assert.Equal((64, 14), (s.Sailors, s.Specialists));
         Assert.Null(s.Line("parts")); // n° 1141
         Assert.Equal(6.0, V(s, "price")); // n° 1144
@@ -30,10 +30,11 @@ public class ArtilleryDotationTests
     [Fact]
     public void Reach_against_power_sets_the_range_and_the_inverse_power()
     {
-        // n° 1129 : 2, 3, 3, 4, 4 cases du pôle Puissance au pôle Portée ; Feu et Destruction en sens inverse.
+        // n° 1129 : 2, 3, 3, 4, 4 cases du pôle Puissance au pôle Portée ; Feu en sens inverse.
         Assert.Equal(new double[] { 2, 3, 3, 4, 4 }, new[] { -2, -1, 0, 1, 2 }.Select(n => V(Sheet(sliders: [("reach", n)]), "range")));
         var far = Sheet(sliders: [("reach", 2)]);
-        Assert.Equal((40.0, 35.0), (V(far, "fire"), V(far, "destruction")));
+        Assert.Equal(40.0, V(far, "fire"));
+        Assert.Null(far.Line("destruction")); // Destruction retirée (n° 1162)
         var saturating = Sheet(sliders: [("aim", 2)]);
         Assert.Equal((75.0, 25.0), (V(saturating, "saturation"), V(saturating, "precision")));
     }
