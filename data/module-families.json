@@ -73,6 +73,22 @@
       ]
     },
     {
+      "id": "stationdrive", "label": "Moteur de station", "group": "energy", "arc": 0, "sectors": ["Cœur"],
+      "sailors": 1, "specialists": 0, "decisions": "n° 756, 758, 1048, 1060-1063",
+      "properties": [
+        { "id": "power", "label": "Puissance", "perSlot": 10, "field": "Propulsion", "note": "Un quart de tour dure masse ÷ puissance, arrondi au round supérieur (n° 1060)" },
+        { "id": "energy", "label": "Énergie de rotation", "unit": "charges/round", "perSlot": 3, "field": "—", "note": "En combat, pendant la rotation seulement (n° 1060)" },
+        { "id": "holdEnergy", "label": "Énergie de maintien", "unit": "charges/round", "perSlot": 1, "field": "—", "note": "Au repos, tenue d'orbite : régime stratégique, pas lu en bataille (n° 1060, 1062)" },
+        { "id": "signature", "label": "Signature en rotation", "field": "—", "note": "Émise seulement pendant la rotation (n° 1060) ; valeur à fixer" },
+        { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
+      ],
+      "scale": [ { "properties": ["power"], "kind": "Flat", "from": 2, "step": 1, "cap": 4 } ],
+      "sliders": [
+        { "id": "vivacity", "label": "Vivacité", "minus": "économie", "plus": "vivacité", "effects": [ { "property": "power", "percent": 1 }, { "property": "energy", "percent": 2 } ], "note": "Quart de tour plus court contre énergie plus basse (n° 1061) ; énergie au double (n° 961)" },
+        { "id": "lightening", "label": "Allègement", "minus": "puissance", "plus": "légèreté", "effects": [ { "property": "mass", "percent": -1 }, { "property": "power", "percent": -1 } ], "note": "n° 1061 ; contrepartie en puissance Retenu (CODE)" }
+      ]
+    },
+    {
       "id": "sensor", "label": "Senseur", "group": "detection", "arc": 180, "sectors": ["Proue", "Flancs", "Poupe"],
       "sailors": 0, "specialists": 1, "targetRange": 10, "decisions": "n° 826-837, 861-862, 899",
       "properties": [
@@ -830,9 +846,9 @@
       ]
     },
     {
-      "id": "hq", "label": "Compagnie de QG", "group": "support", "arc": 0, "sectors": ["Compagnie"],
+      "id": "signal", "label": "Compagnie de Signal (SIG)", "group": "support", "arc": 0, "sectors": ["Compagnie"],
       "sailors": 80, "specialists": 18, "ground": true,
-      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172",
+      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172, 1174",
       "dimensions": [
         { "id": "capacity", "label": "Capacité (radio)", "min": 1, "max": 4, "default": 3, "note": "+4 compagnies au TOE par cran ; référence 3 = 16 compagnies, un régiment (n° 1167, 1172)" },
         { "id": "quality", "label": "Qualité", "min": 1, "max": 4, "default": 3, "note": "Qualité du commandement +10 % par cran ; référence 3 = 50 % (n° 1172, 1183)" },

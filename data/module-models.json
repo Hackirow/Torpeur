@@ -3,6 +3,7 @@
   "models": [
     { "id": "generator.ref", "family": "generator", "name": "Générateur de référence", "size": 2, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "thruster.ref", "family": "thruster", "name": "Propulseur de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "stationdrive.ref", "family": "stationdrive", "name": "Moteur de station de référence", "size": 2, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "sensor.ref", "family": "sensor", "name": "Senseur de référence", "size": 1, "targetRange": 10, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "deflector.ref", "family": "deflector", "name": "Déflecteur de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "jammer.ref", "family": "jammer", "name": "Brouilleur de référence", "size": 1, "targetRange": 10, "designer": "Bureau d'études de référence", "date": "tranche 1" },
