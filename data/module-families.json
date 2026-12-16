@@ -479,9 +479,9 @@
         { "id": "maneuver", "label": "Manœuvre", "formula": "80 + 20 * (speed - 3) + 20 * movement_1", "aggregate": "Rate", "field": "—", "note": "Portée par la Vitesse, +20 en lévitation ; roues ±20 selon le terrain (n° 1139, 1166)" },
         { "id": "weight", "label": "Poids", "formula": "40 + 10 * (speed + scouting + arms - 8)", "aggregate": "Rate", "field": "—", "note": "40 au réglage de référence (n° 1163, 1166)" },
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
-        { "id": "ammoCarried", "label": "Munitions emportées", "aggregate": "Rate", "field": "—", "note": "À fixer ; réglé par Endurance ↔ Vitesse (n° 1170)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
-        { "id": "fuelCarried", "label": "Condensat emporté", "aggregate": "Rate", "field": "—", "note": "À fixer ; réglé par Endurance ↔ Vitesse (n° 1170)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel 60 (n° 1163) ; répartition 50 / 8 / 2 Retenu (CODE)" },
         { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }

@@ -23,6 +23,7 @@ public class CavalryDotationTests
         Assert.Equal(new double[] { 40, 50, 40, 70, 40, 30, 30, 80, 40, 50, 40, 50, 1 },
             new[] { "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations" }.Select(id => V(s, id)));
         Assert.Equal(60, s.Sailors + s.Specialists + (int)V(s, "officers"));
+        Assert.Equal((10.0, 10.0), (V(s, "ammoCarried"), V(s, "fuelCarried"))); // n° 1108, 1137
         Assert.Equal("roues", ModuleDesigner.OptionLabel(Family.Dimensions!.First(d => d.Id == "movement"), s.Design));
     }
 
