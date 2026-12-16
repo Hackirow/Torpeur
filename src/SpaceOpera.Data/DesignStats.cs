@@ -96,7 +96,6 @@ public static class Redundancy
         }
         Doubled("réacteurs", m => m.EffectsOf<EnergyProduction>().Any());
         Doubled("senseurs", m => m.EffectsOf<Sensor>().Any());
-        Doubled("conduites de tir", m => m.EffectsOf<FireControl>().Any());
         if (design.Hull != HullCategory.Patrol) Doubled("ponts", m => m.EffectsOf<Command>().Any());
         var stats = DesignStats.Compute(design, catalog);
         if (stats.EnergyProduced * 100 < stats.EnergyDemandOneFlank * (100 + EnergyMarginPercent)) missing.Add("marge d'énergie");

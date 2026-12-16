@@ -11,9 +11,9 @@ public sealed record EnergyProduction(int Amount) : ModuleEffect;
 public sealed record Thrust(int Amount, int Energy) : ModuleEffect(Energy);
 public sealed record Shield(int Stock, int Regen, int Energy) : ModuleEffect(Energy);
 public sealed record Sensor(double Strength, int Energy) : ModuleEffect(Energy);
-public sealed record FireControl(int GuidedSalvos, int Energy) : ModuleEffect(Energy);
 public sealed record Jammer(double Evasion, int Energy) : ModuleEffect(Energy);
-public sealed record WeaponMount(string WeaponId, int Energy) : ModuleEffect(Energy);
+/// <summary><see cref="Links"/> : missiles en vol que le lanceur guide, une liaison par missile (n° 911, 917, 918) ; 0 pour les autres armes.</summary>
+public sealed record WeaponMount(string WeaponId, int Energy, int Links = 0) : ModuleEffect(Energy);
 /// <summary>
 /// Baie ou hangar (n° 987, synonymes) : <see cref="Slots"/> places de parasite, <see cref="Throughput"/> places traitées
 /// par round (entrée, sortie, réarmement ; 2 par emplacement, n° 993).

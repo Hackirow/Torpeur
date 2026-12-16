@@ -22,6 +22,20 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
+    public void Launchers_guide_their_missiles_through_their_own_links()
+    {
+        // n° 911, 917, 918, 1027 : plus de conduite de tir ; chaque lanceur suit 2 missiles en vol, tant qu'il est alimenté et fonctionnel.
+        var cruiser = Ship(0, "cruiser.ref1", 0, Vec2.Zero);
+        int launchers = cruiser.Modules.Count(m => m.Weapon?.Family == WeaponFamily.Launcher);
+        Assert.True(launchers > 0);
+        foreach (var m in cruiser.Modules) m.Powered = true;
+        Assert.Equal(2 * launchers, Launch.GuidanceCapacity(cruiser));
+        cruiser.Modules.First(m => m.Weapon?.Family == WeaponFamily.Launcher).CellsAlive = 0;
+        Assert.Equal(2 * (launchers - 1), Launch.GuidanceCapacity(cruiser));
+        Assert.DoesNotContain(TestData.Catalog.Modules.Keys, id => id.StartsWith("firecontrol", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Swarm_takes_hits_unit_by_unit()
     {
         var swarm = new SwarmState { Id = new SwarmId(0), Side = new SideId(0), Parasite = TestData.Catalog.Parasite("bomber.mk1"), Count = 3, LeadHitPoints = 2 };

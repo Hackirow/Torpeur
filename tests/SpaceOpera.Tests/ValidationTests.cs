@@ -15,8 +15,17 @@ public class ValidationTests
     [Fact]
     public void Sector_over_budget_is_rejected()
     {
-        var bad = WithBow(TestData.Catalog.Designs["patrol.ref1"], cells: 2);
+        var bad = WithBow(TestData.Catalog.Designs["patrol.ref1"], cells: 1);
         Assert.Contains(DesignValidator.Validate(bad, TestData.Catalog), e => e.Contains("budget"));
+    }
+
+    [Fact]
+    public void Sector_may_keep_free_cells()
+    {
+        // JB, 16/12 : les cases libérées par la conduite de tir restent libres, marge pour l'équilibrage.
+        var design = TestData.Catalog.Designs["patrol.ref1"];
+        var roomy = WithBow(design, cells: design.Sectors[Sector.Bow].Cells + 2);
+        Assert.DoesNotContain(DesignValidator.Validate(roomy, TestData.Catalog), e => e.Contains("budget"));
     }
 
     [Fact]

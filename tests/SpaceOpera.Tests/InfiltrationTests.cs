@@ -61,7 +61,7 @@ public class InfiltrationTests
     [Fact]
     public void Lower_emission_lowers_the_signature()
     {
-        double Ratio(Emission emission) => Detection.Ratio(new Vec2(500, 0), 10, Stepped(emission, 0));
+        double Ratio(Emission emission) => Detection.Ratio(new Vec2(500, 0), 10, Stepped(emission));
         double normal = Ratio(Emission.Normal), reduced = Ratio(Emission.Reduced), silent = Ratio(Emission.Silent);
         Assert.True(reduced < normal, $"{reduced} < {normal}");
         Assert.True(silent < reduced, $"{silent} < {reduced}");
