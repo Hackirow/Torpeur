@@ -1,12 +1,12 @@
 {
-  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5. Redondance militaire (n° 656, Retenu CODE) : au moins deux réacteurs, deux senseurs et deux ponts (à partir de l'escorteur), chacun dans deux secteurs, et 10 % de marge d'énergie sur la demande à un flanc. Porteurs : deux Tours (proue et cœur), plafond de sortie de 4 parasites par round (n° 994, Retenu CODE) ; sur carrier.ref2, la Tour du cœur prend la place du magasin de pièces, inerte en bataille, pour tenir la capacité des ponts. Conduite de tir supprimée (n° 1027) : chaque secteur a rendu la case qu'elle occupait (Retenu CODE), les coques sont plus petites d'autant.",
+  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5. Redondance militaire (n° 656, Retenu CODE) : au moins deux réacteurs, deux senseurs et deux ponts (à partir de l'escorteur), chacun dans deux secteurs, et 10 % de marge d'énergie sur la demande à un flanc. Porteurs : deux Tours (proue et cœur), plafond de sortie de 4 parasites par round (n° 994, Retenu CODE) ; sur carrier.ref2, la Tour du cœur prend la place du magasin de pièces, inerte en bataille, pour tenir la capacité des ponts. Conduite de tir supprimée (n° 1027) : la case qu'elle occupait dans chaque secteur reste libre, marge laissée à l'équilibrage (JB, 16/12). Un secteur peut donc ne pas être plein.",
   "designs": [
     {
       "id": "patrol.ref1",
       "hull": "Patrol",
       "sectors": {
         "bow": {
-          "cells": 2,
+          "cells": 3,
           "armor": 1,
           "modules": [
             {
@@ -18,7 +18,7 @@
           ]
         },
         "stern": {
-          "cells": 6,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -99,7 +99,7 @@
       "hull": "Patrol",
       "sectors": {
         "bow": {
-          "cells": 2,
+          "cells": 3,
           "armor": 1,
           "modules": [
             {
@@ -111,7 +111,7 @@
           ]
         },
         "stern": {
-          "cells": 6,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -198,7 +198,7 @@
       "hull": "Escort",
       "sectors": {
         "bow": {
-          "cells": 4,
+          "cells": 5,
           "armor": 1,
           "modules": [
             {
@@ -217,7 +217,7 @@
           ]
         },
         "stern": {
-          "cells": 7,
+          "cells": 8,
           "armor": 1,
           "modules": [
             {
@@ -317,7 +317,7 @@
       "hull": "Cruiser",
       "sectors": {
         "bow": {
-          "cells": 5,
+          "cells": 6,
           "armor": 2,
           "modules": [
             {
@@ -334,7 +334,7 @@
           ]
         },
         "stern": {
-          "cells": 13,
+          "cells": 14,
           "armor": 2,
           "modules": [
             {
@@ -458,7 +458,7 @@
       "hull": "Carrier",
       "sectors": {
         "bow": {
-          "cells": 6,
+          "cells": 8,
           "armor": 1,
           "modules": [
             {
@@ -478,7 +478,7 @@
           ]
         },
         "stern": {
-          "cells": 15,
+          "cells": 16,
           "armor": 1,
           "modules": [
             {
@@ -599,7 +599,7 @@
       "hull": "Carrier",
       "sectors": {
         "bow": {
-          "cells": 5,
+          "cells": 7,
           "armor": 1,
           "modules": [
             {
@@ -616,7 +616,7 @@
           ]
         },
         "stern": {
-          "cells": 15,
+          "cells": 16,
           "armor": 1,
           "modules": [
             {
@@ -741,7 +741,7 @@
       "hull": "Battleship",
       "sectors": {
         "bow": {
-          "cells": 8,
+          "cells": 10,
           "armor": 3,
           "modules": [
             {
@@ -760,7 +760,7 @@
           ]
         },
         "stern": {
-          "cells": 19,
+          "cells": 20,
           "armor": 3,
           "modules": [
             {
@@ -896,7 +896,7 @@
       "station": "Bastion",
       "sectors": {
         "north": {
-          "cells": 10,
+          "cells": 11,
           "armor": 5,
           "modules": [
             {
@@ -922,7 +922,7 @@
           ]
         },
         "east": {
-          "cells": 8,
+          "cells": 9,
           "armor": 5,
           "modules": [
             {
@@ -945,7 +945,7 @@
           ]
         },
         "south": {
-          "cells": 10,
+          "cells": 11,
           "armor": 5,
           "modules": [
             {
@@ -971,7 +971,7 @@
           ]
         },
         "west": {
-          "cells": 8,
+          "cells": 9,
           "armor": 5,
           "modules": [
             {
@@ -1026,7 +1026,7 @@
       "station": "Fort",
       "sectors": {
         "north": {
-          "cells": 10,
+          "cells": 11,
           "armor": 5,
           "modules": [
             {
@@ -1052,7 +1052,7 @@
           ]
         },
         "east": {
-          "cells": 8,
+          "cells": 9,
           "armor": 5,
           "modules": [
             {
@@ -1075,7 +1075,7 @@
           ]
         },
         "south": {
-          "cells": 10,
+          "cells": 11,
           "armor": 5,
           "modules": [
             {
@@ -1101,7 +1101,7 @@
           ]
         },
         "west": {
-          "cells": 8,
+          "cells": 9,
           "armor": 5,
           "modules": [
             {
@@ -1160,7 +1160,7 @@
       "station": "Citadelle",
       "sectors": {
         "north": {
-          "cells": 13,
+          "cells": 14,
           "armor": 5,
           "modules": [
             {
@@ -1187,7 +1187,7 @@
           ]
         },
         "east": {
-          "cells": 11,
+          "cells": 12,
           "armor": 5,
           "modules": [
             {
@@ -1211,7 +1211,7 @@
           ]
         },
         "south": {
-          "cells": 13,
+          "cells": 14,
           "armor": 5,
           "modules": [
             {
@@ -1238,7 +1238,7 @@
           ]
         },
         "west": {
-          "cells": 11,
+          "cells": 12,
           "armor": 5,
           "modules": [
             {

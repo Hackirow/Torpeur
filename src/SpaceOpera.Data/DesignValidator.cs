@@ -28,7 +28,8 @@ public static class DesignValidator
                 if (!isWeapon && p.Mount is not null)
                     yield return $"{design.Id} : {p.ModuleId} n'est pas une arme et ne prend pas de montage";
             }
-            if (used != layout.Cells)
+            // Un secteur peut garder des cases libres, marge laissée à l'équilibrage (JB, 16/12) ; il ne peut pas déborder.
+            if (used > layout.Cells)
                 yield return $"{design.Id} : le secteur {sector} occupe {used} cases pour un budget de {layout.Cells}";
         }
 
