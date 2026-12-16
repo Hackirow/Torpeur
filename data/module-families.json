@@ -9,7 +9,7 @@
     { "id": "maintenance", "label": "Maintenance", "ready": true },
     { "id": "crew", "label": "Équipage et parasites", "ready": true },
     { "id": "infantry", "label": "Terrestre · infanterie", "ready": true },
-    { "id": "cavalry", "label": "Terrestre · cavalerie", "ready": true },
+    { "id": "armored", "label": "Terrestre · blindés", "ready": true },
     { "id": "artillery", "label": "Terrestre · artillerie", "ready": true }
   ],
   "families": [
@@ -454,9 +454,9 @@
       ]
     },
     {
-      "id": "cavalry", "label": "Escadron de cavalerie", "group": "cavalry", "arc": 0, "sectors": ["Escadron"],
+      "id": "armored", "label": "Escadron blindé", "group": "armored", "arc": 0, "sectors": ["Escadron"],
       "sailors": 40, "specialists": 8, "ground": true, "crew": "10 * crewPerVehicle - 2",
-      "decisions": "n° 1072-1078, 1104-1107, 1113, 1114, 1116-1125, 1135-1141",
+      "decisions": "n° 1072-1078, 1104-1107, 1113, 1114, 1116-1125, 1135-1141, 1153",
       "dimensions": [
         { "id": "gauge", "label": "Gabarit", "min": 0, "max": 2, "default": 1, "options": ["léger", "moyen", "lourd"], "note": "Plafonne Canon + Moteur + Blindage à 6, 8 ou 10 crans (n° 1118)" },
         { "id": "canon", "label": "Canon", "min": 1, "max": 4, "default": 3, "note": "Feu +10, Pénétration et Destruction +20, poids +10 par cran ; référence 3 (n° 1118, 1135)" },
@@ -507,9 +507,9 @@
     {
       "id": "artillery", "label": "Batterie d'artillerie", "group": "artillery", "arc": 0, "sectors": ["Batterie"],
       "sailors": 64, "specialists": 14, "ground": true,
-      "decisions": "n° 1072-1078, 1104-1107, 1113-1116, 1124, 1127-1132, 1142-1144",
+      "decisions": "n° 1072-1078, 1104-1107, 1113-1116, 1124, 1127-1132, 1142-1144, 1148",
       "dimensions": [
-        { "id": "specialty", "label": "Spécialité", "min": 0, "max": 3, "default": 0, "options": ["obusier", "mortier", "lance-roquettes", "antichar TOW"], "note": "Symbole dédié, même arme. Mortier : à pied, portée 2 ; lance-roquettes : Saturation au maximum, 3 Munitions par action ; TOW : Précision et Pénétration au maximum, portée 2 (n° 1132)" },
+        { "id": "specialty", "label": "Spécialité", "min": 0, "max": 2, "default": 0, "options": ["obusier", "mortier", "lance-roquettes"], "note": "Symbole dédié, même arme. Mortier : à pied, portée 2 ; lance-roquettes : Saturation au maximum, 3 Munitions par action (n° 1132) ; l'antichar TOW sort de la V1 (n° 1148)" },
         { "id": "movement", "label": "Mouvement", "min": 0, "max": 2, "default": 1, "options": ["à pied", "roues", "chenilles"], "note": "À pied sans Carburant, ou tractée sur roues ou chenilles ; l'automoteur est l'artillerie mobile, un design à part (n° 1130)" },
         { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
         { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
@@ -517,7 +517,7 @@
       "properties": [
         { "id": "shock", "label": "Choc", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "n° 1131" },
         { "id": "fire", "label": "Feu", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "Puissance, en sens inverse de la Portée (n° 1129)" },
-        { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "min(3 + ceil(n_reach / 2), 4 - 2 * (specialty_1 + specialty_3))", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4, 4 cases selon le cran Portée ↔ Puissance ; 2 pour le mortier et le TOW (n° 1129, 1132)" },
+        { "id": "range", "label": "Portée de Feu", "unit": "cases", "formula": "min(3 + ceil(n_reach / 2), 4 - 2 * specialty_1)", "aggregate": "Rate", "field": "—", "note": "2, 3, 3, 4, 4 cases selon le cran Portée ↔ Puissance ; 2 pour le mortier (n° 1129, 1132)" },
         { "id": "precision", "label": "Précision", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Chance de toucher, vise une compagnie (n° 1129) ; base 50 (n° 1142)" },
         { "id": "saturation", "label": "Saturation", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Coups répartis sur la pile, plus d'effet sur le Moral (n° 1129) ; base 50 (n° 1142)" },
         { "id": "defense", "label": "Défense", "perSlot": 30, "aggregate": "Rate", "field": "—" },
@@ -540,9 +540,7 @@
       ],
       "checks": [
         { "formula": "0 - specialty_1 * (movement_1 + movement_2)", "message": "Le mortier est à pied (n° 1132)" },
-        { "formula": "specialty_2 * (n_aim - 2)", "message": "Lance-roquettes : Saturation au maximum (n° 1132)" },
-        { "formula": "specialty_3 * (-2 - n_aim)", "message": "TOW : Précision au maximum (n° 1132)" },
-        { "formula": "specialty_3 * (-2 - n_breach)", "message": "TOW : Pénétration au maximum (n° 1132)" }
+        { "formula": "specialty_2 * (n_aim - 2)", "message": "Lance-roquettes : Saturation au maximum (n° 1132)" }
       ],
       "scale": [],
       "sliders": [

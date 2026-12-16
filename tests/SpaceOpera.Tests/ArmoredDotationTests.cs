@@ -2,13 +2,13 @@ namespace SpaceOpera.Tests;
 
 using SpaceOpera.Core.Design;
 
-/// <summary>Dotation de cavalerie (n° 1117-1125) : escadron moyen chenillé de niveau 0, triangle Canon/Moteur/Blindage, Gabarit, Emport, équipage.</summary>
-public class CavalryDotationTests
+/// <summary>Dotation blindée (ex-cavalerie, n° 1117-1125, 1153) : escadron moyen chenillé de niveau 0, triangle Canon/Moteur/Blindage, Gabarit, Emport, équipage.</summary>
+public class ArmoredDotationTests
 {
-    private static ModuleFamilyDef Family => TestData.Catalog.ModuleFamilies.Family("cavalry");
+    private static ModuleFamilyDef Family => TestData.Catalog.ModuleFamilies.Family("armored");
 
     private static ModuleSheet Sheet((string Id, int Value)[]? sliders = null, (string Id, int Value)[]? dims = null) =>
-        ModuleDesigner.Compute(Family, new ModuleDesign("cavalry", "Escadron", 1,
+        ModuleDesigner.Compute(Family, new ModuleDesign("armored", "Escadron", 1,
             (sliders ?? []).ToDictionary(s => s.Id, s => s.Value), Dimensions: (dims ?? []).ToDictionary(d => d.Id, d => d.Value)));
 
     private static double V(ModuleSheet s, string id) => s.Line(id)!.Total!.Value;

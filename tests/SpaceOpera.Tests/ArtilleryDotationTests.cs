@@ -41,7 +41,7 @@ public class ArtilleryDotationTests
     [Fact]
     public void Specialties_impose_their_settings()
     {
-        // n° 1132 : mortier à pied portée 2 ; lance-roquettes Saturation max, 3 munitions ; TOW Précision et Pénétration max, portée 2.
+        // n° 1132 : mortier à pied portée 2 ; lance-roquettes Saturation max, 3 munitions ; plus de TOW en V1 (n° 1148).
         Assert.Contains(Sheet(dims: [("specialty", 1)]).Issues, i => i.Contains("mortier"));
         var mortar = Sheet(dims: [("specialty", 1), ("movement", 0)], sliders: [("reach", 2)]);
         Assert.Empty(mortar.Issues);
@@ -50,9 +50,6 @@ public class ArtilleryDotationTests
         var rockets = Sheet(dims: [("specialty", 2)], sliders: [("aim", 2)]);
         Assert.Empty(rockets.Issues);
         Assert.Equal(3.0, V(rockets, "ammoPerAction"));
-        Assert.Equal(2, Sheet(dims: [("specialty", 3)]).Issues.Count);
-        var tow = Sheet(dims: [("specialty", 3)], sliders: [("aim", -2), ("breach", -2)]);
-        Assert.Empty(tow.Issues);
-        Assert.Equal(2.0, V(tow, "range"));
+        Assert.Equal(["obusier", "mortier", "lance-roquettes"], Family.Dimensions!.First(d => d.Id == "specialty").Options);
     }
 }
