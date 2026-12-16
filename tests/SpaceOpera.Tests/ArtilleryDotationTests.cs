@@ -17,11 +17,11 @@ public class ArtilleryDotationTests
     public void Medium_towed_battery_matches_level_zero_values()
     {
         // n° 1131 : portée 3, Choc 10, Feu 80, Défense 30, Reco 20, Camouflage 40, Pénétration 50, Protection 20 (Destruction retirée, n° 1162),
-        // Manœuvre 30, poids 60, Cohésion 50, Communications et Détection 40 ; 64/14/2 ; 80 rations, 2 munitions par action, 10 emportées, 1 Carburant.
+        // Manœuvre 30, poids 60, Cohésion 50, Communications et Détection 40 ; 64/14/2 ; 1 point de rations, de munitions et de condensat par compagnie (n° 1164), 10 munitions emportées.
         var s = Sheet();
         Assert.Empty(s.Issues);
-        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 20, 30, 60, 50, 40, 40, 80, 2, 10, 1, 2 },
-            new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerAction", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
+        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 20, 30, 60, 50, 40, 40, 1, 1, 10, 1, 2 },
+            new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerCombat", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
         Assert.Equal((64, 14), (s.Sailors, s.Specialists));
         Assert.Null(s.Line("parts")); // n° 1141
         Assert.Equal(6.0, V(s, "price")); // n° 1144
@@ -51,7 +51,7 @@ public class ArtilleryDotationTests
         Assert.Contains(Sheet(dims: [("specialty", 2)]).Issues, i => i.Contains("Saturation"));
         var rockets = Sheet(dims: [("specialty", 2)], sliders: [("aim", 2)]);
         Assert.Empty(rockets.Issues);
-        Assert.Equal(3.0, V(rockets, "ammoPerAction"));
+        Assert.Equal(1.0, V(rockets, "ammoPerCombat")); // 3 munitions suspendues (n° 1164)
         Assert.Equal(["obusier", "mortier", "lance-roquettes"], Family.Dimensions!.First(d => d.Id == "specialty").Options);
     }
 }
