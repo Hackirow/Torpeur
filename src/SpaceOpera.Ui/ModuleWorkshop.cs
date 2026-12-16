@@ -271,6 +271,8 @@ public sealed class ModuleWorkshop : Window
 
     private string EffectText(DesignSlider slider, int x)
     {
+        if (slider.Id == ModuleDesigner.Automation && _family.Ground)
+            return x == 0 ? "personnel de la fiche" : $"experts {(x > 0 ? "+" : "−")}{Math.Abs(x)} %, Défense et Cohésion {(x > 0 ? "+" : "−")}{Math.Abs(x)} %";
         if (slider.Id == ModuleDesigner.Automation)
             return x == 0 ? "équipage de la fiche" : x > 0 ? $"équipage −{x} %, part de spécialistes {50 + x / 2} %" : $"équipage +{-x} %, en marins";
         if (slider.Id == ModuleDesigner.Safety) return $"capacité −{x} % · survie à un coup au but {2 * x} % au plus (n° 874)";
@@ -440,6 +442,8 @@ public sealed class Blueprint : Control
     {
         ["energy"] = "ÉNERGIE ET MOBILITÉ", ["detection"] = "DÉTECTION ET PROTECTION", ["logistics"] = "LOGISTIQUE",
         ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES", ["maintenance"] = "MAINTENANCE",
+        ["infantry"] = "DOTATION · INFANTERIE", ["cavalry"] = "DOTATION · CAVALERIE", ["armored"] = "DOTATION · BLINDÉS", ["artillery"] = "DOTATION · ARTILLERIE",
+        ["mixed"] = "DOTATION · MIXTE", ["support"] = "DOTATION · SUPPORT",
     };
 
     public Blueprint()
@@ -549,7 +553,7 @@ public sealed class Blueprint : Control
         var center = new Point(gx0 + 110, Math.Max(gridBottom + 150, 440));
         const double radius = 76;
         int arc = s.Family.Arc;
-        if (arc <= 0) Text(c, "sans arc (module interne)", gx0, gridBottom + 32, 13, color: Dim);
+        if (arc <= 0 && !s.Family.Ground) Text(c, "sans arc (module interne)", gx0, gridBottom + 32, 13, color: Dim);
         else if (arc >= 360) c.DrawEllipse(Palette.Brush(Color.FromArgb(40, 0x2E, 0xC4, 0xB6)), new Pen(Palette.Brush(Color.Parse("#2EC4B6")), 1.5), center, radius, radius);
         else
         {
@@ -594,21 +598,24 @@ public sealed class Blueprint : Control
         ty += 18;
         c.DrawLine(pen, new Point(tx, ty), new Point(right, ty));
         ty += 8;
-        double rowH = s.Lines.Count > 15 ? 16 : s.Lines.Count > 11 ? 18 : 22; // fiches longues (rayon) : lignes resserrées
+        double rowH = s.Lines.Count > 19 ? 14 : s.Lines.Count > 15 ? 16 : s.Lines.Count > 11 ? 18 : 22; // fiches longues (rayon) : lignes resserrées
         foreach (var line in s.Lines)
         {
             var p = line.Property;
-            Text(c, p.Label + (p.Unit is null ? "" : $" ({p.Unit})"), col[0], ty, 13);
-            Text(c, p.Aggregate == Aggregate.Rate || line.PerSlot is null ? "—" : Num(line.PerSlot), col[1], ty, 13, color: Dim, right: true);
-            Text(c, Num(line.Total), col[2], ty, 13, true, right: true);
-            if (p.Field is { } field) Text(c, field, col[3], ty, 13, color: Dim);
-            else Text(c, "à créer", col[3], ty, 13, color: Palette.Rose);
+            double fs = rowH < 16 ? 12 : 13; // fiches très longues (dotations) : police réduite, sans filets
+            Text(c, p.Label + (p.Unit is null ? "" : $" ({p.Unit})"), col[0], ty, fs);
+            Text(c, p.Aggregate == Aggregate.Rate || line.PerSlot is null ? "—" : Num(line.PerSlot), col[1], ty, fs, color: Dim, right: true);
+            Text(c, Num(line.Total), col[2], ty, fs, true, right: true);
+            if (p.Field is { } field) Text(c, field, col[3], ty, fs, color: Dim);
+            else Text(c, "à créer", col[3], ty, fs, color: Palette.Rose);
             ty += rowH;
-            c.DrawLine(new Pen(Palette.Brush(GridMajor), 1), new Point(tx, ty - 3), new Point(right, ty - 3));
+            if (rowH >= 16) c.DrawLine(new Pen(Palette.Brush(GridMajor), 1), new Point(tx, ty - 3), new Point(right, ty - 3));
         }
         ty += 12;
-        Text(c, "ÉQUIPAGE", tx, ty, 11, color: Dim);
+        Text(c, s.Family.Ground ? "PERSONNEL" : "ÉQUIPAGE", tx, ty, 11, color: Dim);
         if (s.Family.CrewPending) Text(c, "à fixer", tx + 100, ty - 2, 13, true);
+        else if (s.Family.Ground)
+            Text(c, $"{s.Sailors} soldats · {s.Specialists} experts · {s.Line("officers")?.Total ?? 0:0} officiers", tx + 100, ty - 2, 13);
         else Text(c, $"{s.Sailors} marin{(s.Sailors > 1 ? "s" : "")} · {s.Specialists} spécialiste{(s.Specialists > 1 ? "s" : "")}", tx + 100, ty - 2, 13);
         ty += 26;
 
@@ -627,14 +634,18 @@ public sealed class Blueprint : Control
             cx += 24 + Text(c, $"{label} {value}", cx + 24, ty + 1, 13) + 20;
             chips = true;
         }
-        Text(c, "RESSOURCES", tx, ty + 2, 11, color: Dim);
-        if (s.Family.Id == "generator" && s.Line("power")?.Total is { } produced) Chip("energy", $"+{Num(produced)}/round");
-        if (s.Line("energy")?.Total is { } energy) Chip("energy", $"−{Num(energy)}/round");
-        if (s.Family.Id is "generator" or "hyperdrive") Chip("condensat", Num(s.Line("consumption")?.Total));
-        if (s.Storage is { } st) Chip(st.Resource, Num(st.Capacity));
-        if (s.Storage is { Capacity: null }) Text(c, "capacité à fixer", cx, ty + 1, 13, color: Palette.Rose);
-        if (!chips) Text(c, "aucune", cx, ty, 13, color: Dim);
-        ty += 30;
+        // Dotations terrestres : la consommation est déjà au tableau, en points par compagnie (n° 1164).
+        if (!s.Family.Ground)
+        {
+            Text(c, "RESSOURCES", tx, ty + 2, 11, color: Dim);
+            if (s.Family.Id == "generator" && s.Line("power")?.Total is { } produced) Chip("energy", $"+{Num(produced)}/round");
+            if (s.Line("energy")?.Total is { } energy) Chip("energy", $"−{Num(energy)}/round");
+            if (s.Family.Id is "generator" or "hyperdrive") Chip("condensat", Num(s.Line("consumption")?.Total));
+            if (s.Storage is { } st) Chip(st.Resource, Num(st.Capacity));
+            if (s.Storage is { Capacity: null }) Text(c, "capacité à fixer", cx, ty + 1, 13, color: Palette.Rose);
+            if (!chips) Text(c, "aucune", cx, ty, 13, color: Dim);
+            ty += 30;
+        }
 
         // Bande verte, jaune, rouge (n° 861) : puissance @ distance.
         if (s.Band is { } b)
@@ -661,7 +672,10 @@ public sealed class Blueprint : Control
             Text(c, $"survie à un coup au but {store.SurvivalPercent} % · masse pleine {Num(store.FullMass)}", tx + 100, ty - 2, 13);
             ty += 26;
         }
-        foreach (var issue in s.Issues) { Text(c, "▲ " + issue, tx, ty, 13, color: Palette.Rose); ty += 20; }
+        // Alertes : sous le tableau, ou en bas à gauche quand la fiche est trop longue pour laisser place au cartouche.
+        double ix = tx, iy = ty;
+        if (ty + 20 * s.Issues.Count > Height - 180) (ix, iy) = (gx0, Height - 24 - 20 * s.Issues.Count);
+        foreach (var issue in s.Issues) { Text(c, "▲ " + issue, ix, iy, 13, color: Palette.Rose); iy += 20; }
 
         // Cartouche, en bas à droite.
         var box = new Rect(tx, Height - 172, right - tx, 154);

@@ -97,7 +97,10 @@ public sealed record StorageChoice(string Resource, double? PerSlot, double Fill
 /// <see cref="Dimensions"/> : réglages pas à pas (n° 973) ; <see cref="MinSize"/> : formule de la taille minimale
 /// (canon : calibre × affûts ≤ 4 par emplacement, n° 890). <see cref="CrewPending"/> : équipage pas encore chiffré
 /// par la revue, affiché « à fixer ». <see cref="Split"/> : répartition des emplacements dessinée en barre partagée ;
-/// <see cref="NoComfort"/> : module de logement sans confort (n° 1002, 1007).
+/// <see cref="NoComfort"/> : module de logement sans confort (n° 1002, 1007). <see cref="Ground"/> : dotation terrestre
+/// (n° 1072, 1108) : valeurs par compagnie, personnel en soldats et experts, curseur commun Encadrement au lieu de
+/// l'automatisation (n° 1106). <see cref="Crew"/> : formule de l'effectif hors officiers par emplacement, quand une
+/// dimension le règle (cavalerie, hommes par véhicule, n° 1121) ; les experts suivent au prorata.
 /// </summary>
 public sealed record ModuleFamilyDef(
     string Id,
@@ -119,7 +122,9 @@ public sealed record ModuleFamilyDef(
     IReadOnlyList<DesignCheck>? Checks = null,
     bool CrewPending = false,
     IReadOnlyList<SplitPart>? Split = null,
-    bool NoComfort = false)
+    bool NoComfort = false,
+    bool Ground = false,
+    string? Crew = null)
 {
     public DesignProperty? Property(string id) => Properties.FirstOrDefault(p => p.Id == id);
 }
