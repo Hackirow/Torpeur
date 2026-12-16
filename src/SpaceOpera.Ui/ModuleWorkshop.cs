@@ -93,7 +93,7 @@ public sealed class ModuleWorkshop : Window
     /// </summary>
     public void Apply(int size, IReadOnlyDictionary<string, int> settings, double? targetRange = null)
     {
-        var dimensionIds = (_family.Dimensions ?? []).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        var dimensionIds = ModuleDesigner.DimensionsOf(_family).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
         var sliders = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var dimensions = new SortedDictionary<string, int>(StringComparer.Ordinal);
         foreach (var (k, v) in settings) (dimensionIds.Contains(k) ? dimensions : sliders)[k] = v;
@@ -158,7 +158,7 @@ public sealed class ModuleWorkshop : Window
         _controls.Children.Add(size);
 
         // Dimensions (n° 973) : même réglage que la taille (n° 983) ; la taille suit la taille minimale qu'elles imposent.
-        foreach (var dim in _family.Dimensions ?? [])
+        foreach (var dim in ModuleDesigner.DimensionsOf(_family))
         {
             var caption = Caption(dim.Label + (dim.Minus is { } m && dim.Plus is { } pl ? $"  ({m} ↔ {pl})" : "")
                 + (dim.Options is { Count: > 0 } opts ? $"  ({string.Join(" · ", opts)})" : ""));
@@ -275,7 +275,6 @@ public sealed class ModuleWorkshop : Window
             return x == 0 ? "personnel de la fiche" : $"experts {(x > 0 ? "+" : "−")}{Math.Abs(x)} %, Défense et Cohésion {(x > 0 ? "+" : "−")}{Math.Abs(x)} %";
         if (slider.Id == ModuleDesigner.Automation)
             return x == 0 ? "équipage de la fiche" : x > 0 ? $"équipage −{x} %, part de spécialistes {50 + x / 2} %" : $"équipage +{-x} %, en marins";
-        if (slider.Id == ModuleDesigner.Safety) return $"capacité −{x} % · survie à un coup au but {2 * x} % au plus (n° 874)";
         if (x == 0) return "sans effet";
         string effects = string.Join(", ", slider.Effects.Select(e => $"{(e.Percent * x >= 0 ? "+" : "−")}{Math.Abs(e.Percent * x).ToString("0", CultureInfo.InvariantCulture)} % {(_family.Property(e.Property)?.Label ?? e.Property).ToLowerInvariant()}"));
         return slider.Note is null ? effects : effects + " — " + slider.Note;
@@ -513,7 +512,7 @@ public sealed class Blueprint : Control
         var empl = new FormattedText("EMPL.", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Normal, 11, Palette.Brush(Dim));
         c.DrawText(empl, new Point(cornerBox.Center.X - empl.Width / 2, r.Top - empl.Height - 4));
         // Cotes des dimensions à droite de la case (calibre, affûts…).
-        if (s.Family.Dimensions is { Count: > 0 } cotes)
+        if (ModuleDesigner.DimensionsOf(s.Family) is { Count: > 0 } cotes)
         {
             double ax = r.Right + 18;
             c.DrawLine(thin, new Point(ax, r.Top), new Point(ax, r.Bottom));
@@ -525,6 +524,12 @@ public sealed class Blueprint : Control
                 string shown = ModuleDesigner.OptionLabel(d, s.Design)?.ToUpperInvariant() ?? SizeStepper.Show(ModuleDesigner.Dimension(d, s.Design), d.Min);
                 Text(c, $"{d.Label.ToUpperInvariant()} {shown}", ax + 10, ly, 12);
                 ly += 18;
+                // Protection (n° 1065) : cases du module et cases encaissées, sur la ligne suivante.
+                if (d.Id == ModuleDesigner.Protection && s.ProtectionCells > 0)
+                {
+                    Text(c, $"{s.Cells} CASES · ENCAISSE {s.ProtectionCells}", ax + 10, ly, 12, color: Dim);
+                    ly += 18;
+                }
             }
         }
         double gridBottom = gy0 + cell;
@@ -532,7 +537,7 @@ public sealed class Blueprint : Control
         if (s.Family.Split is { Count: > 0 } split)
         {
             var vars = new Dictionary<string, double>(StringComparer.Ordinal) { ["size"] = size };
-            foreach (var d in s.Family.Dimensions ?? []) vars[d.Id] = ModuleDesigner.Dimension(d, s.Design);
+            foreach (var d in ModuleDesigner.DimensionsOf(s.Family)) vars[d.Id] = ModuleDesigner.Dimension(d, s.Design);
             var parts = split.Select(p => (p.Label, Slots: Math.Max(0, (int)Formula.Evaluate(p.Slots, vars)))).ToList();
             double[] opacity = [0.9, 0.55, 0.3];
             double bx = gx0, by = gridBottom + 10, total = Math.Max(1, parts.Sum(p => p.Slots));
@@ -575,7 +580,7 @@ public sealed class Blueprint : Control
         // Taille et dimensions (n° 973), sous l'arc : réglage figé (n° 983), libellé au-dessus, trois par ligne.
         {
             var items = new List<(string Label, int Value, int Min, int Max)> { ("Taille (empl.)", size, 1, ModuleDesigner.MaxSize) };
-            foreach (var d in s.Family.Dimensions ?? [])
+            foreach (var d in ModuleDesigner.DimensionsOf(s.Family))
                 items.Add((ModuleDesigner.OptionLabel(d, s.Design) is { } o ? $"{d.Label} : {o}" : d.Label, ModuleDesigner.Dimension(d, s.Design), d.Min, d.Max));
             double dx = gx0, dy = arc > 0 ? center.Y + (arc >= 360 ? radius + 10 : 18) + 36 : gridBottom + 64;
             Text(c, "DIMENSIONS", dx, dy, 11, color: Dim);
@@ -668,8 +673,8 @@ public sealed class Blueprint : Control
         }
         if (s.Storage is { } store)
         {
-            Text(c, "SÉCURITÉ", tx, ty, 11, color: Dim);
-            Text(c, $"survie à un coup au but {store.SurvivalPercent} % · masse pleine {Num(store.FullMass)}", tx + 100, ty - 2, 13);
+            Text(c, "CONTENU", tx, ty, 11, color: Dim);
+            Text(c, $"masse pleine {Num(store.FullMass)}", tx + 100, ty - 2, 13);
             ty += 26;
         }
         // Alertes : sous le tableau, ou en bas à gauche quand la fiche est trop longue pour laisser place au cartouche.

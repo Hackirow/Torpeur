@@ -57,4 +57,13 @@ public class MixedDotationTests
         Assert.Equal((80.0, 40.0), (V(s, "maneuver"), V(s, "protection")));
         Assert.Equal(["roues", "lévitation"], TestData.Catalog.ModuleFamilies.Family("selfPropelled").Dimensions!.First(d => d.Id == "movement").Options);
     }
+
+    [Fact]
+    public void Ground_dotations_have_no_module_protection()
+    {
+        // La protection en cases (n° 1058, 1065) vaut pour les modules ; les dotations ont leur attribut Protection.
+        foreach (var family in TestData.Catalog.ModuleFamilies.Families.Where(f => f.Ground))
+            Assert.DoesNotContain(ModuleDesigner.DimensionsOf(family), d => d.Id == ModuleDesigner.Protection);
+        Assert.Equal(0, Sheet("mechanized").ProtectionCells);
+    }
 }

@@ -94,10 +94,10 @@ public static class ModuleCompiler
                 AmmoPerShot: 0, ShotsPerRound: 1, RoundsBetweenSalvos: 0, CanIntercept: true,
                 Charge: new RayCharge(I("accumulation"), I("transformation")));
         }
-        var module = new ModuleDef(model.Id, size, V("mass"), sheet.Crew,
-            PointsPerSlot[family.Id] * size, VolatileFamilies.Contains(family.Id) || sheet.Storage?.Volatile == true, [effect],
-            // Redondance (n° 1058) : dimension protection, 0 % par défaut tant que son coût n'est pas fixé.
-            Redundancy: ModuleDef.RedundancyOf(size));
+        // Protection (n° 1058, 1065, 1066) : les cases ajoutées comptent dans le volume et les points, et sont la redondance.
+        var module = new ModuleDef(model.Id, sheet.Cells, V("mass"), sheet.Crew,
+            PointsPerSlot[family.Id] * sheet.Cells, VolatileFamilies.Contains(family.Id) || sheet.Storage?.Volatile == true, [effect],
+            Redundancy: sheet.ProtectionCells);
         return new CompiledModel(model, sheet, module, weapon);
     }
 }
