@@ -442,7 +442,7 @@ public sealed class Blueprint : Control
     {
         ["energy"] = "ÉNERGIE ET MOBILITÉ", ["detection"] = "DÉTECTION ET PROTECTION", ["logistics"] = "LOGISTIQUE",
         ["weapons"] = "ARMES", ["management"] = "MANAGEMENT", ["crew"] = "ÉQUIPAGE ET PARASITES", ["maintenance"] = "MAINTENANCE",
-        ["infantry"] = "DOTATION · INFANTERIE", ["armored"] = "DOTATION · BLINDÉS", ["artillery"] = "DOTATION · ARTILLERIE",
+        ["infantry"] = "DOTATION · INFANTERIE", ["cavalry"] = "DOTATION · CAVALERIE", ["armored"] = "DOTATION · BLINDÉS", ["artillery"] = "DOTATION · ARTILLERIE",
     };
 
     public Blueprint()
@@ -633,14 +633,18 @@ public sealed class Blueprint : Control
             cx += 24 + Text(c, $"{label} {value}", cx + 24, ty + 1, 13) + 20;
             chips = true;
         }
-        Text(c, "RESSOURCES", tx, ty + 2, 11, color: Dim);
-        if (s.Family.Id == "generator" && s.Line("power")?.Total is { } produced) Chip("energy", $"+{Num(produced)}/round");
-        if (s.Line("energy")?.Total is { } energy) Chip("energy", $"−{Num(energy)}/round");
-        if (s.Family.Id is "generator" or "hyperdrive") Chip("condensat", Num(s.Line("consumption")?.Total));
-        if (s.Storage is { } st) Chip(st.Resource, Num(st.Capacity));
-        if (s.Storage is { Capacity: null }) Text(c, "capacité à fixer", cx, ty + 1, 13, color: Palette.Rose);
-        if (!chips) Text(c, "aucune", cx, ty, 13, color: Dim);
-        ty += 30;
+        // Dotations terrestres : la consommation est déjà au tableau, en points par compagnie (n° 1164).
+        if (!s.Family.Ground)
+        {
+            Text(c, "RESSOURCES", tx, ty + 2, 11, color: Dim);
+            if (s.Family.Id == "generator" && s.Line("power")?.Total is { } produced) Chip("energy", $"+{Num(produced)}/round");
+            if (s.Line("energy")?.Total is { } energy) Chip("energy", $"−{Num(energy)}/round");
+            if (s.Family.Id is "generator" or "hyperdrive") Chip("condensat", Num(s.Line("consumption")?.Total));
+            if (s.Storage is { } st) Chip(st.Resource, Num(st.Capacity));
+            if (s.Storage is { Capacity: null }) Text(c, "capacité à fixer", cx, ty + 1, 13, color: Palette.Rose);
+            if (!chips) Text(c, "aucune", cx, ty, 13, color: Dim);
+            ty += 30;
+        }
 
         // Bande verte, jaune, rouge (n° 861) : puissance @ distance.
         if (s.Band is { } b)

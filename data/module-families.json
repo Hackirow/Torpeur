@@ -9,6 +9,7 @@
     { "id": "maintenance", "label": "Maintenance", "ready": true },
     { "id": "crew", "label": "Équipage et parasites", "ready": true },
     { "id": "infantry", "label": "Terrestre · infanterie", "ready": true },
+    { "id": "cavalry", "label": "Terrestre · cavalerie", "ready": true },
     { "id": "armored", "label": "Terrestre · blindés", "ready": true },
     { "id": "artillery", "label": "Terrestre · artillerie", "ready": true }
   ],
@@ -448,7 +449,51 @@
         { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
         { "id": "doctrine", "label": "Doctrine", "minus": "assaut", "plus": "tenue", "effects": [ { "property": "defense", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "Infanterie d'assaut ou de ligne et de garnison (n° 1101)" },
         { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
-        { "id": "autonomy", "label": "Autonomie", "minus": "poids", "plus": "Munitions", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Munitions emportées ↔ poids (n° 1107)" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
+        { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
+      ]
+    },
+    {
+      "id": "cavalry", "label": "Escadron de cavalerie", "group": "cavalry", "arc": 0, "sectors": ["Escadron"],
+      "sailors": 50, "specialists": 8, "ground": true,
+      "decisions": "n° 1153, 1154, 1159, 1163-1166, 1170",
+      "dimensions": [
+        { "id": "speed", "label": "Vitesse", "min": 1, "max": 4, "default": 3, "note": "Manœuvre +20, poids +10 par cran ; référence 3 (n° 1166)" },
+        { "id": "scouting", "label": "Reconnaissance", "min": 1, "max": 4, "default": 3, "note": "Reconnaissance +20, Détection +10, poids +10 par cran ; référence 3 (n° 1166)" },
+        { "id": "arms", "label": "Armement", "min": 1, "max": 4, "default": 2, "note": "Feu +10, Pénétration +20, poids +10 par cran ; référence 2 (n° 1166)" },
+        { "id": "movement", "label": "Mouvement", "min": 0, "max": 1, "default": 0, "options": ["roues", "lévitation"], "note": "Roues ou Lévitation (n° 1159). Roues : Manœuvre +20 en terrain ouvert, −20 en terrain dense ; lévitation : Manœuvre +20, franchit les fleuves, Protection −10 (n° 1139)" },
+        { "id": "comms", "label": "Communications", "min": 1, "max": 4, "default": 1, "note": "Matériel de communication : initiative et commandement ; +25 % par cran (n° 1116, 1124)" },
+        { "id": "detection", "label": "Détection", "min": 1, "max": 4, "default": 1, "note": "Matériel de détection : Reconnaissance et vision ; +25 % par cran (n° 1116, 1124)" }
+      ],
+      "properties": [
+        { "id": "shock", "label": "Choc", "perSlot": 40, "aggregate": "Rate", "field": "—", "note": "n° 1163" },
+        { "id": "fire", "label": "Feu", "formula": "50 + 10 * (arms - 2)", "aggregate": "Rate", "field": "—", "note": "Porté par l'Armement (n° 1166)" },
+        { "id": "defense", "label": "Défense", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "cohesion", "label": "Cohésion", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Protège le Moral (n° 1114, 1163)" },
+        { "id": "recon", "label": "Reconnaissance", "formula": "70 + 20 * (scouting - 3)", "aggregate": "Rate", "field": "—", "note": "Portée par l'axe Reconnaissance (n° 1166)" },
+        { "id": "communications", "label": "Communications", "formula": "40 * (1 + 0.25 * (comms - 1))", "aggregate": "Rate", "field": "—", "note": "Initiative et commandement (n° 1116, 1124)" },
+        { "id": "detectionValue", "label": "Détection", "formula": "50 * (1 + 0.25 * (detection - 1)) + 10 * (scouting - 3)", "aggregate": "Rate", "field": "—", "note": "Base 50, +25 % par cran de matériel, +10 par cran de l'axe Reconnaissance (n° 1124, 1163, 1166)" },
+        { "id": "camouflage", "label": "Camouflage", "perSlot": 40, "aggregate": "Rate", "field": "—" },
+        { "id": "penetration", "label": "Pénétration", "formula": "30 + 20 * (arms - 2)", "aggregate": "Rate", "field": "—", "note": "Portée par l'Armement (n° 1166)" },
+        { "id": "protection", "label": "Protection", "formula": "30 - 10 * movement_1", "aggregate": "Rate", "field": "—", "note": "Blindage léger ; −10 en lévitation (n° 1139, 1154)" },
+        { "id": "maneuver", "label": "Manœuvre", "formula": "80 + 20 * (speed - 3) + 20 * movement_1", "aggregate": "Rate", "field": "—", "note": "Portée par la Vitesse, +20 en lévitation ; roues ±20 selon le terrain (n° 1139, 1166)" },
+        { "id": "weight", "label": "Poids", "formula": "40 + 10 * (speed + scouting + arms - 8)", "aggregate": "Rate", "field": "—", "note": "40 au réglage de référence (n° 1163, 1166)" },
+        { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "ammoCarried", "label": "Munitions emportées", "aggregate": "Rate", "field": "—", "note": "À fixer ; réglé par Endurance ↔ Vitesse (n° 1170)" },
+        { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
+        { "id": "fuelCarried", "label": "Condensat emporté", "aggregate": "Rate", "field": "—", "note": "À fixer ; réglé par Endurance ↔ Vitesse (n° 1170)" },
+        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel 60 (n° 1163) ; répartition 50 / 8 / 2 Retenu (CODE)" },
+        { "id": "price", "label": "Prix", "unit": "points", "aggregate": "Rate", "field": "—", "note": "À fixer (valeur de combat, n° 1144)" }
+      ],
+      "checks": [
+        { "formula": "8 - speed - scouting - arms", "message": "Vitesse + Reconnaissance + Armement > 8 (n° 1166)" }
+      ],
+      "scale": [],
+      "sliders": [
+        { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "n° 1105" },
+        { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
         { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
       ]
     },
@@ -484,7 +529,7 @@
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
-        { "id": "fuelCarried", "label": "Carburant emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par l'Autonomie (n° 1119, 1137)" },
+        { "id": "fuelCarried", "label": "Carburant emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par le curseur Endurance ↔ Vitesse (n° 1137, 1170)" },
         { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1123" },
         { "id": "price", "label": "Prix", "unit": "points", "formula": "8 + (5 - crewPerVehicle)", "aggregate": "Rate", "field": "—", "note": "8 points, +1 par homme retiré par véhicule (n° 1121, 1136)" }
@@ -496,7 +541,7 @@
       "sliders": [
         { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "L'assaut contre le harcèlement (n° 1105)" },
         { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
-        { "id": "autonomy", "label": "Autonomie", "minus": "poids", "plus": "réserves", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Carburant et Munitions emportés ↔ poids (n° 1119)" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "fuelCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
         { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
       ]
     },
@@ -543,7 +588,7 @@
         { "id": "reach", "label": "Portée ↔ Puissance", "minus": "Puissance", "plus": "Portée", "effects": [ { "property": "fire", "percent": -1 } ], "note": "Portée 2, 3, 3, 4, 4 cases ; Puissance (Feu) en sens inverse (n° 1129, 1162)" },
         { "id": "posture", "label": "Posture", "minus": "Choc", "plus": "Feu", "effects": [ { "property": "fire", "percent": 1 }, { "property": "shock", "percent": -1 } ], "note": "n° 1105" },
         { "id": "lightening", "label": "Allègement", "minus": "poids", "plus": "Protection", "effects": [ { "property": "protection", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1106" },
-        { "id": "autonomy", "label": "Autonomie", "minus": "poids", "plus": "Munitions", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "n° 1107" },
+        { "id": "endurance", "label": "Endurance ↔ Vitesse", "minus": "Vitesse", "plus": "Endurance", "effects": [ { "property": "ammoCarried", "percent": 1 }, { "property": "weight", "percent": 1 } ], "note": "Ressources emportées ↔ poids : durer, ou rester rapide et dépendre du Train (n° 1170)" },
         { "id": "discretion", "label": "Discrétion", "minus": "Protection", "plus": "Camouflage", "effects": [ { "property": "camouflage", "percent": 1 }, { "property": "protection", "percent": -1 } ], "note": "n° 1107" }
       ]
     }
