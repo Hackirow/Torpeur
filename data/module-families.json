@@ -824,9 +824,9 @@
       ]
     },
     {
-      "id": "hq", "label": "Compagnie de QG", "group": "support", "arc": 0, "sectors": ["Compagnie"],
+      "id": "signal", "label": "Compagnie de Signal (SIG)", "group": "support", "arc": 0, "sectors": ["Compagnie"],
       "sailors": 80, "specialists": 18, "ground": true,
-      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172",
+      "decisions": "n° 1148, 1149, 1153, 1159, 1164, 1167-1172, 1174",
       "dimensions": [
         { "id": "capacity", "label": "Capacité (radio)", "min": 1, "max": 4, "default": 3, "note": "+4 compagnies au TOE par cran ; référence 3 = 16 compagnies, un régiment (n° 1167, 1172)" },
         { "id": "quality", "label": "Qualité", "min": 1, "max": 4, "default": 3, "note": "Qualité du commandement +10 % par cran ; référence 3 = 50 % (Retenu CODE, n° 1172)" },
