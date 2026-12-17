@@ -52,8 +52,8 @@ public class ModuleCompilerTests
         var shield = C.Module("deflector.ref").EffectsOf<Shield>().Single();
         Assert.Equal((10, 2, 3), (shield.Stock, shield.Regen, shield.Energy));
         // Capacité de la fiche, sans sécurité depuis la redondance commune (n° 1055, 1065).
-        Assert.Equal(new Storage(StockKind.Ammo, 100), C.Module("rack.ammo.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Ordnance, 10), C.Module("rack.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Ammo, 1000), C.Module("rack.ammo.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Ordnance, 100), C.Module("rack.ref").EffectsOf<Storage>().Single());
         Assert.Equal(new Storage(StockKind.Rations, 100), C.Module("store.rations.ref").EffectsOf<Storage>().Single());
         Assert.Equal(new Storage(StockKind.Kits, 100), C.Module("store.kits.ref").EffectsOf<Storage>().Single());
         Assert.Equal(StockKind.Fuel, C.Module("tank.ref").EffectsOf<Storage>().Single().Kind);

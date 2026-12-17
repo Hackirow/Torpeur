@@ -20,7 +20,7 @@ public class ArtilleryDotationTests
         // Manœuvre 30, poids 60, Cohésion 50, Communications et Détection 40 ; 64/14/2 ; 1 point de munitions par compagnie (n° 1164), 10 condensat par mouvement (n° 1201), 80 rations par tour, 1 par homme (n° 1199), 10 munitions emportées.
         var s = Sheet();
         Assert.Empty(s.Issues);
-        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 20, 30, 60, 50, 40, 40, 80, 1, 10, 10, 2 },
+        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 20, 30, 60, 50, 40, 40, 80, 10, 100, 10, 2 },
             new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerCombat", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
         Assert.Equal((64, 14), (s.Sailors, s.Specialists));
         Assert.Null(s.Line("parts")); // n° 1141
@@ -53,7 +53,7 @@ public class ArtilleryDotationTests
         Assert.Contains(Sheet(dims: [("specialty", 2)]).Issues, i => i.Contains("Saturation"));
         var rockets = Sheet(dims: [("specialty", 2)], sliders: [("aim", 2)]);
         Assert.Empty(rockets.Issues);
-        Assert.Equal(1.0, V(rockets, "ammoPerCombat")); // 3 munitions suspendues (n° 1164)
+        Assert.Equal(10.0, V(rockets, "ammoPerCombat")); // 3 munitions suspendues (n° 1164)
         Assert.Equal(["obusier", "mortier", "lance-roquettes"], Family.Dimensions!.First(d => d.Id == "specialty").Options);
     }
 }

@@ -7,7 +7,7 @@
     { "id": "infirmary.mk1", "volume": 1, "mass": 1, "crew": 2, "points": 2, "effects": [ { "kind": "Infirmary", "energy": 1 } ] },
     { "id": "damagecontrol.mk1", "volume": 1, "mass": 1, "crew": 3, "points": 3, "effects": [ { "kind": "DamageControl", "impulsesPerRepair": 3, "energy": 1 } ] },
     { "id": "reactor.mk1", "volume": 2, "mass": 4, "crew": 3, "points": 8, "effects": [ { "kind": "EnergyProduction", "amount": 24 } ] },
-    { "id": "fueltank.mk1", "volume": 1, "mass": 2, "crew": 0, "points": 1, "volatile": true, "effects": [ { "kind": "Storage", "stock": "Fuel", "capacity": 20 } ] },
+    { "id": "fueltank.mk1", "volume": 1, "mass": 2, "crew": 0, "points": 1, "volatile": true, "effects": [ { "kind": "Storage", "stock": "Fuel", "capacity": 1000 } ] },
     { "id": "thruster.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 3, "effects": [ { "kind": "Thrust", "amount": 10, "energy": 2 } ] },
     { "id": "stationdrive.mk1", "volume": 2, "mass": 4, "crew": 1, "points": 6, "effects": [ { "kind": "StationDrive", "power": 20, "energy": 6 } ] },
     { "id": "hyperdrive.light", "volume": 3, "mass": 4, "crew": 2, "points": 12, "effects": [ { "kind": "HyperDrive", "maxMass": 60 } ] },
