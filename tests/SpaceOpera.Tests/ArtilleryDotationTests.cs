@@ -17,10 +17,10 @@ public class ArtilleryDotationTests
     public void Medium_towed_battery_matches_level_zero_values()
     {
         // n° 1131 : portée 3, Choc 10, Feu 80, Défense 30, Reco 20, Camouflage 40, Pénétration 50, Protection 20 (Destruction retirée, n° 1162),
-        // Manœuvre 30, poids 60, Cohésion 50, Communications et Détection 40 ; 64/14/2 ; 1 point de munitions et de condensat par compagnie (n° 1164), 80 rations par tour, 1 par homme (n° 1199), 10 munitions emportées.
+        // Manœuvre 30, poids 60, Cohésion 50, Communications et Détection 40 ; 64/14/2 ; 1 point de munitions par compagnie (n° 1164), 10 condensat par mouvement (n° 1201), 80 rations par tour, 1 par homme (n° 1199), 10 munitions emportées.
         var s = Sheet();
         Assert.Empty(s.Issues);
-        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 20, 30, 60, 50, 40, 40, 80, 1, 10, 1, 2 },
+        Assert.Equal(new double[] { 3, 10, 80, 30, 20, 40, 50, 20, 30, 60, 50, 40, 40, 80, 1, 10, 10, 2 },
             new[] { "range", "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations", "ammoPerCombat", "ammoCarried", "fuelPerMove", "officers" }.Select(id => V(s, id)));
         Assert.Equal((64, 14), (s.Sailors, s.Specialists));
         Assert.Null(s.Line("parts")); // n° 1141

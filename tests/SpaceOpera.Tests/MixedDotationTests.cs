@@ -21,7 +21,7 @@ public class MixedDotationTests
     [InlineData("assaultTroops", new double[] { 70, 60, 70, 30, 50, 40, 30, 20, 40, 70, 2 }, 100)]
     public void Reference_setting_matches_the_starting_values(string family, double[] expected, double rations)
     {
-        // n° 1165 : curseurs au centre ; Communications et Détection 40 ; 1 point de munitions et de condensat ; 1 ration par homme et par tour (n° 1199).
+        // n° 1165 : curseurs au centre ; Communications et Détection 40 ; 1 point de munitions, 10 condensat par mouvement motorisé (n° 1201) ; 1 ration par homme et par tour (n° 1199).
         var s = Sheet(family);
         Assert.Empty(s.Issues);
         Assert.Equal(expected, Attributes.Select(id => V(s, id)));
@@ -31,7 +31,7 @@ public class MixedDotationTests
     [Fact]
     public void Only_motorized_mixed_dotations_burn_condensate()
     {
-        Assert.Equal(1.0, V(Sheet("mechanized"), "fuelPerMove"));
+        Assert.Equal(10.0, V(Sheet("mechanized"), "fuelPerMove")); // n° 1201
         Assert.Null(Sheet("assaultTroops").Line("fuelPerMove")); // INF+ART reste à la Marche (n° 1159, 1165)
         Assert.Null(TestData.Catalog.ModuleFamilies.Family("assaultTroops").Dimensions!.FirstOrDefault(d => d.Id == "movement"));
     }
