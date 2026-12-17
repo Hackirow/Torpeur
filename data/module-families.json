@@ -22,7 +22,7 @@
       "properties": [
         { "id": "power", "label": "Puissance", "unit": "charges/impulse", "perSlot": 12, "field": "Génération" },
         { "id": "storage", "label": "Stockage", "unit": "charges", "perSlot": 6, "field": "Accumulation" },
-        { "id": "consumption", "label": "Consommation", "unit": "condensat/heure", "perSlot": 5, "field": "Génération", "note": "À pleine puissance, au prorata de la puissance produite ; un croiseur tient 72 h (n° 795). Échelle CODE + TEST du 17/12, rapport TEST n° 11" },
+        { "id": "consumption", "label": "Consommation", "unit": "condensat/step", "perSlot": 5, "field": "Génération", "note": "À pleine puissance, au prorata de la puissance produite ; un croiseur tient un engagement de 3 cycles (n° 1224). Échelle CODE + TEST du 17/12, rapport TEST n° 11" },
         { "id": "signature", "label": "Signature", "sameAs": "power", "factor": 0.1, "note": "Production ÷ 10 (n° 964)" },
         { "id": "explosion", "label": "Risque d'explosion", "unit": "indice", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "Croît avec l'énergie stockée (n° 793)" },
         { "id": "mass", "label": "Masse", "perSlot": 2 }
@@ -218,7 +218,7 @@
       ],
       "checks": [ { "formula": "10 - payloadShare - propulsionShare", "message": "Missile : charge et propulsion dépassent 10 points par emplacement de calibre (n° 968)" } ],
       "properties": [
-        { "id": "salvo", "label": "Missiles par salve", "formula": "mounts", "aggregate": "Rate", "field": "—" },
+        { "id": "salvo", "label": "Missiles par salve", "formula": "tubes", "aggregate": "Rate", "field": "—", "note": "Une salve = un missile par tube (n° 1211)" },
         { "id": "reload", "label": "Rechargement", "unit": "impulses par salve", "perSlot": 2, "aggregate": "Rate", "note": "n° 918" },
         { "id": "links", "label": "Liaisons", "unit": "missiles suivis", "formula": "links", "aggregate": "Rate", "field": "—", "note": "n° 917, 975" },
         { "id": "lock", "label": "Conduite de tir", "unit": "%", "perSlot": 70, "aggregate": "Rate", "note": "n° 968" },

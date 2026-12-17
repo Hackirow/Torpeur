@@ -10,27 +10,28 @@ public class AutonomyTests
     [Fact]
     public void Generator_burn_follows_the_power_produced()
     {
-        // Rapport TEST n° 11 : 5 condensat par emplacement de 12 charges et par heure, au prorata de la puissance.
-        Assert.Equal(30, Autonomy.FuelPerHour(72));
-        Assert.Equal(27.6, Autonomy.FuelPerHour(72 * 0.92), 6);
+        // Rapport TEST n° 11 : 5 condensat par emplacement de 12 charges et par step, au prorata de la puissance.
+        Assert.Equal(30, Autonomy.FuelPerStep(72));
+        Assert.Equal(27.6, Autonomy.FuelPerStep(72 * 0.92), 6);
     }
 
     [Fact]
     public void A_cruiser_holds_a_full_engagement_on_its_tanks()
     {
-        // n° 795 : un croiseur tient 72 h sur ses réservoirs, à la puissance mesurée en bataille (92 % du maximum).
+        // n° 1224 : un croiseur tient un engagement complet de 3 cycles (60 steps) sur ses réservoirs, à pleine puissance.
         var cruiser = Autonomy.Of(C, "cruiser.ref1");
-        Assert.NotNull(cruiser.GeneratorHours);
-        Assert.True(cruiser.GeneratorHours / 0.92 >= 72, $"{cruiser.GeneratorHours} h à pleine puissance");
+        Assert.NotNull(cruiser.GeneratorSteps);
+        Assert.True(cruiser.GeneratorSteps >= Autonomy.EngagementSteps, $"{cruiser.GeneratorSteps} steps à pleine puissance");
     }
 
     [Fact]
     public void Net_sorties_keep_the_generator_fed_for_a_full_engagement()
     {
-        // Remarque de TEST : le générateur puise dans le même réservoir. carrier.ref2 : (6 000 − 2 160) ÷ 220 = 17,5 sorties.
+        // Remarque de TEST : le générateur puise dans le même réservoir. carrier.ref2 : (6 000 − 60 × 30) ÷ 220 = 19,1 sorties.
         var carrier = Autonomy.Of(C, "carrier.ref2");
-        Assert.Equal(17.5, carrier.NetSorties!.Value, 1);
-        Assert.Equal(0, Autonomy.Of(C, "carrier.ref1").NetSorties);
+        Assert.Equal(19.1, carrier.NetSorties!.Value, 1);
+        // carrier.ref1 : (2 000 − 1 800) ÷ 240 = 0,8, soit moins d'une sortie complète après un engagement.
+        Assert.True(Autonomy.Of(C, "carrier.ref1").NetSorties < 1);
     }
 
     [Fact]
@@ -38,7 +39,7 @@ public class AutonomyTests
     {
         foreach (var line in Autonomy.Of(C))
         {
-            Assert.True(line.CannonRounds is null || line.Ammo > 0, line.DesignId);
+            Assert.True(line.CannonImpulses is null || line.Ammo > 0, line.DesignId);
             Assert.True(line.FullSorties is null || line.FullSorties > 0, line.DesignId);
         }
     }
