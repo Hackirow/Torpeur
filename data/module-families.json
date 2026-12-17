@@ -148,10 +148,10 @@
       "sailors": 1, "specialists": 0, "decisions": "n° 877-878, 884, 916, 1026", "glossaryKey": "module.rack",
       "storage": { "resource": "munitions", "choices": [
         { "resource": "munitions", "perSlot": 1000, "volatile": true },
-        { "resource": "ordonnance", "perSlot": 10, "volatile": true }
+        { "resource": "ordonnance", "perSlot": 100, "volatile": true }
       ] },
       "properties": [
-        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "Munitions 1 000 (Échelle CODE + TEST du 17/12, rapport TEST n° 11) ou ordonnance 10 par emplacement, ressource choisie à la conception (n° 878, 1026)" },
+        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "Munitions 1 000 (Échelle CODE + TEST du 17/12, rapport TEST n° 11) ou ordonnance 100 (rapport de 10 pour 1 gardé, n° 878, 884, 1211) par emplacement, ressource choisie à la conception (n° 878, 1026)" },
         { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—" }
       ],
       "scale": [], "sliders": []
