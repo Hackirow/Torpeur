@@ -27,7 +27,7 @@ public sealed class ModuleState
     public int Charge { get; set; }
     /// <summary>Atelier : centièmes de case réparée en attente, et centièmes de pièce dus (n° 1040).</summary>
     public int RepairCarry { get; set; }
-    public int PartsCarry { get; set; }
+    public int KitsCarry { get; set; }
     /// <summary>Module volatil qui a explosé : détruit, seul le chantier le refait (n° 1035, 1041, 1055).</summary>
     public bool Exploded { get; set; }
     /// <summary>Contenu d'une soute ou d'un réservoir.</summary>

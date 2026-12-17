@@ -318,13 +318,13 @@ public class ModuleDesignerTests
     [Fact]
     public void Storage_resource_is_chosen_at_design_time()
     {
-        // n° 1026 : le Rack porte munitions (100) ou ordonnance (10), le Magasin vivres ou pièces (100), une ressource par modèle.
+        // n° 1026 : le Rack porte munitions (100) ou ordonnance (10), le Magasin rations ou kits (100), une ressource par modèle.
         var ammo = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "munitions" });
         var ordnance = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "ordonnance" });
         Assert.Equal(("munitions", 100.0), (ammo.Storage!.Resource, ammo.Storage.Capacity!.Value));
         Assert.Equal(("ordonnance", 10.0), (ordnance.Storage!.Resource, ordnance.Storage.Capacity!.Value));
         Assert.True(ammo.Storage.Volatile);
-        var parts = ModuleDesigner.Compute(Family("store"), Design("store", 2) with { Resource = "pieces" });
+        var parts = ModuleDesigner.Compute(Family("store"), Design("store", 2) with { Resource = "kits" });
         Assert.Equal(200, parts.Storage!.Capacity);
         Assert.False(parts.Storage.Volatile);
         Assert.Equal("rations", ModuleDesigner.Compute(Family("store"), Design("store", 1)).Storage!.Resource);

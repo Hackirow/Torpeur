@@ -430,7 +430,7 @@ public sealed class Blueprint : Control
         ["munitions"] = (Color.Parse("#7E2419"), "Munitions", "mun"),
         ["ordonnance"] = (Color.Parse("#1F4A8F"), "Ordonnance", "ord"),
         ["rations"] = (Color.Parse("#1E6B3F"), "Vivres", "rat"),
-        ["pieces"] = (Color.Parse("#7A5230"), "Pièces", "pie"),
+        ["kits"] = (Color.Parse("#7A5230"), "Kits", "pie"),
         ["civil"] = (Color.Parse("#F39C34"), "Ressources civiles", "bie"),
     };
 

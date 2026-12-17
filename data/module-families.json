@@ -161,10 +161,10 @@
       "sailors": 1, "specialists": 0, "decisions": "n° 1026, 1029-1031, 1037",
       "storage": { "resource": "rations", "choices": [
         { "resource": "rations", "perSlot": 100 },
-        { "resource": "pieces", "perSlot": 100 }
+        { "resource": "kits", "perSlot": 100 }
       ] },
       "properties": [
-        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "100 rations (1 ration = 1 homme pendant 1 tour, n° 1199) ou 100 pièces (n° 1030) par emplacement (n° 1031)" },
+        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "100 rations (1 ration = 1 homme pendant 1 tour, n° 1199) ou 100 kits (n° 1030, 1190) par emplacement (n° 1031)" },
         { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—", "note": "Comme le réservoir (n° 1026) ; masse et équipage Retenu (CODE)" }
       ],
       "scale": [], "sliders": []
@@ -324,15 +324,15 @@
         { "id": "repairSize", "label": "Taille des réparations", "min": 0, "max": 1, "default": 0, "options": ["légère", "lourde"], "note": "Légère : pannes et cases endommagées ; lourde : aussi un module entier endommagé ; un module détruit revient au chantier (n° 1041)" }
       ],
       "properties": [
-        { "id": "upkeep", "label": "Entretien", "unit": "modules suivis", "perSlot": 5, "note": "Au-delà, l'usure coûte double en pièces (n° 1040, 1042, 1045)" },
+        { "id": "upkeep", "label": "Entretien", "unit": "modules suivis", "perSlot": 5, "note": "Au-delà, l'usure coûte double en kits (n° 1040, 1042, 1045)" },
         { "id": "cadence", "label": "Cadence", "unit": "cases/round", "perSlot": 1, "note": "n° 1040, 1045" },
-        { "id": "consumption", "label": "Consommation", "unit": "pièces/case", "perSlot": 1, "aggregate": "Rate", "note": "n° 1040, 1045" },
-        { "id": "flow", "label": "Flux de pièces", "unit": "pièces/round", "formula": "cadence * consumption", "aggregate": "Rate", "note": "Cadence × consommation, sans valeur propre (n° 1037, 1040)" },
+        { "id": "consumption", "label": "Consommation", "unit": "kits/case", "perSlot": 1, "aggregate": "Rate", "note": "n° 1040, 1045, 1190" },
+        { "id": "flow", "label": "Flux de kits", "unit": "kits/round", "formula": "cadence * consumption", "aggregate": "Rate", "note": "Cadence × consommation, sans valeur propre (n° 1037, 1040)" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [],
       "sliders": [
-        { "id": "pace", "label": "Spécialisation", "minus": "efficience", "plus": "cadence", "effects": [ { "property": "cadence", "percent": 1 }, { "property": "consumption", "percent": 1 } ], "note": "Plus de cases par round contre plus de pièces par case (n° 1041)" }
+        { "id": "pace", "label": "Spécialisation", "minus": "efficience", "plus": "cadence", "effects": [ { "property": "cadence", "percent": 1 }, { "property": "consumption", "percent": 1 } ], "note": "Plus de cases par round contre plus de kits par case (n° 1041)" }
       ]
     },
     {

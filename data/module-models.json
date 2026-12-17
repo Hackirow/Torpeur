@@ -11,7 +11,7 @@
     { "id": "rack.ammo.ref", "family": "rack", "name": "Rack à munitions de référence", "size": 1, "resource": "munitions", "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "rack.ref", "family": "rack", "name": "Rack à ordonnance de référence", "size": 1, "resource": "ordonnance", "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "store.rations.ref", "family": "store", "name": "Magasin à vivres de référence", "size": 1, "resource": "rations", "designer": "Bureau d'études de référence", "date": "tranche 1" },
-    { "id": "store.parts.ref", "family": "store", "name": "Magasin à pièces de référence", "size": 1, "resource": "pieces", "designer": "Bureau d'études de référence", "date": "tranche 1" },
+    { "id": "store.kits.ref", "family": "store", "name": "Magasin à kits de référence", "size": 1, "resource": "kits", "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "cannon.heavy.ref", "family": "cannon", "name": "Canon lourd de référence", "size": 2, "dimensions": { "calibre": 4, "mounts": 1 }, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "ray.ref", "family": "ray", "name": "Rayon de référence", "size": 2, "designer": "Bureau d'études de référence", "date": "tranche 1" },
     { "id": "workshop.ref", "family": "workshop", "name": "Atelier de référence", "size": 1, "designer": "Bureau d'études de référence", "date": "tranche 1" },

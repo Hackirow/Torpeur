@@ -15,9 +15,9 @@ public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, ModuleD
 /// Correspondances Retenu (CODE), valeurs de départ :
 /// générateur → production (puissance) ; propulseur → poussée et énergie ; senseur → force = puissance ÷ 10 ;
 /// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 50 (le moteur compte
-/// encore les brouilleurs servis) ; réservoir → condensat ; Rack → munitions ou ordonnance, Magasin → vivres ou pièces, selon la ressource choisie (n° 1026) ;
+/// encore les brouilleurs servis) ; réservoir → condensat ; Rack → munitions ou ordonnance, Magasin → rations ou kits, selon la ressource choisie (n° 1026) ;
 /// canon → arme à coups = affûts, dégâts et portée par calibre, précision ÷ 100, chute 0,5 (n° 890), munition = calibre par coup ;
-/// atelier → réparation au combat (cadence, consommation de pièces, taille des réparations) ;
+/// atelier → réparation au combat (cadence, consommation de kits, taille des réparations) ;
 /// rayon → arme à charge (accumulation, transformation, valeurs par unité de charge, n° 925-932) ;
 /// tout canon et tout rayon intercepte missiles et parasites (n° 916 : chaque missile en vol est une cible pour les canons et les rayons).
 /// Volatils : générateur (n° 575), réservoir, Rack (n° 723, 1026). Le stock d'énergie du générateur n'est pas encore lu par le moteur.
@@ -35,7 +35,7 @@ public static class ModuleCompiler
     public static readonly IReadOnlyDictionary<string, StockKind> StockOf = new SortedDictionary<string, StockKind>(StringComparer.Ordinal)
     {
         ["condensat"] = StockKind.Fuel, ["munitions"] = StockKind.Ammo, ["ordonnance"] = StockKind.Ordnance,
-        ["rations"] = StockKind.Rations, ["pieces"] = StockKind.Parts,
+        ["rations"] = StockKind.Rations, ["kits"] = StockKind.Kits,
     };
 
     /// <summary>Points de valeur par emplacement (n° 1018, 1025, À équilibrer).</summary>
