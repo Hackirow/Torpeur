@@ -20,7 +20,7 @@ public class ModuleDesignerTests
         Assert.Equal(12, sheet.Line("storage")!.Total);
         Assert.Equal(4, sheet.Line("mass")!.Total);
         Assert.Equal(4, sheet.Crew);
-        Assert.Null(sheet.Line("consumption")!.Total); // à fixer (n° 795)
+        Assert.Equal(10, sheet.Line("consumption")!.Total); // 5 condensat par emplacement et par heure (n° 795, rapport TEST n° 11)
         Assert.Empty(sheet.Issues);
     }
 
@@ -115,7 +115,7 @@ public class ModuleDesignerTests
     {
         // n° 972 : sans choix, cran neutre ; la protection vaut 0 % (n° 1066), la capacité est celle de la fiche.
         var tank = ModuleDesigner.Compute(Family("tank"), Design("tank", 1));
-        Assert.Equal(100, tank.Storage!.Capacity);
+        Assert.Equal(1000, tank.Storage!.Capacity);
         Assert.Equal(0, tank.ProtectionCells);
         Assert.Equal(24, ModuleDesigner.Compute(Family("generator"), Design("generator", 2)).Line("power")!.Total);
     }
@@ -321,7 +321,7 @@ public class ModuleDesignerTests
         // n° 1026 : le Rack porte munitions (100) ou ordonnance (10), le Magasin rations ou kits (100), une ressource par modèle.
         var ammo = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "munitions" });
         var ordnance = ModuleDesigner.Compute(Family("rack"), Design("rack", 1) with { Resource = "ordonnance" });
-        Assert.Equal(("munitions", 100.0), (ammo.Storage!.Resource, ammo.Storage.Capacity!.Value));
+        Assert.Equal(("munitions", 1000.0), (ammo.Storage!.Resource, ammo.Storage.Capacity!.Value));
         Assert.Equal(("ordonnance", 10.0), (ordnance.Storage!.Resource, ordnance.Storage.Capacity!.Value));
         Assert.True(ammo.Storage.Volatile);
         var parts = ModuleDesigner.Compute(Family("store"), Design("store", 2) with { Resource = "kits" });

@@ -25,7 +25,7 @@ public class MixedDotationTests
         var s = Sheet(family);
         Assert.Empty(s.Issues);
         Assert.Equal(expected, Attributes.Select(id => V(s, id)));
-        Assert.Equal((40.0, 40.0, rations, 1.0), (V(s, "communications"), V(s, "detectionValue"), V(s, "rations"), V(s, "ammoPerCombat")));
+        Assert.Equal((40.0, 40.0, rations, 10.0), (V(s, "communications"), V(s, "detectionValue"), V(s, "rations"), V(s, "ammoPerCombat")));
     }
 
     [Fact]

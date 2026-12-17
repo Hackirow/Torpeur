@@ -21,12 +21,12 @@ public class ArmoredDotationTests
         var s = Sheet();
         Assert.Empty(s.Issues);
         Assert.Null(s.Line("carried")); // Emport retiré (n° 1160)
-        Assert.Equal(new double[] { 80, 50, 50, 50, 40, 20, 60, 60, 60, 80, 1, 10, 10, 50, 2 },
+        Assert.Equal(new double[] { 80, 50, 50, 50, 40, 20, 60, 60, 60, 80, 10, 100, 10, 50, 2 },
             new[] { "shock", "fire", "defense", "cohesion", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "ammoPerCombat", "ammoCarried", "fuelPerMove", "rations", "officers" }.Select(id => V(s, id)));
         Assert.Equal((40, 8), (s.Sailors, s.Specialists));
         Assert.Equal("chenilles", ModuleDesigner.OptionLabel(Family.Dimensions!.First(d => d.Id == "movement"), s.Design));
         // n° 1136, 1137 : 8 points, 10 de condensat emporté ; plus de pièces sur les dotations (n° 1141).
-        Assert.Equal((8.0, 10.0), (V(s, "value"), V(s, "fuelCarried")));
+        Assert.Equal((8.0, 100.0), (V(s, "value"), V(s, "fuelCarried"))); // 10 mouvements (rapport TEST n° 11)
         Assert.Null(s.Line("parts"));
     }
 

@@ -49,9 +49,9 @@ public class SupportDotationTests
     [Fact]
     public void The_train_transports_two_points_per_notch()
     {
-        // n° 1169, 1172 : Vitesse Manœuvre +20, Transport +2 points de chaque ressource, Protection +20.
+        // n° 1169, 1172, 1207 : Vitesse Manœuvre +20, Transport +200 rations, munitions et condensat, +2 kits, Protection +20.
         var s = Sheet("train", [("speed", 2), ("transport", 4), ("plating", 2)]);
-        Assert.Equal(new double[] { 12, 12, 12, 12 }, new[] { "rationsTransported", "ammoTransported", "fuelTransported", "kitsTransported" }.Select(id => V(s, id)));
+        Assert.Equal(new double[] { 1200, 1200, 1200, 12 }, new[] { "rationsTransported", "ammoTransported", "fuelTransported", "kitsTransported" }.Select(id => V(s, id)));
         Assert.Equal((40.0, 20.0), (V(s, "maneuver"), V(s, "protection")));
         Assert.Contains(Sheet("train", [("plating", 3)]).Issues, i => i.Contains("> 8"));
     }
