@@ -52,6 +52,54 @@ public class EnergyDetectionTests
     }
 
     [Fact]
+    public void Generator_burns_condensate_in_proportion_to_the_power_produced()
+    {
+        // Rapport TEST n° 11 : 5 condensat par emplacement de 12 charges et par step. Croiseur : 72 charges, soit 30 par step.
+        var ship = Ship(0, "cruiser.ref1", 0, Vec2.Zero);
+        var state = State(ship);
+        var rules = new BattleRules();
+        int before = Energy.FuelOf(ship);
+        for (int i = 0; i < UniversalClock.ImpulsesPerStep; i++) rules.Step(state, [], new BattleJournal());
+        Assert.Equal(30, before - Energy.FuelOf(ship));
+        Assert.False(ship.GeneratorDry);
+    }
+
+    [Fact]
+    public void A_dry_generator_cuts_every_module_that_needs_energy_and_keeps_the_speed()
+    {
+        // n° 1232 : sans condensat, tout module qui demande de l'énergie est inopérant ; le vaisseau garde son inertie (n° 787).
+        var ship = Ship(0, "escort.ref1", 0, Vec2.Zero);
+        var state = State(ship);
+        var rules = new BattleRules();
+        rules.Step(state, [new SetThrust(ship.Id, 1, 0)], new BattleJournal());
+        var speed = ship.Velocity;
+        Assert.True(speed.X > 0);
+
+        foreach (var tank in ship.Modules.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Fuel))) tank.Stock = 0;
+        var journal = new BattleJournal();
+        rules.Step(state, [new SetThrust(ship.Id, 1, 0)], journal);
+        Assert.True(ship.GeneratorDry);
+        Assert.Equal(0, ship.EnergyProduced);
+        Assert.Equal(0, ship.Thrust);
+        Assert.DoesNotContain(ship.Modules, m => m.Powered && m.Def.EnergyDemand > 0);
+        Assert.Equal(speed, ship.Velocity);
+        Assert.Single(journal.Events, e => e.Type == "GeneratorDry");
+
+        // Signalé une seule fois, à l'impulse de l'arrêt.
+        var next = new BattleJournal();
+        rules.Step(state, [], next);
+        Assert.DoesNotContain(next.Events, e => e.Type == "GeneratorDry");
+    }
+
+    [Fact]
+    public void Every_reference_design_carries_condensate_for_a_one_cycle_engagement()
+    {
+        // n° 1223 : un engagement dure au moins 1 cycle (20 steps). Aucun plan de référence ne part à sec.
+        foreach (var line in Autonomy.Of(TestData.Catalog))
+            Assert.True(line.GeneratorSteps >= UniversalClock.StepsPerCycle, $"{line.DesignId} : {line.GeneratorSteps} steps");
+    }
+
+    [Fact]
     public void Propulsion_is_served_before_sensors()
     {
         var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);

@@ -34,6 +34,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -127,6 +130,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -941,6 +947,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -967,6 +976,9 @@
             },
             {
               "module": "bridge.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -990,6 +1002,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1071,6 +1086,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1097,6 +1115,9 @@
             },
             {
               "module": "bridge.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1120,6 +1141,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1207,6 +1231,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1234,6 +1261,9 @@
             },
             {
               "module": "bridge.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1258,6 +1288,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
