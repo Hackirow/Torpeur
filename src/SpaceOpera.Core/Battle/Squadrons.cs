@@ -15,7 +15,7 @@ public sealed class SquadronState
     public required SideId Side { get; init; }
     public Mission Mission { get; set; } = Mission.Engage;
     public Posture Posture { get; set; } = Posture.Balanced;
-    /// <summary>Émission de l'escadre (n° 752), recopiée sur ses vaisseaux au début de chaque round.</summary>
+    /// <summary>Émission de l'escadre (n° 752), recopiée sur ses vaisseaux au début de chaque impulse.</summary>
     public Emission Emission { get; set; } = Emission.Normal;
     public Maneuver Maneuver { get; set; } = Maneuver.Close;
     /// <summary>
@@ -60,20 +60,20 @@ public sealed class SquadronState
     /// <summary>Pavillon connu au dernier entretien : sa perte donne un jet de succession.</summary>
     public ShipId? Flagship { get; set; }
     public int LostAtLastRoll { get; set; }
-    public int LastRollRound { get; set; } = -1;
+    public int LastRollImpulse { get; set; } = -1;
     public Moves.MoveOutcome? LastOutcome => LastResult?.Outcome;
-    /// <summary>Dernier jet de commandement, réutilisé pour un second ordre du même round.</summary>
+    /// <summary>Dernier jet de commandement, réutilisé pour un second ordre de la même impulse.</summary>
     public Moves.MoveResult? LastResult { get; set; }
     /// <summary>Départage gagné contre les poursuivants : l'escadre peut sortir (n° 651).</summary>
     public bool EscapeGranted { get; set; }
-    /// <summary>Après un départage perdu, round à partir duquel l'escadre peut retenter de sortir.</summary>
-    public int NextContestRound { get; set; }
-    /// <summary>Round où l'escadre n'a pas l'initiative (compromis d'un chef prudent).</summary>
-    public int InitiativeLostRound { get; set; } = -1;
-    /// <summary>Ordres retardés par un échec : ils passent au round suivant sans nouveau jet.</summary>
+    /// <summary>Après un départage perdu, impulse à partir duquel l'escadre peut retenter de sortir.</summary>
+    public int NextContestImpulse { get; set; }
+    /// <summary>Impulse où l'escadre n'a pas l'initiative (compromis d'un chef prudent).</summary>
+    public int InitiativeLostImpulse { get; set; } = -1;
+    /// <summary>Ordres retardés par un échec : ils passent a l'impulse suivante sans nouveau jet.</summary>
     public List<ISquadronCommand> Delayed { get; set; } = [];
 
-    /// <summary>Malus de dépassement de commandement du round (n° 148), fixé au début de la phase 1.</summary>
+    /// <summary>Malus de dépassement de commandement de l'impulse (n° 148), fixé au début de la phase 1.</summary>
     public int OverflowPercent { get; set; }
 
     /// <summary>Capacité de chaque rang de parasites, tirée de la doctrine (n° 710).</summary>
@@ -102,7 +102,7 @@ public static class Squadrons
 {
     /// <summary>
     /// Recopie la doctrine de chaque escadre sur ses vaisseaux et fixe son malus de dépassement de commandement
-    /// pour le round (début de la phase 1).
+    /// pour l'impulse (début de la phase 1).
     /// </summary>
     public static void PushDoctrine(BattleState state, IReadOnlyList<ShipState> ships)
     {
@@ -122,7 +122,7 @@ public static class Squadrons
     /// Entretien : pertes en points (vaisseaux détruits ou épaves), Cohésion et jets de commandement hors ordres
     /// (passage sous 50, succession au pavillon, n° 645). Rupture quand les pertes dépassent strictement le risque
     /// accepté, ou repli sous 25 et débandade sous 5 de Cohésion, automatiques (n° 646). Une escadre rompue passe
-    /// en Disengage, sans commande à part. Un échec hors ordre fait perdre l'initiative au round suivant (Retenu CODE).
+    /// en Disengage, sans commande à part. Un échec hors ordre fait perdre l'initiative a l'impulse suivante (Retenu CODE).
     /// </summary>
     public static void UpdateLosses(BattleState state, BattleJournal journal)
     {
@@ -153,14 +153,14 @@ public static class Squadrons
             sq.Maneuver = Maneuver.Disengage;
             sq.Delayed.Clear();
             string type = sq.Cohesion < CohesionThresholds.Rout ? "SquadronRouted" : "SquadronBroken";
-            journal.Add(state.Round, "Upkeep", type, sq.Id.Value, -1, null, sq.LossPercent, sq.RiskAcceptedPercent, sq.Cohesion);
+            journal.Add(state.Impulse, "Upkeep", type, sq.Id.Value, -1, null, sq.LossPercent, sq.RiskAcceptedPercent, sq.Cohesion);
         }
     }
 
     private static void RollOutsideOrder(BattleState state, SquadronState sq, string reason, BattleJournal journal)
     {
-        var outcome = SquadronCommand.Roll(state, sq, reason, engagement: false, initiativeRound: state.Round + 1, journal);
-        if (outcome == Moves.MoveOutcome.Failure) sq.InitiativeLostRound = state.Round + 1;
+        var outcome = SquadronCommand.Roll(state, sq, reason, engagement: false, initiativeImpulse: state.Impulse + 1, journal);
+        if (outcome == Moves.MoveOutcome.Failure) sq.InitiativeLostImpulse = state.Impulse + 1;
     }
 
     /// <summary>
@@ -178,14 +178,14 @@ public static class Squadrons
             if (ship.Detached && atExit)
             {
                 ship.Status = ShipStatus.Escaped;
-                journal.Add(state.Round, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
+                journal.Add(state.Impulse, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
                 continue;
             }
             if (state.SquadronOf(ship) is not { Maneuver: Maneuver.Disengage } sq) continue;
             if (!atExit) continue;
             if (blocked.Contains(sq.Id) || !Pursuit.MayEscape(state, sq, journal)) { blocked.Add(sq.Id); continue; }
             ship.Status = ShipStatus.Escaped;
-            journal.Add(state.Round, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
+            journal.Add(state.Impulse, "Movement", "ShipEscaped", ship.Id.Value, -1, null, ship.Position.X, ship.Position.Y);
         }
     }
 }
@@ -247,11 +247,11 @@ public static class CommandPenalty
 /// Désengager contre Poursuivre (n° 642, 651) : quand une escadre en Disengage atteint un point de sortie alors
 /// qu'une escadre adverse en mission de poursuite vise l'un de ses vaisseaux, chaque commandant fait son jet de
 /// commandement et la meilleure issue l'emporte (puis la plus grande marge ; à égalité, celui qui se désengage).
-/// Gagné : l'escadre sort. Perdu : elle est retenue et ne peut retenter qu'après 3 rounds (Retenu CODE).
+/// Gagné : l'escadre sort. Perdu : elle est retenue et ne peut retenter qu'après 3 impulses (Retenu CODE).
 /// </summary>
 public static class Pursuit
 {
-    public const int RetryRounds = 3;
+    public const int RetryImpulses = 3;
 
     public static IEnumerable<SquadronState> PursuersOf(BattleState state, SquadronState sq)
     {
@@ -267,16 +267,16 @@ public static class Pursuit
         if (sq.EscapeGranted) return true;
         var pursuers = PursuersOf(state, sq).ToList();
         if (pursuers.Count == 0) return true;
-        if (state.Round < sq.NextContestRound) return false;
+        if (state.Impulse < sq.NextContestImpulse) return false;
 
-        var mine = SquadronCommand.RollResult(state, sq, "contest", false, state.Round + 1, journal);
-        var best = pursuers.Select(p => SquadronCommand.RollResult(state, p, "contest", false, state.Round + 1, journal))
+        var mine = SquadronCommand.RollResult(state, sq, "contest", false, state.Impulse + 1, journal);
+        var best = pursuers.Select(p => SquadronCommand.RollResult(state, p, "contest", false, state.Impulse + 1, journal))
             .OrderByDescending(r => r.Outcome).ThenByDescending(r => r.Margin).First();
         bool escapes = mine.Outcome > best.Outcome || (mine.Outcome == best.Outcome && mine.Margin >= best.Margin);
-        journal.Add(state.Round, "Movement", "PursuitContest", sq.Id.Value, pursuers[0].Id.Value, null,
+        journal.Add(state.Impulse, "Movement", "PursuitContest", sq.Id.Value, pursuers[0].Id.Value, null,
             (int)mine.Outcome, mine.Margin, (int)best.Outcome, best.Margin, escapes ? 1 : 0);
         if (escapes) sq.EscapeGranted = true;
-        else sq.NextContestRound = state.Round + RetryRounds;
+        else sq.NextContestImpulse = state.Impulse + RetryImpulses;
         return escapes;
     }
 }

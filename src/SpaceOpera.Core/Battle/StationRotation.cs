@@ -7,7 +7,7 @@ using SpaceOpera.Core.Journal;
 /// <summary>
 /// Rotation des stations (n° 756, 758). Une station tourne par quarts de tour de 90°, grâce au moteur de son cœur ;
 /// le pivot libre reste réservé aux vaisseaux. Un quart de tour dure masse ÷ puissance des moteurs vivants, arrondi au
-/// round supérieur. Pendant la rotation, le moteur consomme son énergie (il n'avance que s'il est servi), les tirs de la
+/// impulse supérieure. Pendant la rotation, le moteur consomme son énergie (il n'avance que s'il est servi), les tirs de la
 /// station ont un malus et le côté exposé perd son déflecteur, qui ne reprend qu'à la fin du quart de tour.
 /// Sans moteur vivant, la station ne peut plus tourner. Valeurs Retenu CODE, à équilibrer.
 /// </summary>
@@ -24,8 +24,8 @@ public static class StationRotation
     public static int DrivePower(ShipState ship) =>
         ship.Modules.Where(m => m.Functional).Sum(m => m.Def.EffectsOf<StationDrive>().Sum(d => d.Power) * m.EfficiencyPercent / 100);
 
-    /// <summary>Durée d'un quart de tour en rounds ; 0 si la station n'a plus de moteur.</summary>
-    public static int QuarterTurnRounds(ShipState ship)
+    /// <summary>Durée d'un quart de tour en impulses ; 0 si la station n'a plus de moteur.</summary>
+    public static int QuarterTurnImpulses(ShipState ship)
     {
         int power = DrivePower(ship);
         return power <= 0 ? 0 : Math.Max(1, (int)Math.Ceiling(ship.Mass / power));
@@ -38,29 +38,29 @@ public static class StationRotation
     /// <summary>Lance un quart de tour (+1 = sens direct, −1 = sens horaire) ; refusé hors station, en rotation ou sans moteur.</summary>
     public static bool Start(BattleState state, ShipState ship, int quarters, BattleJournal journal)
     {
-        if (!ship.Design.IsStation || quarters is not (1 or -1) || IsRotating(ship) || QuarterTurnRounds(ship) == 0) return false;
+        if (!ship.Design.IsStation || quarters is not (1 or -1) || IsRotating(ship) || QuarterTurnImpulses(ship) == 0) return false;
         ship.RotationQuarters = quarters;
         ship.RotationProgress = 0;
-        journal.Add(state.Round, "Movement", "RotationStarted", ship.Id.Value, -1, null, quarters, QuarterTurnRounds(ship));
+        journal.Add(state.Impulse, "Movement", "RotationStarted", ship.Id.Value, -1, null, quarters, QuarterTurnImpulses(ship));
         return true;
     }
 
-    /// <summary>Phase 3 : un round de rotation si le moteur est servi ; au bout du quart de tour, le cap tourne de 90°.</summary>
+    /// <summary>Phase 3 : une impulse de rotation si le moteur est servi ; au bout du quart de tour, le cap tourne de 90°.</summary>
     public static void Advance(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
     {
         foreach (var ship in ships.Where(IsRotating))
         {
-            int rounds = QuarterTurnRounds(ship);
-            if (rounds == 0)
+            int impulses = QuarterTurnImpulses(ship);
+            if (impulses == 0)
             {
-                journal.Add(state.Round, "Movement", "RotationStopped", ship.Id.Value, -1, null, ship.RotationQuarters);
+                journal.Add(state.Impulse, "Movement", "RotationStopped", ship.Id.Value, -1, null, ship.RotationQuarters);
                 ship.RotationQuarters = 0;
                 continue;
             }
             if (!ship.Modules.Any(m => m.Powered && m.Def.EffectsOf<StationDrive>().Any())) continue;
-            if (++ship.RotationProgress < rounds) continue;
+            if (++ship.RotationProgress < impulses) continue;
             ship.Heading = NormalizeRadians(ship.Heading + ship.RotationQuarters * Math.PI / 2);
-            journal.Add(state.Round, "Movement", "RotationCompleted", ship.Id.Value, -1, null, ship.RotationQuarters,
+            journal.Add(state.Impulse, "Movement", "RotationCompleted", ship.Id.Value, -1, null, ship.RotationQuarters,
                 (int)Math.Round(ship.Heading * 180 / Math.PI));
             ship.RotationQuarters = 0;
             ship.RotationProgress = 0;
@@ -73,7 +73,7 @@ public static class StationRotation
     /// </summary>
     public static int Advice(ShipState ship, Vec2 threat, Temperament temperament, SectorConditionRule? rule = null)
     {
-        if (!ship.Design.IsStation || IsRotating(ship) || QuarterTurnRounds(ship) == 0) return 0;
+        if (!ship.Design.IsStation || IsRotating(ship) || QuarterTurnImpulses(ship) == 0) return 0;
         rule ??= new SectorConditionRule();
         var trigger = temperament == Temperament.Bold ? SectorCondition.Critical : SectorCondition.Damaged;
         double Share(double heading)

@@ -83,7 +83,7 @@ public static class ModuleCompiler
             weapon = new WeaponDef(WeaponIdOf(model.Id), WeaponFamily.Cannon,
                 ShieldDisruption: I("disruption"), Penetration: I("penetration"), HullDestruction: I("destruction"),
                 Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
-                AmmoPerShot: shots > 0 ? I("ammo") / shots : 0, ShotsPerRound: shots, RoundsBetweenSalvos: 0,
+                AmmoPerShot: shots > 0 ? I("ammo") / shots : 0, ShotsPerImpulse: shots, ImpulsesBetweenSalvos: 0,
                 CanIntercept: true);
         }
         if (family.Id == "ray")
@@ -93,7 +93,7 @@ public static class ModuleCompiler
             weapon = new WeaponDef(WeaponIdOf(model.Id), WeaponFamily.Ray,
                 ShieldDisruption: I("disruption"), Penetration: I("penetration"), HullDestruction: I("destruction"),
                 Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
-                AmmoPerShot: 0, ShotsPerRound: 1, RoundsBetweenSalvos: 0, CanIntercept: true,
+                AmmoPerShot: 0, ShotsPerImpulse: 1, ImpulsesBetweenSalvos: 0, CanIntercept: true,
                 Charge: new RayCharge(I("accumulation"), I("transformation")));
         }
         // Protection (n° 1058, 1065, 1066) : les cases ajoutées comptent dans le volume et les points, et sont la redondance.

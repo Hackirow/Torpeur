@@ -9,7 +9,7 @@
 //                              lot de N duels à graines 1..N (défaut : seeds du scénario) : taux de victoire
 //                              du défenseur avec intervalle de Wilson, issues, durée ; export SQLite avec --db
 //                              (battles ; --full ajoute events, snapshots et contacts)
-//                              --hours H (24 à 72), --round-seconds S, --rounds N : durée de l'engagement (n° 654)
+//                              --cycles C (1 à 3), --impulses N : durée de l'engagement (n° 1223)
 //                              --nation 0,1 : ces camps jouent avec la couche nation (n° 732), les autres avec
 //                              l'IA de référence
 //   chronicle [scénario] [graine] [--nation 0,1]
@@ -58,8 +58,8 @@ switch (command)
         {
             var m = c.Module;
             string effect = string.Join(", ", m.Effects.Select(e => e.ToString()));
-            if (c.Weapon is { } w) effect += $" ; {w.ShieldDisruption}/{w.Penetration}/{w.HullDestruction} portée {w.Range:0} précision {w.Accuracy:0.00} tirs {w.ShotsPerRound} munition {w.AmmoPerShot}";
-            if (c.Weapon?.Charge is { } rc) effect += $" ; charge {rc.Transformation}/round jusqu'à {rc.Accumulation}";
+            if (c.Weapon is { } w) effect += $" ; {w.ShieldDisruption}/{w.Penetration}/{w.HullDestruction} portée {w.Range:0} précision {w.Accuracy:0.00} tirs {w.ShotsPerImpulse} munition {w.AmmoPerShot}";
+            if (c.Weapon?.Charge is { } rc) effect += $" ; charge {rc.Transformation}/impulse jusqu'à {rc.Accumulation}";
             Console.WriteLine($"{m.Id,-18} {c.Sheet.Family.Id,-10} {m.Volume,5} {m.Mass,6:0.#} {m.Crew,7} {m.Points,7}  {(m.Volatile ? "oui" : "non"),-7}  {effect}");
         }
         return 0;
@@ -70,7 +70,7 @@ switch (command)
         var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
         Console.WriteLine("arme              famille   bouclier  pénétr.  coque  penchant     portée  tirs  intercepte");
         foreach (var w in catalog.Weapons.Values.OrderBy(x => x.Family).ThenBy(x => x.Id, StringComparer.Ordinal))
-            Console.WriteLine($"{w.Id,-17} {w.Family,-9} {w.ShieldDisruption,8} {w.Penetration,8} {w.HullDestruction,6}  {w.Damage.Leaning,-11} {w.Range,7:0} {w.ShotsPerRound,5}  {(w.CanIntercept ? "oui" : "non")}");
+            Console.WriteLine($"{w.Id,-17} {w.Family,-9} {w.ShieldDisruption,8} {w.Penetration,8} {w.HullDestruction,6}  {w.Damage.Leaning,-11} {w.Range,7:0} {w.ShotsPerImpulse,5}  {(w.CanIntercept ? "oui" : "non")}");
         var deviations = WeaponIdentity.Deviations(catalog.Weapons.Values);
         Console.WriteLine(deviations.Count == 0 ? "aucun écart au n° 779" : $"{deviations.Count} écarts au n° 779 (permis pour un archétype, n° 782) :");
         foreach (var d in deviations) Console.WriteLine("  " + d);
@@ -115,8 +115,8 @@ switch (command)
         foreach (var g in journal.Events.GroupBy(e => e.Type).OrderBy(g => g.Key, StringComparer.Ordinal))
             Console.WriteLine($"  {g.Key,-20} {g.Count()}");
         // Évaluations de la couche nation (n° 732, 735) : cause, avantage perçu, plan retenu et ses rivaux.
-        foreach (var e in nations.SelectMany(n => n.Evaluations.Select(e => (n.Side, e))).OrderBy(x => x.e.Round).ThenBy(x => x.Side.Value))
-            Console.WriteLine($"  R{e.e.Round,-4} camp {e.Side.Value} escadre {e.e.Squadron.Value} {e.e.Cause,-14} avantage {e.e.Advantage,3} "
+        foreach (var e in nations.SelectMany(n => n.Evaluations.Select(e => (n.Side, e))).OrderBy(x => x.e.Impulse).ThenBy(x => x.Side.Value))
+            Console.WriteLine($"  R{e.e.Impulse,-4} camp {e.Side.Value} escadre {e.e.Squadron.Value} {e.e.Cause,-14} avantage {e.e.Advantage,3} "
                 + $"{(e.e.Refused ? "refuse la rencontre" : e.e.Assigned ? "affecte" : "garde  ")} "
                 + string.Join(" > ", e.e.Ranked.GroupBy(c => c.PlanId).Select(g => g.First()).Take(3)
                     .Select(c => $"{c.PlanId}/{c.Posture} {c.Score:0.0}")));
@@ -132,7 +132,7 @@ switch (command)
         var types = positional.Skip(2).ToHashSet(StringComparer.Ordinal);
         var replay = BattleRunner.Play(catalog, scenario, seed, Doctrines(args), keepSnapshots: false);
         foreach (var e in replay.Journal.Events.Where(e => types.Count == 0 || types.Contains(e.Type)))
-            Console.WriteLine($"R{e.Round,-3} #{e.Id.Value,-5} {e.Phase,-9} {e.Type,-18} {e.Source,3} -> {e.Target,3} [{string.Join(" ", e.Values.Select(v => v.ToString("0.##", CultureInfo.InvariantCulture)))}]{(e.Cause is { } c ? $" cause #{c.Value}" : "")}");
+            Console.WriteLine($"R{e.Impulse,-3} #{e.Id.Value,-5} {e.Phase,-9} {e.Type,-18} {e.Source,3} -> {e.Target,3} [{string.Join(" ", e.Values.Select(v => v.ToString("0.##", CultureInfo.InvariantCulture)))}]{(e.Cause is { } c ? $" cause #{c.Value}" : "")}");
         return 0;
     }
     case "duels":
@@ -159,42 +159,42 @@ switch (command)
         using var export = dbPath is null ? null : new SpaceOpera.Runner.SqliteExport(dbPath, args.Contains("--full"));
 
         int wins = 0;
-        long rounds = 0;
+        long impulses = 0;
         var reasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
         // Pertes en % de la valeur de chaque camp, selon que le camp suivi gagne ou perd : un vaisseau détruit ou en épave
         // compte en entier, un vaisseau endommagé au prorata de ses cases détruites (valeur neutralisée).
         static int LostPoints(ShipState sh) => sh.LostPoints;
         var lossWhenWin = new Dictionary<int, long>();
         var lossWhenLose = new Dictionary<int, long>();
-        // Combats au point mort (fil TEST) : bataille close à la limite de rounds alors que plus aucun coup n'a porté
-        // (bouclier ou case) depuis plus d'une heure de jeu, les deux camps ayant perdu le contact sans le rechercher.
-        // Ils sont comptés à part pour ne pas gonfler le taux du défenseur, qui gagne à la limite de rounds.
-        int stallRounds = 3600 / scenario.RoundSeconds;
+        // Combats au point mort (fil TEST) : bataille close à la limite d'impulses alors que plus aucun coup n'a porté
+        // (bouclier ou case) depuis plus d'un step (100 impulses), les deux camps ayant perdu le contact sans le rechercher.
+        // Ils sont comptés à part pour ne pas gonfler le taux du défenseur, qui gagne à la limite d'impulses.
+        int stallImpulses = UniversalClock.ImpulsesPerStep;
         int phantoms = 0, phantomWins = 0;
         bool full = export is not null && args.Contains("--full");
         // Les duels sont indépendants et déterministes par graine : on les joue en parallèle par paquets,
-        // puis on les compte et on les exporte dans l'ordre des graines (engagements de 1 440 à 4 320 rounds, n° 654).
-        // L'export complet garde chaque round en mémoire : il reste séquentiel.
+        // puis on les compte et on les exporte dans l'ordre des graines (engagements de 2 000 à 6 000 impulses, n° 1223).
+        // L'export complet garde chaque impulse en mémoire : il reste séquentiel.
         int chunk = full ? 1 : Environment.ProcessorCount * 4;
         for (int first = 1; first <= n; first += chunk)
         {
             int size = Math.Min(chunk, n - first + 1);
-            var results = new (BattleState State, BattleReplay Replay, List<BattleState> PerRound)[size];
+            var results = new (BattleState State, BattleReplay Replay, List<BattleState> PerImpulse)[size];
             Parallel.For(0, size, i =>
             {
                 var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(first + i), doctrines);
-                var perRound = new List<BattleState>();
+                var perImpulse = new List<BattleState>();
                 var replay = BattleRunner.Play(state, keepSnapshots: false,
-                    afterRound: full ? (st, _) => perRound.Add(st.Clone()) : null, aiFor: nation);
-                results[i] = (state, replay, perRound);
+                    afterImpulse: full ? (st, _) => perImpulse.Add(st.Clone()) : null, aiFor: nation);
+                results[i] = (state, replay, perImpulse);
             });
             for (int i = 0; i < size; i++)
             {
-                var (state, replay, perRound) = results[i];
+                var (state, replay, perImpulse) = results[i];
                 bool won = replay.Outcome.Winner == focus;
                 if (won) wins++;
-                int lastBlow = replay.Journal.Events.Where(e => e.Type is "ShieldHit" or "CellDestroyed").Select(e => e.Round).DefaultIfEmpty(0).Max();
-                if (replay.Outcome.Reason == "RoundLimit" && state.Round - lastBlow > stallRounds)
+                int lastBlow = replay.Journal.Events.Where(e => e.Type is "ShieldHit" or "CellDestroyed").Select(e => e.Impulse).DefaultIfEmpty(0).Max();
+                if (replay.Outcome.Reason == "ImpulseLimit" && state.Impulse - lastBlow > stallImpulses)
                 {
                     phantoms++;
                     if (won) phantomWins++;
@@ -205,27 +205,27 @@ switch (command)
                     var bucket = won ? lossWhenWin : lossWhenLose;
                     bucket[g.Key] = bucket.GetValueOrDefault(g.Key) + (total == 0 ? 0 : 100L * lost / total);
                 }
-                rounds += state.Round;
+                impulses += state.Impulse;
                 reasons[replay.Outcome.Reason] = reasons.GetValueOrDefault(replay.Outcome.Reason) + 1;
                 if (export is not null)
                 {
                     long id = export.AddBattle(batch, scenario.Id, (ulong)(first + i), sidesJson, replay.Outcome, state, replay.Journal);
-                    foreach (var snapshot in perRound) export.AddRound(id, snapshot);
+                    foreach (var snapshot in perImpulse) export.AddImpulse(id, snapshot);
                 }
             }
         }
         var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, n);
         Console.WriteLine($"{scenario.Id} : {n} duels ({batch})");
         Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : {wins}/{n} = {100.0 * wins / n:0.0} % [{100 * ci.Low:0.0} ; {100 * ci.High:0.0}]");
-        Console.WriteLine($"durée moyenne : {(double)rounds / n:0.0} rounds ({(double)rounds / n * scenario.RoundSeconds / 3600:0.0} h sur {scenario.MaxRounds * scenario.RoundSeconds / 3600.0:0.#} h, round de {scenario.RoundSeconds} s)");
+        Console.WriteLine($"durée moyenne : {(double)impulses / n:0.0} impulses ({(double)impulses / n / UniversalClock.ImpulsesPerStep:0.0} steps sur {(double)scenario.MaxImpulses / UniversalClock.ImpulsesPerStep:0.#})");
         foreach (var (reason, count) in reasons) Console.WriteLine($"  {reason,-20} {count}");
         if (phantoms == n)
             // Tous au point mort (par exemple deux camps silencieux, n° 752) : pas de taux hors point mort à calculer.
-            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'une heure à la limite) : {phantoms} ; aucun combat hors point mort");
+            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; aucun combat hors point mort");
         else if (phantoms > 0)
         {
             var real = SpaceOpera.Core.Statistics.WinRate.Wilson(wins - phantomWins, n - phantoms);
-            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'une heure à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {100.0 * (wins - phantomWins) / (n - phantoms):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
+            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {100.0 * (wins - phantomWins) / (n - phantoms):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
         }
         string Losses(Dictionary<int, long> bucket, int battles) => battles == 0 ? "-" :
             string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
@@ -254,7 +254,7 @@ switch (command)
     }
     case "journal":
     {
-        // journal scénario [graine] [--camp N] [--mj] [--nation 0,1] : le journal d'une bataille, round par round. Outil
+        // journal scénario [graine] [--camp N] [--mj] [--nation 0,1] : le journal d'une bataille, impulse par impulse. Outil
         // de mise au point : complet et non biaisé par défaut (mode MJ, n° 852) ; avec --camp N sans --mj, seulement ce
         // que le camp N connaît, comme le voit le joueur.
         var (gameMaster, rest) = GameMasterMode.Parse(args, Environment.GetEnvironmentVariable(GameMasterMode.EnvironmentVariable));
@@ -269,7 +269,7 @@ switch (command)
         var nation = Nation(rest, catalog, scenario, doctrines);
         var disclosure = new Disclosure();
         var replay = BattleRunner.Play(ScenarioBuilder.Build(catalog, scenario, seed, doctrines), keepSnapshots: false,
-            afterRound: (state, _) => disclosure.Observe(state), aiFor: side => nation?.Invoke(side));
+            afterImpulse: (state, _) => disclosure.Observe(state), aiFor: side => nation?.Invoke(side));
         Console.WriteLine($"{scenario.Id}, graine {seed}, {(full ? "journal complet (mode MJ)" : $"journal du camp {side.Value}")}");
         foreach (var e in disclosure.Visible(replay.Journal.Events, side, full))
             Console.WriteLine(JournalLine(e));
@@ -286,7 +286,7 @@ switch (command)
         var ids = positional.Count > 0 ? positional : [.. catalog.Scenarios.Keys.OrderBy(x => x, StringComparer.Ordinal)];
         var doctrines = Doctrines(args);
         var book = ProfileBook.From(catalog);
-        Console.WriteLine("scenario,nation,n,side,wins,win_pct,win_low,win_high,loss_pct_0,loss_pct_1,mean_rounds");
+        Console.WriteLine("scenario,nation,n,side,wins,win_pct,win_low,win_high,loss_pct_0,loss_pct_1,mean_impulses");
         foreach (string id in ids)
         {
             var scenario = WithDuration(catalog.Scenario(id), args);
@@ -298,7 +298,7 @@ switch (command)
             if (sideIds.Count > 1) configs.Add([.. sideIds]);
             foreach (int[] config in configs)
             {
-                var results = new (bool Won, int Rounds, double Loss0, double Loss1)[n];
+                var results = new (bool Won, int Impulses, double Loss0, double Loss1)[n];
                 Parallel.For(0, n, i =>
                 {
                     var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(i + 1), doctrines);
@@ -311,7 +311,7 @@ switch (command)
                         int total = ships.Sum(sh => sh.Points);
                         return total == 0 ? 0 : 100.0 * ships.Sum(sh => sh.LostPoints) / total;
                     }
-                    results[i] = (replay.Outcome.Winner == focus, state.Round, Loss(sideIds[0]), Loss(sideIds[^1]));
+                    results[i] = (replay.Outcome.Winner == focus, state.Impulse, Loss(sideIds[0]), Loss(sideIds[^1]));
                 });
                 int wins = results.Count(r => r.Won);
                 var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, n);
@@ -320,7 +320,7 @@ switch (command)
                     (100 * ci.Low).ToString("0.0", CultureInfo.InvariantCulture), (100 * ci.High).ToString("0.0", CultureInfo.InvariantCulture),
                     results.Average(r => r.Loss0).ToString("0.0", CultureInfo.InvariantCulture),
                     results.Average(r => r.Loss1).ToString("0.0", CultureInfo.InvariantCulture),
-                    results.Average(r => r.Rounds).ToString("0.0", CultureInfo.InvariantCulture)));
+                    results.Average(r => r.Impulses).ToString("0.0", CultureInfo.InvariantCulture)));
             }
         }
         return 0;
@@ -381,18 +381,17 @@ switch (command)
         return 1;
 }
 
-/// <summary>Durée de l'engagement prise sur la ligne de commande (n° 654), validée comme le scénario.</summary>
+/// <summary>Durée de l'engagement prise sur la ligne de commande (n° 1223), validée comme le scénario.</summary>
 static ScenarioDef WithDuration(ScenarioDef scenario, string[] args)
 {
     static int? Int(string? text) => text is null ? null : int.Parse(text, CultureInfo.InvariantCulture);
     var result = scenario with
     {
-        DurationHours = Int(Option(args, "--hours")) ?? scenario.DurationHours,
-        RoundSeconds = Int(Option(args, "--round-seconds")) ?? scenario.RoundSeconds,
-        RoundLimit = Int(Option(args, "--rounds")) ?? scenario.RoundLimit,
+        DurationCycles = Int(Option(args, "--cycles")) ?? scenario.DurationCycles,
+        ImpulseLimit = Int(Option(args, "--impulses")) ?? scenario.ImpulseLimit,
     };
-    if (result.DurationHours is < ScenarioDef.MinDurationHours or > ScenarioDef.MaxDurationHours || result.RoundSeconds <= 0)
-        throw new ArgumentException($"durée invalide : {result.DurationHours} h (24 à 72), round de {result.RoundSeconds} s");
+    if (result.DurationCycles is < ScenarioDef.MinDurationCycles or > ScenarioDef.MaxDurationCycles)
+        throw new ArgumentException($"durée invalide : {result.DurationCycles} cycles (1 à 3)");
     return result;
 }
 
@@ -402,19 +401,19 @@ static string? Option(string[] args, string name)
     return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 }
 
-/// <summary>Ligne de journal : round, numéro, phase, type, source → cible, valeurs, cause.</summary>
+/// <summary>Ligne de journal : impulse, numéro, phase, type, source → cible, valeurs, cause.</summary>
 static string JournalLine(SpaceOpera.Core.Journal.BattleEvent e)
 {
     string values = string.Join(" ", e.Values.Select(v => v.ToString("0.##", CultureInfo.InvariantCulture)));
     string target = e.Target >= 0 ? $" → {e.Target}" : "";
     string cause = e.Cause is { } c ? $" (cause #{c.Value})" : "";
-    return $"R{e.Round,-5} #{e.Id.Value,-6} {e.Phase,-9} {e.Type,-18} {e.Source}{target} {values}{cause}";
+    return $"R{e.Impulse,-5} #{e.Id.Value,-6} {e.Phase,-9} {e.Type,-18} {e.Source}{target} {values}{cause}";
 }
 
 /// <summary>Arguments hors options, après la commande.</summary>
 static List<string> Positional(string[] args)
 {
-    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--hours", "--round-seconds", "--rounds", "--nation", "--camp"];
+    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--cycles", "--impulses", "--nation", "--camp"];
     var result = new List<string>();
     for (int i = 1; i < args.Length; i++)
     {

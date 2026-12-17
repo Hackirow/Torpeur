@@ -7,9 +7,9 @@ using SpaceOpera.Core.Journal;
 /// Phase 4 : détection (n° 297, 304, 370). Pour chaque chercheur et chaque cible :
 /// signal = somme des senseurs servis × rendement × max(énergie au repos, énergie dépensée par la cible) ;
 /// l'énergie au repos vaut 4, moins en infiltration (n° 752, <see cref="Infiltration"/>) ; le bruit des tirs et
-/// lancements du round précédent s'y ajoute (<see cref="FireNoise(WeaponFamily)"/>) ;
+/// lancements de l'impulse précédente s'y ajoute (<see cref="FireNoise(WeaponFamily)"/>) ;
 /// bruit = (1 + somme des brouilleurs servis × rendement) × distance ÷ 100.
-/// Rapport ≥ 1 : détecté, ≥ 2 : classé, ≥ 4 : identifié. Le camp garde le meilleur niveau du round.
+/// Rapport ≥ 1 : détecté, ≥ 2 : classé, ≥ 4 : identifié. Le camp garde le meilleur niveau de l'impulse.
 /// Les parasites à senseurs en vol (reconnaissance, n° 655) cherchent aussi : force = senseurs × nombre d'unités ;
 /// le chercheur noté dans le journal est alors −1 − numéro de l'essaim.
 /// </summary>
@@ -21,7 +21,7 @@ public static class Detection
     /// <summary>
     /// Bruit d'une arme qui tire ou lance (n° 755) : le lanceur est le plus bruyant (propulseur de l'ordonnance),
     /// puis le rayon (flux d'énergie), puis le canon (accélération magnétique ou charge de la munition).
-    /// Par module et par round de tir, en équivalent d'énergie dépensée ; valeurs Retenu CODE, à équilibrer.
+    /// Par module et par impulse de tir, en équivalent d'énergie dépensée ; valeurs Retenu CODE, à équilibrer.
     /// </summary>
     public static int FireNoise(WeaponFamily family) => family switch
     {
@@ -78,7 +78,7 @@ public static class Detection
                     if (contact is { Level: > ContactLevel.None })
                     {
                         contact.Level = ContactLevel.None;
-                        journal.Add(state.Round, "Detection", "ContactLost", side.Value, target.Id.Value, null);
+                        journal.Add(state.Impulse, "Detection", "ContactLost", side.Value, target.Id.Value, null);
                     }
                     continue;
                 }
@@ -88,12 +88,12 @@ public static class Detection
                 contact.Level = best;
                 contact.LastPosition = target.Position;
                 contact.LastVelocity = target.Velocity;
-                contact.LastSeenRound = state.Round;
+                contact.LastSeenImpulse = state.Impulse;
                 if (best >= ContactLevel.Classified) { contact.Hull = target.Design.Hull; contact.EstimatedMass = target.Mass; }
                 if (best >= ContactLevel.Identified) contact.DesignId = target.Design.Id;
                 if (best > contact.BestLevel) contact.BestLevel = best;
                 if (best != previous)
-                    journal.Add(state.Round, "Detection", "ContactLevel", side.Value, target.Id.Value, null, (int)best, by);
+                    journal.Add(state.Impulse, "Detection", "ContactLevel", side.Value, target.Id.Value, null, (int)best, by);
             }
         }
     }

@@ -121,7 +121,7 @@ public class EnergyDetectionTests
         rules.Step(state, [], journal);
 
         var c = state.ContactsOf(a.Side).Find(b.Id.Value)!;
-        Assert.True(c.IsGhost(state.Round));
+        Assert.True(c.IsGhost(state.Impulse));
         Assert.Equal(ContactLevel.None, c.Level);
         Assert.Equal(ContactLevel.Identified, c.BestLevel);
         Assert.Equal(seenAt, c.LastPosition);

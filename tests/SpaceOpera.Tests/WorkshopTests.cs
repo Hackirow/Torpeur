@@ -20,12 +20,12 @@ public class WorkshopTests
     [Fact]
     public void Workshop_sheet_follows_the_review()
     {
-        // n° 1045 par emplacement : 5 modules suivis, 1 case par round, 1 pièce par case ; flux = cadence × consommation (n° 1040).
+        // n° 1045 par emplacement : 5 modules suivis, 1 case par impulse, 1 pièce par case ; flux = cadence × consommation (n° 1040).
         var sheet = ModuleDesigner.Compute(Family("workshop"), Design("workshop", 2));
         Assert.Empty(sheet.Issues);
         Assert.Equal((10.0, 2.0, 1.0, 2.0), (sheet.Line("upkeep")!.Total!.Value, sheet.Line("cadence")!.Total!.Value,
             sheet.Line("consumption")!.Total!.Value, sheet.Line("flow")!.Total!.Value));
-        // Cran lourd vers la cadence (n° 1041) : plus de cases par round contre plus de kits par case.
+        // Cran lourd vers la cadence (n° 1041) : plus de cases par impulse contre plus de kits par case.
         var fast = ModuleDesigner.Compute(Family("workshop"), Design("workshop", 2, [("pace", 2)]));
         Assert.Equal((3.0, 1.5, 4.5), (fast.Line("cadence")!.Total!.Value, fast.Line("consumption")!.Total!.Value, fast.Line("flow")!.Total!.Value));
         Assert.Equal("légère", ModuleDesigner.OptionLabel(Family("workshop").Dimensions![0], sheet.Design));
@@ -69,7 +69,7 @@ public class WorkshopTests
     }
 
     [Fact]
-    public void Workshop_repairs_one_cell_per_round_and_spends_parts()
+    public void Workshop_repairs_one_cell_per_impulse_and_spends_parts()
     {
         var (ship, _, store) = Ship();
         var targets = ship.Modules.Where(m => m.Def.Volume >= 2).Take(2).ToList();

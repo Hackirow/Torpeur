@@ -17,13 +17,13 @@ public sealed record WeaponDef(
     double Accuracy,
     double Falloff,
     int AmmoPerShot,
-    int ShotsPerRound,
-    int RoundsBetweenSalvos,
+    int ShotsPerImpulse,
+    int ImpulsesBetweenSalvos,
     bool CanIntercept,
     string? MissileId = null,
     RayCharge? Charge = null)
 {
-    /// <summary>Rayon à charge (n° 925-929) : il charge chaque round et vide sa charge en un tir.</summary>
+    /// <summary>Rayon à charge (n° 925-929) : il charge chaque impulse et vide sa charge en un tir.</summary>
     public bool IsCharged => Family == WeaponFamily.Ray && Charge is not null;
     public bool IsDirect => Family is WeaponFamily.Cannon or WeaponFamily.Ray;
     /// <summary>Arme portée par un parasite ou tirée à bout portant (torpille).</summary>
@@ -32,7 +32,7 @@ public sealed record WeaponDef(
 }
 
 /// <summary>
-/// Charge d'un rayon (n° 925, 927) : chaque round servi, il ajoute <see cref="Transformation"/> à sa charge sans dépasser
+/// Charge d'un rayon (n° 925, 927) : chaque impulse servi, il ajoute <see cref="Transformation"/> à sa charge sans dépasser
 /// <see cref="Accumulation"/> ; l'énergie (Transformation × Consommation) est la demande du module. Au tir, il vide toute sa
 /// charge : dégâts = charge × atténuation × valeurs par unité de charge de l'arme (n° 928).
 /// </summary>

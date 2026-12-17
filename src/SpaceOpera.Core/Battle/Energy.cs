@@ -6,7 +6,7 @@ using SpaceOpera.Core.Journal;
 /// <summary>
 /// Phase 2 : énergie. Production = somme des réacteurs × rendement. La demande est servie par ordre de priorité :
 /// propulsion, armes du flanc engagé, déflecteurs, senseurs, brouilleurs, conduite de tir, baies, PC avaries,
-/// puis le reste. Un module non servi est coupé pour le round (EnergyShortfall).
+/// puis le reste. Un module non servi est coupé pour l'impulse (EnergyShortfall).
 /// </summary>
 public static class Energy
 {
@@ -81,7 +81,7 @@ public static class Energy
                 }
                 else
                 {
-                    journal.Add(state.Round, "Energy", "EnergyShortfall", ship.Id.Value, -1, null, index, demand, available);
+                    journal.Add(state.Impulse, "Energy", "EnergyShortfall", ship.Id.Value, -1, null, index, demand, available);
                 }
             }
             // Modules sans demande (réacteur, soutes, coque) : toujours actifs s'ils sont vivants.
@@ -93,7 +93,7 @@ public static class Energy
             ship.Thrust = ship.Modules.Where(m => m.Powered)
                 .Sum(m => (double)m.Def.EffectsOf<Thrust>().Sum(t => t.Amount) * m.EfficiencyPercent / 100)
                 * Infiltration.ThrustPercent(ship.Emission) / 100;
-            journal.Add(state.Round, "Energy", "EnergyBalance", ship.Id.Value, -1, null, produced, spent, available);
+            journal.Add(state.Impulse, "Energy", "EnergyBalance", ship.Id.Value, -1, null, produced, spent, available);
         }
     }
 }

@@ -133,13 +133,13 @@ public static class ShipSheetText
         return sb.ToString();
     }
 
-    public static string Of(Contact contact, int round) =>
+    public static string Of(Contact contact, int impulse) =>
         $"Piste {contact.TrackId}\n" +
         $"Niveau : {Level(contact.Level)} (meilleur : {Level(contact.BestLevel)})\n" +
         $"Coque : {(contact.Hull is { } h ? HullLetters.Of(h) : "inconnue")}\n" +
         $"Modèle : {contact.DesignId ?? "inconnu"}\n" +
         $"Masse estimée : {(contact.EstimatedMass is { } m ? m.ToString("0", CultureInfo.InvariantCulture) : "inconnue")}\n" +
-        $"Vu au round {contact.LastSeenRound}{(contact.IsGhost(round) ? " (fantôme)" : "")}";
+        $"Vu à l'impulse {contact.LastSeenImpulse}{(contact.IsGhost(impulse) ? " (fantôme)" : "")}";
 
     private static string Status(ShipStatus s) => s switch
     {

@@ -8,7 +8,7 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Export d'un lot de duels dans SQLite (spécification, section des résultats) : tables battles, events,
-/// snapshots (état vrai de chaque vaisseau à chaque round) et contacts (perception de chaque camp).
+/// snapshots (état vrai de chaque vaisseau à chaque impulse) et contacts (perception de chaque camp).
 /// battles est toujours remplie ; les trois autres seulement en mode complet, car elles pèsent lourd.
 /// </summary>
 public sealed class SqliteExport : IDisposable
@@ -26,19 +26,19 @@ public sealed class SqliteExport : IDisposable
             PRAGMA journal_mode = WAL;
             CREATE TABLE IF NOT EXISTS battles (
                 id INTEGER PRIMARY KEY, batch TEXT NOT NULL, scenario TEXT NOT NULL, seed INTEGER NOT NULL,
-                sides TEXT NOT NULL, winner INTEGER, reason TEXT NOT NULL, rounds INTEGER NOT NULL,
+                sides TEXT NOT NULL, winner INTEGER, reason TEXT NOT NULL, impulses INTEGER NOT NULL,
                 points_lost TEXT NOT NULL, fingerprint TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS events (
-                battle INTEGER NOT NULL, id INTEGER NOT NULL, round INTEGER NOT NULL, phase TEXT NOT NULL,
+                battle INTEGER NOT NULL, id INTEGER NOT NULL, impulse INTEGER NOT NULL, phase TEXT NOT NULL,
                 type TEXT NOT NULL, source INTEGER NOT NULL, target INTEGER NOT NULL, cause INTEGER, data TEXT NOT NULL,
                 PRIMARY KEY (battle, id));
             CREATE TABLE IF NOT EXISTS snapshots (
-                battle INTEGER NOT NULL, round INTEGER NOT NULL, ship INTEGER NOT NULL, state TEXT NOT NULL,
-                PRIMARY KEY (battle, round, ship));
+                battle INTEGER NOT NULL, impulse INTEGER NOT NULL, ship INTEGER NOT NULL, state TEXT NOT NULL,
+                PRIMARY KEY (battle, impulse, ship));
             CREATE TABLE IF NOT EXISTS contacts (
-                battle INTEGER NOT NULL, round INTEGER NOT NULL, side INTEGER NOT NULL, track INTEGER NOT NULL,
+                battle INTEGER NOT NULL, impulse INTEGER NOT NULL, side INTEGER NOT NULL, track INTEGER NOT NULL,
                 level TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL,
-                PRIMARY KEY (battle, round, side, track));
+                PRIMARY KEY (battle, impulse, side, track));
             """);
         _tx = _db.BeginTransaction();
     }
@@ -51,8 +51,8 @@ public sealed class SqliteExport : IDisposable
             g => g.Key.ToString(CultureInfo.InvariantCulture),
             g => g.Where(s => s.Status is ShipStatus.Destroyed or ShipStatus.Wreck).Sum(s => s.Points));
         using var cmd = Command("""
-            INSERT INTO battles (batch, scenario, seed, sides, winner, reason, rounds, points_lost, fingerprint)
-            VALUES ($batch, $scenario, $seed, $sides, $winner, $reason, $rounds, $lost, $fp);
+            INSERT INTO battles (batch, scenario, seed, sides, winner, reason, impulses, points_lost, fingerprint)
+            VALUES ($batch, $scenario, $seed, $sides, $winner, $reason, $impulses, $lost, $fp);
             SELECT last_insert_rowid();
             """);
         cmd.Parameters.AddWithValue("$batch", batch);
@@ -61,7 +61,7 @@ public sealed class SqliteExport : IDisposable
         cmd.Parameters.AddWithValue("$sides", sidesJson);
         cmd.Parameters.AddWithValue("$winner", outcome.Winner is { } w ? w.Value : DBNull.Value);
         cmd.Parameters.AddWithValue("$reason", outcome.Reason);
-        cmd.Parameters.AddWithValue("$rounds", final.Round);
+        cmd.Parameters.AddWithValue("$impulses", final.Impulse);
         cmd.Parameters.AddWithValue("$lost", JsonSerializer.Serialize(lost));
         cmd.Parameters.AddWithValue("$fp", journal.Fingerprint());
         long id = (long)cmd.ExecuteScalar()!;
@@ -69,16 +69,16 @@ public sealed class SqliteExport : IDisposable
         return id;
     }
 
-    /// <summary>État vrai et perception d'un round (mode complet seulement).</summary>
-    public void AddRound(long battle, BattleState state)
+    /// <summary>État vrai et perception d'une impulse (mode complet seulement).</summary>
+    public void AddImpulse(long battle, BattleState state)
     {
         if (!_full) return;
-        using var snap = Command("INSERT INTO snapshots (battle, round, ship, state) VALUES ($b, $r, $s, $state)");
+        using var snap = Command("INSERT INTO snapshots (battle, impulse, ship, state) VALUES ($b, $r, $s, $state)");
         foreach (var ship in state.Ships.OrderBy(s => s.Id.Value))
         {
             snap.Parameters.Clear();
             snap.Parameters.AddWithValue("$b", battle);
-            snap.Parameters.AddWithValue("$r", state.Round);
+            snap.Parameters.AddWithValue("$r", state.Impulse);
             snap.Parameters.AddWithValue("$s", ship.Id.Value);
             snap.Parameters.AddWithValue("$state", JsonSerializer.Serialize(new
             {
@@ -90,13 +90,13 @@ public sealed class SqliteExport : IDisposable
             }));
             snap.ExecuteNonQuery();
         }
-        using var contact = Command("INSERT INTO contacts (battle, round, side, track, level, x, y) VALUES ($b, $r, $side, $t, $l, $x, $y)");
+        using var contact = Command("INSERT INTO contacts (battle, impulse, side, track, level, x, y) VALUES ($b, $r, $side, $t, $l, $x, $y)");
         foreach (var (side, table) in state.Contacts.OrderBy(kv => kv.Key.Value))
             foreach (var c in table.Tracks)
             {
                 contact.Parameters.Clear();
                 contact.Parameters.AddWithValue("$b", battle);
-                contact.Parameters.AddWithValue("$r", state.Round);
+                contact.Parameters.AddWithValue("$r", state.Impulse);
                 contact.Parameters.AddWithValue("$side", side.Value);
                 contact.Parameters.AddWithValue("$t", c.TrackId);
                 contact.Parameters.AddWithValue("$l", c.Level.ToString());
@@ -109,7 +109,7 @@ public sealed class SqliteExport : IDisposable
     private void AddEvents(long battle, BattleJournal journal)
     {
         using var cmd = Command("""
-            INSERT INTO events (battle, id, round, phase, type, source, target, cause, data)
+            INSERT INTO events (battle, id, impulse, phase, type, source, target, cause, data)
             VALUES ($b, $id, $r, $p, $t, $s, $tg, $c, $d)
             """);
         foreach (var e in journal.Events)
@@ -117,7 +117,7 @@ public sealed class SqliteExport : IDisposable
             cmd.Parameters.Clear();
             cmd.Parameters.AddWithValue("$b", battle);
             cmd.Parameters.AddWithValue("$id", e.Id.Value);
-            cmd.Parameters.AddWithValue("$r", e.Round);
+            cmd.Parameters.AddWithValue("$r", e.Impulse);
             cmd.Parameters.AddWithValue("$p", e.Phase);
             cmd.Parameters.AddWithValue("$t", e.Type);
             cmd.Parameters.AddWithValue("$s", e.Source);

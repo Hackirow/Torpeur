@@ -67,10 +67,10 @@ public sealed record MoveBands(int HalfWidth = 25, int CriticalSuccessMax = 5, i
 /// <summary>Tout jet issu d'un personnage passe par ce point d'entrée : D100 sous le seuil.</summary>
 public static class Moves
 {
-    public static MoveResult Roll(MoveCheck check, ulong seed, int round, int actor, MoveBands? bands = null)
+    public static MoveResult Roll(MoveCheck check, ulong seed, int impulse, int actor, MoveBands? bands = null)
     {
         bands ??= new MoveBands();
-        int roll = Rng.Below(seed, DrawPurpose.Move, round, actor, StableHash(check.MoveId), 100) + 1; // 1 à 100
+        int roll = Rng.Below(seed, DrawPurpose.Move, impulse, actor, StableHash(check.MoveId), 100) + 1; // 1 à 100
         var (outcome, critical) = bands.Classify(roll, check.Target);
         return new MoveResult(check, roll, outcome, critical);
     }

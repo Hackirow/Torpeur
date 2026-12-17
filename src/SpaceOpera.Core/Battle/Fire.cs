@@ -6,7 +6,7 @@ using SpaceOpera.Core.Journal;
 using SpaceOpera.Core.Moves;
 using SpaceOpera.Core.Random;
 
-/// <summary>Coup au but en attente de résolution : tous les tirs du round partent avant les dégâts.</summary>
+/// <summary>Coup au but en attente de résolution : tous les tirs de l'impulse partent avant les dégâts.</summary>
 public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon, Vec2 From, int HullDestruction, EventId Cause);
 
 /// <summary>
@@ -15,7 +15,7 @@ public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon,
 /// base (précision de l'arme) × portée × piste × esquive × compétence, de 0 à 100 %, sans autres bornes (n° 898).
 /// Portée : 1 − distance ÷ (2 × portée) pour un canon, 1 pour un rayon (n° 923). Piste : détectée × 0,5, classée × 1,
 /// identifiée × 1,5 (n° 897), un cran de moins si la cible brouille (n° 901). Esquive : 1 − vitesse transverse ÷ vitesse
-/// de l'obus, la portée par round (n° 900, 887) ; le rayon n'est pas esquivé. Compétence : solution de tir de l'officier,
+/// de l'obus, la portée par impulse (n° 900, 887) ; le rayon n'est pas esquivé. Compétence : solution de tir de l'officier,
 /// un move par cible engagée (n° 905, 908), puis malus du vaisseau et de l'escadre (n° 648). Plus de facteur de taille
 /// ni de bonus de senseur (n° 899, 904). Immanquable : cible immobile et identifiée (n° 903).
 /// Les parasites et les missiles gardent l'ancienne formule (<see cref="SizeFactor"/>, <see cref="Evasion"/>)
@@ -72,7 +72,7 @@ public static class Fire
 
     /// <summary>
     /// Facteur d'esquive (n° 900) : 1 − vitesse transverse de la cible ÷ vitesse de l'obus, borné à 0. La vitesse de l'obus
-    /// est la portée du canon par round (n° 887). Vitesse transverse = composante de la vitesse relative (cible − tireur)
+    /// est la portée du canon par impulse (n° 887). Vitesse transverse = composante de la vitesse relative (cible − tireur)
     /// perpendiculaire à la ligne de visée (Retenu CODE). Le rayon, quasi instantané, n'est pas esquivé.
     /// </summary>
     public static double DodgeFactor(WeaponDef w, ShipState shooter, ShipState target)
@@ -86,7 +86,7 @@ public static class Fire
         return Math.Max(0, 1 - transverse / w.Range);
     }
 
-    /// <summary>Cible immobile (Retenu CODE : vitesse sous 0,01 case par round).</summary>
+    /// <summary>Cible immobile (Retenu CODE : vitesse sous 0,01 case par impulse).</summary>
     public const double StillSpeed = 0.01;
 
     /// <summary>Tir immanquable (n° 903) : cible immobile et identifiée (après brouillage).</summary>
@@ -117,10 +117,10 @@ public static class Fire
     {
         if (shooter.FireSolutions.TryGetValue(target.Id.Value, out int known)) return known;
         var check = new MoveCheck(FireMoveId, FireOfficerPerception, FireOfficerArtillery, FireDifficulty, []);
-        var result = Moves.Roll(check, state.Seed, state.Round, 2_000_000 + shooter.Id.Value * 1000 + target.Id.Value);
+        var result = Moves.Roll(check, state.Seed, state.Impulse, 2_000_000 + shooter.Id.Value * 1000 + target.Id.Value);
         int percent = result.Outcome switch { MoveOutcome.Success => 125, MoveOutcome.Failure => 75, _ => 100 };
         shooter.FireSolutions[target.Id.Value] = percent;
-        journal.Add(state.Round, "Fire", "FireSolution", shooter.Id.Value, target.Id.Value, null,
+        journal.Add(state.Impulse, "Fire", "FireSolution", shooter.Id.Value, target.Id.Value, null,
             result.Roll, check.Target, (int)result.Outcome, result.Critical ? 1 : 0, percent);
         return percent;
     }
@@ -129,8 +129,8 @@ public static class Fire
     public const int FireOfficerPerception = 50, FireOfficerArtillery = 50, FireDifficulty = 100;
 
     /// <summary>
-    /// Tirs gardés pour l'interception : part de la doctrine en centièmes de tir, reste reporté au round suivant
-    /// (Retenu CODE, n° 720), pour que 50 % de 3 tirs donnent 1 puis 2 tirs, et non 2 à chaque round.
+    /// Tirs gardés pour l'interception : part de la doctrine en centièmes de tir, reste reporté a l'impulse suivante
+    /// (Retenu CODE, n° 720), pour que 50 % de 3 tirs donnent 1 puis 2 tirs, et non 2 à chaque impulse.
     /// </summary>
     public static (int Reserved, int Carry) Reserve(int shots, int percent, int carry)
     {
@@ -153,7 +153,7 @@ public static class Fire
         foreach (var shooter in ships)
         {
             var table = state.ContactsOf(shooter.Side);
-            var rng = new RngStream(state.Seed, DrawPurpose.Hit, state.Round, shooter.Id.Value);
+            var rng = new RngStream(state.Seed, DrawPurpose.Hit, state.Impulse, shooter.Id.Value);
             bool fired = false;
             for (int index = 0; index < shooter.Modules.Length; index++)
             {
@@ -166,16 +166,16 @@ public static class Fire
                     continue;
                 }
 
-                int shots = (w.ShotsPerRound * weapon.EfficiencyPercent + 99) / 100;
+                int shots = (w.ShotsPerImpulse * weapon.EfficiencyPercent + 99) / 100;
                 if (w.CanIntercept)
                 {
                     // La doctrine garde une part des tirs contre salves et essaims. Le reste fractionnaire est reporté
-                    // au round suivant (Retenu CODE) : 50 % de 3 tirs réserve en moyenne 1,5 tir, et non 2.
+                    // a l'impulse suivante (Retenu CODE) : 50 % de 3 tirs réserve en moyenne 1,5 tir, et non 2.
                     (weapon.ReservedShots, weapon.InterceptCarry) = Reserve(shots, shooter.InterceptReservePercent, weapon.InterceptCarry);
                     shots -= weapon.ReservedShots;
                 }
 
-                var target = ChooseTarget(shooter, weapon, table, byId, state.Round);
+                var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
                 if (target is null) continue;
                 var (ship, contact) = target.Value;
 
@@ -183,21 +183,21 @@ public static class Fire
                 {
                     if (w.AmmoPerShot > 0 && !TakeAmmo(shooter, w.AmmoPerShot))
                     {
-                        journal.Add(state.Round, "Fire", "OutOfAmmo", shooter.Id.Value, ship.Id.Value, null, index);
+                        journal.Add(state.Impulse, "Fire", "OutOfAmmo", shooter.Id.Value, ship.Id.Value, null, index);
                         break;
                     }
                     fired = true;
                     int solution = FireSolution(state, shooter, ship, journal);
                     double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter), solution);
                     bool hit = rng.Chance(p);
-                    var shotId = journal.Add(state.Round, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p);
+                    var shotId = journal.Add(state.Impulse, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p);
                     if (hit)
                     {
                         double distance = (ship.Position - shooter.Position).Length;
                         hits.Add(new PendingHit(shooter.Id, ship.Id, w, shooter.Position, HullDestructionAt(w, distance), shotId));
                     }
                 }
-                if (w.RoundsBetweenSalvos > 0) weapon.Cooldown = w.RoundsBetweenSalvos;
+                if (w.ImpulsesBetweenSalvos > 0) weapon.Cooldown = w.ImpulsesBetweenSalvos;
                 if (fired) shooter.FireNoise += Detection.FireNoise(w.Family);
             }
             // Une arme ne consomme son énergie que si elle tire ; un rayon à charge la consomme en chargeant (Upkeep).
@@ -208,9 +208,9 @@ public static class Fire
     }
 
     /// <summary>
-    /// Tir d'un rayon à charge (n° 922, 928-930) : une cible par round, quand la charge atteint le rythme de la doctrine.
+    /// Tir d'un rayon à charge (n° 922, 928-930) : une cible par impulse, quand la charge atteint le rythme de la doctrine.
     /// Il vide toute sa charge, touché ou non ; dégâts = valeurs par unité × charge × atténuation (1 − distance ÷ 2 portée,
-    /// soit la moitié à 60 cases pour une portée de 60) ; l'éclair ajoute la charge déchargée au bruit du round (n° 930).
+    /// soit la moitié à 60 cases pour une portée de 60) ; l'éclair ajoute la charge déchargée au bruit de l'impulse (n° 930).
     /// </summary>
     private static PendingHit? FireCharged(BattleState state, ShipState shooter, int index, ContactTable table,
         Dictionary<int, ShipState> byId, ref RngStream rng, BattleJournal journal)
@@ -219,7 +219,7 @@ public static class Fire
         var w = weapon.Weapon!;
         int threshold = Math.Max(1, (w.Charge!.Accumulation * shooter.RayFirePercent + 99) / 100);
         if (weapon.Charge < threshold) return null;
-        var target = ChooseTarget(shooter, weapon, table, byId, state.Round);
+        var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
         if (target is null) return null;
         var (ship, contact) = target.Value;
         int charge = weapon.Charge;
@@ -228,7 +228,7 @@ public static class Fire
         int solution = FireSolution(state, shooter, ship, journal);
         double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter), solution);
         bool hit = rng.Chance(p);
-        var shotId = journal.Add(state.Round, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p, charge);
+        var shotId = journal.Add(state.Impulse, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p, charge);
         if (!hit) return null;
         var discharge = Discharge(w, charge, (ship.Position - shooter.Position).Length);
         return new PendingHit(shooter.Id, ship.Id, discharge, shooter.Position, discharge.HullDestruction, shotId);
@@ -244,13 +244,13 @@ public static class Fire
 
     /// <summary>La piste désignée si elle est valable, sinon la plus proche dans l'arc et à portée.</summary>
     internal static (ShipState Ship, Contact Contact)? ChooseTarget(
-        ShipState shooter, ModuleState weapon, ContactTable table, Dictionary<int, ShipState> byId, int round)
+        ShipState shooter, ModuleState weapon, ContactTable table, Dictionary<int, ShipState> byId, int impulse)
     {
         (ShipState, Contact)? best = null;
         double bestDistance = double.MaxValue;
         foreach (var contact in table.Tracks)
         {
-            if (contact.IsGhost(round) || contact.Level == ContactLevel.None) continue;
+            if (contact.IsGhost(impulse) || contact.Level == ContactLevel.None) continue;
             if (!byId.TryGetValue(contact.TrackId, out var ship) || ship.Status != ShipStatus.Active) continue;
             double distance = (ship.Position - shooter.Position).Length;
             if (distance > weapon.Weapon!.Range || !InArc(shooter, weapon, ship.Position)) continue;

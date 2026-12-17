@@ -19,7 +19,7 @@ public class NationAiTests
     private static ShipState Ship(int id, int side, Vec2 pos, string design = "escort.ref1") =>
         ShipBuilder.Create(TestData.Catalog, id, side, side, design, pos, 0);
 
-    /// <summary>Une escadre de <paramref name="own"/> escorteurs qui a vu, au round 1, <paramref name="enemies"/> escorteurs à 100.</summary>
+    /// <summary>Une escadre de <paramref name="own"/> escorteurs qui a vu, à l'impulse 1, <paramref name="enemies"/> escorteurs à 100.</summary>
     private static BattleState Seen(int own, int enemies, Mission mission, Temperament temperament = Temperament.Prudent)
     {
         var ships = Enumerable.Range(0, own).Select(i => Ship(i, 0, new Vec2(0, i))).ToList();
@@ -126,7 +126,7 @@ public class NationAiTests
     }
 
     [Fact]
-    public void It_evaluates_on_events_not_every_round()
+    public void It_evaluates_on_events_not_every_impulse()
     {
         var ai = Nation();
         var state = Seen(2, 2, Mission.Engage);
@@ -142,7 +142,7 @@ public class NationAiTests
         }
         // Tant que rien de neuf n'arrive (contact, perte, fin de plan), aucune nouvelle évaluation.
         Assert.All(ai.Evaluations.Skip(1), e => Assert.NotEqual(EvaluationCause.Start, e.Cause));
-        Assert.True(ai.Evaluations.Count <= 2, $"{ai.Evaluations.Count} évaluations en 4 rounds");
+        Assert.True(ai.Evaluations.Count <= 2, $"{ai.Evaluations.Count} évaluations en 4 impulses");
         Assert.Contains(journal.Events, e => e.Type == "PlanAssigned");
     }
 
@@ -171,7 +171,7 @@ public class NationAiTests
     {
         var scenario = TestData.Catalog.Scenario(DemoBattle.ScenarioId);
         string Play() => string.Join(";", BattleRunner.Play(ScenarioBuilder.Build(TestData.Catalog, scenario, 7), keepSnapshots: false,
-            aiFor: side => NationAi.For(TestData.Catalog, side, "standard")).Journal.Events.Select(e => $"{e.Round}:{e.Type}:{e.Source}:{e.Target}"));
+            aiFor: side => NationAi.For(TestData.Catalog, side, "standard")).Journal.Events.Select(e => $"{e.Impulse}:{e.Type}:{e.Source}:{e.Target}"));
         Assert.Equal(Play(), Play());
     }
 

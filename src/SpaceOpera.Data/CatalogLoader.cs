@@ -129,15 +129,14 @@ public static class CatalogLoader
             var def = new ScenarioDef(
                 Id: s.GetProperty("id").GetString()!,
                 Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",
-                DurationHours: OptInt(s, "durationHours") ?? ScenarioDef.MinDurationHours,
-                RoundSeconds: OptInt(s, "roundSeconds") ?? ScenarioDef.DefaultRoundSeconds,
+                DurationCycles: OptInt(s, "durationCycles") ?? ScenarioDef.MinDurationCycles,
                 Seeds: OptInt(s, "seeds") ?? 1000,
                 Defender: OptInt(s, "defender"),
                 Budget: OptInt(s, "budget"),
                 ExitPoints: map.TryGetProperty("exitPoints", out var ex) ? ex.EnumerateArray().Select(Point).ToList() : [],
                 ExitRadius: map.TryGetProperty("exitRadius", out var r) ? r.GetDouble() : 20,
                 Emergence: emergence,
-                Squadrons: squadrons) { RoundLimit = OptInt(s, "roundLimit") };
+                Squadrons: squadrons) { ImpulseLimit = OptInt(s, "impulseLimit") };
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Scénario en double : {def.Id}"]);
         }
         return result;
@@ -206,8 +205,8 @@ public static class CatalogLoader
                 Accuracy: w.GetProperty("accuracy").GetDouble(),
                 Falloff: w.GetProperty("falloff").GetDouble(),
                 AmmoPerShot: w.GetProperty("ammoPerShot").GetInt32(),
-                ShotsPerRound: w.GetProperty("shotsPerRound").GetInt32(),
-                RoundsBetweenSalvos: w.GetProperty("roundsBetweenSalvos").GetInt32(),
+                ShotsPerImpulse: w.GetProperty("shotsPerImpulse").GetInt32(),
+                ImpulsesBetweenSalvos: w.GetProperty("impulsesBetweenSalvos").GetInt32(),
                 CanIntercept: w.GetProperty("canIntercept").GetBoolean(),
                 MissileId: w.TryGetProperty("missile", out var m) ? m.GetString() : null);
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Arme en double : {def.Id}"]);
@@ -367,7 +366,7 @@ public static class CatalogLoader
             var def = new MissileDef(
                 m.GetProperty("id").GetString()!,
                 Int(m, "shieldDisruption", "shieldDamage"), m.GetProperty("penetration").GetInt32(), Int(m, "hullDestruction", "moduleDamage"),
-                m.GetProperty("speed").GetDouble(), m.GetProperty("enduranceRounds").GetInt32(), m.GetProperty("accuracy").GetDouble(),
+                m.GetProperty("speed").GetDouble(), m.GetProperty("enduranceImpulses").GetInt32(), m.GetProperty("accuracy").GetDouble(),
                 m.GetProperty("unguidedFactor").GetDouble(), m.GetProperty("hitPoints").GetInt32(),
                 m.GetProperty("ordnance").GetInt32());
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Missile en double : {def.Id}"]);
@@ -384,9 +383,9 @@ public static class CatalogLoader
             var def = new ParasiteDef(
                 p.GetProperty("id").GetString()!, Enum.Parse<ParasiteRole>(p.GetProperty("role").GetString()!),
                 p.GetProperty("baySlots").GetInt32(), p.GetProperty("hitPoints").GetInt32(), p.GetProperty("acceleration").GetDouble(),
-                p.GetProperty("enduranceRounds").GetInt32(), p.GetProperty("evasion").GetDouble(),
+                p.GetProperty("enduranceImpulses").GetInt32(), p.GetProperty("evasion").GetDouble(),
                 p.GetProperty("weapons").EnumerateArray().Select(w => w.GetString()!).ToList(),
-                p.GetProperty("crew").GetInt32(), p.GetProperty("rearmRounds").GetInt32(),
+                p.GetProperty("crew").GetInt32(), p.GetProperty("rearmImpulses").GetInt32(),
                 p.GetProperty("fuelPerSortie").GetInt32(), p.GetProperty("ammoPerSortie").GetInt32(),
                 p.GetProperty("shotsPerSortie").GetInt32(), p.GetProperty("points").GetInt32(),
                 p.TryGetProperty("sensors", out var sensors) ? sensors.GetDouble() : 0);
@@ -445,7 +444,7 @@ public static class CatalogLoader
             "Bay" => new Bay(Int("slots"), energy, Int("throughput", Bay.DefaultThroughput)),
             "Tower" => new FlightControl(Int("operations"), Int("supervised"), energy),
             "Command" => new Command(Int("crewCapacity"), energy),
-            "DamageControl" => new DamageControl(Int("roundsPerRepair"), energy),
+            "DamageControl" => new DamageControl(Int("impulsesPerRepair"), energy),
             "Workshop" => new Workshop(Int("upkeep"), Int("cellsPercent"), Int("kitsPercent"), e.TryGetProperty("heavy", out var h) && h.GetBoolean(), energy),
             "Infirmary" => new Infirmary(energy),
             "HyperDrive" => new HyperDrive(Dbl("maxMass"), energy),

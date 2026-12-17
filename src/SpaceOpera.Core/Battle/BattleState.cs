@@ -28,10 +28,10 @@ public sealed class ShipState
     public double Heading { get; set; }
     /// <summary>Inversion bâbord et tribord (n° 81).</summary>
     public bool Rolled { get; set; }
-    public bool FlippedThisRound { get; set; }
+    public bool FlippedThisImpulse { get; set; }
 
     public double Mass { get; init; }
-    /// <summary>Poussée disponible ce round. Recalculée par la phase d'énergie quand le vaisseau a des modules.</summary>
+    /// <summary>Poussée disponible cette impulse. Recalculée par la phase d'énergie quand le vaisseau a des modules.</summary>
     public double Thrust { get; set; }
     public ShipStatus Status { get; set; } = ShipStatus.Active;
 
@@ -39,19 +39,19 @@ public sealed class ShipState
     public ModuleState[] Modules { get; init; } = [];
     /// <summary>Flanc dont les armes sont servies en énergie (Retenu CODE : bâbord par défaut).</summary>
     public Sector EngagedFlank { get; set; } = Sector.Port;
-    /// <summary>Énergie produite et dépensée ce round (phase 2) ; la dépense nourrit la détection adverse.</summary>
+    /// <summary>Énergie produite et dépensée cette impulse (phase 2) ; la dépense nourrit la détection adverse.</summary>
     public int EnergyProduced { get; set; }
     public int EnergySpent { get; set; }
     /// <summary>Quart de tour en cours d'une station (n° 758) : +1 sens direct, −1 sens horaire, 0 sans rotation.</summary>
     public int RotationQuarters { get; set; }
-    /// <summary>Rounds de rotation déjà accomplis dans le quart de tour en cours.</summary>
+    /// <summary>Impulses de rotation déjà accomplis dans le quart de tour en cours.</summary>
     public int RotationProgress { get; set; }
     /// <summary>
-    /// Bruit de ses tirs et lancements du round (n° 755) : il s'ajoute à sa signature à la détection du round
-    /// suivant, la détection précédant les tirs dans le round. Remis à zéro au début de la phase de tir.
+    /// Bruit de ses tirs et lancements de l'impulse (n° 755) : il s'ajoute à sa signature à la détection de l'impulse
+    /// suivant, la détection précédant les tirs dans l'impulse. Remis à zéro au début de la phase de tir.
     /// </summary>
     public int FireNoise { get; set; }
-    /// <summary>Émission de son escadre pour le round (n° 752).</summary>
+    /// <summary>Émission de son escadre pour l'impulse (n° 752).</summary>
     public Emission Emission { get; set; } = Emission.Normal;
     /// <summary>Détaché de la ligne par son commandant (n° 765) : il sort au premier point de sortie atteint.</summary>
     public bool Detached { get; set; }
@@ -79,7 +79,7 @@ public sealed class ShipState
     public int RayFirePercent { get; set; } = 100;
     /// <summary>Parasites à bord.</summary>
     public List<HangarEntry> Hangar { get; init; } = [];
-    /// <summary>Ordres de lancement de parasites reçus ce round (phase 1 vers phase 6).</summary>
+    /// <summary>Ordres de lancement de parasites reçus cette impulse (phase 1 vers phase 6).</summary>
     public List<LaunchParasites> LaunchOrders { get; init; } = [];
     /// <summary>Valeur en points du vaisseau, pour les pertes de l'escadre et la rupture.</summary>
     public int Points { get; init; }
@@ -124,7 +124,7 @@ public sealed class ShipState
         {
             Id = Id, Side = Side, Squadron = Squadron, Design = Design,
             Position = Position, Velocity = Velocity, Heading = Heading, Rolled = Rolled,
-            FlippedThisRound = FlippedThisRound, Mass = Mass, Thrust = Thrust, Status = Status,
+            FlippedThisImpulse = FlippedThisImpulse, Mass = Mass, Thrust = Thrust, Status = Status,
             Modules = [.. Modules.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
@@ -140,12 +140,10 @@ public sealed class ShipState
 public sealed class BattleState
 {
     public required ulong Seed { get; init; }
-    public int Round { get; set; }
+    public int Impulse { get; set; }
     public required List<ShipState> Ships { get; init; }
-    public int MaxRounds { get; init; } = 60;
-    /// <summary>Durée d'un round en secondes (n° 654, paramètre, 60 par défaut) : sert à afficher l'heure de l'engagement.</summary>
-    public int RoundSeconds { get; init; } = Definitions.ScenarioDef.DefaultRoundSeconds;
-    /// <summary>Camp défenseur : il gagne à la limite de rounds ou si l'attaquant n'a plus rien en ligne (n° 71, 122).</summary>
+    public int MaxImpulses { get; init; } = 60;
+    /// <summary>Camp défenseur : il gagne à la limite d'impulses ou si l'attaquant n'a plus rien en ligne (n° 71, 122).</summary>
     public SideId? Defender { get; init; }
     public List<SwarmState> Swarms { get; init; } = [];
     public int NextSwarmId { get; set; }
@@ -157,7 +155,7 @@ public sealed class BattleState
     public double ExitRadius { get; init; } = 20;
     /// <summary>Zone d'émersion de l'arrivant : le défenseur en voit le centre et la masse dès le départ (n° 67, 372).</summary>
     public EmergenceZone? Emergence { get; init; }
-    /// <summary>Le move « Émerger » a été lancé (avant le premier round).</summary>
+    /// <summary>Le move « Émerger » a été lancé (avant le première impulse).</summary>
     public bool EmergenceResolved { get; set; }
     /// <summary>Plan en cours de chaque escadre (n° 728, 729).</summary>
     public Dictionary<SquadronId, Plans.PlanProgress> Plans { get; init; } = [];
@@ -177,9 +175,8 @@ public sealed class BattleState
     public BattleState Clone() => new()
     {
         Seed = Seed,
-        Round = Round,
-        MaxRounds = MaxRounds,
-        RoundSeconds = RoundSeconds,
+        Impulse = Impulse,
+        MaxImpulses = MaxImpulses,
         Ships = Ships.Select(s => s.Clone()).ToList(),
         Contacts = Contacts.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
         Defender = Defender,

@@ -10,19 +10,19 @@ using SpaceOpera.Core.Geometry;
 public enum StepBrick { Move, Hold, Attack, Escort, Wait, Search }
 
 /// <summary>
-/// Conditions de passage ou d'abandon (n° 462, 728) : une date (round atteint ou durée écoulée dans l'étape),
+/// Conditions de passage ou d'abandon (n° 462, 728) : une date (impulse atteint ou durée écoulée dans l'étape),
 /// un événement (contact vu, arrivée au dernier point, vaisseau perdu) ou un seuil (pertes, Cohésion, stock d'une soute :
 /// munitions, et toute autre ressource de soute, comme l'ordonnance des lanceurs, n° 723).
 /// </summary>
 public enum ConditionKind
 {
-    Round, Elapsed, Contact, Arrival, ShipLost, LossPercentAtLeast, CohesionBelow, StockBelowPercent,
+    Impulse, Elapsed, Contact, Arrival, ShipLost, LossPercentAtLeast, CohesionBelow, StockBelowPercent,
     /// <summary>Jauges d'état de la formation sous un seuil (n° 764, 766).</summary>
     OffenseBelow, DefenseBelow, ManeuverBelow,
 }
 
 /// <summary>
-/// Une condition et sa valeur (round, nombre de rounds ou seuil sur 100 ; inutile pour les événements).
+/// Une condition et sa valeur (impulse, nombre d'impulses ou seuil sur 100 ; inutile pour les événements).
 /// <see cref="Stock"/> ne sert qu'à StockBelowPercent : la ressource de soute surveillée.
 /// </summary>
 public sealed record PlanCondition(ConditionKind Kind, int Value = 0, StockKind Stock = StockKind.Ammo);

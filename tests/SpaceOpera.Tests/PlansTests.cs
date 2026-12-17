@@ -22,16 +22,16 @@ public class PlansTests
 
     private static BattleState CloneWithLimit(BattleState s) => new()
     {
-        Seed = s.Seed, MaxRounds = s.MaxRounds, Ships = s.Ships, Squadrons = s.Squadrons, Defender = s.Defender,
+        Seed = s.Seed, MaxImpulses = s.MaxImpulses, Ships = s.Ships, Squadrons = s.Squadrons, Defender = s.Defender,
         ExitPoints = s.ExitPoints, ExitRadius = s.ExitRadius, Emergence = s.Emergence, PlanStepLimit = true,
     };
 
-    /// <summary>Joue des rounds avec l'IA de référence ; le premier round porte les commandes en plus.</summary>
-    private static void Play(BattleState state, BattleJournal journal, int rounds, params ICommand[] first)
+    /// <summary>Joue des impulses avec l'IA de référence ; le première impulse porte les commandes en plus.</summary>
+    private static void Play(BattleState state, BattleJournal journal, int impulses, params ICommand[] first)
     {
         var rules = new BattleRules();
         var ais = new[] { new SideAi(new SideId(0)), new SideAi(new SideId(1)) };
-        for (int i = 0; i < rounds; i++)
+        for (int i = 0; i < impulses; i++)
         {
             var commands = ais.SelectMany(ai => ((IBattleAi)ai).Decide(state)).ToList();
             if (i == 0) commands.InsertRange(0, first);
@@ -81,12 +81,12 @@ public class PlansTests
 
         Play(state, journal, 300);
         var passed = PlanEvents(journal).First(e => e.Type == "StepPassed");
-        Console.WriteLine($"DBG passed round {passed.Round}; " + string.Join(";", state.ContactsOf(new SideId(0)).Tracks.Select(c => $"{c.TrackId}:{c.LastSeenRound}:{c.Level}")) + " plans " + string.Join(",", PlanEvents(journal).Select(e => e.Type + "@" + e.Round)));
+        Console.WriteLine($"DBG passed impulse {passed.Impulse}; " + string.Join(";", state.ContactsOf(new SideId(0)).Tracks.Select(c => $"{c.TrackId}:{c.LastSeenImpulse}:{c.Level}")) + " plans " + string.Join(",", PlanEvents(journal).Select(e => e.Type + "@" + e.Impulse)));
         var started = PlanEvents(journal).Last(e => e.Type == "StepStarted");
         Assert.Equal(passed.Id, started.Cause);
         Assert.Equal(1, started.Values[0]);
         Assert.Equal((int)Mission.Engage, started.Values[2]);
-        Assert.Contains(journal.Events, e => e.Type == "ContactLevel" && e.Source == 0 && e.Round == passed.Round - 1);
+        Assert.Contains(journal.Events, e => e.Type == "ContactLevel" && e.Source == 0 && e.Impulse == passed.Impulse - 1);
     }
 
     [Fact]
@@ -100,14 +100,14 @@ public class PlansTests
     public void An_abort_condition_leads_to_the_fallback_step()
     {
         var plan = new PlanDef("repli", [
-            Step("tenir", StepBrick.Hold, abort: new PlanCondition(ConditionKind.Round, 3), fallback: "partir"),
+            Step("tenir", StepBrick.Hold, abort: new PlanCondition(ConditionKind.Impulse, 3), fallback: "partir"),
             Step("milieu", StepBrick.Attack),
             Step("partir", StepBrick.Move)]);
         var state = Duel();
         var journal = new BattleJournal();
         Play(state, journal, 4, new AssignPlan(Arrivals, plan));
         var abandoned = PlanEvents(journal).Single(e => e.Type == "StepAbandoned");
-        Assert.Equal(3, abandoned.Round);
+        Assert.Equal(3, abandoned.Impulse);
         Assert.Equal(2, abandoned.Values[3]);
         Assert.Equal(2, state.Plans[Arrivals].Step);
     }
@@ -162,7 +162,7 @@ public class PlansTests
     }
 
     [Fact]
-    public void A_scenario_plan_starts_on_the_first_round_and_is_cloned_with_the_state()
+    public void A_scenario_plan_starts_on_the_first_impulse_and_is_cloned_with_the_state()
     {
         var scenario = TestData.Catalog.Scenario(DemoBattle.ScenarioId);
         scenario = scenario with { Squadrons = [scenario.Squadrons[0] with { Plan = "defense-ferme" }, .. scenario.Squadrons.Skip(1)] };
@@ -228,7 +228,7 @@ public class PlansTests
     [Fact]
     public void An_undetected_enemy_ship_does_not_change_any_order()
     {
-        // Avant le premier round, l'arrivant ne voit encore aucun vaisseau du défenseur.
+        // Avant le première impulse, l'arrivant ne voit encore aucun vaisseau du défenseur.
         var state = Duel();
         var side = new SideId(0);
         var hidden = state.Ships.First(s => s.Side != side && state.ContactsOf(side).Find(s.Id.Value) is null);

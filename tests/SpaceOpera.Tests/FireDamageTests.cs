@@ -119,7 +119,7 @@ public class FireDamageTests
         var state = new BattleState { Seed = 7, Ships = [a, b] };
         var journal = new BattleJournal();
         int first = Fire.FireSolution(state, a, b, journal);
-        state.Round = 5;
+        state.Impulse = 5;
         Assert.Equal(first, Fire.FireSolution(state, a, b, journal));
         Assert.Contains(first, new[] { 75, 100, 125 });
         Assert.Single(journal.Events, e => e.Type == "FireSolution");
@@ -134,14 +134,14 @@ public class FireDamageTests
         Assert.Equal(4, Fire.HullDestructionAt(TestData.Catalog.Weapon("heavycannon.w1"), 70));
     }
 
-    private static (BattleState, BattleJournal) Broadside(ulong seed, int rounds)
+    private static (BattleState, BattleJournal) Broadside(ulong seed, int impulses)
     {
         var a = Ship(0, "escort.ref1", 0, Vec2.Zero);
         var b = Ship(1, "escort.ref1", 1, new Vec2(0, 40));
         var state = new BattleState { Seed = seed, Ships = [a, b] };
         var rules = new BattleRules();
         var journal = new BattleJournal();
-        for (int i = 0; i < rounds; i++)
+        for (int i = 0; i < impulses; i++)
             rules.Step(state, [new EngageFlank(a.Id, Sector.Port), new EngageFlank(b.Id, Sector.Starboard)], journal);
         return (state, journal);
     }

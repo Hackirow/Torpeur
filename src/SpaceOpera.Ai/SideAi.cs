@@ -19,22 +19,22 @@ using SpaceOpera.Core.Plans;
 /// </summary>
 public sealed class SideAi(SideId side) : IBattleAi
 {
-    /// <summary>Un contact non revu depuis plus de ce nombre de rounds n'est plus une menace à poursuivre.</summary>
-    public const int ThreatMemoryRounds = 5;
-    /// <summary>Vitesse de croisière : 10 rounds de pleine poussée.</summary>
-    public const double CruiseRounds = 10;
+    /// <summary>Un contact non revu depuis plus de ce nombre d'impulses n'est plus une menace à poursuivre.</summary>
+    public const int ThreatMemoryImpulses = 5;
+    /// <summary>Vitesse de croisière : 10 impulses de pleine poussée.</summary>
+    public const double CruiseImpulses = 10;
     /// <summary>Distance de tir voulue en fraction de la portée de la meilleure arme directe.</summary>
     public const double PreferredRangeShare = 0.8;
     /// <summary>Distance à laquelle un point de passage est atteint.</summary>
     public const double WaypointReach = 15;
-    /// <summary>Recherche d'un contact perdu (n° 725, Retenu IA) : durée en rounds après la mémoire de menace.</summary>
-    public const int SearchRoundsPrudent = 30, SearchRoundsBold = 60;
-    /// <summary>Rounds au plus pendant lesquels la dernière vitesse connue prolonge la dernière position.</summary>
-    public const int SearchExtrapolationRounds = 10;
+    /// <summary>Recherche d'un contact perdu (n° 725, Retenu IA) : durée en impulses après la mémoire de menace.</summary>
+    public const int SearchImpulsesPrudent = 30, SearchImpulsesBold = 60;
+    /// <summary>Impulses au plus pendant lesquels la dernière vitesse connue prolonge la dernière position.</summary>
+    public const int SearchExtrapolationImpulses = 10;
     /// <summary>Rayon du cercle balayé autour de la position estimée ; doublé quand l'escadre se disperse.</summary>
     public const double SearchRadius = 100;
-    /// <summary>Rounds pour un tour complet du cercle de recherche.</summary>
-    public const int SearchSweepRounds = 12;
+    /// <summary>Impulses pour un tour complet du cercle de recherche.</summary>
+    public const int SearchSweepImpulses = 12;
 
     /// <summary>Missions et briques qui cherchent un contact perdu ; les autres reprennent leur mission.</summary>
     private static bool Hunts(Mission mission) => mission is Mission.Engage or Mission.Pursue or Mission.Scout;
@@ -44,7 +44,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// <summary>Mémoire propre de l'IA : point de passage courant de chaque escadre en patrouille.</summary>
     private readonly Dictionary<SquadronId, int> _patrolLeg = [];
     /// <summary>Mémoire propre de l'IA : point de passage courant de l'étape « se déplacer », par étape commencée.</summary>
-    private readonly Dictionary<SquadronId, (int Step, int StartRound, int Leg)> _moveLeg = [];
+    private readonly Dictionary<SquadronId, (int Step, int StartImpulse, int Leg)> _moveLeg = [];
 
     /// <summary>Escadres que la couche nation retire de la rencontre (n° 746) : elles gagnent la sortie comme une escadre rompue.</summary>
     private readonly HashSet<SquadronId> _withdrawn = [];
@@ -60,7 +60,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         var commands = new List<ICommand>();
         var threats = view.Contacts.Tracks
-            .Where(c => c.LastSeenRound > 0 && view.Round - c.LastSeenRound <= ThreatMemoryRounds)
+            .Where(c => c.LastSeenImpulse > 0 && view.Impulse - c.LastSeenImpulse <= ThreatMemoryImpulses)
             .ToList();
 
         foreach (var sq in view.Squadrons)
@@ -84,7 +84,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                 commands.Add(new SetEmission(sq.Id, Emission.Normal));
 
             // Les vaisseaux exécutent l'ordre accepté par l'escadre, pas celui qui vient d'être donné : un ordre
-            // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'un round.
+            // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'une impulse.
             // Une formation rompue qui ne peut plus manœuvrer (jauge sous 25) ne rompt pas le contact : elle tient (n° 767).
             bool cornered = sq.Broken && ReadinessRules.Of(ships, view.OwnSwarms).Maneuver < ReadinessRules.Weak;
             var acceptedManeuver = cornered ? Maneuver.HoldRange : sq.Broken ? Maneuver.Disengage : sq.Maneuver;
@@ -176,9 +176,9 @@ public sealed class SideAi(SideId side) : IBattleAi
         {
             case StepBrick.Move:
                 var (s, start, leg) = _moveLeg.GetValueOrDefault(sq.Id);
-                if (s != plan.Step || start != plan.StartRound) leg = 0;
+                if (s != plan.Step || start != plan.StartImpulse) leg = 0;
                 while (leg < sq.Waypoints.Count - 1 && (sq.Waypoints[leg] - centroid).Length <= WaypointReach) leg++;
-                _moveLeg[sq.Id] = (plan.Step, plan.StartRound, leg);
+                _moveLeg[sq.Id] = (plan.Step, plan.StartImpulse, leg);
                 return sq.Waypoints[leg];
             case StepBrick.Search:
                 int loop = _patrolLeg.GetValueOrDefault(sq.Id);
@@ -195,11 +195,11 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// </summary>
     private static Contact? LostContact(SideView view, SquadronState sq)
     {
-        int searchRounds = sq.Commander.Temperament == Temperament.Bold ? SearchRoundsBold : SearchRoundsPrudent;
+        int searchImpulses = sq.Commander.Temperament == Temperament.Bold ? SearchImpulsesBold : SearchImpulsesPrudent;
         return view.Contacts.Tracks
-            .Where(c => c.LastSeenRound > 0 && view.Round - c.LastSeenRound > ThreatMemoryRounds
-                && view.Round - c.LastSeenRound <= ThreatMemoryRounds + searchRounds)
-            .OrderByDescending(c => c.LastSeenRound).ThenBy(c => c.TrackId).FirstOrDefault();
+            .Where(c => c.LastSeenImpulse > 0 && view.Impulse - c.LastSeenImpulse > ThreatMemoryImpulses
+                && view.Impulse - c.LastSeenImpulse <= ThreatMemoryImpulses + searchImpulses)
+            .OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId).FirstOrDefault();
     }
 
     /// <summary>
@@ -210,9 +210,9 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// </summary>
     private static Vec2 SearchGoal(SideView view, SquadronState sq, Contact lost, int index, int count)
     {
-        int age = view.Round - lost.LastSeenRound;
-        var center = lost.LastPosition + lost.LastVelocity * Math.Min(age, SearchExtrapolationRounds);
-        double angle = 2 * Math.PI * (age - ThreatMemoryRounds) / SearchSweepRounds;
+        int age = view.Impulse - lost.LastSeenImpulse;
+        var center = lost.LastPosition + lost.LastVelocity * Math.Min(age, SearchExtrapolationImpulses);
+        double angle = 2 * Math.PI * (age - ThreatMemoryImpulses) / SearchSweepImpulses;
         double radius = SearchRadius;
         if (sq.Commander.Temperament == Temperament.Bold)
         {
@@ -227,7 +227,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         Vec2? anchor = sq.Waypoints.Count > 0 ? sq.Waypoints[0] : null;
         Vec2? threat = view.Emergence is { } z && z.Side != view.Side ? z.Center
-            : view.Contacts.Tracks.OrderByDescending(c => c.LastSeenRound).ThenBy(c => c.TrackId)
+            : view.Contacts.Tracks.OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId)
                 .Select(c => (Vec2?)c.LastPosition).FirstOrDefault();
         switch (sq.Mission)
         {
@@ -265,7 +265,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             yield break;
         }
         double accel = MaxAcceleration(ship);
-        double vmax = accel * CruiseRounds;
+        double vmax = accel * CruiseImpulses;
         Vec2 desired = Vec2.Zero; // arrêt par défaut
         Vec2? aim = null;
 
@@ -277,7 +277,7 @@ public sealed class SideAi(SideId side) : IBattleAi
         }
         else if (target is not null && maneuver is Maneuver.Pass or Maneuver.Parallel)
         {
-            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Round - target.LastSeenRound + 1);
+            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Impulse - target.LastSeenImpulse + 1);
             desired = maneuver == Maneuver.Pass
                 ? PassVelocity(ship, target, predicted, reach, vmax, accel)
                 : ParallelVelocity(view, ship, target, predicted, reach, vmax);
@@ -285,7 +285,7 @@ public sealed class SideAi(SideId side) : IBattleAi
         }
         else if (target is not null)
         {
-            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Round - target.LastSeenRound + 1);
+            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Impulse - target.LastSeenImpulse + 1);
             var r = predicted - ship.Position;
             double d = r.Length;
             double range = PreferredRange(ship);
@@ -387,7 +387,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         foreach (var entry in ship.Hangar.Where(h => h.Ready > 0))
         {
-            double reach = entry.Def.Speed * entry.Def.EnduranceRounds / 2;
+            double reach = entry.Def.Speed * entry.Def.EnduranceImpulses / 2;
             double? distance = target is null ? null : (target.LastPosition - ship.Position).Length;
             switch (entry.Def.Role)
             {
@@ -413,7 +413,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// <summary>Menace supposée sans contact frais : zone d'émersion adverse, sinon dernier contact connu.</summary>
     private static Vec2? SuspectedThreat(SideView view) =>
         view.Emergence is { } z && z.Side != view.Side ? z.Center
-        : view.Contacts.Tracks.Where(c => c.LastSeenRound > 0).OrderByDescending(c => c.LastSeenRound).ThenBy(c => c.TrackId)
+        : view.Contacts.Tracks.Where(c => c.LastSeenImpulse > 0).OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId)
             .Select(c => (Vec2?)c.LastPosition).FirstOrDefault();
 
     /// <summary>Cap qui présente les armes : le flanc le mieux armé si le vaisseau en porte, sinon la proue.</summary>
@@ -447,7 +447,7 @@ public sealed class SideAi(SideId side) : IBattleAi
         if (ship.Design.Favored is { } favored) return favored;
         return ship.Modules.Where(m => m.Functional && m.Weapon is { IsShortRange: false })
             .GroupBy(m => m.Weapon!.Family)
-            .Select(g => (Family: g.Key, Power: g.Sum(m => m.Weapon!.HullDestruction * m.Weapon.ShotsPerRound)))
+            .Select(g => (Family: g.Key, Power: g.Sum(m => m.Weapon!.HullDestruction * m.Weapon.ShotsPerImpulse)))
             .OrderByDescending(x => x.Power).ThenBy(x => x.Family)
             .Select(x => (WeaponFamily?)x.Family).FirstOrDefault();
     }

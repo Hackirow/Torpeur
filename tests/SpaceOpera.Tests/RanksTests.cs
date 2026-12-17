@@ -125,7 +125,7 @@ public class ParasiteEchelonTests
     {
         var carrier = ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "carrier.ref2", Vec2.Zero, 0);
         var state = new BattleState { Seed = 1, Ships = [carrier] };
-        // Deux Tours : 4 parasites par round au plus (n° 994) ; une aile s'arrête à 2 ici.
+        // Deux Tours : 4 parasites par impulse au plus (n° 994) ; une aile s'arrête à 2 ici.
         state.Squadrons.Add(new SquadronState { Id = new SquadronId(0), Side = new SideId(0), ParasiteEchelons = new ParasiteEchelons(AileMax: 2) });
         foreach (var m in carrier.Modules) m.Powered = true;
         carrier.LaunchOrders.Add(new LaunchParasites(carrier.Id, "fighter.mk1", 4, ParasiteMission.Protect));

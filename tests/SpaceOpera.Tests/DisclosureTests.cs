@@ -17,7 +17,7 @@ public class DisclosureTests
         {
             var disclosure = new Disclosure();
             var replay = BattleRunner.Play(ScenarioBuilder.Build(catalog, scenario, 1), keepSnapshots: false,
-                afterRound: (state, _) => disclosure.Observe(state),
+                afterImpulse: (state, _) => disclosure.Observe(state),
                 aiFor: side => new NationAi(side, book, catalog.Plans,
                     OpponentProfile.From(catalog.Doctrine(scenario.Squadrons.First(q => q.Side == side.Value).Doctrine))));
             yield return (replay, disclosure);

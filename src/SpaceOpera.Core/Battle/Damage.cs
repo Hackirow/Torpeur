@@ -26,7 +26,7 @@ public static class Damage
             var target = byId[hit.Target];
             if (target.Status == ShipStatus.Destroyed) continue;
             int n = counters.GetValueOrDefault(hit.Target);
-            var rng = new RngStream(state.Seed, DrawPurpose.Damage, state.Round, hit.Target.Value * 1024 + Math.Min(n, 1023));
+            var rng = new RngStream(state.Seed, DrawPurpose.Damage, state.Impulse, hit.Target.Value * 1024 + Math.Min(n, 1023));
             counters[hit.Target] = n + 1;
             Resolve(state, target, hit, ref rng, journal);
         }
@@ -60,13 +60,13 @@ public static class Damage
         int stock = before - (usable - left);
         if (shieldSide is { } side) target.SetShield(side, stock);
         if (before != stock)
-            journal.Add(state.Round, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)shieldSide!.Value, before - stock, stock);
+            journal.Add(state.Impulse, "Damage", "ShieldHit", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)shieldSide!.Value, before - stock, stock);
         if (damage == 0) return;
 
         int armor = target.Design.Sectors.TryGetValue(sector, out var layout) ? layout.Armor : 0;
         int through = AfterArmor(damage, armor, hit.Weapon.Penetration);
         if (through < damage)
-            journal.Add(state.Round, "Damage", "ArmorStopped", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, damage - through);
+            journal.Add(state.Impulse, "Damage", "ArmorStopped", hit.Shooter.Value, target.Id.Value, hit.Cause, (int)sector, damage - through);
         for (int i = 0; i < through && target.Status != ShipStatus.Destroyed; i++)
             DestroyCell(state, target, sector, ref rng, journal, hit.Cause, chain: 0);
     }
@@ -81,7 +81,7 @@ public static class Damage
             bool empty = LiveCells(target, sector) == 0;
             if (empty || (cells > 0 && rng.NextBelow(cells) < destroyed))
             {
-                journal.Add(state.Round, "Damage", "CorePenetration", -1, target.Id.Value, cause, (int)sector);
+                journal.Add(state.Impulse, "Damage", "CorePenetration", -1, target.Id.Value, cause, (int)sector);
                 sector = Sector.Core;
             }
         }
@@ -91,7 +91,7 @@ public static class Damage
         {
             // Plus aucune case au cœur : le vaisseau est détruit.
             target.Status = ShipStatus.Destroyed;
-            journal.Add(state.Round, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
+            journal.Add(state.Impulse, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
             return;
         }
 
@@ -114,16 +114,16 @@ public static class Damage
         int wounded = loss / 2;
         module.CrewPresent -= loss;
         module.CrewWounded += wounded;
-        var cellEvent = journal.Add(state.Round, "Damage", "CellDestroyed", -1, target.Id.Value, cause, (int)sector, moduleIndex, loss - wounded, wounded);
+        var cellEvent = journal.Add(state.Impulse, "Damage", "CellDestroyed", -1, target.Id.Value, cause, (int)sector, moduleIndex, loss - wounded, wounded);
 
         // Au-delà de la redondance, le module passe endommagé et ne fonctionne plus (n° 1054, 1056).
         if (wasFunctional && !module.Functional && module.CellsAlive > 0)
-            journal.Add(state.Round, "Damage", "ModuleDamaged", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
+            journal.Add(state.Impulse, "Damage", "ModuleDamaged", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
         if (!module.Functional && module.Def.Effects.OfType<Shield>().Any())
             target.SetShield(sector, Math.Min(target.ShieldOf(sector), target.ShieldCapacity(sector)));
         if (module.CellsAlive > 0) { CheckCore(state, target, sector, journal, cellEvent); return; }
 
-        journal.Add(state.Round, "Damage", "ModuleDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
+        journal.Add(state.Impulse, "Damage", "ModuleDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
         if (module.Def.Volatile && chain < MaxChain) Explode(state, target, module, moduleIndex, ref rng, journal, cellEvent, chain);
         CheckCore(state, target, sector, journal, cellEvent);
     }
@@ -137,7 +137,7 @@ public static class Damage
         int damage = module.Stock / 10;
         module.Stock = 0;
         module.Exploded = true;
-        var e = journal.Add(state.Round, "Damage", "Explosion", -1, target.Id.Value, cause, (int)module.Sector, moduleIndex, damage);
+        var e = journal.Add(state.Impulse, "Damage", "Explosion", -1, target.Id.Value, cause, (int)module.Sector, moduleIndex, damage);
         for (int i = 0; i < damage && target.Status != ShipStatus.Destroyed; i++)
             DestroyCell(state, target, module.Sector, ref rng, journal, e, chain + 1);
     }
@@ -149,12 +149,12 @@ public static class Damage
         if (LiveCells(target, Sector.Core) == 0 && target.Design.Sectors.ContainsKey(Sector.Core))
         {
             target.Status = ShipStatus.Destroyed;
-            journal.Add(state.Round, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
+            journal.Add(state.Impulse, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
         }
         else if (!target.Modules.Any(m => !m.Destroyed && m.Def.EffectsOf<EnergyProduction>().Any()))
         {
             target.Status = ShipStatus.Wreck;
-            journal.Add(state.Round, "Damage", "ShipWrecked", -1, target.Id.Value, cause);
+            journal.Add(state.Impulse, "Damage", "ShipWrecked", -1, target.Id.Value, cause);
         }
     }
 

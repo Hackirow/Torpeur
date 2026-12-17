@@ -13,10 +13,10 @@ public sealed class BattleJournal
 
     public IReadOnlyList<BattleEvent> Events => _events;
 
-    public EventId Add(int round, string phase, string type, int source, int target, EventId? cause, params double[] values)
+    public EventId Add(int impulse, string phase, string type, int source, int target, EventId? cause, params double[] values)
     {
         var id = new EventId(_next++);
-        _events.Add(new BattleEvent(id, round, phase, type, source, target, cause, values));
+        _events.Add(new BattleEvent(id, impulse, phase, type, source, target, cause, values));
         return id;
     }
 
@@ -28,7 +28,7 @@ public sealed class BattleJournal
         foreach (var e in _events)
         {
             Write(hash, buffer, e.Id.Value);
-            Write(hash, buffer, e.Round);
+            Write(hash, buffer, e.Impulse);
             WriteString(hash, e.Phase);
             WriteString(hash, e.Type);
             Write(hash, buffer, e.Source);

@@ -26,19 +26,19 @@ public class StationRotationTests
     }
 
     [Fact]
-    public void A_quarter_turn_takes_mass_over_power_rounds_then_turns_90_degrees()
+    public void A_quarter_turn_takes_mass_over_power_impulses_then_turns_90_degrees()
     {
         var fort = Fort();
         var state = State(fort);
-        int rounds = StationRotation.QuarterTurnRounds(fort);
-        Assert.Equal((int)Math.Ceiling(fort.Mass / StationRotation.DrivePower(fort)), rounds);
+        int impulses = StationRotation.QuarterTurnImpulses(fort);
+        Assert.Equal((int)Math.Ceiling(fort.Mass / StationRotation.DrivePower(fort)), impulses);
         var rules = new BattleRules();
         var journal = new BattleJournal();
         rules.Step(state, [new RotateStation(fort.Id, 1)], journal);
         Assert.True(StationRotation.IsRotating(fort));
         Assert.True(fort.Modules.Single(m => m.Def.EffectsOf<StationDrive>().Any()).Powered);
         Assert.Equal(StationRotation.FirePenaltyPercent, SquadronCommand.PenaltyPercent(state, fort));
-        for (int i = 1; i < rounds; i++) rules.Step(state, [], journal);
+        for (int i = 1; i < impulses; i++) rules.Step(state, [], journal);
         Assert.False(StationRotation.IsRotating(fort));
         Assert.Equal(Math.PI, fort.Heading, 6);
         Assert.Equal("Ouest", Stations.CardinalName(Sector.Bow, fort.Heading));

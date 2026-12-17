@@ -1,6 +1,6 @@
 namespace SpaceOpera.Core.Geometry;
 
-/// <summary>Vecteur 2D en UDT (distance) ou UDT par round (vitesse).</summary>
+/// <summary>Vecteur 2D en UDT (distance) ou UDT par impulse (vitesse).</summary>
 public readonly record struct Vec2(double X, double Y)
 {
     public static readonly Vec2 Zero = new(0, 0);

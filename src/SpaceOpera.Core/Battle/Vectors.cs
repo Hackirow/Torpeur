@@ -53,7 +53,7 @@ public static class Vectors
 
     private static void Move(BattleState state, SwarmState swarm, Dictionary<ShipId, ShipState> ships)
     {
-        swarm.RoundsLeft--;
+        swarm.ImpulsesLeft--;
         if (swarm.IsMissile)
         {
             // Guidée : la salve se recale sur la position courante de sa cible ; sinon, ligne droite.
@@ -110,14 +110,14 @@ public static class Vectors
 
     /// <summary>Dernière position connue de la piste suivie, lue dans la table de contacts du camp (pas l'état vrai).</summary>
     private static Vec2? TrackPosition(BattleState state, SwarmState swarm) =>
-        swarm.TrackId is { } id && state.ContactsOf(swarm.Side).Find(id) is { LastSeenRound: > 0 } c && !c.IsGhost(state.Round)
+        swarm.TrackId is { } id && state.ContactsOf(swarm.Side).Find(id) is { LastSeenImpulse: > 0 } c && !c.IsGhost(state.Impulse)
             ? c.LastPosition : null;
 
     private static void Intercept(BattleState state, Dictionary<ShipId, ShipState> ships, BattleJournal journal)
     {
         foreach (var ship in ships.Values.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value))
         {
-            var rng = new RngStream(state.Seed, DrawPurpose.Interception, state.Round, ship.Id.Value);
+            var rng = new RngStream(state.Seed, DrawPurpose.Interception, state.Impulse, ship.Id.Value);
             for (int index = 0; index < ship.Modules.Length; index++)
             {
                 var module = ship.Modules[index];
@@ -136,10 +136,10 @@ public static class Vectors
                                                        && !s.Returning && s.Count > 0 && s.ShotsLeft > 0)
                      .OrderBy(s => s.Id.Value).ToList())
         {
-            var rng = new RngStream(state.Seed, DrawPurpose.Interception, state.Round, 1_000_000 + escort.Id.Value);
+            var rng = new RngStream(state.Seed, DrawPurpose.Interception, state.Impulse, 1_000_000 + escort.Id.Value);
             bool fired = false;
             foreach (var w in escort.Weapons.Where(w => w.CanIntercept))
-                for (int unit = 0; unit < escort.Count * w.ShotsPerRound; unit++)
+                for (int unit = 0; unit < escort.Count * w.ShotsPerImpulse; unit++)
                 {
                     var prey = (escort.Mission == ParasiteMission.Superiority
                                    ? Nearest(state, escort.Side, escort.Position, w.Range, _ => true, parasitesOnly: true) : null)
@@ -165,7 +165,7 @@ public static class Vectors
         double p = Math.Clamp(w.Accuracy * attenuation * (1 - prey.Evasion), Fire.MinChance, Fire.MaxChance);
         if (!rng.Chance(p)) return;
         int killed = prey.TakeHits(Fire.HullDestructionAt(w, distance));
-        journal.Add(state.Round, "Vectors", "Intercepted", source, prey.Id.Value, null, killed, prey.Count);
+        journal.Add(state.Impulse, "Vectors", "Intercepted", source, prey.Id.Value, null, killed, prey.Count);
     }
 
     private static void Strike(BattleState state, SwarmState salvo, Dictionary<ShipId, ShipState> ships, List<PendingHit> hits, BattleJournal journal)
@@ -174,26 +174,26 @@ public static class Vectors
         if (!Alive(ships, salvo.Target, out var target))
         {
             salvo.Count = 0;
-            journal.Add(state.Round, "Vectors", "SalvoLost", salvo.Side.Value, salvo.Id.Value, null);
+            journal.Add(state.Impulse, "Vectors", "SalvoLost", salvo.Side.Value, salvo.Id.Value, null);
             return;
         }
         if ((target.Position - salvo.Position).Length > missile.Speed)
         {
-            if (salvo.RoundsLeft <= 0)
+            if (salvo.ImpulsesLeft <= 0)
             {
                 salvo.Count = 0;
-                journal.Add(state.Round, "Vectors", "SalvoLost", salvo.Side.Value, salvo.Id.Value, null);
+                journal.Add(state.Impulse, "Vectors", "SalvoLost", salvo.Side.Value, salvo.Id.Value, null);
             }
             return;
         }
-        var rng = new RngStream(state.Seed, DrawPurpose.Hit, state.Round, 2_000_000 + salvo.Id.Value);
+        var rng = new RngStream(state.Seed, DrawPurpose.Hit, state.Impulse, 2_000_000 + salvo.Id.Value);
         double accuracy = missile.Accuracy * (salvo.GuidedBy is null ? missile.UnguidedFactor : 1);
         var weapon = AsWeapon(missile);
         for (int i = 0; i < salvo.Count; i++)
         {
             double p = Math.Clamp(accuracy * Fire.SizeFactor(target) * (1 - Fire.Evasion(target)), Fire.MinChance, Fire.MaxChance);
             bool hit = rng.Chance(p);
-            var e = journal.Add(state.Round, "Vectors", hit ? "MissileHit" : "MissileMiss", salvo.Side.Value, target.Id.Value, null, salvo.Id.Value, p);
+            var e = journal.Add(state.Impulse, "Vectors", hit ? "MissileHit" : "MissileMiss", salvo.Side.Value, target.Id.Value, null, salvo.Id.Value, p);
             if (hit) hits.Add(new PendingHit(salvo.Carrier ?? target.Id, target.Id, weapon, salvo.Position - salvo.Velocity, missile.HullDestruction, e));
         }
         salvo.Count = 0;
@@ -206,37 +206,37 @@ public static class Vectors
         bool carrierAlive = Alive(ships, swarm.Carrier, out var carrier);
         if (!swarm.Returning)
         {
-            int roundsHome = carrierAlive ? (int)Math.Ceiling((carrier.Position - swarm.Position).Length / parasite.Speed) : 0;
+            int impulsesHome = carrierAlive ? (int)Math.Ceiling((carrier.Position - swarm.Position).Length / parasite.Speed) : 0;
             bool spent = swarm.Mission switch
             {
                 ParasiteMission.Strike => !Alive(ships, swarm.Target, out _) || swarm.ShotsLeft <= 0,
                 ParasiteMission.Protect or ParasiteMission.Superiority => parasite.ShotsPerSortie > 0 && swarm.ShotsLeft <= 0,
                 _ => false,
             };
-            if (spent || swarm.RoundsLeft <= roundsHome + 1)
+            if (spent || swarm.ImpulsesLeft <= impulsesHome + 1)
             {
                 swarm.Returning = true;
-                journal.Add(state.Round, "Vectors", "ParasitesReturning", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
+                journal.Add(state.Impulse, "Vectors", "ParasitesReturning", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
             }
         }
 
         if (swarm.Mission == ParasiteMission.Strike && !swarm.Returning && swarm.ShotsLeft > 0 && Alive(ships, swarm.Target, out var target))
         {
             var table = state.ContactsOf(swarm.Side);
-            var level = table.Find(target.Id.Value) is { } c && !c.IsGhost(state.Round) ? c.Level : ContactLevel.Detected;
-            var rng = new RngStream(state.Seed, DrawPurpose.Hit, state.Round, 3_000_000 + swarm.Id.Value);
+            var level = table.Find(target.Id.Value) is { } c && !c.IsGhost(state.Impulse) ? c.Level : ContactLevel.Detected;
+            var rng = new RngStream(state.Seed, DrawPurpose.Hit, state.Impulse, 3_000_000 + swarm.Id.Value);
             bool fired = false;
             double distance = (target.Position - swarm.Position).Length;
             foreach (var w in swarm.Weapons)
             {
                 if (distance > w.Range) continue;
-                for (int unit = 0; unit < swarm.Count * w.ShotsPerRound; unit++)
+                for (int unit = 0; unit < swarm.Count * w.ShotsPerImpulse; unit++)
                 {
                     double attenuation = w.Family == WeaponFamily.Cannon ? 1 - w.Falloff * distance / w.Range : 1;
                     double p = Math.Clamp(w.Accuracy * attenuation * Fire.SizeFactor(target) * (1 - Fire.Evasion(target)) * Fire.ContactFactor(level),
                         Fire.MinChance, Fire.MaxChance);
                     bool hit = rng.Chance(p);
-                    var e = journal.Add(state.Round, "Vectors", hit ? "ParasiteHit" : "ParasiteMiss", swarm.Side.Value, target.Id.Value, null, swarm.Id.Value, p);
+                    var e = journal.Add(state.Impulse, "Vectors", hit ? "ParasiteHit" : "ParasiteMiss", swarm.Side.Value, target.Id.Value, null, swarm.Id.Value, p);
                     if (hit) hits.Add(new PendingHit(swarm.Carrier ?? target.Id, target.Id, w, swarm.Position, Fire.HullDestructionAt(w, distance), e));
                     fired = true;
                 }
@@ -250,21 +250,21 @@ public static class Vectors
             var entry = carrier.Hangar.FirstOrDefault(h => h.Def.Id == parasite.Id);
             if (entry is not null)
             {
-                for (int i = 0; i < swarm.Count; i++) entry.Rearming.Add(parasite.RearmRounds);
-                journal.Add(state.Round, "Vectors", "ParasitesDocked", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
+                for (int i = 0; i < swarm.Count; i++) entry.Rearming.Add(parasite.RearmImpulses);
+                journal.Add(state.Impulse, "Vectors", "ParasitesDocked", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
                 swarm.Count = 0;
                 return;
             }
         }
-        if (swarm.RoundsLeft <= 0)
+        if (swarm.ImpulsesLeft <= 0)
         {
-            journal.Add(state.Round, "Vectors", "ParasitesLost", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
+            journal.Add(state.Impulse, "Vectors", "ParasitesLost", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
             swarm.Count = 0;
         }
     }
 
     /// <summary>Un missile frappe comme une arme : mêmes règles de bouclier et d'armure.</summary>
     public static WeaponDef AsWeapon(MissileDef m) =>
-        new(m.Id, WeaponFamily.Launcher, m.ShieldDisruption, m.Penetration, m.HullDestruction, m.Speed * m.EnduranceRounds,
+        new(m.Id, WeaponFamily.Launcher, m.ShieldDisruption, m.Penetration, m.HullDestruction, m.Speed * m.EnduranceImpulses,
             m.Accuracy, 0, 0, 1, 0, false);
 }

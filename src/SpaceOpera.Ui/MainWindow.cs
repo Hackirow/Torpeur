@@ -11,7 +11,7 @@ using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Journal;
 
 /// <summary>
-/// Fenêtre de rejeu : carte tactique à gauche, fiche et journal à droite, curseur des rounds en bas.
+/// Fenêtre de rejeu : carte tactique à gauche, fiche et journal à droite, curseur des impulses en bas.
 /// La bataille est jouée d'avance par les IA ; l'IHM ne fait que relire les états et le journal.
 /// Hors mode MJ (n° 852), la fenêtre ne montre que la vue du camp du joueur et le journal que ce camp connaît
 /// (<see cref="Disclosure"/>) ; en mode MJ, la vérité, les deux camps, tout le journal et la chronique de l'IA.
@@ -29,7 +29,7 @@ public sealed class MainWindow : Window
     private readonly TextBlock _sheet = new() { TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace"), FontSize = 12 };
     private readonly ListBox _journal = new() { FontFamily = new FontFamily("monospace"), FontSize = 11 };
     private readonly Slider _slider = new() { Minimum = 0, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, LargeChange = 5 };
-    private readonly TextBlock _roundLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) };
+    private readonly TextBlock _impulseLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) };
     private readonly ComboBox _view = new() { MinWidth = 180 };
     private readonly Button _play = new() { Content = "▶ Lecture" };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
@@ -67,7 +67,7 @@ public sealed class MainWindow : Window
 
         var bar = new DockPanel { Margin = new Thickness(8), LastChildFill = true };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        buttons.Children.AddRange([back, _play, forward, _view, _roundLabel]);
+        buttons.Children.AddRange([back, _play, forward, _view, _impulseLabel]);
         DockPanel.SetDock(buttons, Dock.Left);
         bar.Children.Add(buttons);
         bar.Children.Add(_slider);
@@ -78,7 +78,7 @@ public sealed class MainWindow : Window
         var tabItems = new List<TabItem>
         {
             new() { Header = "Fiche", Content = new ScrollViewer { Content = sheetPanel } },
-            new() { Header = "Journal du round", Content = _journal },
+            new() { Header = "Journal de l'impulse", Content = _journal },
         };
         if (gameMaster) tabItems.Add(new TabItem { Header = "Chronique IA", Content = Chronicle() });
         var tabs = new TabControl { ItemsSource = tabItems };
@@ -97,7 +97,7 @@ public sealed class MainWindow : Window
         Refresh();
     }
 
-    public int Round
+    public int Impulse
     {
         get => (int)_slider.Value;
         set => _slider.Value = Math.Clamp(value, 0, (int)_slider.Maximum);
@@ -120,18 +120,18 @@ public sealed class MainWindow : Window
 
     private void Refresh()
     {
-        int round = Round;
-        var state = _replay.Snapshots[round];
-        var events = _replay.Journal.Events.Where(e => e.Round == round).ToList();
+        int impulse = Impulse;
+        var state = _replay.Snapshots[impulse];
+        var events = _replay.Journal.Events.Where(e => e.Impulse == impulse).ToList();
         SideId? viewpoint = _viewpoints[Math.Max(0, _view.SelectedIndex)];
         _map.State = state;
-        _map.RoundEvents = events;
+        _map.ImpulseEvents = events;
         _map.Viewpoint = viewpoint;
         _map.Selected = _selected;
         _map.InvalidateVisual();
 
-        string end = round == _replay.Snapshots.Count - 1 ? $" — fin : {_replay.Outcome.Reason}" : "";
-        _roundLabel.Text = $"Round {round} / {_replay.Snapshots.Count - 1}{end}";
+        string end = impulse == _replay.Snapshots.Count - 1 ? $" — fin : {_replay.Outcome.Reason}" : "";
+        _impulseLabel.Text = $"Impulse {impulse} / {_replay.Snapshots.Count - 1}{end}";
         // Journal : vérité complète en mode MJ, sinon ce que le camp regardé connaît (n° 852).
         var shown = viewpoint is { } side ? _disclosure.Visible(events, side, gameMaster: false) : events;
         _journal.ItemsSource = shown.Select(Format).ToList();
@@ -143,7 +143,7 @@ public sealed class MainWindow : Window
             var contact = state.ContactsOf(v).Find(ship.Id.Value);
             _diagram.Ship = null;
             _diagram.Squadron = null;
-            _sheet.Text = contact is null ? "Aucun contact." : ShipSheetText.Of(contact, state.Round);
+            _sheet.Text = contact is null ? "Aucun contact." : ShipSheetText.Of(contact, state.Impulse);
             SetHullTip(contact?.Hull);
         }
         else

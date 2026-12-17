@@ -85,14 +85,14 @@ public class CommandMoveTests
     }
 
     [Fact]
-    public void Order_change_rolls_once_per_round_and_is_journaled()
+    public void Order_change_rolls_once_per_impulse_and_is_journaled()
     {
         var sq = Squadron(0);
         var state = new BattleState { Seed = 3, Ships = [Ship(0, "escort.ref1", 0, Vec2.Zero)], Squadrons = [sq] };
         var journal = new BattleJournal();
         new BattleRules().Step(state, [new SetManeuver(sq.Id, Maneuver.Open, null), new SetPosture(sq.Id, Posture.Aggressive)], journal);
         Assert.Single(journal.Events, e => e.Type == "CommandMove");
-        // Même ordre au round suivant : pas de nouveau jet.
+        // Même ordre a l'impulse suivante : pas de nouveau jet.
         int before = journal.Events.Count(e => e.Type == "CommandMove");
         if (sq.Maneuver == Maneuver.Open)
         {
@@ -102,7 +102,7 @@ public class CommandMoveTests
     }
 
     [Fact]
-    public void Failure_delays_the_order_by_one_round_without_a_new_roll()
+    public void Failure_delays_the_order_by_one_impulse_without_a_new_roll()
     {
         // Charisme et compétence à 0 : seuil 0, seul un critique 01-05 réussit ; on cherche une graine d'échec.
         for (ulong seed = 1; seed < 50; seed++)
@@ -134,13 +134,13 @@ public class CommandMoveTests
                 if (sq.LastOutcome != MoveOutcome.Compromise) continue;
                 if (temperament == Temperament.Prudent)
                 {
-                    Assert.Equal(1, sq.InitiativeLostRound);
+                    Assert.Equal(1, sq.InitiativeLostImpulse);
                     Assert.Equal(0, sq.CohesionCost);
                     prudentSeen = true;
                 }
                 else
                 {
-                    Assert.Equal(-1, sq.InitiativeLostRound);
+                    Assert.Equal(-1, sq.InitiativeLostImpulse);
                     Assert.Equal(SquadronCommand.BoldCohesionCost, sq.CohesionCost);
                     boldSeen = true;
                 }
@@ -153,9 +153,9 @@ public class CommandMoveTests
     {
         var ship = Ship(0, "escort.ref1", 0, Vec2.Zero);
         var sq = Squadron(0);
-        var state = new BattleState { Seed = 1, Ships = [ship], Squadrons = [sq], Round = 4 };
+        var state = new BattleState { Seed = 1, Ships = [ship], Squadrons = [sq], Impulse = 4 };
         Assert.Equal(0, SquadronCommand.PenaltyPercent(state, ship));
-        sq.InitiativeLostRound = 4;
+        sq.InitiativeLostImpulse = 4;
         Assert.Equal(10, SquadronCommand.PenaltyPercent(state, ship));
     }
 

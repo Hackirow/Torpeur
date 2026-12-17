@@ -20,7 +20,7 @@
       "id": "generator", "label": "Générateur", "group": "energy", "arc": 0, "sectors": ["Cœur"],
       "sailors": 1, "specialists": 1, "decisions": "n° 788, 791-798, 982", "glossaryKey": "module.generator",
       "properties": [
-        { "id": "power", "label": "Puissance", "unit": "charges/round", "perSlot": 12, "field": "Génération" },
+        { "id": "power", "label": "Puissance", "unit": "charges/impulse", "perSlot": 12, "field": "Génération" },
         { "id": "storage", "label": "Stockage", "unit": "charges", "perSlot": 6, "field": "Accumulation" },
         { "id": "consumption", "label": "Consommation", "unit": "condensat/charge", "note": "Tirée du besoin des 72 h d'un croiseur (n° 795)" },
         { "id": "signature", "label": "Signature", "sameAs": "power", "factor": 0.1, "note": "Production ÷ 10 (n° 964)" },
@@ -42,7 +42,7 @@
       "properties": [
         { "id": "thrust", "label": "Poussée", "perSlot": 10, "field": "Propulsion" },
         { "id": "ceiling", "label": "Plafond", "unit": "masse × vitesse", "perSlot": 10, "field": "Propulsion", "note": "n° 963" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 2 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 2 },
         { "id": "drag", "label": "Traînée (signature)", "perSlot": 5, "note": "n° 963" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
@@ -76,9 +76,9 @@
       "id": "stationdrive", "label": "Moteur de station", "group": "energy", "arc": 0, "sectors": ["Cœur"],
       "sailors": 1, "specialists": 0, "decisions": "n° 756, 758, 1048, 1060-1063",
       "properties": [
-        { "id": "power", "label": "Puissance", "perSlot": 10, "field": "Propulsion", "note": "Un quart de tour dure masse ÷ puissance, arrondi au round supérieur (n° 1060)" },
-        { "id": "energy", "label": "Énergie de rotation", "unit": "charges/round", "perSlot": 3, "field": "—", "note": "En combat, pendant la rotation seulement (n° 1060)" },
-        { "id": "holdEnergy", "label": "Énergie de maintien", "unit": "charges/round", "perSlot": 1, "field": "—", "note": "Au repos, tenue d'orbite : régime stratégique, pas lu en bataille (n° 1060, 1062)" },
+        { "id": "power", "label": "Puissance", "perSlot": 10, "field": "Propulsion", "note": "Un quart de tour dure masse ÷ puissance, arrondi à l'impulse supérieure (n° 1060)" },
+        { "id": "energy", "label": "Énergie de rotation", "unit": "charges/impulse", "perSlot": 3, "field": "—", "note": "En combat, pendant la rotation seulement (n° 1060)" },
+        { "id": "holdEnergy", "label": "Énergie de maintien", "unit": "charges/impulse", "perSlot": 1, "field": "—", "note": "Au repos, tenue d'orbite : régime stratégique, pas lu en bataille (n° 1060, 1062)" },
         { "id": "signature", "label": "Signature en rotation", "field": "—", "note": "Émise seulement pendant la rotation (n° 1060) ; valeur à fixer" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
@@ -94,7 +94,7 @@
       "properties": [
         { "id": "power", "label": "Puissance", "perSlot": 10, "field": "Détection" },
         { "id": "resolution", "label": "Résolution", "perSlot": 10, "field": "Détection", "aggregate": "Rate", "note": "Taille de cible traitée à portée moyenne (n° 827)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "signature", "label": "Signature", "sameAs": "power", "note": "Émission = puissance (n° 830, 836)" },
         { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
       ],
@@ -106,8 +106,8 @@
       "sailors": 1, "specialists": 0, "decisions": "n° 839-844, 954", "glossaryKey": "module.deflector",
       "properties": [
         { "id": "capacity", "label": "Capacité", "unit": "charges", "perSlot": 10, "field": "Déflexion" },
-        { "id": "power", "label": "Puissance", "unit": "charges/round", "perSlot": 2, "field": "Déflexion" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 3 },
+        { "id": "power", "label": "Puissance", "unit": "charges/impulse", "perSlot": 2, "field": "Déflexion" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 3 },
         { "id": "signature", "label": "Signature (levé)", "perSlot": 1, "note": "Un bouclier levé se voit (n° 964)" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
@@ -123,7 +123,7 @@
       "sailors": 0, "specialists": 1, "targetRange": 10, "decisions": "n° 855-862, 873, 901",
       "properties": [
         { "id": "power", "label": "Puissance", "perSlot": 5, "field": "Brouillage" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 2 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 2 },
         { "id": "signature", "label": "Signature", "sameAs": "power", "note": "Actif : sa puissance s'ajoute à la signature (n° 855)" },
         { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
       ],
@@ -190,14 +190,14 @@
       ],
       "minSize": "ceil(calibre * mounts / 4)",
       "properties": [
-        { "id": "shots", "label": "Coups par round", "formula": "mounts", "aggregate": "Rate", "field": "Balistique" },
+        { "id": "shots", "label": "Coups par impulse", "formula": "mounts", "aggregate": "Rate", "field": "Balistique" },
         { "id": "disruption", "label": "Perturbation par coup", "formula": "2 * calibre", "aggregate": "Rate", "field": "Balistique" },
         { "id": "penetration", "label": "Pénétration par coup", "formula": "calibre", "aggregate": "Rate", "field": "Balistique" },
         { "id": "destruction", "label": "Destruction par coup", "formula": "calibre", "aggregate": "Rate", "field": "Balistique" },
-        { "id": "range", "label": "Portée", "unit": "cases par round", "formula": "20 * calibre", "aggregate": "Rate", "field": "Balistique", "note": "Distance parcourue par l'obus en un round ; au-delà il est perdu (n° 887)" },
+        { "id": "range", "label": "Portée", "unit": "cases par impulse", "formula": "20 * calibre", "aggregate": "Rate", "field": "Balistique", "note": "Distance parcourue par l'obus en une impulse ; au-delà il est perdu (n° 887)" },
         { "id": "precision", "label": "Précision de base", "unit": "%", "perSlot": 60, "aggregate": "Rate", "field": "Balistique", "note": "Effective = base − base × distance ÷ (2 × portée) (n° 890, 898)" },
-        { "id": "ammo", "label": "Munition par round", "unit": "points", "formula": "calibre * mounts", "aggregate": "Rate", "field": "—", "note": "Pris dans la Soute (n° 884)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "ammo", "label": "Munition par impulse", "unit": "points", "formula": "calibre * mounts", "aggregate": "Rate", "field": "—", "note": "Pris dans la Soute (n° 884)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "signature", "label": "Signature par tir (flash)", "formula": "calibre * mounts", "aggregate": "Rate", "note": "Calibre × affûts à chaque tir (n° 980) ; champ manquant (n° 893)" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
@@ -219,7 +219,7 @@
       "checks": [ { "formula": "10 - payloadShare - propulsionShare", "message": "Missile : charge et propulsion dépassent 10 points par emplacement de calibre (n° 968)" } ],
       "properties": [
         { "id": "salvo", "label": "Missiles par salve", "formula": "mounts", "aggregate": "Rate", "field": "—" },
-        { "id": "reload", "label": "Rechargement", "unit": "rounds par salve", "perSlot": 2, "aggregate": "Rate", "note": "n° 918" },
+        { "id": "reload", "label": "Rechargement", "unit": "impulses par salve", "perSlot": 2, "aggregate": "Rate", "note": "n° 918" },
         { "id": "links", "label": "Liaisons", "unit": "missiles suivis", "formula": "links", "aggregate": "Rate", "field": "—", "note": "n° 917, 975" },
         { "id": "lock", "label": "Conduite de tir", "unit": "%", "perSlot": 70, "aggregate": "Rate", "note": "n° 968" },
         { "id": "payload", "label": "Charge", "unit": "points", "formula": "payloadShare * calibre", "aggregate": "Rate", "field": "—", "note": "n° 976" },
@@ -228,19 +228,19 @@
         { "id": "disruption", "label": "Perturbation par missile", "formula": "2 * payload", "aggregate": "Rate", "field": "—", "note": "n° 977" },
         { "id": "destruction", "label": "Destruction par missile", "formula": "2 * payload", "aggregate": "Rate", "field": "—" },
         { "id": "penetration", "label": "Pénétration par missile", "formula": "payload", "aggregate": "Rate", "field": "—" },
-        { "id": "speed", "label": "Vitesse", "unit": "cases par round", "formula": "10 * propulsion", "aggregate": "Rate", "field": "—", "note": "n° 977" },
-        { "id": "endurance", "label": "Endurance", "unit": "rounds", "perSlot": 3, "aggregate": "Rate", "note": "Base de la technologie (n° 976, 977)" },
+        { "id": "speed", "label": "Vitesse", "unit": "cases par impulse", "formula": "10 * propulsion", "aggregate": "Rate", "field": "—", "note": "n° 977" },
+        { "id": "endurance", "label": "Endurance", "unit": "impulses", "perSlot": 3, "aggregate": "Rate", "note": "Base de la technologie (n° 976, 977)" },
         { "id": "range", "label": "Portée", "unit": "cases", "formula": "speed * endurance", "aggregate": "Rate", "field": "—", "note": "Vitesse × endurance (n° 914)" },
         { "id": "antiIntercept", "label": "Malus aux intercepteurs", "unit": "%", "formula": "10 * cybernetics", "aggregate": "Rate", "field": "—", "note": "n° 977" },
         { "id": "resolution", "label": "Résolution", "formula": "10 / max(cybernetics, 1)", "aggregate": "Rate", "field": "—", "note": "10 ÷ points (n° 977) ; sans cybernétique, compté comme 1 point (Retenu CODE)" },
         { "id": "ordnance", "label": "Ordonnance par missile", "unit": "points", "formula": "calibre", "aggregate": "Rate", "field": "—", "note": "n° 916, 980" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [],
       "sliders": [
         { "id": "firecontrol", "label": "Conduite de tir", "minus": "légèreté", "plus": "précision", "effects": [ { "property": "lock", "percent": 1 }, { "property": "mass", "percent": 1 } ], "note": "n° 975" },
-        { "id": "reloading", "label": "Rechargement", "minus": "légèreté", "plus": "cadence", "effects": [ { "property": "reload", "percent": -1 }, { "property": "mass", "percent": 1 } ], "note": "Moins de rounds par salve (n° 975)" }
+        { "id": "reloading", "label": "Rechargement", "minus": "légèreté", "plus": "cadence", "effects": [ { "property": "reload", "percent": -1 }, { "property": "mass", "percent": 1 } ], "note": "Moins d'impulses par salve (n° 975)" }
       ]
     },
     {
@@ -248,9 +248,9 @@
       "sailors": 0, "specialists": 1, "decisions": "n° 921-932, 969, 978", "glossaryKey": "weapon.ray",
       "properties": [
         { "id": "accumulation", "label": "Accumulation", "unit": "charges", "perSlot": 10, "note": "Charge maximale (n° 925)" },
-        { "id": "transformation", "label": "Transformation", "unit": "charges/round", "perSlot": 5, "note": "Charge ajoutée par round (n° 927)" },
+        { "id": "transformation", "label": "Transformation", "unit": "charges/impulse", "perSlot": 5, "note": "Charge ajoutée par impulse (n° 927)" },
         { "id": "consumption", "label": "Consommation", "unit": "énergie/charge", "perSlot": 1, "aggregate": "Rate", "note": "Rendement (n° 926)" },
-        { "id": "energy", "label": "Énergie en charge", "unit": "charges/round", "formula": "transformation * consumption", "aggregate": "Rate", "note": "Transformation × Consommation (n° 927)" },
+        { "id": "energy", "label": "Énergie en charge", "unit": "charges/impulse", "formula": "transformation * consumption", "aggregate": "Rate", "note": "Transformation × Consommation (n° 927)" },
         { "id": "precision", "label": "Précision", "unit": "%", "perSlot": 70, "aggregate": "Rate", "note": "Constante sur toute la portée (n° 923)" },
         { "id": "range", "label": "Portée", "unit": "cases", "perSlot": 60, "aggregate": "Rate", "field": "—", "note": "Une seconde-lumière (n° 921, 924)" },
         { "id": "hit15", "label": "Décharge pleine à 15 cases", "formula": "accumulation * (1 - 15 / 120)", "aggregate": "Rate", "field": "—", "note": "Charge × (1 − distance ÷ 120) (n° 928)" },
@@ -284,7 +284,7 @@
         { "id": "repair", "label": "Console de réparation", "unit": "points", "formula": "repairShare" },
         { "id": "fire", "label": "Console de tir", "unit": "points", "formula": "4 - pilotShare - repairShare" },
         { "id": "support", "label": "Autres activités", "unit": "% du taux", "perSlot": 50, "aggregate": "Rate", "field": "—", "note": "Polyvalence du Pont (n° 938)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [], "sliders": []
@@ -295,7 +295,7 @@
       "properties": [
         { "id": "targets", "label": "Cibles", "unit": "points", "perSlot": 4, "note": "1 par cible suivie à la fois : saturation (n° 936)" },
         { "id": "weapons", "label": "Armes", "unit": "points", "perSlot": 4, "note": "1 par 2 armes (n° 936)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
       ],
       "scale": [],
@@ -309,7 +309,7 @@
       "properties": [
         { "id": "group", "label": "Groupe (tactique)", "unit": "points", "perSlot": 6, "note": "1 par vaisseau (n° 936)" },
         { "id": "force", "label": "Force (stratégique)", "unit": "points", "perSlot": 2, "note": "1 par groupe (n° 936)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [],
@@ -325,14 +325,14 @@
       ],
       "properties": [
         { "id": "upkeep", "label": "Entretien", "unit": "modules suivis", "perSlot": 5, "note": "Au-delà, l'usure coûte double en kits (n° 1040, 1042, 1045)" },
-        { "id": "cadence", "label": "Cadence", "unit": "cases/round", "perSlot": 1, "note": "n° 1040, 1045" },
+        { "id": "cadence", "label": "Cadence", "unit": "cases/impulse", "perSlot": 1, "note": "n° 1040, 1045" },
         { "id": "consumption", "label": "Consommation", "unit": "kits/case", "perSlot": 1, "aggregate": "Rate", "note": "n° 1040, 1045, 1190" },
-        { "id": "flow", "label": "Flux de kits", "unit": "kits/round", "formula": "cadence * consumption", "aggregate": "Rate", "note": "Cadence × consommation, sans valeur propre (n° 1037, 1040)" },
+        { "id": "flow", "label": "Flux de kits", "unit": "kits/impulse", "formula": "cadence * consumption", "aggregate": "Rate", "note": "Cadence × consommation, sans valeur propre (n° 1037, 1040)" },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [],
       "sliders": [
-        { "id": "pace", "label": "Spécialisation", "minus": "efficience", "plus": "cadence", "effects": [ { "property": "cadence", "percent": 1 }, { "property": "consumption", "percent": 1 } ], "note": "Plus de cases par round contre plus de kits par case (n° 1041)" }
+        { "id": "pace", "label": "Spécialisation", "minus": "efficience", "plus": "cadence", "effects": [ { "property": "cadence", "percent": 1 }, { "property": "consumption", "percent": 1 } ], "note": "Plus de cases par impulse contre plus de kits par case (n° 1041)" }
       ]
     },
     {
@@ -349,7 +349,7 @@
         { "id": "refitRate", "label": "En réforme", "unit": "cases/jour", "formula": "cadence * (0.5 + specialty_2)", "aggregate": "Rate" },
         { "id": "queues", "label": "Files", "unit": "projets", "perSlot": 1, "aggregate": "Rate", "note": "Un projet par module de base (n° 1038)" },
         { "id": "consumption", "label": "Consommation", "unit": "pièces/case", "perSlot": 1, "aggregate": "Rate", "note": "Modules neufs pris aux Soutes du porteur ou de la base (n° 1043)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 2, "field": "—" }
       ],
       "scale": [],
@@ -360,13 +360,13 @@
       "sailors": 0, "specialists": 2, "decisions": "n° 935-937, 988, 994, 1009",
       "properties": [
         { "id": "bays", "label": "Volume encadré", "unit": "parasites", "perSlot": 10, "note": "Parasites suivis en même temps (n° 988, 1009)" },
-        { "id": "operations", "label": "Opérations en parallèle", "unit": "parasites/round", "perSlot": 2, "note": "Entrées et sorties par round (n° 988, 1009)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "operations", "label": "Opérations en parallèle", "unit": "parasites/impulse", "perSlot": 2, "note": "Entrées et sorties par impulse (n° 988, 1009)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
       ],
       "scale": [],
       "sliders": [
-        { "id": "supervision", "label": "Supervision", "minus": "volume encadré", "plus": "opérations en parallèle", "effects": [ { "property": "operations", "percent": 1 }, { "property": "bays", "percent": -1 } ], "note": "Sorties par round = min(débit des hangars, opérations de la Tour) (n° 994)" }
+        { "id": "supervision", "label": "Supervision", "minus": "volume encadré", "plus": "opérations en parallèle", "effects": [ { "property": "operations", "percent": 1 }, { "property": "bays", "percent": -1 } ], "note": "Sorties par impulse = min(débit des hangars, opérations de la Tour) (n° 994)" }
       ]
     },
     {
@@ -374,8 +374,8 @@
       "sailors": 1, "specialists": 0, "decisions": "n° 850-854, 987, 993, 994, 1002, 1010", "glossaryKey": "module.bay", "noComfort": true,
       "properties": [
         { "id": "places", "label": "Places de parasite", "unit": "places", "perSlot": 2, "note": "Loge aussi les pilotes (n° 1002)" },
-        { "id": "throughput", "label": "Places traitées", "unit": "par round", "perSlot": 2, "note": "Entrée, sortie, réarmement ; goulot de chargement des troupes (n° 993, 999)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "throughput", "label": "Places traitées", "unit": "par impulse", "perSlot": 2, "note": "Entrée, sortie, réarmement ; goulot de chargement des troupes (n° 993, 999)" },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
       ],
       "scale": [],
@@ -405,7 +405,7 @@
       "properties": [
         { "id": "beds", "label": "Lits", "perSlot": 5, "note": "Besoin : 1 lit pour 20 voyageurs ; déficit = accidents et morts (n° 1006)" },
         { "id": "leisure", "label": "Loisirs", "unit": "voyageurs", "perSlot": 20, "note": "Confort = loisirs ÷ voyageurs (n° 1006)" },
-        { "id": "energy", "label": "Énergie demandée", "unit": "charges/round", "perSlot": 1 },
+        { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },
         { "id": "mass", "label": "Masse", "perSlot": 1, "field": "—" }
       ],
       "scale": [],

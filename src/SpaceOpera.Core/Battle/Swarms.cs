@@ -25,7 +25,7 @@ public sealed class SwarmState
     public int LeadHitPoints { get; set; }
     public Vec2 Position { get; set; }
     public Vec2 Velocity { get; set; }
-    public int RoundsLeft { get; set; }
+    public int ImpulsesLeft { get; set; }
     /// <summary>Vaisseau visé par une frappe ; null pour les autres missions.</summary>
     public ShipId? Target { get; set; }
     /// <summary>Mission de la sortie (n° 655) ; sans objet pour une salve de missiles.</summary>
@@ -60,7 +60,7 @@ public sealed class SwarmState
     }
 }
 
-/// <summary>Parasites d'un modèle à bord d'un porteur : prêts, ou en réarmement (rounds restants par unité).</summary>
+/// <summary>Parasites d'un modèle à bord d'un porteur : prêts, ou en réarmement (impulses restants par unité).</summary>
 public sealed class HangarEntry
 {
     public required ParasiteDef Def { get; init; }

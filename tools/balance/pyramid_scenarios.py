@@ -21,7 +21,7 @@ for name, (up, low, ks) in pairs.items():
     for k in ks:
         for tag, man in maneuvers.items():
             out.append({"id": f"pyr.{name}.{k}.{tag}", "description": f"3 {up} contre {k} {low}, manœuvre {man}",
-                "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": None, "budget": None,
+                "durationCycles": 1, "seeds": 200, "defender": None, "budget": None,
                 "map": {"exitPoints": [[-300, 0], [GAP + 300, 0]], "exitRadius": 20},
                 "squadrons": [
                     {"id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "commander": cmd(), "mission": "Engage",

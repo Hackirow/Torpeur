@@ -31,19 +31,19 @@ public class DeterminismTests
     }
 
     [Fact]
-    public void Battle_ends_at_round_limit()
+    public void Battle_ends_at_impulse_limit()
     {
-        var (state, rules, ais) = Setup(5, maxRounds: 12);
+        var (state, rules, ais) = Setup(5, maxImpulses: 12);
         var journal = new BattleJournal();
         BattleOutcome? outcome = null;
         int steps = 0;
         while (outcome is null) { outcome = rules.Step(state, Decide(ais, state), journal); steps++; }
         Assert.Equal(12, steps);
-        Assert.Equal("RoundLimit", outcome.Reason);
+        Assert.Equal("ImpulseLimit", outcome.Reason);
     }
 
     [Fact]
-    public void Flank_flip_is_allowed_once_per_round()
+    public void Flank_flip_is_allowed_once_per_impulse()
     {
         var (state, rules, _) = Setup(1);
         var ship = state.Ships[0];
@@ -77,14 +77,14 @@ public class DeterminismTests
 
     private static List<ICommand> Decide(IBattleAi[] ais, BattleState state) => ais.SelectMany(a => a.Decide(state)).ToList();
 
-    private static (BattleState, BattleRules, IBattleAi[]) Setup(ulong seed, int maxRounds = 60)
+    private static (BattleState, BattleRules, IBattleAi[]) Setup(ulong seed, int maxImpulses = 60)
     {
         var catalog = TestData.Catalog;
         ShipState Ship(int id, string design, int side, Vec2 pos, double heading)
             => ShipBuilder.Create(catalog, id, side, side, design, pos, heading);
         var state = new BattleState
         {
-            Seed = seed, MaxRounds = maxRounds,
+            Seed = seed, MaxImpulses = maxImpulses,
             Ships = [Ship(0, "patrol.ref2", 0, Vec2.Zero, 0), Ship(1, "escort.ref1", 1, new Vec2(500, 0), Math.PI)],
         };
         var ais = new IBattleAi[] { new FixedHeadingAi(new SideId(0), 0.3), new FixedHeadingAi(new SideId(1), Math.PI - 0.3) };

@@ -22,16 +22,16 @@ public sealed record Commander(
 
 /// <summary>
 /// « Commander l'escadre » (n° 644 à 650), lancé depuis le vaisseau pavillon : à l'engagement, à chaque changement
-/// d'ordre, quand la Cohésion passe sous 50 et quand un successeur prend le commandement. Pas à chaque round.
+/// d'ordre, quand la Cohésion passe sous 50 et quand un successeur prend le commandement. Pas à chaque impulse.
 /// Réussite : l'ordre passe avec l'initiative. Compromis : l'ordre passe, un chef prudent cède l'initiative,
-/// un audacieux paie 5 de Cohésion. Échec : l'ordre est retardé d'un round.
+/// un audacieux paie 5 de Cohésion. Échec : l'ordre est retardé d'une impulse.
 /// </summary>
 public static class SquadronCommand
 {
     public const string MoveId = "command.squadron";
     public const int BaseDifficulty = 100, DifficultyPerShip = 10;
     public const int ContextStep = 10, BoldCohesionCost = 5;
-    /// <summary>Sans l'initiative, le malus de commandement de l'escadre augmente de 10 points ce round (Retenu CODE).</summary>
+    /// <summary>Sans l'initiative, le malus de commandement de l'escadre augmente de 10 points cette impulse (Retenu CODE).</summary>
     public const int InitiativeLossPenalty = 10;
 
     /// <summary>Vaisseau pavillon : le premier vaisseau en ligne de l'escadre (Retenu CODE, en attendant le n° 556).</summary>
@@ -51,7 +51,7 @@ public static class SquadronCommand
 
     /// <summary>
     /// Contexte (n° 647) : −10 par vaisseau perdu depuis le dernier jet, −10 si ébranlée, −10 si le pavillon est aveugle
-    /// sur la piste visée (fantôme ce round), +10 en cas de surprise à l'engagement, +10 en supériorité numérique.
+    /// sur la piste visée (fantôme cette impulse), +10 en cas de surprise à l'engagement, +10 en supériorité numérique.
     /// </summary>
     public static List<MoveModifier> Context(BattleState state, SquadronState sq, bool engagement)
     {
@@ -60,43 +60,43 @@ public static class SquadronCommand
         if (lost > 0) context.Add(new MoveModifier("losses", -ContextStep * lost));
         if (sq.Cohesion < CohesionThresholds.Shaken) context.Add(new MoveModifier("shaken", -ContextStep));
         var table = state.ContactsOf(sq.Side);
-        if (sq.TargetTrack is { } track && table.Find(track) is { } c && c.IsGhost(state.Round))
+        if (sq.TargetTrack is { } track && table.Find(track) is { } c && c.IsGhost(state.Impulse))
             context.Add(new MoveModifier("flagship-blind", -ContextStep));
         var own = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status == ShipStatus.Active).ToList();
         if (engagement)
         {
-            // Surprise : aucun camp adverse ne voit ce round un vaisseau de l'escadre.
+            // Surprise : aucun camp adverse ne voit cette impulse un vaisseau de l'escadre.
             bool seen = state.Contacts.Where(kv => kv.Key != sq.Side)
-                .Any(kv => own.Any(s => kv.Value.Find(s.Id.Value) is { } k && !k.IsGhost(state.Round)));
+                .Any(kv => own.Any(s => kv.Value.Find(s.Id.Value) is { } k && !k.IsGhost(state.Impulse)));
             if (!seen) context.Add(new MoveModifier("surprise", ContextStep));
         }
-        int enemiesSeen = table.Tracks.Count(t => !t.IsGhost(state.Round));
+        int enemiesSeen = table.Tracks.Count(t => !t.IsGhost(state.Impulse));
         if (enemiesSeen > 0 && own.Count > enemiesSeen) context.Add(new MoveModifier("superiority", ContextStep));
         return context;
     }
 
     /// <summary>
-    /// Lance le move (une fois par round et par escadre : un second ordre du même round réutilise l'issue),
+    /// Lance le move (une fois par impulse et par escadre : un second ordre de la même impulse réutilise l'issue),
     /// l'inscrit au journal (n° 650) et applique le coût d'un compromis.
-    /// <paramref name="initiativeRound"/> est le round où un chef prudent cède l'initiative.
+    /// <paramref name="initiativeImpulse"/> est l'impulse où un chef prudent cède l'initiative.
     /// </summary>
-    public static MoveOutcome Roll(BattleState state, SquadronState sq, string reason, bool engagement, int initiativeRound, BattleJournal journal) =>
-        RollResult(state, sq, reason, engagement, initiativeRound, journal).Outcome;
+    public static MoveOutcome Roll(BattleState state, SquadronState sq, string reason, bool engagement, int initiativeImpulse, BattleJournal journal) =>
+        RollResult(state, sq, reason, engagement, initiativeImpulse, journal).Outcome;
 
-    public static MoveResult RollResult(BattleState state, SquadronState sq, string reason, bool engagement, int initiativeRound, BattleJournal journal)
+    public static MoveResult RollResult(BattleState state, SquadronState sq, string reason, bool engagement, int initiativeImpulse, BattleJournal journal)
     {
-        if (sq.LastRollRound == state.Round && sq.LastResult is { } already) return already;
+        if (sq.LastRollImpulse == state.Impulse && sq.LastResult is { } already) return already;
         var c = sq.Commander;
         var check = new MoveCheck(MoveId, c.Charisma, c.Squadron, Difficulty(state, sq), Context(state, sq, engagement));
-        var result = Moves.Roll(check, state.Seed, state.Round, 1_000_000 + sq.Side.Value * 1000 + sq.Id.Value);
-        sq.LastRollRound = state.Round;
+        var result = Moves.Roll(check, state.Seed, state.Impulse, 1_000_000 + sq.Side.Value * 1000 + sq.Id.Value);
+        sq.LastRollImpulse = state.Impulse;
         sq.LastResult = result;
         sq.LostAtLastRoll = LostShips(state, sq);
-        journal.Add(state.Round, "Commands", "CommandMove", sq.Id.Value, sq.Side.Value, null,
+        journal.Add(state.Impulse, "Commands", "CommandMove", sq.Id.Value, sq.Side.Value, null,
             result.Roll, check.Target, (int)result.Outcome, result.Critical ? 1 : 0, check.Difficulty, check.ContextTotal, ReasonCode(reason));
         if (result.Outcome == MoveOutcome.Compromise)
         {
-            if (c.Temperament == Temperament.Prudent) sq.InitiativeLostRound = initiativeRound;
+            if (c.Temperament == Temperament.Prudent) sq.InitiativeLostImpulse = initiativeImpulse;
             else sq.CohesionCost += BoldCohesionCost;
         }
         return result;
@@ -113,7 +113,7 @@ public static class SquadronCommand
     };
 
     /// <summary>
-    /// Malus d'escadre du round, en points de pourcentage, ajouté à celui du vaisseau (n° 648) : dépassement de la
+    /// Malus d'escadre de l'impulse, en points de pourcentage, ajouté à celui du vaisseau (n° 648) : dépassement de la
     /// capacité de commandement de la formation (n° 148), plus 10 si l'escadre a perdu l'initiative, plus le malus
     /// d'une station en rotation (n° 758).
     /// </summary>
@@ -121,7 +121,7 @@ public static class SquadronCommand
     {
         int rotation = StationRotation.FirePenalty(ship);
         if (state.SquadronOf(ship) is not { } sq) return rotation;
-        int initiative = sq.InitiativeLostRound == state.Round ? InitiativeLossPenalty : 0;
+        int initiative = sq.InitiativeLostImpulse == state.Impulse ? InitiativeLossPenalty : 0;
         return sq.OverflowPercent + initiative + rotation;
     }
 }
@@ -134,7 +134,7 @@ public static class CohesionThresholds
 
 /// <summary>
 /// « Émerger » (n° 651) : perception + Astrogation contre 100, une fois par escadre du camp arrivant, avant le premier
-/// round. Réussite : au point voulu. Compromis : l'escadre arrive décalée d'un rayon de zone. Échec : à deux rayons,
+/// impulse. Réussite : au point voulu. Compromis : l'escadre arrive décalée d'un rayon de zone. Échec : à deux rayons,
 /// et chaque vaisseau dispersé d'au plus un rayon. Les directions sont tirées de la graine.
 /// </summary>
 public static class Navigation

@@ -6,13 +6,13 @@ using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 using SpaceOpera.Core.Moves;
 
-/// <summary>Avancement du plan d'une escadre : étape en cours, round d'entrée, issue du jet de l'étape.</summary>
+/// <summary>Avancement du plan d'une escadre : étape en cours, impulse d'entrée, issue du jet de l'étape.</summary>
 public sealed class PlanProgress
 {
     public required PlanDef Plan { get; init; }
     /// <summary>Indice de l'étape en cours ; −1 tant que le plan n'a pas commencé.</summary>
     public int Step { get; set; } = -1;
-    public int StartRound { get; set; }
+    public int StartImpulse { get; set; }
     /// <summary>Issue du jet « Commander l'escadre » lancé à l'entrée dans l'étape ; réussite sans changement d'ordre.</summary>
     public MoveOutcome? Outcome { get; set; }
     /// <summary>Vaisseaux perdus par l'escadre à l'entrée dans l'étape (condition ShipLost).</summary>
@@ -30,7 +30,7 @@ public sealed class PlanProgress
 
 /// <summary>
 /// Exécution des plans par les commandants (n° 452, 463, 464, 729), au début de la phase 1, avant les commandes
-/// du round. Entrer dans une étape émet ses ordres ; un changement d'ordre lance « Commander l'escadre » et l'issue
+/// de l'impulse. Entrer dans une étape émet ses ordres ; un changement d'ordre lance « Commander l'escadre » et l'issue
 /// choisit la suite. Abandon par défaut à 30 % de pertes ou sous 25 de Cohésion, 10 points de marge en plus pour
 /// un téméraire et en moins pour un prudent. Aucun tirage propre : seul le jet de commandement décide.
 /// </summary>
@@ -48,16 +48,16 @@ public static class PlanRunner
         var sq = state.Squadrons.FirstOrDefault(s => s.Id == command.Squadron);
         if (sq is null || command.Plan.Validate().Any())
         {
-            journal.Add(state.Round, "Plans", "CommandRejected", -1, command.Squadron.Value, null);
+            journal.Add(state.Impulse, "Plans", "CommandRejected", -1, command.Squadron.Value, null);
             return;
         }
         var progress = new PlanProgress { Plan = command.Plan, Scores = command.Scores ?? [] };
         state.Plans[sq.Id] = progress;
-        progress.LastEvent = journal.Add(state.Round, "Plans", "PlanAssigned", sq.Id.Value, sq.Side.Value, null,
+        progress.LastEvent = journal.Add(state.Impulse, "Plans", "PlanAssigned", sq.Id.Value, sq.Side.Value, null,
             [command.Plan.Steps.Count, .. progress.Scores]);
     }
 
-    /// <summary>Fait avancer chaque plan d'un round et rend les ordres des étapes qui commencent.</summary>
+    /// <summary>Fait avancer chaque plan d'une impulse et rend les ordres des étapes qui commencent.</summary>
     public static List<ISquadronCommand> Advance(BattleState state, BattleJournal journal)
     {
         var orders = new List<ISquadronCommand>();
@@ -73,19 +73,19 @@ public static class PlanRunner
             if (progress.Step < 0)
             {
                 // Plan venu du scénario : son affectation s'inscrit au journal quand il commence.
-                progress.LastEvent ??= journal.Add(state.Round, "Plans", "PlanAssigned", sq.Id.Value, sq.Side.Value, null,
+                progress.LastEvent ??= journal.Add(state.Impulse, "Plans", "PlanAssigned", sq.Id.Value, sq.Side.Value, null,
                     [progress.Plan.Steps.Count, .. progress.Scores]);
                 Enter(state, sq, progress, 0, journal, orders);
                 continue;
             }
-            if (state.Round <= progress.StartRound) continue;
-            progress.Outcome ??= sq.LastRollRound == progress.StartRound && sq.LastOutcome is { } o ? o : MoveOutcome.Success;
+            if (state.Impulse <= progress.StartImpulse) continue;
+            progress.Outcome ??= sq.LastRollImpulse == progress.StartImpulse && sq.LastOutcome is { } o ? o : MoveOutcome.Success;
             var step = progress.Current!;
 
             if (ShouldAbort(state, sq, progress, step))
             {
                 int fallback = progress.Plan.IndexOf(step.Fallback);
-                progress.LastEvent = journal.Add(state.Round, "Plans", "StepAbandoned", sq.Id.Value, sq.Side.Value, progress.LastEvent,
+                progress.LastEvent = journal.Add(state.Impulse, "Plans", "StepAbandoned", sq.Id.Value, sq.Side.Value, progress.LastEvent,
                     progress.Step, sq.LossPercent, sq.Cohesion, fallback);
                 if (fallback >= 0) Enter(state, sq, progress, fallback, journal, orders);
                 else Finish(state, sq, progress, "PlanAbandoned", journal);
@@ -95,7 +95,7 @@ public static class PlanRunner
 
             string? nextId = progress.Outcome == MoveOutcome.Success ? step.OnSuccess : step.OnSetback ?? step.OnSuccess;
             int next = nextId is not null ? progress.Plan.IndexOf(nextId) : progress.Step + 1;
-            progress.LastEvent = journal.Add(state.Round, "Plans", "StepPassed", sq.Id.Value, sq.Side.Value, progress.LastEvent,
+            progress.LastEvent = journal.Add(state.Impulse, "Plans", "StepPassed", sq.Id.Value, sq.Side.Value, progress.LastEvent,
                 progress.Step, (int)progress.Outcome, next < progress.Plan.Steps.Count ? next : -1);
             if (next >= progress.Plan.Steps.Count) Finish(state, sq, progress, "PlanCompleted", journal);
             else Enter(state, sq, progress, next, journal, orders);
@@ -113,7 +113,7 @@ public static class PlanRunner
         }
         var step = progress.Plan.Steps[index];
         progress.Step = index;
-        progress.StartRound = state.Round;
+        progress.StartImpulse = state.Impulse;
         progress.Outcome = null;
         progress.LostAtStart = SquadronCommand.LostShips(state, sq);
         var mission = MissionOf(step.Brick);
@@ -123,14 +123,14 @@ public static class PlanRunner
         orders.Add(new SetMission(sq.Id, mission, waypoints));
         if (step.Posture is { } posture) orders.Add(new SetPosture(sq.Id, posture));
         if (step.Emission is { } emission) orders.Add(new SetEmission(sq.Id, emission));
-        progress.LastEvent = journal.Add(state.Round, "Plans", "StepStarted", sq.Id.Value, sq.Side.Value, progress.LastEvent,
+        progress.LastEvent = journal.Add(state.Impulse, "Plans", "StepStarted", sq.Id.Value, sq.Side.Value, progress.LastEvent,
             index, (int)step.Brick, (int)mission);
     }
 
     private static void Finish(BattleState state, SquadronState sq, PlanProgress progress, string type, BattleJournal journal)
     {
         progress.Finished = true;
-        progress.LastEvent = journal.Add(state.Round, "Plans", type, sq.Id.Value, sq.Side.Value, progress.LastEvent, progress.Step);
+        progress.LastEvent = journal.Add(state.Impulse, "Plans", type, sq.Id.Value, sq.Side.Value, progress.LastEvent, progress.Step);
     }
 
     /// <summary>Limite d'étapes du commandant quand l'option est active (n° 741).</summary>
@@ -187,11 +187,11 @@ public static class PlanRunner
     /// </summary>
     public static bool IsMet(BattleState state, SquadronState sq, PlanProgress progress, PlanCondition condition) => condition.Kind switch
     {
-        ConditionKind.Round => state.Round >= condition.Value,
-        ConditionKind.Elapsed => state.Round - progress.StartRound >= condition.Value,
-        // La détection du round en cours n'a pas encore eu lieu : un contact vu au round précédent compte.
+        ConditionKind.Impulse => state.Impulse >= condition.Value,
+        ConditionKind.Elapsed => state.Impulse - progress.StartImpulse >= condition.Value,
+        // La détection de l'impulse en cours n'a pas encore eu lieu : un contact vu a l'impulse précédente compte.
         ConditionKind.Contact => state.ContactsOf(sq.Side).Tracks
-            .Any(c => c.Level != ContactLevel.None && c.LastSeenRound > 0 && c.LastSeenRound >= state.Round - 1),
+            .Any(c => c.Level != ContactLevel.None && c.LastSeenImpulse > 0 && c.LastSeenImpulse >= state.Impulse - 1),
         ConditionKind.Arrival => progress.Current is { Waypoints.Count: > 0 } step && Centroid(state, sq) is { } c
             && (step.Waypoints[^1] - c).Length <= ArrivalRadius,
         ConditionKind.ShipLost => SquadronCommand.LostShips(state, sq) > progress.LostAtStart,
