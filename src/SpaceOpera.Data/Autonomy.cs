@@ -27,7 +27,7 @@ public static class Autonomy
     /// <summary>Puissance d'un emplacement de générateur (n° 788).</summary>
     public const int PowerPerSlot = 12;
 
-    /// <summary>Condensat brûlé par emplacement de générateur et par step à pleine puissance (rapport TEST n° 11 ; n° 1224 : un croiseur tient un engagement de 3 cycles).</summary>
+    /// <summary>Condensat brûlé par emplacement de générateur et par step à pleine puissance (rapport TEST n° 11). Le n° 1227 vise 10 cycles d'autonomie pour le croiseur : réservoirs recalés à la bascule des classes.</summary>
     public const int FuelPerSlotStep = 5;
 
     /// <summary>Condensat par step pour une puissance produite, au prorata.</summary>

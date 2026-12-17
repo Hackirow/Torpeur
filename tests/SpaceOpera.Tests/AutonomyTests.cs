@@ -18,7 +18,8 @@ public class AutonomyTests
     [Fact]
     public void A_cruiser_holds_a_full_engagement_on_its_tanks()
     {
-        // n° 1224 : un croiseur tient un engagement complet de 3 cycles (60 steps) sur ses réservoirs, à pleine puissance.
+        // n° 1223 : un engagement dure au plus 3 cycles (60 steps) ; le croiseur le tient à pleine puissance sur ses réservoirs.
+        // Les 10 cycles du n° 1227 (qui remplace le n° 1224) attendent la bascule des classes.
         var cruiser = Autonomy.Of(C, "cruiser.ref1");
         Assert.NotNull(cruiser.GeneratorSteps);
         Assert.True(cruiser.GeneratorSteps >= Autonomy.EngagementSteps, $"{cruiser.GeneratorSteps} steps à pleine puissance");
