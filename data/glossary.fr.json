@@ -228,7 +228,7 @@
     {
       "id": "society.district",
       "term": "District",
-      "definition": "Emplacement d'une planète, qui reçoit des bâtiments. Une ville est un ensemble de districts."
+      "definition": "Case de la carte planétaire, où l'on monte des bâtiments. Une ville est un groupe de districts bâtis ; en argot, un quartier."
     },
     {
       "id": "society.stratum",
@@ -394,6 +394,26 @@
       "id": "time.epoch",
       "term": "Epoch",
       "definition": "Unité du temps commun, l'« an » des équipages : 10 phases, soit 400 cycles."
+    },
+    {
+      "id": "material.module",
+      "term": "Module",
+      "definition": "Tout matériel fabriqué puis mis en service : composant, dotation ou bâtiment."
+    },
+    {
+      "id": "material.component",
+      "term": "Composant",
+      "definition": "Module naval, installé dans un secteur de vaisseau ou de station."
+    },
+    {
+      "id": "material.equipment",
+      "term": "Dotation",
+      "definition": "Module terrestre, déployé dans une compagnie quand les soldats le perçoivent et sont formés."
+    },
+    {
+      "id": "material.building",
+      "term": "Bâtiment",
+      "definition": "Module planétaire, monté dans un district. Son placement donne des bonus selon ses voisins."
     }
   ]
 }
