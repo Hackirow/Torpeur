@@ -91,9 +91,9 @@ switch (command)
         // Autonomie des plans de classe (échelle des unités, n° 1198, 1200, 1201 ; rapport TEST n° 11), calculée depuis le catalogue.
         var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
         static string F(double? v) => v is { } x ? x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "-";
-        Console.WriteLine("design;coque;munitions;ordonnance;condensat;rounds de canon;salves par lanceur;sorties complètes;heures de générateur");
+        Console.WriteLine("design;coque;munitions;ordonnance;condensat;rounds de canon;salves par lanceur;sorties complètes;sorties après 72 h de générateur;heures de générateur");
         foreach (var l in Autonomy.Of(catalog))
-            Console.WriteLine($"{l.DesignId};{l.Hull};{l.Ammo};{l.Ordnance};{l.Fuel};{F(l.CannonRounds)};{F(l.SalvosPerLauncher)};{F(l.FullSorties)};{F(l.GeneratorHours)}");
+            Console.WriteLine($"{l.DesignId};{l.Hull};{l.Ammo};{l.Ordnance};{l.Fuel};{F(l.CannonRounds)};{F(l.SalvosPerLauncher)};{F(l.FullSorties)};{F(l.NetSorties)};{F(l.GeneratorHours)}");
         return 0;
     }
     case "scenarios":

@@ -7,7 +7,8 @@ namespace SpaceOpera.Data;
 /// <summary>
 /// Autonomie d'un plan de classe, calculée depuis le catalogue (échelle des unités abstraites, n° 1198, 1200, 1201 ;
 /// valeurs Retenu (CODE) avec TEST, rapport d'équilibrage n° 11). Chaque grandeur suppose que le stock ne sert qu'à elle.
-/// <see cref="GeneratorHours"/> est une lecture : le moteur de bataille ne brûle pas encore le condensat du générateur.
+/// <see cref="AutonomyLine.NetSorties"/> compte les sorties qui restent après 72 h de générateur à pleine puissance.
+/// <see cref="AutonomyLine.GeneratorHours"/> est une lecture : le moteur de bataille ne brûle pas encore le condensat du générateur.
 /// </summary>
 public sealed record AutonomyLine(
     string DesignId,
@@ -18,6 +19,7 @@ public sealed record AutonomyLine(
     double? CannonRounds,
     double? SalvosPerLauncher,
     double? FullSorties,
+    double? NetSorties,
     double? GeneratorHours);
 
 public static class Autonomy
@@ -30,6 +32,9 @@ public static class Autonomy
 
     /// <summary>Condensat par heure pour une puissance produite, au prorata.</summary>
     public static double FuelPerHour(double power) => power * FuelPerSlotHour / PowerPerSlot;
+
+    /// <summary>Durée d'un engagement complet (n° 654, 795), réservée au générateur avant de compter les sorties nettes.</summary>
+    public const int EngagementHours = 72;
 
     public static IReadOnlyList<AutonomyLine> Of(Catalog catalog) =>
         [.. catalog.Designs.Values.OrderBy(d => d.Hull).ThenBy(d => d.Id, StringComparer.Ordinal).Select(d => Of(catalog, d.Id))];
@@ -53,6 +58,7 @@ public static class Autonomy
             shells > 0 ? ammo / shells : null,
             salvo > 0 ? (double)ordnance / salvo : null,
             sortie > 0 ? (double)fuel / sortie : null,
+            sortie > 0 ? Math.Max(0, fuel - burn * EngagementHours) / sortie : null,
             burn > 0 && fuel > 0 ? fuel / burn : null);
     }
 }

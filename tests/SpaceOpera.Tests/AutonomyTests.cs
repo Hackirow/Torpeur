@@ -25,6 +25,15 @@ public class AutonomyTests
     }
 
     [Fact]
+    public void Net_sorties_keep_the_generator_fed_for_a_full_engagement()
+    {
+        // Remarque de TEST : le générateur puise dans le même réservoir. carrier.ref2 : (6 000 − 2 160) ÷ 220 = 17,5 sorties.
+        var carrier = Autonomy.Of(C, "carrier.ref2");
+        Assert.Equal(17.5, carrier.NetSorties!.Value, 1);
+        Assert.Equal(0, Autonomy.Of(C, "carrier.ref1").NetSorties);
+    }
+
+    [Fact]
     public void Every_design_reads_its_stocks()
     {
         foreach (var line in Autonomy.Of(C))
