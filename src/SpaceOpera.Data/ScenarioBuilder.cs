@@ -35,7 +35,7 @@ public static class ScenarioBuilder
             if (sq.Maneuver is { } maneuver) state.Maneuver = maneuver;
             state.EngagementRange = sq.EngagementRange;
             squadrons.Add(state);
-            // Plan donné par le scénario (n° 737) : il commence au première impulse.
+            // Plan donné par le scénario (n° 737) : il commence au premier impulse.
             if (sq.Plan is { } planId) plans[state.Id] = new Core.Plans.PlanProgress { Plan = catalog.Plan(planId) };
         }
         EmergenceZone? emergence = scenario.Emergence is { } e

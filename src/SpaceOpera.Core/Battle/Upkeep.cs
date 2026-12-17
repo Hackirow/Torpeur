@@ -5,7 +5,7 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Phase 9 : entretien. Régénération des boucliers servis en énergie, délais des lanceurs, réarmement en baie,
-/// PC avaries (une case hors cœur toutes les N impulses). Pertes des escadres et rupture (risque accepté de la doctrine).
+/// PC avaries (une case hors cœur tous les N impulses). Pertes des escadres et rupture (risque accepté de la doctrine).
 /// </summary>
 public static class Upkeep
 {

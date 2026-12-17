@@ -26,7 +26,7 @@ public class PlansTests
         ExitPoints = s.ExitPoints, ExitRadius = s.ExitRadius, Emergence = s.Emergence, PlanStepLimit = true,
     };
 
-    /// <summary>Joue des impulses avec l'IA de référence ; le première impulse porte les commandes en plus.</summary>
+    /// <summary>Joue des impulses avec l'IA de référence ; le premier impulse porte les commandes en plus.</summary>
     private static void Play(BattleState state, BattleJournal journal, int impulses, params ICommand[] first)
     {
         var rules = new BattleRules();
@@ -228,7 +228,7 @@ public class PlansTests
     [Fact]
     public void An_undetected_enemy_ship_does_not_change_any_order()
     {
-        // Avant le première impulse, l'arrivant ne voit encore aucun vaisseau du défenseur.
+        // Avant le premier impulse, l'arrivant ne voit encore aucun vaisseau du défenseur.
         var state = Duel();
         var side = new SideId(0);
         var hidden = state.Ships.First(s => s.Side != side && state.ContactsOf(side).Find(s.Id.Value) is null);

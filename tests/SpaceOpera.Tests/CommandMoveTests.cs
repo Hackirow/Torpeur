@@ -92,7 +92,7 @@ public class CommandMoveTests
         var journal = new BattleJournal();
         new BattleRules().Step(state, [new SetManeuver(sq.Id, Maneuver.Open, null), new SetPosture(sq.Id, Posture.Aggressive)], journal);
         Assert.Single(journal.Events, e => e.Type == "CommandMove");
-        // Même ordre a l'impulse suivante : pas de nouveau jet.
+        // Même ordre a l'impulse suivant : pas de nouveau jet.
         int before = journal.Events.Count(e => e.Type == "CommandMove");
         if (sq.Maneuver == Maneuver.Open)
         {

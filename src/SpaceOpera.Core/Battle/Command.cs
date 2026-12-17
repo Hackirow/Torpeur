@@ -24,14 +24,14 @@ public sealed record Commander(
 /// « Commander l'escadre » (n° 644 à 650), lancé depuis le vaisseau pavillon : à l'engagement, à chaque changement
 /// d'ordre, quand la Cohésion passe sous 50 et quand un successeur prend le commandement. Pas à chaque impulse.
 /// Réussite : l'ordre passe avec l'initiative. Compromis : l'ordre passe, un chef prudent cède l'initiative,
-/// un audacieux paie 5 de Cohésion. Échec : l'ordre est retardé d'une impulse.
+/// un audacieux paie 5 de Cohésion. Échec : l'ordre est retardé d'un impulse.
 /// </summary>
 public static class SquadronCommand
 {
     public const string MoveId = "command.squadron";
     public const int BaseDifficulty = 100, DifficultyPerShip = 10;
     public const int ContextStep = 10, BoldCohesionCost = 5;
-    /// <summary>Sans l'initiative, le malus de commandement de l'escadre augmente de 10 points cette impulse (Retenu CODE).</summary>
+    /// <summary>Sans l'initiative, le malus de commandement de l'escadre augmente de 10 points cet impulse (Retenu CODE).</summary>
     public const int InitiativeLossPenalty = 10;
 
     /// <summary>Vaisseau pavillon : le premier vaisseau en ligne de l'escadre (Retenu CODE, en attendant le n° 556).</summary>
@@ -51,7 +51,7 @@ public static class SquadronCommand
 
     /// <summary>
     /// Contexte (n° 647) : −10 par vaisseau perdu depuis le dernier jet, −10 si ébranlée, −10 si le pavillon est aveugle
-    /// sur la piste visée (fantôme cette impulse), +10 en cas de surprise à l'engagement, +10 en supériorité numérique.
+    /// sur la piste visée (fantôme cet impulse), +10 en cas de surprise à l'engagement, +10 en supériorité numérique.
     /// </summary>
     public static List<MoveModifier> Context(BattleState state, SquadronState sq, bool engagement)
     {
@@ -65,7 +65,7 @@ public static class SquadronCommand
         var own = state.Ships.Where(s => s.Squadron == sq.Id && s.Side == sq.Side && s.Status == ShipStatus.Active).ToList();
         if (engagement)
         {
-            // Surprise : aucun camp adverse ne voit cette impulse un vaisseau de l'escadre.
+            // Surprise : aucun camp adverse ne voit cet impulse un vaisseau de l'escadre.
             bool seen = state.Contacts.Where(kv => kv.Key != sq.Side)
                 .Any(kv => own.Any(s => kv.Value.Find(s.Id.Value) is { } k && !k.IsGhost(state.Impulse)));
             if (!seen) context.Add(new MoveModifier("surprise", ContextStep));
@@ -76,7 +76,7 @@ public static class SquadronCommand
     }
 
     /// <summary>
-    /// Lance le move (une fois par impulse et par escadre : un second ordre de la même impulse réutilise l'issue),
+    /// Lance le move (une fois par impulse et par escadre : un second ordre du même impulse réutilise l'issue),
     /// l'inscrit au journal (n° 650) et applique le coût d'un compromis.
     /// <paramref name="initiativeImpulse"/> est l'impulse où un chef prudent cède l'initiative.
     /// </summary>

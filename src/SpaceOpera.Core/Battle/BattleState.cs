@@ -31,7 +31,7 @@ public sealed class ShipState
     public bool FlippedThisImpulse { get; set; }
 
     public double Mass { get; init; }
-    /// <summary>Poussée disponible cette impulse. Recalculée par la phase d'énergie quand le vaisseau a des modules.</summary>
+    /// <summary>Poussée disponible cet impulse. Recalculée par la phase d'énergie quand le vaisseau a des modules.</summary>
     public double Thrust { get; set; }
     public ShipStatus Status { get; set; } = ShipStatus.Active;
 
@@ -39,7 +39,7 @@ public sealed class ShipState
     public ModuleState[] Modules { get; init; } = [];
     /// <summary>Flanc dont les armes sont servies en énergie (Retenu CODE : bâbord par défaut).</summary>
     public Sector EngagedFlank { get; set; } = Sector.Port;
-    /// <summary>Énergie produite et dépensée cette impulse (phase 2) ; la dépense nourrit la détection adverse.</summary>
+    /// <summary>Énergie produite et dépensée cet impulse (phase 2) ; la dépense nourrit la détection adverse.</summary>
     public int EnergyProduced { get; set; }
     public int EnergySpent { get; set; }
     /// <summary>Quart de tour en cours d'une station (n° 758) : +1 sens direct, −1 sens horaire, 0 sans rotation.</summary>
@@ -79,7 +79,7 @@ public sealed class ShipState
     public int RayFirePercent { get; set; } = 100;
     /// <summary>Parasites à bord.</summary>
     public List<HangarEntry> Hangar { get; init; } = [];
-    /// <summary>Ordres de lancement de parasites reçus cette impulse (phase 1 vers phase 6).</summary>
+    /// <summary>Ordres de lancement de parasites reçus cet impulse (phase 1 vers phase 6).</summary>
     public List<LaunchParasites> LaunchOrders { get; init; } = [];
     /// <summary>Valeur en points du vaisseau, pour les pertes de l'escadre et la rupture.</summary>
     public int Points { get; init; }
@@ -155,7 +155,7 @@ public sealed class BattleState
     public double ExitRadius { get; init; } = 20;
     /// <summary>Zone d'émersion de l'arrivant : le défenseur en voit le centre et la masse dès le départ (n° 67, 372).</summary>
     public EmergenceZone? Emergence { get; init; }
-    /// <summary>Le move « Émerger » a été lancé (avant le première impulse).</summary>
+    /// <summary>Le move « Émerger » a été lancé (avant le premier impulse).</summary>
     public bool EmergenceResolved { get; set; }
     /// <summary>Plan en cours de chaque escadre (n° 728, 729).</summary>
     public Dictionary<SquadronId, Plans.PlanProgress> Plans { get; init; } = [];

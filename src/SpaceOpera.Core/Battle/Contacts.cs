@@ -9,7 +9,7 @@ public sealed class Contact
 {
     /// <summary>Piste : l'identifiant du vaisseau suivi, jamais montré tel quel au joueur (Retenu CODE).</summary>
     public required int TrackId { get; init; }
-    /// <summary>Meilleur niveau obtenu cette impulse par un vaisseau du camp ; None si la piste n'est pas revue.</summary>
+    /// <summary>Meilleur niveau obtenu cet impulse par un vaisseau du camp ; None si la piste n'est pas revue.</summary>
     public ContactLevel Level { get; set; }
     /// <summary>Meilleur niveau jamais atteint : ce qui est appris (catégorie, modèle) reste acquis.</summary>
     public ContactLevel BestLevel { get; set; }
@@ -20,7 +20,7 @@ public sealed class Contact
     public HullCategory? Hull { get; set; }
     public string? DesignId { get; set; }
 
-    /// <summary>Non revu cette impulse : fantôme à sa dernière position connue, icône creuse (n° 405).</summary>
+    /// <summary>Non revu cet impulse : fantôme à sa dernière position connue, icône creuse (n° 405).</summary>
     public bool IsGhost(int impulse) => LastSeenImpulse < impulse;
 
     public Contact Clone() => (Contact)MemberwiseClone();

@@ -17,7 +17,7 @@ public static class Chronicle
 {
     public static IReadOnlyList<string> Tell(BattleJournal journal, IEnumerable<NationAi> nations, BattleOutcome? outcome = null)
     {
-        // À impulse égale : l'évaluation d'abord (elle cause l'affectation), puis les événements dans l'ordre du journal.
+        // À impulse égal : l'évaluation d'abord (elle cause l'affectation), puis les événements dans l'ordre du journal.
         var lines = new List<(int Impulse, int Order, long Seq, string Text)>();
         long seq = 0;
         foreach (var nation in nations.OrderBy(n => n.Side.Value))

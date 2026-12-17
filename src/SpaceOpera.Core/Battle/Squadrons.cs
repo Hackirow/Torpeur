@@ -62,7 +62,7 @@ public sealed class SquadronState
     public int LostAtLastRoll { get; set; }
     public int LastRollImpulse { get; set; } = -1;
     public Moves.MoveOutcome? LastOutcome => LastResult?.Outcome;
-    /// <summary>Dernier jet de commandement, réutilisé pour un second ordre de la même impulse.</summary>
+    /// <summary>Dernier jet de commandement, réutilisé pour un second ordre du même impulse.</summary>
     public Moves.MoveResult? LastResult { get; set; }
     /// <summary>Départage gagné contre les poursuivants : l'escadre peut sortir (n° 651).</summary>
     public bool EscapeGranted { get; set; }
@@ -70,7 +70,7 @@ public sealed class SquadronState
     public int NextContestImpulse { get; set; }
     /// <summary>Impulse où l'escadre n'a pas l'initiative (compromis d'un chef prudent).</summary>
     public int InitiativeLostImpulse { get; set; } = -1;
-    /// <summary>Ordres retardés par un échec : ils passent a l'impulse suivante sans nouveau jet.</summary>
+    /// <summary>Ordres retardés par un échec : ils passent a l'impulse suivant sans nouveau jet.</summary>
     public List<ISquadronCommand> Delayed { get; set; } = [];
 
     /// <summary>Malus de dépassement de commandement de l'impulse (n° 148), fixé au début de la phase 1.</summary>
@@ -122,7 +122,7 @@ public static class Squadrons
     /// Entretien : pertes en points (vaisseaux détruits ou épaves), Cohésion et jets de commandement hors ordres
     /// (passage sous 50, succession au pavillon, n° 645). Rupture quand les pertes dépassent strictement le risque
     /// accepté, ou repli sous 25 et débandade sous 5 de Cohésion, automatiques (n° 646). Une escadre rompue passe
-    /// en Disengage, sans commande à part. Un échec hors ordre fait perdre l'initiative a l'impulse suivante (Retenu CODE).
+    /// en Disengage, sans commande à part. Un échec hors ordre fait perdre l'initiative a l'impulse suivant (Retenu CODE).
     /// </summary>
     public static void UpdateLosses(BattleState state, BattleJournal journal)
     {

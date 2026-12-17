@@ -57,7 +57,7 @@ public static class PlanRunner
             [command.Plan.Steps.Count, .. progress.Scores]);
     }
 
-    /// <summary>Fait avancer chaque plan d'une impulse et rend les ordres des étapes qui commencent.</summary>
+    /// <summary>Fait avancer chaque plan d'un impulse et rend les ordres des étapes qui commencent.</summary>
     public static List<ISquadronCommand> Advance(BattleState state, BattleJournal journal)
     {
         var orders = new List<ISquadronCommand>();
@@ -189,7 +189,7 @@ public static class PlanRunner
     {
         ConditionKind.Impulse => state.Impulse >= condition.Value,
         ConditionKind.Elapsed => state.Impulse - progress.StartImpulse >= condition.Value,
-        // La détection de l'impulse en cours n'a pas encore eu lieu : un contact vu a l'impulse précédente compte.
+        // La détection de l'impulse en cours n'a pas encore eu lieu : un contact vu a l'impulse précédent compte.
         ConditionKind.Contact => state.ContactsOf(sq.Side).Tracks
             .Any(c => c.Level != ContactLevel.None && c.LastSeenImpulse > 0 && c.LastSeenImpulse >= state.Impulse - 1),
         ConditionKind.Arrival => progress.Current is { Waypoints.Count: > 0 } step && Centroid(state, sq) is { } c

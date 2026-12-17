@@ -76,7 +76,7 @@
       "id": "stationdrive", "label": "Moteur de station", "group": "energy", "arc": 0, "sectors": ["Cœur"],
       "sailors": 1, "specialists": 0, "decisions": "n° 756, 758, 1048, 1060-1063",
       "properties": [
-        { "id": "power", "label": "Puissance", "perSlot": 10, "field": "Propulsion", "note": "Un quart de tour dure masse ÷ puissance, arrondi à l'impulse supérieure (n° 1060)" },
+        { "id": "power", "label": "Puissance", "perSlot": 10, "field": "Propulsion", "note": "Un quart de tour dure masse ÷ puissance, arrondi à l'impulse supérieur (n° 1060)" },
         { "id": "energy", "label": "Énergie de rotation", "unit": "charges/impulse", "perSlot": 3, "field": "—", "note": "En combat, pendant la rotation seulement (n° 1060)" },
         { "id": "holdEnergy", "label": "Énergie de maintien", "unit": "charges/impulse", "perSlot": 1, "field": "—", "note": "Au repos, tenue d'orbite : régime stratégique, pas lu en bataille (n° 1060, 1062)" },
         { "id": "signature", "label": "Signature en rotation", "field": "—", "note": "Émise seulement pendant la rotation (n° 1060) ; valeur à fixer" },
@@ -194,7 +194,7 @@
         { "id": "disruption", "label": "Perturbation par coup", "formula": "2 * calibre", "aggregate": "Rate", "field": "Balistique" },
         { "id": "penetration", "label": "Pénétration par coup", "formula": "calibre", "aggregate": "Rate", "field": "Balistique" },
         { "id": "destruction", "label": "Destruction par coup", "formula": "calibre", "aggregate": "Rate", "field": "Balistique" },
-        { "id": "range", "label": "Portée", "unit": "cases par impulse", "formula": "20 * calibre", "aggregate": "Rate", "field": "Balistique", "note": "Distance parcourue par l'obus en une impulse ; au-delà il est perdu (n° 887)" },
+        { "id": "range", "label": "Portée", "unit": "cases par impulse", "formula": "20 * calibre", "aggregate": "Rate", "field": "Balistique", "note": "Distance parcourue par l'obus en un impulse ; au-delà il est perdu (n° 887)" },
         { "id": "precision", "label": "Précision de base", "unit": "%", "perSlot": 60, "aggregate": "Rate", "field": "Balistique", "note": "Effective = base − base × distance ÷ (2 × portée) (n° 890, 898)" },
         { "id": "ammo", "label": "Munition par impulse", "unit": "points", "formula": "calibre * mounts", "aggregate": "Rate", "field": "—", "note": "Pris dans la Soute (n° 884)" },
         { "id": "energy", "label": "Énergie demandée", "unit": "charges/impulse", "perSlot": 1 },

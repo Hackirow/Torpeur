@@ -6,7 +6,7 @@ using SpaceOpera.Core.Journal;
 public sealed record BattleOutcome(SideId? Winner, string Reason);
 
 /// <summary>
-/// Déroulement d'une impulse en dix phases, dans un ordre fixe (onglet Spécification tranche 1).
+/// Déroulement d'un impulse en dix phases, dans un ordre fixe (onglet Spécification tranche 1).
 /// Les dix phases sont en place : commandes, énergie, mouvement newtonien (n° 45), détection (n° 297, 370),
 /// tirs directs (n° 289, 291), lancements, vecteurs, dégâts (n° 292), entretien et fin (n° 71, 122).
 /// À l'intérieur d'une phase, les vaisseaux sont traités par identifiant croissant.
@@ -18,7 +18,7 @@ public sealed class BattleRules
 
     public BattleOutcome? Step(BattleState state, IReadOnlyList<ICommand> commands, BattleJournal journal)
     {
-        if (state.Impulse == 0) Navigation.Emerge(state, journal);       // « Émerger » avant le première impulse (n° 651)
+        if (state.Impulse == 0) Navigation.Emerge(state, journal);       // « Émerger » avant le premier impulse (n° 651)
         state.Impulse++;
         var ships = state.Ships.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).ToList();
         // Plans (n° 729) : affectations de l'impulse, puis avancement ; les ordres des étapes passent avant les autres.
@@ -44,7 +44,7 @@ public sealed class BattleRules
         foreach (var ship in ships) { ship.FlippedThisImpulse = false; ship.LaunchOrders.Clear(); }
         var byId = ships.ToDictionary(s => s.Id);
 
-        // Couches mission et escadre d'abord : les ordres retardés a l'impulse précédente passent sans nouveau jet,
+        // Couches mission et escadre d'abord : les ordres retardés a l'impulse précédent passent sans nouveau jet,
         // puis les nouveaux ordres ; enfin la doctrine de l'escadre descend sur ses vaisseaux.
         foreach (var sq in state.Squadrons.OrderBy(q => q.Id.Value))
         {

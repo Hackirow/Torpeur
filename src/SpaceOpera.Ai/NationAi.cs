@@ -19,7 +19,7 @@ public sealed record OpponentProfile(string DoctrineId, int RiskAppetite, int Lo
 /// <summary>Nature d'un plan type, lue sur ses briques : c'est elle que la note juge, pas son nom.</summary>
 public enum PlanNature { Assault, SearchThenAssault, Hold, Ambush, Other }
 
-/// <summary>Événement qui déclenche une évaluation (n° 732) : jamais « une impulse de plus ».</summary>
+/// <summary>Événement qui déclenche une évaluation (n° 732) : jamais « un impulse de plus ».</summary>
 public enum EvaluationCause { Start, PlanEnded, NewContact, ContactRefined, ContactLost, ShipLost }
 
 /// <summary>Un candidat noté (n° 732) : plan type × posture, avec les quatre termes de sa note, tous sur 100.</summary>

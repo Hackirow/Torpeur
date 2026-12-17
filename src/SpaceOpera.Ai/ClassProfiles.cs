@@ -99,7 +99,7 @@ public sealed class ProfileBook
         return book;
     }
 
-    /// <summary>Tirs ou salves par impulse, en moyenne : une arme à cadence lente ne tire qu'une impulse sur (1 + attente).</summary>
+    /// <summary>Tirs ou salves par impulse, en moyenne : une arme à cadence lente ne tire qu'un impulse sur (1 + attente).</summary>
     private static double Rate(WeaponDef w) => (double)w.ShotsPerImpulse / (1 + w.ImpulsesBetweenSalvos);
 
     private static double FireVsHull(ShipState ship, int armor) =>

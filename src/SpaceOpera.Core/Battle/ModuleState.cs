@@ -32,11 +32,11 @@ public sealed class ModuleState
     public bool Exploded { get; set; }
     /// <summary>Contenu d'une soute ou d'un réservoir.</summary>
     public int Stock { get; set; }
-    /// <summary>Servi en énergie cette impulse (phase 2).</summary>
+    /// <summary>Servi en énergie cet impulse (phase 2).</summary>
     public bool Powered { get; set; }
-    /// <summary>Tirs gardés pour l'interception cette impulse (phase 5 vers phase 7).</summary>
+    /// <summary>Tirs gardés pour l'interception cet impulse (phase 5 vers phase 7).</summary>
     public int ReservedShots { get; set; }
-    /// <summary>Reste de la part d'interception, en centièmes de tir, reporté a l'impulse suivante (Retenu CODE).</summary>
+    /// <summary>Reste de la part d'interception, en centièmes de tir, reporté a l'impulse suivant (Retenu CODE).</summary>
     public int InterceptCarry { get; set; }
 
     /// <summary>Cases perdues.</summary>

@@ -69,7 +69,7 @@ public sealed class SqliteExport : IDisposable
         return id;
     }
 
-    /// <summary>État vrai et perception d'une impulse (mode complet seulement).</summary>
+    /// <summary>État vrai et perception d'un impulse (mode complet seulement).</summary>
     public void AddImpulse(long battle, BattleState state)
     {
         if (!_full) return;

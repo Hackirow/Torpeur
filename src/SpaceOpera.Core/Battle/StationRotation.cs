@@ -7,7 +7,7 @@ using SpaceOpera.Core.Journal;
 /// <summary>
 /// Rotation des stations (n° 756, 758). Une station tourne par quarts de tour de 90°, grâce au moteur de son cœur ;
 /// le pivot libre reste réservé aux vaisseaux. Un quart de tour dure masse ÷ puissance des moteurs vivants, arrondi au
-/// impulse supérieure. Pendant la rotation, le moteur consomme son énergie (il n'avance que s'il est servi), les tirs de la
+/// impulse supérieur. Pendant la rotation, le moteur consomme son énergie (il n'avance que s'il est servi), les tirs de la
 /// station ont un malus et le côté exposé perd son déflecteur, qui ne reprend qu'à la fin du quart de tour.
 /// Sans moteur vivant, la station ne peut plus tourner. Valeurs Retenu CODE, à équilibrer.
 /// </summary>
@@ -45,7 +45,7 @@ public static class StationRotation
         return true;
     }
 
-    /// <summary>Phase 3 : une impulse de rotation si le moteur est servi ; au bout du quart de tour, le cap tourne de 90°.</summary>
+    /// <summary>Phase 3 : un impulse de rotation si le moteur est servi ; au bout du quart de tour, le cap tourne de 90°.</summary>
     public static void Advance(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
     {
         foreach (var ship in ships.Where(IsRotating))

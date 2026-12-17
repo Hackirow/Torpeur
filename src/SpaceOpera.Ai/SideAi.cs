@@ -84,7 +84,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                 commands.Add(new SetEmission(sq.Id, Emission.Normal));
 
             // Les vaisseaux exécutent l'ordre accepté par l'escadre, pas celui qui vient d'être donné : un ordre
-            // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'une impulse.
+            // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'un impulse.
             // Une formation rompue qui ne peut plus manœuvrer (jauge sous 25) ne rompt pas le contact : elle tient (n° 767).
             bool cornered = sq.Broken && ReadinessRules.Of(ships, view.OwnSwarms).Maneuver < ReadinessRules.Weak;
             var acceptedManeuver = cornered ? Maneuver.HoldRange : sq.Broken ? Maneuver.Disengage : sq.Maneuver;

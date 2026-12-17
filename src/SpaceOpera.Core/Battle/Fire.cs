@@ -129,7 +129,7 @@ public static class Fire
     public const int FireOfficerPerception = 50, FireOfficerArtillery = 50, FireDifficulty = 100;
 
     /// <summary>
-    /// Tirs gardés pour l'interception : part de la doctrine en centièmes de tir, reste reporté a l'impulse suivante
+    /// Tirs gardés pour l'interception : part de la doctrine en centièmes de tir, reste reporté a l'impulse suivant
     /// (Retenu CODE, n° 720), pour que 50 % de 3 tirs donnent 1 puis 2 tirs, et non 2 à chaque impulse.
     /// </summary>
     public static (int Reserved, int Carry) Reserve(int shots, int percent, int carry)
@@ -170,7 +170,7 @@ public static class Fire
                 if (w.CanIntercept)
                 {
                     // La doctrine garde une part des tirs contre salves et essaims. Le reste fractionnaire est reporté
-                    // a l'impulse suivante (Retenu CODE) : 50 % de 3 tirs réserve en moyenne 1,5 tir, et non 2.
+                    // a l'impulse suivant (Retenu CODE) : 50 % de 3 tirs réserve en moyenne 1,5 tir, et non 2.
                     (weapon.ReservedShots, weapon.InterceptCarry) = Reserve(shots, shooter.InterceptReservePercent, weapon.InterceptCarry);
                     shots -= weapon.ReservedShots;
                 }

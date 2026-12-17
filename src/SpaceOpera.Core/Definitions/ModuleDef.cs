@@ -23,7 +23,7 @@ public sealed record Bay(int Slots, int Energy, int Throughput = Bay.DefaultThro
     public const int DefaultThroughput = 2;
 }
 /// <summary>
-/// Tour (n° 949, 988, 1009) : <see cref="Operations"/> parasites qui entrent ou sortent en une impulse, <see cref="Supervised"/>
+/// Tour (n° 949, 988, 1009) : <see cref="Operations"/> parasites qui entrent ou sortent en un impulse, <see cref="Supervised"/>
 /// parasites encadrés à la fois (inerte en bataille tant qu'aucune règle ne le chiffre).
 /// </summary>
 public sealed record FlightControl(int Operations, int Supervised, int Energy) : ModuleEffect(Energy);
@@ -39,7 +39,7 @@ public sealed record Infirmary(int Energy) : ModuleEffect(Energy);
 public sealed record HyperDrive(double MaxMass, int Energy) : ModuleEffect(Energy);
 /// <summary>
 /// Moteur de station (n° 756), obligatoire au cœur : tient l'orbite, positionne la station et la fait tourner par quarts
-/// de tour (n° 758). Durée d'un quart de tour = masse ÷ puissance, arrondie à l'impulse supérieure.
+/// de tour (n° 758). Durée d'un quart de tour = masse ÷ puissance, arrondie à l'impulse supérieur.
 /// </summary>
 public sealed record StationDrive(int Power, int Energy) : ModuleEffect(Energy);
 public sealed record Storage(StockKind Kind, int Capacity) : ModuleEffect;

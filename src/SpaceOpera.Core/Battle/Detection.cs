@@ -7,7 +7,7 @@ using SpaceOpera.Core.Journal;
 /// Phase 4 : détection (n° 297, 304, 370). Pour chaque chercheur et chaque cible :
 /// signal = somme des senseurs servis × rendement × max(énergie au repos, énergie dépensée par la cible) ;
 /// l'énergie au repos vaut 4, moins en infiltration (n° 752, <see cref="Infiltration"/>) ; le bruit des tirs et
-/// lancements de l'impulse précédente s'y ajoute (<see cref="FireNoise(WeaponFamily)"/>) ;
+/// lancements de l'impulse précédent s'y ajoute (<see cref="FireNoise(WeaponFamily)"/>) ;
 /// bruit = (1 + somme des brouilleurs servis × rendement) × distance ÷ 100.
 /// Rapport ≥ 1 : détecté, ≥ 2 : classé, ≥ 4 : identifié. Le camp garde le meilleur niveau de l'impulse.
 /// Les parasites à senseurs en vol (reconnaissance, n° 655) cherchent aussi : force = senseurs × nombre d'unités ;

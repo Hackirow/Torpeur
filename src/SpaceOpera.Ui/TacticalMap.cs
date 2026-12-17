@@ -13,7 +13,7 @@ using SpaceOpera.Core.Journal;
 /// <summary>
 /// Carte tactique, vue des capteurs sur fond faux-noir (n° 389). Icônes de coques (n° 332, 334) : carré et triangle
 /// fusionnés dans un rectangle 2×1, pointe vers le cap, lettre du type au centre, couleur de l'empire (n° 390).
-/// Vue d'un camp : ses vaisseaux vrais, et l'ennemi tel que le voit sa table de contacts, plein si détecté cette impulse,
+/// Vue d'un camp : ses vaisseaux vrais, et l'ennemi tel que le voit sa table de contacts, plein si détecté cet impulse,
 /// creux si fantôme (n° 405). Vue « vérité » : tout l'état vrai, pour le débogage et le rejeu.
 /// </summary>
 public sealed class TacticalMap : Control
@@ -108,7 +108,7 @@ public sealed class TacticalMap : Control
 
     private bool Visible(SideId side) => Viewpoint is null || Viewpoint == side;
 
-    /// <summary>Ennemis vus par la table de contacts du camp : plein si revus cette impulse, creux sinon (n° 405).</summary>
+    /// <summary>Ennemis vus par la table de contacts du camp : plein si revus cet impulse, creux sinon (n° 405).</summary>
     private void DrawContacts(DrawingContext context, SideId me)
     {
         var table = State!.ContactsOf(me);
