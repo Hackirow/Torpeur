@@ -20,7 +20,7 @@ public class ModuleDesignerTests
         Assert.Equal(12, sheet.Line("storage")!.Total);
         Assert.Equal(4, sheet.Line("mass")!.Total);
         Assert.Equal(4, sheet.Crew);
-        Assert.Equal(10, sheet.Line("consumption")!.Total); // 5 condensat par emplacement et par heure (n° 795, rapport TEST n° 11)
+        Assert.Equal(10, sheet.Line("consumption")!.Total); // 5 condensat par emplacement et par step (rapport TEST n° 11)
         Assert.Empty(sheet.Issues);
     }
 

@@ -2,7 +2,7 @@
 //   designs [dossier]          valeurs dérivées des modèles (remplace calc.py)
 //   weapons [--data dossier]   trois valeurs de dégâts des armes (n° 783), écarts au n° 779
 //   profiles                   profils de valeur des classes sur 100 (n° 730), en CSV
-//   autonomie                  autonomie des plans : rounds de canon, salves, sorties, heures de générateur
+//   autonomie                  autonomie des plans : impulses de canon, salves, sorties, steps de générateur
 //   scenarios                  liste des scénarios de scenarios.json
 //   run [scénario] [graine]    une bataille, empreinte du journal et décompte des événements ; avec --nation,
 //                              les évaluations de la couche nation (cause, avantage perçu, plan retenu, rivaux)
@@ -91,9 +91,9 @@ switch (command)
         // Autonomie des plans de classe (échelle des unités, n° 1198, 1200, 1201 ; rapport TEST n° 11), calculée depuis le catalogue.
         var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
         static string F(double? v) => v is { } x ? x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "-";
-        Console.WriteLine("design;coque;munitions;ordonnance;condensat;rounds de canon;salves par lanceur;sorties complètes;sorties après 72 h de générateur;heures de générateur");
+        Console.WriteLine("design;coque;munitions;ordonnance;condensat;impulses de canon;salves par lanceur;sorties complètes;sorties après 60 steps de générateur;steps de générateur");
         foreach (var l in Autonomy.Of(catalog))
-            Console.WriteLine($"{l.DesignId};{l.Hull};{l.Ammo};{l.Ordnance};{l.Fuel};{F(l.CannonRounds)};{F(l.SalvosPerLauncher)};{F(l.FullSorties)};{F(l.NetSorties)};{F(l.GeneratorHours)}");
+            Console.WriteLine($"{l.DesignId};{l.Hull};{l.Ammo};{l.Ordnance};{l.Fuel};{F(l.CannonImpulses)};{F(l.SalvosPerLauncher)};{F(l.FullSorties)};{F(l.NetSorties)};{F(l.GeneratorSteps)}");
         return 0;
     }
     case "scenarios":
