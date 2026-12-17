@@ -227,8 +227,8 @@ public class SquadronsAiTests
             foreach (var ship in state.Ships.Where(s => s.Status == ShipStatus.Active))
             {
                 double accel = start[ship.Id];
-                Assert.True(ship.Velocity.Length <= accel * (SideAi.CruiseRounds + 1) + 1e-6,
-                    $"round {state.Round}, vaisseau {ship.Id.Value} : {ship.Velocity.Length:0.00}");
+                Assert.True(ship.Velocity.Length <= accel * (SideAi.CruiseImpulses + 1) + 1e-6,
+                    $"impulse {state.Impulse}, vaisseau {ship.Id.Value} : {ship.Velocity.Length:0.00}");
             }
     }
 }
@@ -238,7 +238,7 @@ public class ParasiteMissionAiTests
     [Fact]
     public void Carrier_sends_recon_protects_against_a_cruiser_and_strikes_with_bombers()
     {
-        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("duel.porteur-croiseur") with { RoundLimit = 60 }, 1);
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("duel.porteur-croiseur") with { ImpulseLimit = 60 }, 1);
         var launches = replay.Journal.Events.Where(e => e.Type == "ParasitesLaunched").ToList();
         var missions = launches.Select(e => (ParasiteMission)(int)e.Values[2]).ToHashSet();
         Assert.Contains(ParasiteMission.Recon, missions);

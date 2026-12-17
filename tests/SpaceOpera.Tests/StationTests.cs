@@ -139,7 +139,7 @@ public class StationTests
     [InlineData("siege.fortification", 3)]
     public void Siege_scenarios_run_and_stations_never_move(string id, int stations)
     {
-        var scenario = TestData.Catalog.Scenario(id) with { RoundLimit = 60 };
+        var scenario = TestData.Catalog.Scenario(id) with { ImpulseLimit = 60 };
         var start = ScenarioBuilder.Build(TestData.Catalog, scenario, 2).Ships
             .Where(s => s.Design.IsStation).ToDictionary(s => s.Id, s => s.Position);
         Assert.Equal(stations, start.Count);

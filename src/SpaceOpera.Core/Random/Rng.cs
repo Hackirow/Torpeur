@@ -15,30 +15,30 @@ public enum DrawPurpose : ushort
 }
 
 /// <summary>
-/// Aléa compté : chaque tirage est dérivé de (graine, usage, round, acteur, index) par mélange SplitMix64.
+/// Aléa compté : chaque tirage est dérivé de (graine, usage, impulse, acteur, index) par mélange SplitMix64.
 /// Aucun état global. Deux variantes d'un scénario reçoivent donc les mêmes tirages pour les mêmes acteurs,
 /// ce qui permet les comparaisons à graines communes.
 /// </summary>
 public static class Rng
 {
-    public static ulong Draw(ulong seed, DrawPurpose purpose, int round, int actor, int index)
+    public static ulong Draw(ulong seed, DrawPurpose purpose, int impulse, int actor, int index)
     {
         ulong h = Mix(seed ^ 0x9E3779B97F4A7C15UL);
         h = Mix(h ^ (ulong)purpose);
-        h = Mix(h ^ (uint)round);
+        h = Mix(h ^ (uint)impulse);
         h = Mix(h ^ (uint)actor);
         return Mix(h ^ (uint)index);
     }
 
     /// <summary>Réel uniforme dans [0, 1[ sur 53 bits.</summary>
-    public static double Uniform(ulong seed, DrawPurpose purpose, int round, int actor, int index)
-        => (Draw(seed, purpose, round, actor, index) >> 11) * (1.0 / (1UL << 53));
+    public static double Uniform(ulong seed, DrawPurpose purpose, int impulse, int actor, int index)
+        => (Draw(seed, purpose, impulse, actor, index) >> 11) * (1.0 / (1UL << 53));
 
     /// <summary>Entier uniforme dans [0, n[, sans biais de modulo (méthode de Lemire).</summary>
-    public static int Below(ulong seed, DrawPurpose purpose, int round, int actor, int index, int n)
+    public static int Below(ulong seed, DrawPurpose purpose, int impulse, int actor, int index, int n)
     {
         if (n <= 0) throw new ArgumentOutOfRangeException(nameof(n));
-        ulong x = Draw(seed, purpose, round, actor, index);
+        ulong x = Draw(seed, purpose, impulse, actor, index);
         return (int)((UInt128)x * (uint)n >> 64);
     }
 
@@ -51,12 +51,12 @@ public static class Rng
     }
 }
 
-/// <summary>Suite de tirages pour un même contexte (usage, round, acteur) : l'index avance à chaque tirage.</summary>
-public struct RngStream(ulong seed, DrawPurpose purpose, int round, int actor)
+/// <summary>Suite de tirages pour un même contexte (usage, impulse, acteur) : l'index avance à chaque tirage.</summary>
+public struct RngStream(ulong seed, DrawPurpose purpose, int impulse, int actor)
 {
     private int _index;
 
-    public double NextUniform() => Rng.Uniform(seed, purpose, round, actor, _index++);
-    public int NextBelow(int n) => Rng.Below(seed, purpose, round, actor, _index++, n);
+    public double NextUniform() => Rng.Uniform(seed, purpose, impulse, actor, _index++);
+    public int NextBelow(int n) => Rng.Below(seed, purpose, impulse, actor, _index++, n);
     public bool Chance(double p) => NextUniform() < p;
 }

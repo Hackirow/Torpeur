@@ -34,11 +34,11 @@ public sealed record ClassProfile(
 /// L'IA « lit le manuel » (n° 659, 730) : elle calcule les profils depuis le catalogue, sans rien mesurer en bataille.
 /// Mesures brutes, Retenu (IA) à équilibrer, puis mises sur 100 par le meilleur du catalogue :
 /// <list type="bullet">
-/// <item>feu utile contre une coque : dégâts par round des armes directes et des lanceurs qui passent l'armure
-/// moyenne de la catégorie visée ; contre les parasites : tirs d'interception par round, plus les chasseurs ;</item>
+/// <item>feu utile contre une coque : dégâts par impulse des armes directes et des lanceurs qui passent l'armure
+/// moyenne de la catégorie visée ; contre les parasites : tirs d'interception par impulse, plus les chasseurs ;</item>
 /// <item>résistance : cases × (1 + armure) de chaque secteur, plus la charge des boucliers ;</item>
 /// <item>mobilité : accélération ; détection : force des senseurs ;</item>
-/// <item>endurance : rounds de feu que tiennent les soutes (une classe qui ne tire que sans soute a la meilleure) ;</item>
+/// <item>endurance : impulses de feu que tiennent les soutes (une classe qui ne tire que sans soute a la meilleure) ;</item>
 /// <item>commandement : capacité de ses ponts.</item>
 /// </list>
 /// </summary>
@@ -71,7 +71,7 @@ public sealed class ProfileBook
             s.Design.Sectors.Values.Sum(l => (double)l.Cells * (1 + l.Armor)) + ShipState.ShieldSides.Sum(s.ShieldOf),
             SideAi.MaxAcceleration(s),
             s.Modules.Sum(m => m.Def.EffectsOf<Sensor>().Sum(e => e.Strength)),
-            EnduranceRounds(s),
+            EnduranceImpulses(s),
             s.Modules.Sum(m => (double)m.Def.EffectsOf<Command>().Sum(e => e.CrewCapacity)),
         }).ToList();
         // Sans soute à vider, l'endurance est celle de la meilleure classe à soutes.
@@ -99,8 +99,8 @@ public sealed class ProfileBook
         return book;
     }
 
-    /// <summary>Tirs ou salves par round, en moyenne : une arme à cadence lente ne tire qu'un round sur (1 + attente).</summary>
-    private static double Rate(WeaponDef w) => (double)w.ShotsPerRound / (1 + w.RoundsBetweenSalvos);
+    /// <summary>Tirs ou salves par impulse, en moyenne : une arme à cadence lente ne tire qu'un impulse sur (1 + attente).</summary>
+    private static double Rate(WeaponDef w) => (double)w.ShotsPerImpulse / (1 + w.ImpulsesBetweenSalvos);
 
     private static double FireVsHull(ShipState ship, int armor) =>
         ship.Modules.Where(m => m.Weapon is not null).Sum(m => m.Missile is { } missile
@@ -114,10 +114,10 @@ public sealed class ProfileBook
         ship.Modules.Where(m => m.Weapon is { CanIntercept: true }).Sum(m => Rate(m.Weapon!) * m.Weapon!.Accuracy)
         + ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Fighter).Sum(h => h.Ready * h.Weapons.Sum(w => Rate(w) * w.Accuracy));
 
-    /// <summary>Rounds de feu continu avant la première soute vide ; infini si aucune arme ne puise dans une soute.</summary>
-    private static double EnduranceRounds(ShipState ship)
+    /// <summary>Impulses de feu continu avant la première soute vide ; infini si aucune arme ne puise dans une soute.</summary>
+    private static double EnduranceImpulses(ShipState ship)
     {
-        double rounds = double.PositiveInfinity;
+        double impulses = double.PositiveInfinity;
         foreach (var kind in new[] { StockKind.Ammo, StockKind.Ordnance })
         {
             double use = ship.Modules.Where(m => m.Weapon is not null).Sum(m => kind == StockKind.Ordnance
@@ -125,8 +125,8 @@ public sealed class ProfileBook
                 : m.Missile is null ? Rate(m.Weapon!) * m.Weapon!.AmmoPerShot : 0);
             if (use <= 0) continue;
             double stock = ship.Modules.Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == kind)).Sum(m => m.Stock);
-            rounds = Math.Min(rounds, stock / use);
+            impulses = Math.Min(impulses, stock / use);
         }
-        return rounds;
+        return impulses;
     }
 }

@@ -48,8 +48,8 @@ public class DamageProfileTests
     {
         const string json = """
         { "weapons": [
-          {"id": "new", "family": "Cannon", "shieldDisruption": 5, "penetration": 2, "hullDestruction": 3, "range": 80, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerRound": 1, "roundsBetweenSalvos": 0, "canIntercept": false},
-          {"id": "old", "family": "Cannon", "moduleDamage": 3, "shieldDamage": 5, "penetration": 2, "range": 80, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerRound": 1, "roundsBetweenSalvos": 0, "canIntercept": false}
+          {"id": "new", "family": "Cannon", "shieldDisruption": 5, "penetration": 2, "hullDestruction": 3, "range": 80, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerImpulse": 1, "impulsesBetweenSalvos": 0, "canIntercept": false},
+          {"id": "old", "family": "Cannon", "moduleDamage": 3, "shieldDamage": 5, "penetration": 2, "range": 80, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerImpulse": 1, "impulsesBetweenSalvos": 0, "canIntercept": false}
         ] }
         """;
         var weapons = CatalogLoader.LoadWeapons(json);

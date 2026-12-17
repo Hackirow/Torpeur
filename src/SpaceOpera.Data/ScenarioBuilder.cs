@@ -35,7 +35,7 @@ public static class ScenarioBuilder
             if (sq.Maneuver is { } maneuver) state.Maneuver = maneuver;
             state.EngagementRange = sq.EngagementRange;
             squadrons.Add(state);
-            // Plan donné par le scénario (n° 737) : il commence au premier round.
+            // Plan donné par le scénario (n° 737) : il commence au premier impulse.
             if (sq.Plan is { } planId) plans[state.Id] = new Core.Plans.PlanProgress { Plan = catalog.Plan(planId) };
         }
         EmergenceZone? emergence = scenario.Emergence is { } e
@@ -44,8 +44,7 @@ public static class ScenarioBuilder
         return new BattleState
         {
             Seed = seed,
-            MaxRounds = scenario.MaxRounds,
-            RoundSeconds = scenario.RoundSeconds,
+            MaxImpulses = scenario.MaxImpulses,
             Ships = ships,
             Squadrons = squadrons,
             Plans = plans,
@@ -64,10 +63,9 @@ public static class ScenarioBuilder
     public static IEnumerable<string> Validate(ScenarioDef scenario, Catalog catalog)
     {
         string id = scenario.Id;
-        if (scenario.DurationHours is < ScenarioDef.MinDurationHours or > ScenarioDef.MaxDurationHours)
-            yield return $"{id} : durationHours doit être entre {ScenarioDef.MinDurationHours} et {ScenarioDef.MaxDurationHours} h (n° 654)";
-        if (scenario.RoundSeconds <= 0) yield return $"{id} : roundSeconds doit être positif";
-        if (scenario.MaxRounds <= 0) yield return $"{id} : la limite de rounds doit être positive";
+        if (scenario.DurationCycles is < ScenarioDef.MinDurationCycles or > ScenarioDef.MaxDurationCycles)
+            yield return $"{id} : durationCycles doit être entre {ScenarioDef.MinDurationCycles} et {ScenarioDef.MaxDurationCycles} cycles (n° 1223)";
+        if (scenario.MaxImpulses <= 0) yield return $"{id} : la limite d'impulses doit être positive";
         if (scenario.Seeds <= 0) yield return $"{id} : seeds doit être positif";
         if (scenario.Squadrons.Count == 0) yield return $"{id} : aucune escadre";
         foreach (var dup in scenario.Squadrons.GroupBy(q => q.Id).Where(g => g.Count() > 1))

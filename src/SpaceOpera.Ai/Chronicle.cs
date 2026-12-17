@@ -8,7 +8,7 @@ using SpaceOpera.Core.Moves;
 using SpaceOpera.Core.Plans;
 
 /// <summary>
-/// Chronique des intentions de l'IA (n° 735) : elle raconte en français, round par round, ce que chaque camp a
+/// Chronique des intentions de l'IA (n° 735) : elle raconte en français, impulse par impulse, ce que chaque camp a
 /// décidé et pourquoi : évaluation de la couche nation (cause, avantage perçu, plan retenu et ses deux rivaux, refus),
 /// étapes commencées, franchies ou abandonnées, replis, vaisseaux retirés, ruptures. C'est un outil de mise au point :
 /// le joueur n'y a pas accès (n° 739). Elle lit le journal et les évaluations, jamais l'état de la bataille.
@@ -17,17 +17,17 @@ public static class Chronicle
 {
     public static IReadOnlyList<string> Tell(BattleJournal journal, IEnumerable<NationAi> nations, BattleOutcome? outcome = null)
     {
-        // À round égal : l'évaluation d'abord (elle cause l'affectation), puis les événements dans l'ordre du journal.
-        var lines = new List<(int Round, int Order, long Seq, string Text)>();
+        // À impulse égal : l'évaluation d'abord (elle cause l'affectation), puis les événements dans l'ordre du journal.
+        var lines = new List<(int Impulse, int Order, long Seq, string Text)>();
         long seq = 0;
         foreach (var nation in nations.OrderBy(n => n.Side.Value))
             foreach (var e in nation.Evaluations)
-                lines.Add((e.Round, 0, seq++, $"camp {nation.Side.Value}, escadre {e.Squadron.Value} : {Evaluation(e)}"));
+                lines.Add((e.Impulse, 0, seq++, $"camp {nation.Side.Value}, escadre {e.Squadron.Value} : {Evaluation(e)}"));
         foreach (var e in journal.Events)
             if (Event(e) is { } text)
-                lines.Add((e.Round, 1, e.Id.Value, text));
-        var told = lines.OrderBy(l => l.Round).ThenBy(l => l.Order).ThenBy(l => l.Seq)
-            .Select(l => $"Round {l.Round}, {l.Text}").ToList();
+                lines.Add((e.Impulse, 1, e.Id.Value, text));
+        var told = lines.OrderBy(l => l.Impulse).ThenBy(l => l.Order).ThenBy(l => l.Seq)
+            .Select(l => $"Impulse {l.Impulse}, {l.Text}").ToList();
         if (outcome is not null)
             told.Add(outcome.Winner is { } winner ? $"Fin : le camp {winner.Value} l'emporte ({Reason(outcome.Reason)})."
                 : $"Fin : pas de vainqueur ({Reason(outcome.Reason)}).");
@@ -117,7 +117,7 @@ public static class Chronicle
     {
         "AttackerRepelled" => "l'attaquant est repoussé",
         "DefenderEliminated" => "le défenseur est éliminé",
-        "RoundLimit" => "limite de durée atteinte",
+        "ImpulseLimit" => "limite de durée atteinte",
         "LastSideStanding" => "dernier camp en ligne",
         "MutualDestruction" => "destruction mutuelle",
         _ => reason,

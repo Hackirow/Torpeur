@@ -166,7 +166,7 @@ public class ModuleDesignerTests
     public void Cannon_follows_its_formulas()
     {
         // n° 890, 892 : batterie de calibre 4 à 2 affûts : 2 coups, perturbation 8, pénétration et destruction 4,
-        // portée 80, 8 points de munition par round, 2 emplacements au moins.
+        // portée 80, 8 points de munition par impulse, 2 emplacements au moins.
         var family = Family("cannon");
         var sheet = ModuleDesigner.Compute(family, Dimensioned("cannon", 2, ("calibre", 4), ("mounts", 2)));
         Assert.Empty(sheet.Issues);
@@ -203,7 +203,7 @@ public class ModuleDesignerTests
     [Fact]
     public void Ray_charges_and_discharges()
     {
-        // n° 927, 928, 932 : 2 emplacements = accumulation 20, transformation 10, 10 d'énergie par round ;
+        // n° 927, 928, 932 : 2 emplacements = accumulation 20, transformation 10, 10 d'énergie par impulse ;
         // pleine décharge 15 à 30 cases, 10 à 60 cases ; signature au tir = charge déchargée (n° 930).
         var sheet = ModuleDesigner.Compute(Family("ray"), Design("ray", 2));
         Assert.Empty(sheet.Issues);
@@ -245,7 +245,7 @@ public class ModuleDesignerTests
         // La cybernétique prend le reste : charge et propulsion ne dépassent pas 10 points.
         Assert.Contains(ModuleDesigner.Compute(Family("launcher"), Dimensioned("launcher", 1, ("payloadShare", 7), ("propulsionShare", 4))).Issues,
             i => i.Contains("dépassent"));
-        // Rechargement au cran léger + : 25 % de rounds en moins par salve, masse +25 % (n° 975).
+        // Rechargement au cran léger + : 25 % d'impulses en moins par salve, masse +25 % (n° 975).
         var fast = ModuleDesigner.Compute(Family("launcher"), Design("launcher", 1, ("reloading", 1)));
         Assert.Equal(1.5, fast.Line("reload")!.Total!.Value, 6);
         Assert.Equal(2.5, fast.Line("mass")!.Total!.Value, 6);
@@ -302,7 +302,7 @@ public class ModuleDesignerTests
         var foyer = ModuleDesigner.Compute(Family("foyer"), Design("foyer", 1, ("care", 2)));
         Assert.Equal(30, foyer.Line("leisure")!.Total!.Value, 6);
         Assert.Equal(2.5, foyer.Line("beds")!.Total!.Value, 6);
-        // n° 993 : hangar de 2 emplacements = 4 places, 4 traitées par round.
+        // n° 993 : hangar de 2 emplacements = 4 places, 4 traitées par impulse.
         var hangar = ModuleDesigner.Compute(Family("hangar"), Design("hangar", 2));
         Assert.Equal(4, hangar.Line("places")!.Total);
         Assert.Equal(4, hangar.Line("throughput")!.Total);

@@ -19,7 +19,7 @@ public sealed record OpponentProfile(string DoctrineId, int RiskAppetite, int Lo
 /// <summary>Nature d'un plan type, lue sur ses briques : c'est elle que la note juge, pas son nom.</summary>
 public enum PlanNature { Assault, SearchThenAssault, Hold, Ambush, Other }
 
-/// <summary>Événement qui déclenche une évaluation (n° 732) : jamais « un round de plus ».</summary>
+/// <summary>Événement qui déclenche une évaluation (n° 732) : jamais « un impulse de plus ».</summary>
 public enum EvaluationCause { Start, PlanEnded, NewContact, ContactRefined, ContactLost, ShipLost }
 
 /// <summary>Un candidat noté (n° 732) : plan type × posture, avec les quatre termes de sa note, tous sur 100.</summary>
@@ -30,13 +30,13 @@ public sealed record Candidate(string PlanId, PlanNature Nature, Posture Posture
 }
 
 /// <summary>Une évaluation de la couche nation : sa cause, l'avantage perçu et les candidats du meilleur au pire.</summary>
-public sealed record Evaluation(int Round, SquadronId Squadron, EvaluationCause Cause, int Advantage,
+public sealed record Evaluation(int Impulse, SquadronId Squadron, EvaluationCause Cause, int Advantage,
     IReadOnlyList<Candidate> Ranked, bool Assigned, bool Refused = false);
 
 /// <summary>
 /// Couche nation (n° 727, 732) : en tranche 1, le camp d'une bataille. Elle génère des candidats (plan type de la
 /// doctrine × posture, pour chaque escadre), note chacun et affecte le meilleur par la commande commune AssignPlan,
-/// avec sa note et celles de ses deux rivaux (n° 735). Elle réévalue sur événement, pas à chaque round, et ne lit
+/// avec sa note et celles de ses deux rivaux (n° 735). Elle réévalue sur événement, pas à chaque impulse, et ne lit
 /// que la vue de son camp. Les couches formation et vaisseau restent celles de <see cref="SideAi"/>.
 /// <para>
 /// Un plan contraire à la mission reçue n'est pas candidat ; une rencontre suicidaire est refusée (n° 746). Note des autres, Retenu (IA), valeurs de départ à régler
@@ -47,8 +47,8 @@ public sealed record Evaluation(int Round, SquadronId Squadron, EvaluationCause 
 public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<string, PlanDef> plans, OpponentProfile profile) : IBattleAi
 {
     public const int MissionWeight = 30, OddsWeight = 40, PostureWeight = 15, PreferenceWeight = 15;
-    /// <summary>Un contact compte dans le rapport de forces tant qu'il a été vu depuis moins de 30 rounds.</summary>
-    public const int ContactMemoryRounds = 30;
+    /// <summary>Un contact compte dans le rapport de forces tant qu'il a été vu depuis moins de 30 impulses.</summary>
+    public const int ContactMemoryImpulses = 30;
     /// <summary>Marge d'erreur de la fiche (n° 769, 770), en attendant le move « Recouper » : identifié, classé, détecté.</summary>
     public const int IdentifiedMargin = 10, ClassifiedMargin = 25, DetectedMargin = 50;
     /// <summary>Attaquer sans contact coûte 25 points de chances ; chercher un contact déjà tenu, 10 (un jet perdu).</summary>
@@ -83,7 +83,7 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     {
         var commands = new List<ICommand>();
         var known = view.Contacts.Tracks
-            .Where(c => c.LastSeenRound > 0 && view.Round - c.LastSeenRound <= ContactMemoryRounds).ToList();
+            .Where(c => c.LastSeenImpulse > 0 && view.Impulse - c.LastSeenImpulse <= ContactMemoryImpulses).ToList();
         foreach (var sq in view.Squadrons)
         {
             var ships = view.OwnShips.Where(s => s.Squadron == sq.Id && !s.Detached).ToList();
@@ -118,7 +118,7 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             if (refuses && _refused.Add(sq.Id)) _formations.Withdraw(sq.Id);
             if (refuses)
             {
-                _evaluations.Add(new Evaluation(view.Round, sq.Id, cause.Value, advantage, [], Assigned: false, Refused: true));
+                _evaluations.Add(new Evaluation(view.Impulse, sq.Id, cause.Value, advantage, [], Assigned: false, Refused: true));
                 continue;
             }
             var ranked = Rank(order, advantage, known.Count > 0, _ended.GetValueOrDefault(sq.Id));
@@ -126,7 +126,7 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             var podium = ranked.GroupBy(c => c.PlanId).Select(g => g.First()).Take(3).ToList();
             bool assign = podium.Count > 0 && (!planned || podium[0].PlanId != current!.Plan.Id
                 && podium[0].Score >= (ranked.FirstOrDefault(c => c.PlanId == current.Plan.Id)?.Score ?? 0) + ChangeMargin);
-            _evaluations.Add(new Evaluation(view.Round, sq.Id, cause.Value, advantage, ranked, assign));
+            _evaluations.Add(new Evaluation(view.Impulse, sq.Id, cause.Value, advantage, ranked, assign));
             if (!assign) continue;
             var best = podium[0];
             var plan = plans[best.PlanId];

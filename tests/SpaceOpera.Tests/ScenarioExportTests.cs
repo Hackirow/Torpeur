@@ -74,14 +74,14 @@ public class ScenarioExportTests
         string path = Path.Combine(Path.GetTempPath(), $"torpeur-{Guid.NewGuid():N}.sqlite");
         try
         {
-            var sc = TestData.Catalog.Scenario(DemoBattle.ScenarioId) with { RoundLimit = 5 };
+            var sc = TestData.Catalog.Scenario(DemoBattle.ScenarioId) with { ImpulseLimit = 5 };
             using (var export = new SqliteExport(path, full: true))
             {
                 var state = ScenarioBuilder.Build(TestData.Catalog, sc, 1);
-                var rounds = new List<BattleState>();
-                var replay = BattleRunner.Play(state, keepSnapshots: false, afterRound: (s, _) => rounds.Add(s.Clone()));
+                var impulses = new List<BattleState>();
+                var replay = BattleRunner.Play(state, keepSnapshots: false, afterImpulse: (s, _) => impulses.Add(s.Clone()));
                 long id = export.AddBattle("test", sc.Id, 1, "{}", replay.Outcome, state, replay.Journal);
-                foreach (var r in rounds) export.AddRound(id, r);
+                foreach (var r in impulses) export.AddImpulse(id, r);
             }
             using var db = new SqliteConnection($"Data Source={path};Pooling=False");
             db.Open();
@@ -93,12 +93,12 @@ public class ScenarioExportTests
             }
             Assert.Equal(1, Count("battles"));
             Assert.True(Count("events") > 0);
-            Assert.Equal(6 * 7, Count("snapshots")); // départ + 5 rounds, 7 vaisseaux
+            Assert.Equal(6 * 7, Count("snapshots")); // départ + 5 impulses, 7 vaisseaux
             using var reason = db.CreateCommand();
-            reason.CommandText = "SELECT reason, rounds FROM battles";
+            reason.CommandText = "SELECT reason, impulses FROM battles";
             using var row = reason.ExecuteReader();
             Assert.True(row.Read());
-            Assert.Equal("RoundLimit", row.GetString(0));
+            Assert.Equal("ImpulseLimit", row.GetString(0));
             Assert.Equal(5, row.GetInt32(1));
         }
         finally
@@ -111,16 +111,15 @@ public class ScenarioExportTests
     }
 
     [Fact]
-    public void Engagement_duration_sets_round_limit()
+    public void Engagement_duration_sets_impulse_limit()
     {
         var sc = TestData.Catalog.Scenario("duel.patrouille-escorte");
-        Assert.Equal(24 * 60, sc.MaxRounds); // 24 h de rounds de 60 s (n° 654)
-        Assert.Equal(72 * 120, (sc with { DurationHours = 72, RoundSeconds = 30 }).MaxRounds);
-        Assert.Equal(5, (sc with { RoundLimit = 5 }).MaxRounds);
-        Assert.Contains(ScenarioBuilder.Validate(sc with { DurationHours = 12 }, TestData.Catalog), e => e.Contains("n° 654"));
-        var state = ScenarioBuilder.Build(TestData.Catalog, sc with { RoundSeconds = 30 }, 1);
-        Assert.Equal(48 * 60, state.MaxRounds);
-        Assert.Equal(30, state.RoundSeconds);
+        Assert.Equal(2000, sc.MaxImpulses); // 1 cycle de 2 000 impulses (n° 1219, 1223)
+        Assert.Equal(6000, (sc with { DurationCycles = 3 }).MaxImpulses);
+        Assert.Equal(5, (sc with { ImpulseLimit = 5 }).MaxImpulses);
+        Assert.Contains(ScenarioBuilder.Validate(sc with { DurationCycles = 4 }, TestData.Catalog), e => e.Contains("n° 1223"));
+        var state = ScenarioBuilder.Build(TestData.Catalog, sc with { DurationCycles = 2 }, 1);
+        Assert.Equal(4000, state.MaxImpulses);
     }
 }
 

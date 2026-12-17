@@ -11,7 +11,7 @@ using SpaceOpera.Core.Geometry;
 public sealed class SideView
 {
     public required SideId Side { get; init; }
-    public required int Round { get; init; }
+    public required int Impulse { get; init; }
     public required bool IsDefender { get; init; }
     public required IReadOnlyList<ShipState> OwnShips { get; init; }
     public required IReadOnlyList<SquadronState> Squadrons { get; init; }
@@ -26,7 +26,7 @@ public sealed class SideView
     public static SideView Of(BattleState state, SideId side) => new()
     {
         Side = side,
-        Round = state.Round,
+        Impulse = state.Impulse,
         IsDefender = state.Defender == side,
         OwnShips = [.. state.Ships.Where(s => s.Side == side && s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
         Squadrons = [.. state.Squadrons.Where(s => s.Side == side).OrderBy(s => s.Id.Value).Select(s => s.Clone())],

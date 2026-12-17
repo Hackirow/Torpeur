@@ -45,7 +45,7 @@ public class PursuitTests
             if (state.Ships[0].Status == ShipStatus.Active)
             {
                 held++;
-                Assert.Equal(state.Round + Pursuit.RetryRounds, fleeing.NextContestRound);
+                Assert.Equal(state.Impulse + Pursuit.RetryImpulses, fleeing.NextContestImpulse);
             }
         }
         Assert.True(held >= 16, $"{held} sur 20");
@@ -65,7 +65,7 @@ public class PursuitTests
     }
 
     [Fact]
-    public void Held_squadron_cannot_retry_before_three_rounds()
+    public void Held_squadron_cannot_retry_before_three_impulses()
     {
         for (ulong seed = 1; seed <= 20; seed++)
         {

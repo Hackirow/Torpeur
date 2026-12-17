@@ -6,7 +6,7 @@ using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 using SpaceOpera.Data;
 
-/// <summary>Rayon à charge (n° 922, 925-930) : charge par round, décharge complète, dégâts par unité de charge.</summary>
+/// <summary>Rayon à charge (n° 922, 925-930) : charge par impulse, décharge complète, dégâts par unité de charge.</summary>
 public class RayChargeTests
 {
     private static Catalog C => TestData.Catalog;

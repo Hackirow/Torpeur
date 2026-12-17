@@ -12,11 +12,11 @@ public class VectorsUpkeepTests
     private static ShipState Ship(int id, string design, int side, Vec2 pos, double heading = 0)
         => ShipBuilder.Create(TestData.Catalog, id, side, side, design, pos, heading);
 
-    private static BattleJournal Run(BattleState state, int rounds, Func<BattleState, IReadOnlyList<ICommand>>? orders = null)
+    private static BattleJournal Run(BattleState state, int impulses, Func<BattleState, IReadOnlyList<ICommand>>? orders = null)
     {
         var rules = new BattleRules();
         var journal = new BattleJournal();
-        for (int i = 0; i < rounds; i++)
+        for (int i = 0; i < impulses; i++)
             if (rules.Step(state, orders?.Invoke(state) ?? [], journal) is not null) break;
         return journal;
     }
@@ -46,13 +46,13 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
-    public void Launchers_fire_a_salvo_every_other_round_and_missiles_strike()
+    public void Launchers_fire_a_salvo_every_other_impulse_and_missiles_strike()
     {
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
         b.InterceptReservePercent = 0;
         var journal = Run(new BattleState { Seed = 5, Ships = [a, b] }, 12);
-        var launches = journal.Events.Where(e => e.Type == "MissileLaunched" && e.Source == 0).Select(e => e.Round).Distinct().ToList();
+        var launches = journal.Events.Where(e => e.Type == "MissileLaunched" && e.Source == 0).Select(e => e.Impulse).Distinct().ToList();
         Assert.True(launches.Count >= 3);
         Assert.All(launches.Zip(launches.Skip(1)), p => Assert.True(p.Second - p.First >= 2));
         Assert.Contains(journal.Events, e => e.Type is "MissileHit" or "MissileMiss");
@@ -82,14 +82,14 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
-    public void Intercept_share_carries_its_remainder_to_the_next_round()
+    public void Intercept_share_carries_its_remainder_to_the_next_impulse()
     {
-        // 50 % de 3 tirs : 1, 2, 1, 2… soit 1,5 en moyenne ; 34 % : 1 par round ; 20 % : 0, 1, 0, 1, 1…
+        // 50 % de 3 tirs : 1, 2, 1, 2… soit 1,5 en moyenne ; 34 % : 1 par impulse ; 20 % : 0, 1, 0, 1, 1…
         int carry = 0, total = 0;
-        for (int round = 0; round < 10; round++) { (int r, carry) = Fire.Reserve(3, 50, carry); total += r; }
+        for (int impulse = 0; impulse < 10; impulse++) { (int r, carry) = Fire.Reserve(3, 50, carry); total += r; }
         Assert.Equal(15, total);
         carry = 0; total = 0;
-        for (int round = 0; round < 10; round++) { (int r, carry) = Fire.Reserve(3, 20, carry); total += r; }
+        for (int impulse = 0; impulse < 10; impulse++) { (int r, carry) = Fire.Reserve(3, 20, carry); total += r; }
         Assert.Equal(6, total);
         Assert.Equal((3, 0), Fire.Reserve(3, 100, 0));
     }
@@ -118,7 +118,7 @@ public class VectorsUpkeepTests
         enemy.InterceptReservePercent = 0;
         int initial = carrier.Hangar.Sum(h => h.Ready);
         var state = new BattleState { Seed = 2, Ships = [carrier, enemy] };
-        var journal = Run(state, 30, s => s.Round == 0 ? [new LaunchParasites(carrier.Id, "bomber.mk1", 1, ParasiteMission.Strike, enemy.Id.Value)] : []);
+        var journal = Run(state, 30, s => s.Impulse == 0 ? [new LaunchParasites(carrier.Id, "bomber.mk1", 1, ParasiteMission.Strike, enemy.Id.Value)] : []);
 
         Assert.Contains(journal.Events, e => e.Type == "ParasitesLaunched");
         Assert.Contains(journal.Events, e => e.Type is "ParasiteHit" or "ParasiteMiss");
@@ -133,7 +133,7 @@ public class VectorsUpkeepTests
     [Fact]
     public void Sorties_are_capped_by_bays_and_towers()
     {
-        // n° 994 : chaque round, le plus petit du débit des baies (2 places chacune, n° 993) et des opérations des Tours.
+        // n° 994 : chaque impulse, le plus petit du débit des baies (2 places chacune, n° 993) et des opérations des Tours.
         var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
         var state = new BattleState { Seed = 1, Ships = [carrier] };
         var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, ParasiteMission.Protect)]);
@@ -175,16 +175,16 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
-    public void Defender_wins_at_round_limit_and_attacker_wins_when_defender_is_disarmed()
+    public void Defender_wins_at_impulse_limit_and_attacker_wins_when_defender_is_disarmed()
     {
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var d = Ship(1, "patrol.ref2", 1, new Vec2(1_000_000, 0));
-        var state = new BattleState { Seed = 1, Ships = [a, d], Defender = d.Side, MaxRounds = 3 };
+        var state = new BattleState { Seed = 1, Ships = [a, d], Defender = d.Side, MaxImpulses = 3 };
         var rules = new BattleRules();
         BattleOutcome? outcome = null;
         while (outcome is null) outcome = rules.Step(state, [], new BattleJournal());
         Assert.Equal(d.Side, outcome.Winner);
-        Assert.Equal("RoundLimit", outcome.Reason);
+        Assert.Equal("ImpulseLimit", outcome.Reason);
 
         var a2 = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var d2 = Ship(1, "patrol.ref2", 1, new Vec2(1_000_000, 0));
@@ -212,11 +212,11 @@ public class VectorsUpkeepTests
         {
             var state = new BattleState
             {
-                Seed = seed, Defender = new SideId(1), MaxRounds = 40,
+                Seed = seed, Defender = new SideId(1), MaxImpulses = 40,
                 Ships = [Ship(0, "carrier.ref1", 0, Vec2.Zero), Ship(1, "escort.ref1", 0, new Vec2(0, 20)),
                          Ship(2, "cruiser.ref1", 1, new Vec2(120, 0), Math.PI), Ship(3, "patrol.ref2", 1, new Vec2(120, 20), Math.PI)],
             };
-            return Run(state, 40, s => s.Round % 5 == 0 ? [new LaunchParasites(new ShipId(0), "bomber.mk1", 2, ParasiteMission.Strike, 2),
+            return Run(state, 40, s => s.Impulse % 5 == 0 ? [new LaunchParasites(new ShipId(0), "bomber.mk1", 2, ParasiteMission.Strike, 2),
                                                                new LaunchParasites(new ShipId(0), "fighter.mk1", 4, ParasiteMission.Protect)] : []);
         }
         Assert.Equal(Play(9).Fingerprint(), Play(9).Fingerprint());
@@ -241,7 +241,7 @@ public class VectorsUpkeepTests
         var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
         var enemy = Ship(1, "patrol.ref2", 1, new Vec2(30, 0));
         var state = new BattleState { Seed = 3, Ships = [carrier, enemy] };
-        var journal = Run(state, 10, s => s.Round == 0 ? [new LaunchParasites(carrier.Id, "fighter.mk1", 4, ParasiteMission.Protect)] : []);
+        var journal = Run(state, 10, s => s.Impulse == 0 ? [new LaunchParasites(carrier.Id, "fighter.mk1", 4, ParasiteMission.Protect)] : []);
         Assert.Contains(journal.Events, e => e.Type == "ParasitesLaunched");
         Assert.DoesNotContain(journal.Events, e => e.Type is "ParasiteHit" or "ParasiteMiss");
     }
@@ -254,7 +254,7 @@ public class VectorsUpkeepTests
         var carrier = Ship(0, "carrier.ref2", 0, Vec2.Zero);
         var far = Ship(1, "patrol.ref2", 1, new Vec2(700, 0));
         var state = new BattleState { Seed = 1, Ships = [carrier, far] };
-        var journal = Run(state, 25, s => s.Round == 0
+        var journal = Run(state, 25, s => s.Impulse == 0
             ? [new LaunchParasites(carrier.Id, "recon.mk1", 1, ParasiteMission.Recon, Area: new Vec2(700, 0))] : []);
         var levels = journal.Events.Where(e => e.Type == "ContactLevel" && e.Source == 0 && e.Target == far.Id.Value).ToList();
         Assert.Equal((double)ContactLevel.Classified, levels[0].Values[0]);

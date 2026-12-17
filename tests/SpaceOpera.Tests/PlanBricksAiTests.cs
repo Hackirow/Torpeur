@@ -17,8 +17,8 @@ public class PlanBricksAiTests
         ShipBuilder.Create(TestData.Catalog, id, side, side, "escort.ref1", pos, 0);
 
     /// <summary>
-    /// Deux vaisseaux en mission d'engagement ont vu un ennemi en (100, 0) au round 1, puis l'ont perdu ;
-    /// la vue est prise <paramref name="age"/> rounds après ce dernier contact.
+    /// Deux vaisseaux en mission d'engagement ont vu un ennemi en (100, 0) à l'impulse 1, puis l'ont perdu ;
+    /// la vue est prise <paramref name="age"/> impulses après ce dernier contact.
     /// </summary>
     private static List<SetThrust> HuntOrders(Temperament temperament, int age)
     {
@@ -38,7 +38,7 @@ public class PlanBricksAiTests
         state.Ships[0].Position = Vec2.Zero;
         state.Ships[1].Position = new Vec2(0, 1);
         foreach (var ship in state.Ships) ship.Velocity = Vec2.Zero;
-        state.Round = 1 + age;
+        state.Impulse = 1 + age;
         return [.. new SideAi(Hunter).Decide(SideView.Of(state, Hunter)).OfType<SetThrust>()];
     }
 
@@ -47,7 +47,7 @@ public class PlanBricksAiTests
     [Fact]
     public void A_prudent_commander_searches_a_lost_contact_with_the_squadron_concentrated()
     {
-        var orders = HuntOrders(Temperament.Prudent, SideAi.ThreatMemoryRounds + 1);
+        var orders = HuntOrders(Temperament.Prudent, SideAi.ThreatMemoryImpulses + 1);
         Assert.Equal(2, orders.Count);
         Assert.Equal(orders[0].Heading, orders[1].Heading, 1);
         // Un point du cercle balayé autour de la dernière position, pas la dernière position elle-même.
@@ -57,7 +57,7 @@ public class PlanBricksAiTests
     [Fact]
     public void A_bold_commander_disperses_the_squadron_to_search()
     {
-        var orders = HuntOrders(Temperament.Bold, SideAi.ThreatMemoryRounds + 1);
+        var orders = HuntOrders(Temperament.Bold, SideAi.ThreatMemoryImpulses + 1);
         Assert.True(Math.Abs(orders[0].Heading - orders[1].Heading) > 1,
             $"caps {orders[0].Heading:0.00} et {orders[1].Heading:0.00}");
     }
@@ -65,7 +65,7 @@ public class PlanBricksAiTests
     [Fact]
     public void A_bold_commander_searches_longer_than_a_prudent_one()
     {
-        int age = SideAi.ThreatMemoryRounds + SideAi.SearchRoundsPrudent + 1;
+        int age = SideAi.ThreatMemoryImpulses + SideAi.SearchImpulsesPrudent + 1;
         var lastPosition = Bearing(Vec2.Zero, new Vec2(100, 0));
         // Le prudent a renoncé : il reprend sa mission, vers la dernière position connue.
         Assert.Equal(lastPosition, HuntOrders(Temperament.Prudent, age)[0].Heading, 2);
@@ -115,7 +115,7 @@ public class PlanBricksAiTests
         Assert.Equal(Bearing(new Vec2(0, 95), new Vec2(100, 100)), thrust.Heading, 6);
     }
 
-    /// <summary>Une escadre silencieuse de deux vaisseaux, qui a vu au round 1 un ennemi à la distance donnée.</summary>
+    /// <summary>Une escadre silencieuse de deux vaisseaux, qui a vu à l'impulse 1 un ennemi à la distance donnée.</summary>
     private static (BattleState State, SquadronState Squadron) Lurking(double enemyDistance)
     {
         var sq = new SquadronState { Id = new SquadronId(0), Side = Hunter, Mission = Mission.Defend, Emission = Emission.Silent };

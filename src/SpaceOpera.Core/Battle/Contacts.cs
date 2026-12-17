@@ -9,19 +9,19 @@ public sealed class Contact
 {
     /// <summary>Piste : l'identifiant du vaisseau suivi, jamais montré tel quel au joueur (Retenu CODE).</summary>
     public required int TrackId { get; init; }
-    /// <summary>Meilleur niveau obtenu ce round par un vaisseau du camp ; None si la piste n'est pas revue.</summary>
+    /// <summary>Meilleur niveau obtenu cet impulse par un vaisseau du camp ; None si la piste n'est pas revue.</summary>
     public ContactLevel Level { get; set; }
     /// <summary>Meilleur niveau jamais atteint : ce qui est appris (catégorie, modèle) reste acquis.</summary>
     public ContactLevel BestLevel { get; set; }
     public Vec2 LastPosition { get; set; }
     public Vec2 LastVelocity { get; set; }
-    public int LastSeenRound { get; set; }
+    public int LastSeenImpulse { get; set; }
     public double? EstimatedMass { get; set; }
     public HullCategory? Hull { get; set; }
     public string? DesignId { get; set; }
 
-    /// <summary>Non revu ce round : fantôme à sa dernière position connue, icône creuse (n° 405).</summary>
-    public bool IsGhost(int round) => LastSeenRound < round;
+    /// <summary>Non revu cet impulse : fantôme à sa dernière position connue, icône creuse (n° 405).</summary>
+    public bool IsGhost(int impulse) => LastSeenImpulse < impulse;
 
     public Contact Clone() => (Contact)MemberwiseClone();
 }

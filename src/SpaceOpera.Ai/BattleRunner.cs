@@ -8,9 +8,9 @@ using SpaceOpera.Data;
 /// <summary>Joue une bataille avec l'IA à trois couches pour chaque camp présent.</summary>
 public static class BattleRunner
 {
-    /// <param name="afterRound">Appelé après chaque round avec l'état et le journal (export, suivi).</param>
+    /// <param name="afterImpulse">Appelé après chaque impulse avec l'état et le journal (export, suivi).</param>
     /// <param name="aiFor">IA d'un camp ; sans elle (ou si elle rend null), l'IA de référence <see cref="SideAi"/>.</param>
-    public static BattleReplay Play(BattleState state, bool keepSnapshots = true, Action<BattleState, BattleJournal>? afterRound = null,
+    public static BattleReplay Play(BattleState state, bool keepSnapshots = true, Action<BattleState, BattleJournal>? afterImpulse = null,
         Func<SideId, IBattleAi?>? aiFor = null)
     {
         var ais = state.Ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value)
@@ -19,22 +19,22 @@ public static class BattleRunner
         var journal = new BattleJournal();
         var snapshots = new List<BattleState>();
         if (keepSnapshots) snapshots.Add(state.Clone());
-        afterRound?.Invoke(state, journal);
+        afterImpulse?.Invoke(state, journal);
         BattleOutcome? outcome = null;
         while (outcome is null)
         {
             var commands = ais.SelectMany(ai => ai.Decide(state)).ToList();
             outcome = rules.Step(state, commands, journal);
             if (keepSnapshots) snapshots.Add(state.Clone());
-            afterRound?.Invoke(state, journal);
+            afterImpulse?.Invoke(state, journal);
         }
         return new BattleReplay(outcome, journal, snapshots);
     }
 
     public static BattleReplay Play(Catalog catalog, ScenarioDef scenario, ulong seed,
         IReadOnlyDictionary<int, string>? doctrineBySide = null, bool keepSnapshots = true,
-        Action<BattleState, BattleJournal>? afterRound = null) =>
-        Play(ScenarioBuilder.Build(catalog, scenario, seed, doctrineBySide), keepSnapshots, afterRound);
+        Action<BattleState, BattleJournal>? afterImpulse = null) =>
+        Play(ScenarioBuilder.Build(catalog, scenario, seed, doctrineBySide), keepSnapshots, afterImpulse);
 }
 
 /// <summary>
@@ -47,23 +47,23 @@ public static class DemoBattle
 
     private static Dictionary<int, string> Doctrines(string attacker, string defender) => new() { [0] = attacker, [1] = defender };
 
-    public static BattleState Setup(ulong seed, Catalog catalog, int? maxRounds = null,
+    public static BattleState Setup(ulong seed, Catalog catalog, int? maxImpulses = null,
         string attackerDoctrine = "standard", string defenderDoctrine = "standard") =>
-        ScenarioBuilder.Build(catalog, catalog.Scenario(ScenarioId) with { RoundLimit = maxRounds }, seed,
+        ScenarioBuilder.Build(catalog, catalog.Scenario(ScenarioId) with { ImpulseLimit = maxImpulses }, seed,
             Doctrines(attackerDoctrine, defenderDoctrine));
 
-    public static (BattleOutcome Outcome, BattleJournal Journal) Run(ulong seed, Catalog catalog, int? maxRounds = null,
+    public static (BattleOutcome Outcome, BattleJournal Journal) Run(ulong seed, Catalog catalog, int? maxImpulses = null,
         string attackerDoctrine = "standard", string defenderDoctrine = "standard")
     {
-        var replay = Record(seed, catalog, maxRounds, attackerDoctrine, defenderDoctrine, keepSnapshots: false);
+        var replay = Record(seed, catalog, maxImpulses, attackerDoctrine, defenderDoctrine, keepSnapshots: false);
         return (replay.Outcome, replay.Journal);
     }
 
-    /// <summary>Joue la bataille et garde une copie de l'état à la fin de chaque round, pour le rejeu (n° 315).</summary>
-    public static BattleReplay Record(ulong seed, Catalog catalog, int? maxRounds = null,
+    /// <summary>Joue la bataille et garde une copie de l'état à la fin de chaque impulse, pour le rejeu (n° 315).</summary>
+    public static BattleReplay Record(ulong seed, Catalog catalog, int? maxImpulses = null,
         string attackerDoctrine = "standard", string defenderDoctrine = "standard", bool keepSnapshots = true) =>
-        BattleRunner.Play(Setup(seed, catalog, maxRounds, attackerDoctrine, defenderDoctrine), keepSnapshots);
+        BattleRunner.Play(Setup(seed, catalog, maxImpulses, attackerDoctrine, defenderDoctrine), keepSnapshots);
 }
 
-/// <summary>Bataille jouée : issue, journal causal et état à la fin de chaque round (l'indice 0 est le départ).</summary>
+/// <summary>Bataille jouée : issue, journal causal et état à la fin de chaque impulse (l'indice 0 est le départ).</summary>
 public sealed record BattleReplay(BattleOutcome Outcome, BattleJournal Journal, IReadOnlyList<BattleState> Snapshots);

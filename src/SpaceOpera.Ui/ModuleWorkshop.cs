@@ -643,8 +643,8 @@ public sealed class Blueprint : Control
         if (!s.Family.Ground)
         {
             Text(c, "RESSOURCES", tx, ty + 2, 11, color: Dim);
-            if (s.Family.Id == "generator" && s.Line("power")?.Total is { } produced) Chip("energy", $"+{Num(produced)}/round");
-            if (s.Line("energy")?.Total is { } energy) Chip("energy", $"−{Num(energy)}/round");
+            if (s.Family.Id == "generator" && s.Line("power")?.Total is { } produced) Chip("energy", $"+{Num(produced)}/impulse");
+            if (s.Line("energy")?.Total is { } energy) Chip("energy", $"−{Num(energy)}/impulse");
             if (s.Family.Id is "generator" or "hyperdrive") Chip("condensat", Num(s.Line("consumption")?.Total));
             if (s.Storage is { } st) Chip(st.Resource, Num(st.Capacity));
             if (s.Storage is { Capacity: null }) Text(c, "capacité à fixer", cx, ty + 1, 13, color: Palette.Rose);

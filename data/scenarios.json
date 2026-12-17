@@ -3,7 +3,7 @@
     {
       "id": "duel.patrouille-escorte",
       "description": "Trois escorteurs (348 points) émergent et attaquent quatre patrouilleurs (360) qui défendent leur présence dans le système (n° 294) ; un patrouilleur ne plonge pas (n° 92), il est le défenseur local.",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 10], "radius": 30 },
       "squadrons": [
@@ -25,7 +25,7 @@
     {
       "id": "duel.porteur-croiseur",
       "description": "Un porteur et son escorteur émergent face à un croiseur défenseur : triangle avec parasites (n° 125, 295).",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
@@ -43,7 +43,7 @@
     {
       "id": "poursuite.rupture",
       "description": "Deux patrouilleurs à la doctrine prudente rompent vite ; deux escorteurs en mission de poursuite tentent de les retenir avant la sortie (n° 642, 651).",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 500, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 500, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
       "squadrons": [
@@ -62,7 +62,7 @@
     {
       "id": "patrouille.recherche",
       "description": "Une escorte patrouille entre trois points pendant qu'un patrouilleur émerge à l'écart (n° 371).",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 200, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-80, 150]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [-40, 150], "radius": 30 },
       "squadrons": [
@@ -79,7 +79,7 @@
     {
       "id": "siege.bastion",
       "description": "Règle des 3 contre 1 (JB, P52, n° 711) : trois croiseurs (672 points de valeur) attaquent un Bastion seul (238), soit 2,8 fois sa valeur ; cible : une chance sur deux vers 3 fois.",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
       "squadrons": [
@@ -98,7 +98,7 @@
     {
       "id": "siege.fort",
       "description": "Règle des 3 contre 1 (JB, P52) : un cuirassé et un croiseur attaquent un Fort seul, d'environ un tiers de leur valeur ; cible : une chance sur deux.",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
       "squadrons": [
@@ -116,7 +116,7 @@
     {
       "id": "siege.citadelle",
       "description": "Règle des 3 contre 1 (JB, P52) : un cuirassé et deux croiseurs attaquent une Citadelle seule, d'environ un tiers de leur valeur ; cible : une chance sur deux.",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
       "squadrons": [
@@ -135,7 +135,7 @@
     {
       "id": "siege.fortification",
       "description": "Un cuirassé et deux croiseurs attaquent une fortification : une Citadelle et deux Bastions qui se couvrent (n° 657, 671, 687) ; la défense doit l'emporter nettement.",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 1000, "defender": 1, "budget": null,
+      "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
       "squadrons": [
@@ -156,7 +156,7 @@
     {
       "id": "pyramide.passe",
       "description": "Terrain neutre (n° 776-778) : trois cuirassés contre six croiseurs en passe de croisement en V (on fonce, on se croise, on s'éloigne, on revient). Pas de défenseur : le camp 0 est mesuré. Courbe complète : tools/balance/pyramid_scenarios.py.",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": null, "budget": null,
+      "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
       "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
       "squadrons": [
         { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Pass",
@@ -179,7 +179,7 @@
     {
       "id": "pyramide.parallele",
       "description": "Terrain neutre (n° 776-778) : trois cuirassés contre six croiseurs sur routes parallèles, chaque escadre tirant vers la distance de ses armes de prédilection (canon pour le cuirassé, lanceur pour le croiseur). Pas de défenseur : le camp 0 est mesuré.",
-      "durationHours": 24, "roundSeconds": 60, "seeds": 200, "defender": null, "budget": null,
+      "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
       "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
       "squadrons": [
         { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Parallel",

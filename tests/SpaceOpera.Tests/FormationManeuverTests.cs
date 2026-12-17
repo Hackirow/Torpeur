@@ -60,7 +60,7 @@ public class FormationManeuverTests
         var ais = new IBattleAi[] { new SideAi(new SideId(0)), new SideAi(new SideId(1)) };
         for (int i = 0; i < 5; i++) rules.Step(state, ais.SelectMany(ai => ai.Decide(state)).ToList(), journal);
         var (a, b) = (state.Ships[0], state.Ships[1]);
-        double v = SideAi.MaxAcceleration(a) * SideAi.CruiseRounds;
+        double v = SideAi.MaxAcceleration(a) * SideAi.CruiseImpulses;
         (a.Position, a.Velocity, a.Heading) = (new Vec2(200 + gap, 0), new Vec2(v, 0), 0);
         (b.Position, b.Velocity, b.Heading) = (new Vec2(200, 0), new Vec2(-v, 0), Math.PI);
         rules.Step(state, [], journal); // la table de contacts prend les nouvelles positions

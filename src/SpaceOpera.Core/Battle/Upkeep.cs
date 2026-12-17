@@ -5,7 +5,7 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Phase 9 : entretien. Régénération des boucliers servis en énergie, délais des lanceurs, réarmement en baie,
-/// PC avaries (une case hors cœur tous les N rounds). Pertes des escadres et rupture (risque accepté de la doctrine).
+/// PC avaries (une case hors cœur tous les N impulses). Pertes des escadres et rupture (risque accepté de la doctrine).
 /// </summary>
 public static class Upkeep
 {
@@ -24,7 +24,7 @@ public static class Upkeep
                 if (module.Cooldown > 0) module.Cooldown--;
 
             // Charge des rayons servis (n° 927) : + Transformation × rendement, plafonnée à l'Accumulation ;
-            // l'énergie de charge compte dans la dépense du round, donc dans la signature.
+            // l'énergie de charge compte dans la dépense de l'impulse, donc dans la signature.
             foreach (var ray in ship.Modules.Where(m => m.Powered && m.Functional && m.Weapon is { IsCharged: true }))
             {
                 var charge = ray.Weapon!.Charge!;
@@ -42,7 +42,7 @@ public static class Upkeep
 
             foreach (var dc in ship.Modules.Where(m => m.Powered && m.Functional))
                 foreach (var effect in dc.Def.EffectsOf<DamageControl>())
-                    if (effect.RoundsPerRepair > 0 && state.Round % effect.RoundsPerRepair == 0)
+                    if (effect.ImpulsesPerRepair > 0 && state.Impulse % effect.ImpulsesPerRepair == 0)
                         Repair(state, ship, journal);
 
             for (int w = 0; w < ship.Modules.Length; w++)
@@ -74,7 +74,7 @@ public static class Upkeep
             if (!Fire.TakeStock(ship, StockKind.Kits, debt / 100))
             {
                 workshop.RepairCarry = 100; // en attente de kits, sans accumuler
-                journal.Add(state.Round, "Upkeep", "RepairStalled", ship.Id.Value, -1, null, index, debt / 100);
+                journal.Add(state.Impulse, "Upkeep", "RepairStalled", ship.Id.Value, -1, null, index, debt / 100);
                 return;
             }
             workshop.KitsCarry = debt % 100;
@@ -83,8 +83,8 @@ public static class Upkeep
             bool restored = m.CellsAlive == 0;
             m.CellsAlive++;
             ship.DestroyedCells[m.Sector] = Math.Max(0, ship.DestroyedCells.GetValueOrDefault(m.Sector) - 1);
-            var e = journal.Add(state.Round, "Upkeep", "CellRepaired", ship.Id.Value, -1, null, (int)m.Sector, target, index);
-            if (restored) journal.Add(state.Round, "Upkeep", "ModuleRestored", ship.Id.Value, -1, e, (int)m.Sector, target);
+            var e = journal.Add(state.Impulse, "Upkeep", "CellRepaired", ship.Id.Value, -1, null, (int)m.Sector, target, index);
+            if (restored) journal.Add(state.Impulse, "Upkeep", "ModuleRestored", ship.Id.Value, -1, e, (int)m.Sector, target);
         }
     }
 
@@ -98,7 +98,7 @@ public static class Upkeep
             if (m.Sector == Sector.Core || m.Destroyed || m.CellsAlive >= m.Def.Volume) continue;
             m.CellsAlive++;
             ship.DestroyedCells[m.Sector] = Math.Max(0, ship.DestroyedCells.GetValueOrDefault(m.Sector) - 1);
-            journal.Add(state.Round, "Upkeep", "CellRepaired", ship.Id.Value, -1, null, (int)m.Sector, i);
+            journal.Add(state.Impulse, "Upkeep", "CellRepaired", ship.Id.Value, -1, null, (int)m.Sector, i);
             return;
         }
     }

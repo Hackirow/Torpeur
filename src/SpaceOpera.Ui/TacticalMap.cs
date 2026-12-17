@@ -13,7 +13,7 @@ using SpaceOpera.Core.Journal;
 /// <summary>
 /// Carte tactique, vue des capteurs sur fond faux-noir (n° 389). Icônes de coques (n° 332, 334) : carré et triangle
 /// fusionnés dans un rectangle 2×1, pointe vers le cap, lettre du type au centre, couleur de l'empire (n° 390).
-/// Vue d'un camp : ses vaisseaux vrais, et l'ennemi tel que le voit sa table de contacts, plein si détecté ce round,
+/// Vue d'un camp : ses vaisseaux vrais, et l'ennemi tel que le voit sa table de contacts, plein si détecté cet impulse,
 /// creux si fantôme (n° 405). Vue « vérité » : tout l'état vrai, pour le débogage et le rejeu.
 /// </summary>
 public sealed class TacticalMap : Control
@@ -21,7 +21,7 @@ public sealed class TacticalMap : Control
     private const double Unit = 9; // demi-hauteur d'icône en pixels : l'icône garde sa taille au zoom (n° 325)
 
     public BattleState? State { get; set; }
-    public IReadOnlyList<BattleEvent> RoundEvents { get; set; } = [];
+    public IReadOnlyList<BattleEvent> ImpulseEvents { get; set; } = [];
     /// <summary>Camp dont on affiche la perception ; null = vérité.</summary>
     public SideId? Viewpoint { get; set; }
     public ShipId? Selected { get; set; }
@@ -108,7 +108,7 @@ public sealed class TacticalMap : Control
 
     private bool Visible(SideId side) => Viewpoint is null || Viewpoint == side;
 
-    /// <summary>Ennemis vus par la table de contacts du camp : plein si revus ce round, creux sinon (n° 405).</summary>
+    /// <summary>Ennemis vus par la table de contacts du camp : plein si revus cet impulse, creux sinon (n° 405).</summary>
     private void DrawContacts(DrawingContext context, SideId me)
     {
         var table = State!.ContactsOf(me);
@@ -123,11 +123,11 @@ public sealed class TacticalMap : Control
             {
                 // La classe de station n'est connue qu'à l'identification ; avant, l'icône la plus petite.
                 var known = c.DesignId is not null && enemy?.Design.Station is { } k ? k : StationClass.Bastion;
-                DrawStation(context, c.LastPosition, color, known, filled: !c.IsGhost(State.Round),
+                DrawStation(context, c.LastPosition, color, known, filled: !c.IsGhost(State.Impulse),
                     selected: enemy is not null && enemy.Id == Selected);
                 continue;
             }
-            DrawShip(context, c.LastPosition, heading, color, letter, filled: !c.IsGhost(State.Round),
+            DrawShip(context, c.LastPosition, heading, color, letter, filled: !c.IsGhost(State.Impulse),
                 selected: enemy is not null && enemy.Id == Selected);
         }
     }
@@ -190,12 +190,12 @@ public sealed class TacticalMap : Control
         context.DrawText(text, new Point(c.X + dx, c.Y - 6));
     }
 
-    /// <summary>Traits de tir du round : faux-blanc pour un coup au but, discret pour un raté.</summary>
+    /// <summary>Traits de tir de l'impulse : faux-blanc pour un coup au but, discret pour un raté.</summary>
     private void DrawFire(DrawingContext context)
     {
         var hit = new Pen(Palette.Brush(Palette.Rose), 1.5);
         var miss = new Pen(Palette.Brush(Color.FromArgb(70, Palette.FauxBlanc.R, Palette.FauxBlanc.G, Palette.FauxBlanc.B)), 1);
-        foreach (var e in RoundEvents.Where(e => e.Type is "Hit" or "Miss"))
+        foreach (var e in ImpulseEvents.Where(e => e.Type is "Hit" or "Miss"))
         {
             var from = State!.Ships.FirstOrDefault(s => s.Id.Value == e.Source);
             var to = State.Ships.FirstOrDefault(s => s.Id.Value == e.Target);

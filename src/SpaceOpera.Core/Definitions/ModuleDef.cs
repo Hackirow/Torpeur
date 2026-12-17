@@ -3,7 +3,7 @@ namespace SpaceOpera.Core.Definitions;
 /// <summary>
 /// Effet typé d'un module. Un module n'a qu'un encombrement et une liste d'effets :
 /// la plateforme reste la brique unique (vaisseau, station, plus tard planète).
-/// <see cref="Energy"/> est la demande par round quand l'effet fonctionne.
+/// <see cref="Energy"/> est la demande par impulse quand l'effet fonctionne.
 /// </summary>
 public abstract record ModuleEffect(int Energy = 0);
 
@@ -16,22 +16,22 @@ public sealed record Jammer(double Evasion, int Energy) : ModuleEffect(Energy);
 public sealed record WeaponMount(string WeaponId, int Energy, int Links = 0) : ModuleEffect(Energy);
 /// <summary>
 /// Baie ou hangar (n° 987, synonymes) : <see cref="Slots"/> places de parasite, <see cref="Throughput"/> places traitées
-/// par round (entrée, sortie, réarmement ; 2 par emplacement, n° 993).
+/// par impulse (entrée, sortie, réarmement ; 2 par emplacement, n° 993).
 /// </summary>
 public sealed record Bay(int Slots, int Energy, int Throughput = Bay.DefaultThroughput) : ModuleEffect(Energy)
 {
     public const int DefaultThroughput = 2;
 }
 /// <summary>
-/// Tour (n° 949, 988, 1009) : <see cref="Operations"/> parasites qui entrent ou sortent en un round, <see cref="Supervised"/>
+/// Tour (n° 949, 988, 1009) : <see cref="Operations"/> parasites qui entrent ou sortent en un impulse, <see cref="Supervised"/>
 /// parasites encadrés à la fois (inerte en bataille tant qu'aucune règle ne le chiffre).
 /// </summary>
 public sealed record FlightControl(int Operations, int Supervised, int Energy) : ModuleEffect(Energy);
 public sealed record Command(int CrewCapacity, int Energy) : ModuleEffect(Energy);
-public sealed record DamageControl(int RoundsPerRepair, int Energy) : ModuleEffect(Energy);
+public sealed record DamageControl(int ImpulsesPerRepair, int Energy) : ModuleEffect(Energy);
 /// <summary>
 /// Atelier revu (n° 1040, 1041, 1045) : <see cref="Upkeep"/> modules suivis (entretien, hors bataille), cadence en
-/// centièmes de case par round, consommation en centièmes de pièce par case. <see cref="Heavy"/> : réparation lourde,
+/// centièmes de case par impulse, consommation en centièmes de pièce par case. <see cref="Heavy"/> : réparation lourde,
 /// qui refait aussi un module dont toutes les cases sont touchées ; un module qui a explosé reste pour le chantier.
 /// </summary>
 public sealed record Workshop(int Upkeep, int CellsPercent, int KitsPercent, bool Heavy, int Energy = 0) : ModuleEffect(Energy);
@@ -39,7 +39,7 @@ public sealed record Infirmary(int Energy) : ModuleEffect(Energy);
 public sealed record HyperDrive(double MaxMass, int Energy) : ModuleEffect(Energy);
 /// <summary>
 /// Moteur de station (n° 756), obligatoire au cœur : tient l'orbite, positionne la station et la fait tourner par quarts
-/// de tour (n° 758). Durée d'un quart de tour = masse ÷ puissance, arrondie au round supérieur.
+/// de tour (n° 758). Durée d'un quart de tour = masse ÷ puissance, arrondie à l'impulse supérieur.
 /// </summary>
 public sealed record StationDrive(int Power, int Energy) : ModuleEffect(Energy);
 public sealed record Storage(StockKind Kind, int Capacity) : ModuleEffect;

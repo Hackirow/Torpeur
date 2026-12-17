@@ -26,6 +26,6 @@ dotnet run --project src/SpaceOpera.Runner -- run 42         # bataille de démo
 ## Principes
 
 - Déterminisme : même graine et mêmes commandes donnent le même journal, vérifié par une empreinte SHA-256.
-- Aléa à clés (graine, usage, round, acteur, index) : nombres aléatoires communs pour comparer deux variantes.
+- Aléa à clés (graine, usage, impulse, acteur, index) : nombres aléatoires communs pour comparer deux variantes.
 - Toutes les valeurs numériques sont des valeurs de départ, à équilibrer par simulation.
 - Code en anglais, documentation et commentaires en français.

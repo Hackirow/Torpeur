@@ -21,7 +21,7 @@ public sealed class ModuleState
     public int CellsAlive { get; set; }
     public int CrewPresent { get; set; }
     public int CrewWounded { get; set; }
-    /// <summary>Rounds avant la prochaine salve ou réparation.</summary>
+    /// <summary>Impulses avant la prochaine salve ou réparation.</summary>
     public int Cooldown { get; set; }
     /// <summary>Charge d'un rayon à charge, en unités de puissance (n° 927).</summary>
     public int Charge { get; set; }
@@ -32,11 +32,11 @@ public sealed class ModuleState
     public bool Exploded { get; set; }
     /// <summary>Contenu d'une soute ou d'un réservoir.</summary>
     public int Stock { get; set; }
-    /// <summary>Servi en énergie ce round (phase 2).</summary>
+    /// <summary>Servi en énergie cet impulse (phase 2).</summary>
     public bool Powered { get; set; }
-    /// <summary>Tirs gardés pour l'interception ce round (phase 5 vers phase 7).</summary>
+    /// <summary>Tirs gardés pour l'interception cet impulse (phase 5 vers phase 7).</summary>
     public int ReservedShots { get; set; }
-    /// <summary>Reste de la part d'interception, en centièmes de tir, reporté au round suivant (Retenu CODE).</summary>
+    /// <summary>Reste de la part d'interception, en centièmes de tir, reporté a l'impulse suivant (Retenu CODE).</summary>
     public int InterceptCarry { get; set; }
 
     /// <summary>Cases perdues.</summary>

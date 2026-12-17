@@ -19,7 +19,7 @@ public sealed record Doctrine(
 
     /// <summary>
     /// Rythme de tir des rayons à charge (n° 929) : un rayon tire quand sa charge atteint ce pourcentage de son
-    /// accumulation. 100 = attendre la pleine charge (frappe forte, rare), bas = tirer chaque round, faible.
+    /// accumulation. 100 = attendre la pleine charge (frappe forte, rare), bas = tirer chaque impulse, faible.
     /// 100 par défaut (Retenu CODE).
     /// </summary>
     public int RayFirePercent { get; init; } = 100;
