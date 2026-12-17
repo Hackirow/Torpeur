@@ -226,7 +226,7 @@ public class ModuleDesignerTests
     public void Launcher_splits_its_missile()
     {
         // n° 968, 976, 977 : 10 points par emplacement de calibre, 4 charge / 4 propulsion / 2 cybernétique par défaut.
-        var sheet = ModuleDesigner.Compute(Family("launcher"), Dimensioned("launcher", 1, ("calibre", 2), ("mounts", 3)));
+        var sheet = ModuleDesigner.Compute(Family("launcher"), Dimensioned("launcher", 1, ("calibre", 2), ("tubes", 3)));
         Assert.Empty(sheet.Issues);
         Assert.Equal(3, sheet.Line("salvo")!.Total);
         Assert.Equal(8, sheet.Line("payload")!.Total);
