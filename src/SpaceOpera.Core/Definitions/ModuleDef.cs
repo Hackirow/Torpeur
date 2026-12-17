@@ -34,7 +34,7 @@ public sealed record DamageControl(int RoundsPerRepair, int Energy) : ModuleEffe
 /// centièmes de case par round, consommation en centièmes de pièce par case. <see cref="Heavy"/> : réparation lourde,
 /// qui refait aussi un module dont toutes les cases sont touchées ; un module qui a explosé reste pour le chantier.
 /// </summary>
-public sealed record Workshop(int Upkeep, int CellsPercent, int PartsPercent, bool Heavy, int Energy = 0) : ModuleEffect(Energy);
+public sealed record Workshop(int Upkeep, int CellsPercent, int KitsPercent, bool Heavy, int Energy = 0) : ModuleEffect(Energy);
 public sealed record Infirmary(int Energy) : ModuleEffect(Energy);
 public sealed record HyperDrive(double MaxMass, int Energy) : ModuleEffect(Energy);
 /// <summary>

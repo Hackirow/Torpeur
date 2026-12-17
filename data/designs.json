@@ -1,5 +1,5 @@
 {
-  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5. Redondance militaire (n° 656, Retenu CODE) : au moins deux réacteurs, deux senseurs et deux ponts (à partir de l'escorteur), chacun dans deux secteurs, et 10 % de marge d'énergie sur la demande à un flanc. Porteurs : deux Tours (proue et cœur), plafond de sortie de 4 parasites par round (n° 994, Retenu CODE) ; sur carrier.ref2, la Tour du cœur prend la place du magasin de pièces, inerte en bataille, pour tenir la capacité des ponts. Conduite de tir supprimée (n° 1027) : la case qu'elle occupait dans chaque secteur reste libre, marge laissée à l'équilibrage (JB, 16/12). Un secteur peut donc ne pas être plein.",
+  "_comment": "Coques de référence de niveau 1, reprises de calc.py. ref2 = variante (patrouilleur à pont léger, porteur révisé n° 125). Armure uniforme par secteur ; elle pèse et coûte armure × cases ÷ 5. Redondance militaire (n° 656, Retenu CODE) : au moins deux réacteurs, deux senseurs et deux ponts (à partir de l'escorteur), chacun dans deux secteurs, et 10 % de marge d'énergie sur la demande à un flanc. Porteurs : deux Tours (proue et cœur), plafond de sortie de 4 parasites par round (n° 994, Retenu CODE) ; sur carrier.ref2, la Tour du cœur prend la place du magasin de kits, inerte en bataille, pour tenir la capacité des ponts. Conduite de tir supprimée (n° 1027) : la case qu'elle occupait dans chaque secteur reste libre, marge laissée à l'équilibrage (JB, 16/12). Un secteur peut donc ne pas être plein.",
   "designs": [
     {
       "id": "patrol.ref1",
@@ -440,7 +440,7 @@
               "module": "galley.mk1"
             },
             {
-              "module": "partsstore.mk1"
+              "module": "kitstore.mk1"
             },
             {
               "module": "infirmary.mk1"
@@ -573,7 +573,7 @@
               "count": 2
             },
             {
-              "module": "partsstore.mk1"
+              "module": "kitstore.mk1"
             },
             {
               "module": "infirmary.mk1"
@@ -878,7 +878,7 @@
               "count": 2
             },
             {
-              "module": "partsstore.mk1"
+              "module": "kitstore.mk1"
             },
             {
               "module": "infirmary.mk1"

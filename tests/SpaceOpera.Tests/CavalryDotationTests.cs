@@ -17,10 +17,10 @@ public class CavalryDotationTests
     public void Light_wheeled_squadron_matches_level_zero_values()
     {
         // n° 1163 : Choc 40, Feu 50, Défense 40, Reco 70, Camouflage 40, Pénétration 30, Protection 30, Manœuvre 80, poids 40,
-        // Cohésion 50, Communications 40, Détection 50 ; personnel 60 ; 1 point de rations.
+        // Cohésion 50, Communications 40, Détection 50 ; personnel 60 ; 60 rations par tour, 1 par homme (n° 1199).
         var s = Sheet();
         Assert.Empty(s.Issues);
-        Assert.Equal(new double[] { 40, 50, 40, 70, 40, 30, 30, 80, 40, 50, 40, 50, 1 },
+        Assert.Equal(new double[] { 40, 50, 40, 70, 40, 30, 30, 80, 40, 50, 40, 50, 60 },
             new[] { "shock", "fire", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "cohesion", "communications", "detectionValue", "rations" }.Select(id => V(s, id)));
         Assert.Equal(60, s.Sailors + s.Specialists + (int)V(s, "officers"));
         Assert.Equal((10.0, 10.0), (V(s, "ammoCarried"), V(s, "fuelCarried"))); // n° 1108, 1137

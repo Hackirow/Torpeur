@@ -25,7 +25,7 @@ public class WorkshopTests
         Assert.Empty(sheet.Issues);
         Assert.Equal((10.0, 2.0, 1.0, 2.0), (sheet.Line("upkeep")!.Total!.Value, sheet.Line("cadence")!.Total!.Value,
             sheet.Line("consumption")!.Total!.Value, sheet.Line("flow")!.Total!.Value));
-        // Cran lourd vers la cadence (n° 1041) : plus de cases par round contre plus de pièces par case.
+        // Cran lourd vers la cadence (n° 1041) : plus de cases par round contre plus de kits par case.
         var fast = ModuleDesigner.Compute(Family("workshop"), Design("workshop", 2, [("pace", 2)]));
         Assert.Equal((3.0, 1.5, 4.5), (fast.Line("cadence")!.Total!.Value, fast.Line("consumption")!.Total!.Value, fast.Line("flow")!.Total!.Value));
         Assert.Equal("légère", ModuleDesigner.OptionLabel(Family("workshop").Dimensions![0], sheet.Design));
@@ -53,7 +53,7 @@ public class WorkshopTests
         Assert.Equal(3, C.Module("workshop.ref").Points);
     }
 
-    /// <summary>Escorteur dont les deux derniers modules deviennent un Atelier et un magasin de pièces.</summary>
+    /// <summary>Escorteur dont les deux derniers modules deviennent un Atelier et un magasin de kits.</summary>
     private static (ShipState Ship, ModuleState Workshop, ModuleState Store) Ship(Workshop? effect = null, int parts = 20)
     {
         var ship = ShipBuilder.Create(C, 0, 0, 0, "escort.ref1", Vec2.Zero, 0);
@@ -61,7 +61,7 @@ public class WorkshopTests
         if (effect is not null) def = def with { Effects = [effect] };
         int n = ship.Modules.Length;
         var workshop = new ModuleState { Def = def, Sector = Sector.Core, CellsAlive = def.Volume, CrewPresent = def.Crew, Powered = true };
-        var storeDef = C.Module("partsstore.mk1");
+        var storeDef = C.Module("kitstore.mk1");
         var store = new ModuleState { Def = storeDef, Sector = Sector.Core, CellsAlive = 1, CrewPresent = storeDef.Crew, Stock = parts, Powered = true };
         ship.Modules[n - 1] = workshop;
         ship.Modules[n - 2] = store;
@@ -111,7 +111,7 @@ public class WorkshopTests
         var (heavy, _, _) = Ship(new Workshop(5, 100, 100, true));
         var deadToo = heavy.Modules.First(m => m.Def.Volume == 1);
         deadToo.CellsAlive = 0;
-        var exploded = heavy.Modules.Last(m => m.Def.Volume == 1 && m != deadToo && m.Def.Id != "partsstore.mk1" && m.Def.Id != "workshop.ref");
+        var exploded = heavy.Modules.Last(m => m.Def.Volume == 1 && m != deadToo && m.Def.Id != "kitstore.mk1" && m.Def.Id != "workshop.ref");
         exploded.CellsAlive = 0;
         exploded.Exploded = true;
         journal = new BattleJournal();

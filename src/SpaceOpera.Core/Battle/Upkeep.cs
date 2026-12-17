@@ -58,10 +58,10 @@ public static class Upkeep
 
     /// <summary>
     /// Atelier revu (n° 1040, 1041) : la cadence, au rendement du module, s'accumule en centièmes de case ; chaque case
-    /// refaite coûte la consommation en pièces, prélevée dans les magasins (centièmes reportés). Priorité : ordre des
+    /// refaite coûte la consommation en kits, prélevée dans les magasins (centièmes reportés). Priorité : ordre des
     /// modules du plan, cœur compris (Retenu CODE, en attendant la liste de la doctrine, n° 1036). Réparation légère :
     /// cases d'un module qui en garde une ; lourde : aussi un module dont toutes les cases sont touchées, sauf s'il a
-    /// explosé (Retenu CODE, soumis à JB). Sans pièces, l'atelier s'arrête et le journal le dit.
+    /// explosé (Retenu CODE, soumis à JB). Sans kits, l'atelier s'arrête et le journal le dit.
     /// </summary>
     private static void RunWorkshop(BattleState state, ShipState ship, ModuleState workshop, int index, Workshop effect, BattleJournal journal)
     {
@@ -70,14 +70,14 @@ public static class Upkeep
         {
             int target = Array.FindIndex(ship.Modules, m => !m.Exploded && m.CellsAlive < m.Def.Volume && (m.CellsAlive > 0 || effect.Heavy));
             if (target < 0) { workshop.RepairCarry = 0; return; }
-            int debt = workshop.PartsCarry + effect.PartsPercent;
-            if (!Fire.TakeStock(ship, StockKind.Parts, debt / 100))
+            int debt = workshop.KitsCarry + effect.KitsPercent;
+            if (!Fire.TakeStock(ship, StockKind.Kits, debt / 100))
             {
-                workshop.RepairCarry = 100; // en attente de pièces, sans accumuler
+                workshop.RepairCarry = 100; // en attente de kits, sans accumuler
                 journal.Add(state.Round, "Upkeep", "RepairStalled", ship.Id.Value, -1, null, index, debt / 100);
                 return;
             }
-            workshop.PartsCarry = debt % 100;
+            workshop.KitsCarry = debt % 100;
             workshop.RepairCarry -= 100;
             var m = ship.Modules[target];
             bool restored = m.CellsAlive == 0;

@@ -446,7 +446,7 @@ public static class CatalogLoader
             "Tower" => new FlightControl(Int("operations"), Int("supervised"), energy),
             "Command" => new Command(Int("crewCapacity"), energy),
             "DamageControl" => new DamageControl(Int("roundsPerRepair"), energy),
-            "Workshop" => new Workshop(Int("upkeep"), Int("cellsPercent"), Int("partsPercent"), e.TryGetProperty("heavy", out var h) && h.GetBoolean(), energy),
+            "Workshop" => new Workshop(Int("upkeep"), Int("cellsPercent"), Int("kitsPercent"), e.TryGetProperty("heavy", out var h) && h.GetBoolean(), energy),
             "Infirmary" => new Infirmary(energy),
             "HyperDrive" => new HyperDrive(Dbl("maxMass"), energy),
             "Storage" => new Storage(Enum.Parse<StockKind>(e.GetProperty("stock").GetString()!), Int("capacity")),

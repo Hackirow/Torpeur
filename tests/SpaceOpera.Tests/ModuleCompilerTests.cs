@@ -55,7 +55,7 @@ public class ModuleCompilerTests
         Assert.Equal(new Storage(StockKind.Ammo, 100), C.Module("rack.ammo.ref").EffectsOf<Storage>().Single());
         Assert.Equal(new Storage(StockKind.Ordnance, 10), C.Module("rack.ref").EffectsOf<Storage>().Single());
         Assert.Equal(new Storage(StockKind.Rations, 100), C.Module("store.rations.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Parts, 100), C.Module("store.parts.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Kits, 100), C.Module("store.kits.ref").EffectsOf<Storage>().Single());
         Assert.Equal(StockKind.Fuel, C.Module("tank.ref").EffectsOf<Storage>().Single().Kind);
         Assert.True(C.Module("rack.ref").Volatile);
         Assert.True(C.Module("rack.ammo.ref").Volatile); // Rack : contenus explosifs (n° 1026)

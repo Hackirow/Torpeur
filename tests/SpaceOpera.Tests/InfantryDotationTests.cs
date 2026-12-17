@@ -17,10 +17,10 @@ public class InfantryDotationTests
     public void Line_company_matches_level_zero_values()
     {
         // n° 1108 en base 100 (n° 1113) : Choc 60, Feu 40 (portée 2), Défense 60, Reco 40, Camouflage 60, Pénétration 20,
-        // Protection 20, Manœuvre 30, poids 20 ; 90 soldats, 8 experts, 2 officiers ; 1 point de rations par compagnie (n° 1164), 10 munitions emportées ; 4 points (n° 1110).
+        // Protection 20, Manœuvre 30, poids 20 ; 90 soldats, 8 experts, 2 officiers ; 100 rations par tour, 1 par homme (n° 1199), 10 munitions emportées ; 4 points (n° 1110).
         var s = Sheet();
         Assert.Empty(s.Issues);
-        Assert.Equal(new double[] { 60, 40, 2, 60, 40, 60, 20, 20, 30, 20, 10, 1, 2, 4 },
+        Assert.Equal(new double[] { 60, 40, 2, 60, 40, 60, 20, 20, 30, 20, 10, 100, 2, 4 },
             new[] { "shock", "fire", "range", "defense", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "ammoCarried", "rations", "officers", "value" }.Select(id => V(s, id)));
         Assert.Equal((90, 8), (s.Sailors, s.Specialists));
     }

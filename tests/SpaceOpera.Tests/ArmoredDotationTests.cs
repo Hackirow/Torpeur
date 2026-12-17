@@ -17,11 +17,11 @@ public class ArmoredDotationTests
     public void Medium_tracked_squadron_matches_level_zero_values()
     {
         // n° 1123 : Choc 80, Feu 50, Défense 50, Reco 40, Camouflage 20, Pénétration 60, Protection 60 (Destruction retirée, n° 1162),
-        // Manœuvre 60, poids 80 ; 40 soldats, 8 experts, 2 officiers ; 1 point de rations, de condensat et de munitions par compagnie (n° 1164), 10 munitions emportées ; Cohésion 50 (n° 1124).
+        // Manœuvre 60, poids 80 ; 40 soldats, 8 experts, 2 officiers ; 1 point de munitions par compagnie (n° 1164), 10 condensat par mouvement (n° 1201), 50 rations par tour, 1 par homme (n° 1199), 10 munitions emportées ; Cohésion 50 (n° 1124).
         var s = Sheet();
         Assert.Empty(s.Issues);
         Assert.Null(s.Line("carried")); // Emport retiré (n° 1160)
-        Assert.Equal(new double[] { 80, 50, 50, 50, 40, 20, 60, 60, 60, 80, 1, 10, 1, 1, 2 },
+        Assert.Equal(new double[] { 80, 50, 50, 50, 40, 20, 60, 60, 60, 80, 1, 10, 10, 50, 2 },
             new[] { "shock", "fire", "defense", "cohesion", "recon", "camouflage", "penetration", "protection", "maneuver", "weight", "ammoPerCombat", "ammoCarried", "fuelPerMove", "rations", "officers" }.Select(id => V(s, id)));
         Assert.Equal((40, 8), (s.Sailors, s.Specialists));
         Assert.Equal("chenilles", ModuleDesigner.OptionLabel(Family.Dimensions!.First(d => d.Id == "movement"), s.Design));
@@ -45,7 +45,7 @@ public class ArmoredDotationTests
     {
         // n° 1121 : 1 homme par véhicule = 10 hommes dont 2 officiers ; experts au prorata (Retenu CODE).
         var s = Sheet(dims: [("crewPerVehicle", 1)]);
-        Assert.Equal((8, 1, 1.0, 12.0), (s.Sailors + s.Specialists, s.Specialists, V(s, "rations"), V(s, "value"))); // rations par compagnie (n° 1164)
+        Assert.Equal((8, 1, 10.0, 12.0), (s.Sailors + s.Specialists, s.Specialists, V(s, "rations"), V(s, "value"))); // 1 ration par homme, officiers compris (n° 1199)
         var f = Sheet(sliders: [(ModuleDesigner.Automation, 2)]);
         Assert.Equal((48, 12, 75.0), (f.Sailors + f.Specialists, f.Specialists, V(f, "cohesion")));
     }
@@ -55,7 +55,7 @@ public class ArmoredDotationTests
     {
         // n° 1139, 1159 : chenilles, roues ou lévitation ; lévitation Manœuvre +20, Protection −10 ; chenilles et roues neutres hors terrain.
         var hover = Sheet(dims: [("movement", 2)]);
-        Assert.Equal((80.0, 50.0, 1.0), (V(hover, "maneuver"), V(hover, "protection"), V(hover, "fuelPerMove"))); // ×2 suspendu (n° 1164)
+        Assert.Equal((80.0, 50.0, 10.0), (V(hover, "maneuver"), V(hover, "protection"), V(hover, "fuelPerMove"))); // ×2 suspendu (n° 1164)
         Assert.Contains(Sheet(dims: [("movement", 3)]).Issues, i => i.Contains("Mouvement")); // marcheur lourd retiré (n° 1159)
         Assert.Equal(60.0, V(Sheet(dims: [("movement", 0)]), "maneuver"));
     }

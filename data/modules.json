@@ -25,6 +25,6 @@
     { "id": "magazine.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 4, "effects": [ { "kind": "Storage", "stock": "Ammo", "capacity": 20 } ] },
     { "id": "ordnance.mk1", "volume": 1, "mass": 2, "crew": 1, "points": 4, "volatile": true, "effects": [ { "kind": "Storage", "stock": "Ordnance", "capacity": 20 } ] },
     { "id": "galley.mk1", "volume": 1, "mass": 1, "crew": 0, "points": 2, "effects": [ { "kind": "Storage", "stock": "Rations", "capacity": 20 } ] },
-    { "id": "partsstore.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 2, "effects": [ { "kind": "Storage", "stock": "Parts", "capacity": 20 } ] }
+    { "id": "kitstore.mk1", "volume": 1, "mass": 1, "crew": 1, "points": 2, "effects": [ { "kind": "Storage", "stock": "Kits", "capacity": 20 } ] }
   ]
 }

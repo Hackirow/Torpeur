@@ -34,10 +34,10 @@ public static class ParasiteMissions
 }
 
 /// <summary>
-/// Stocks embarqués (n° 36, 723) : munitions stables des canons, carburant, rations, pièces, et ordonnance des lanceurs
+/// Stocks embarqués (n° 36, 723) : munitions stables des canons, carburant, rations, kits de réparation (n° 1190), et ordonnance des lanceurs
 /// (missiles, roquettes, torpilles), chère et volatile. Le nom « ordonnance » attend la confirmation de JB.
 /// </summary>
-public enum StockKind { Ammo, Fuel, Rations, Parts, Ordnance }
+public enum StockKind { Ammo, Fuel, Rations, Kits, Ordnance }
 
 /// <summary>
 /// Manœuvres tactiques (n° 11 ; la rupture est une manœuvre, pas une commande à part). <see cref="Pass"/> : passe de croisement en V (on fonce, on se croise, on s'éloigne jusqu'à la

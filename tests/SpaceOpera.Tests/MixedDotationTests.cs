@@ -14,24 +14,24 @@ public class MixedDotationTests
     private static double V(ModuleSheet s, string id) => s.Line(id)!.Total!.Value;
 
     [Theory]
-    [InlineData("mechanized", new double[] { 70, 50, 60, 40, 30, 40, 50, 60, 70, 60, 2 })]
-    [InlineData("armoredCavalry", new double[] { 60, 60, 50, 60, 30, 50, 50, 70, 60, 50, 2 })]
-    [InlineData("armoredArtillery", new double[] { 20, 80, 50, 20, 20, 50, 50, 50, 80, 50, 3 })]
-    [InlineData("selfPropelled", new double[] { 10, 70, 30, 30, 40, 40, 20, 70, 50, 50, 3 })]
-    [InlineData("assaultTroops", new double[] { 70, 60, 70, 30, 50, 40, 30, 20, 40, 70, 2 })]
-    public void Reference_setting_matches_the_starting_values(string family, double[] expected)
+    [InlineData("mechanized", new double[] { 70, 50, 60, 40, 30, 40, 50, 60, 70, 60, 2 }, 100)]
+    [InlineData("armoredCavalry", new double[] { 60, 60, 50, 60, 30, 50, 50, 70, 60, 50, 2 }, 60)]
+    [InlineData("armoredArtillery", new double[] { 20, 80, 50, 20, 20, 50, 50, 50, 80, 50, 3 }, 80)]
+    [InlineData("selfPropelled", new double[] { 10, 70, 30, 30, 40, 40, 20, 70, 50, 50, 3 }, 80)]
+    [InlineData("assaultTroops", new double[] { 70, 60, 70, 30, 50, 40, 30, 20, 40, 70, 2 }, 100)]
+    public void Reference_setting_matches_the_starting_values(string family, double[] expected, double rations)
     {
-        // n° 1165 : curseurs au centre ; Communications et Détection 40 ; 1 point de chaque ressource utilisée.
+        // n° 1165 : curseurs au centre ; Communications et Détection 40 ; 1 point de munitions, 10 condensat par mouvement motorisé (n° 1201) ; 1 ration par homme et par tour (n° 1199).
         var s = Sheet(family);
         Assert.Empty(s.Issues);
         Assert.Equal(expected, Attributes.Select(id => V(s, id)));
-        Assert.Equal((40.0, 40.0, 1.0, 1.0), (V(s, "communications"), V(s, "detectionValue"), V(s, "rations"), V(s, "ammoPerCombat")));
+        Assert.Equal((40.0, 40.0, rations, 1.0), (V(s, "communications"), V(s, "detectionValue"), V(s, "rations"), V(s, "ammoPerCombat")));
     }
 
     [Fact]
     public void Only_motorized_mixed_dotations_burn_condensate()
     {
-        Assert.Equal(1.0, V(Sheet("mechanized"), "fuelPerMove"));
+        Assert.Equal(10.0, V(Sheet("mechanized"), "fuelPerMove")); // n° 1201
         Assert.Null(Sheet("assaultTroops").Line("fuelPerMove")); // INF+ART reste à la Marche (n° 1159, 1165)
         Assert.Null(TestData.Catalog.ModuleFamilies.Family("assaultTroops").Dimensions!.FirstOrDefault(d => d.Id == "movement"));
     }
