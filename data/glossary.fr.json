@@ -263,7 +263,7 @@
     {
       "id": "energy.charge",
       "term": "Charge",
-      "definition": "Unité d'énergie. Un générateur produit des charges à chaque round ; un rayon ou un déflecteur les accumule."
+      "definition": "Unité d'énergie. Un générateur produit des charges à chaque impulse ; un rayon ou un déflecteur les accumule."
     },
     {
       "id": "energy.juice",
@@ -278,7 +278,7 @@
     {
       "id": "energy.transformer",
       "term": "Transformateur",
-      "definition": "Ce qui produit les charges gagnées à chaque round."
+      "definition": "Ce qui produit les charges gagnées à chaque impulse."
     },
     {
       "id": "energy.efficiency",
