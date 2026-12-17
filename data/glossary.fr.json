@@ -176,9 +176,9 @@
       "definition": "Partie d'un vaisseau (proue, poupe, bâbord, tribord, cœur) ou d'une station (nord, sud, est, ouest, cœur)."
     },
     {
-      "id": "combat.round",
-      "term": "Round",
-      "definition": "Échelle micro du temps, le tour tactique du combat : 60 secondes."
+      "id": "time.impulse",
+      "term": "Impulse",
+      "definition": "Plus petite unité du temps commun, le pas du combat : la « minute » des équipages. Cent impulses font un step."
     },
     {
       "id": "combat.salvo",
@@ -368,12 +368,32 @@
     {
       "id": "time.cycle",
       "term": "Cycle",
-      "definition": "Échelle méso du temps, l'équivalent d'un jour. Dix cycles font un tour."
+      "definition": "Unité du temps commun, le « jour » des équipages : 20 steps. Dix cycles font un shift."
     },
     {
       "id": "time.turn",
       "term": "Tour",
-      "definition": "Échelle macro du temps, le tour stratégique : dix cycles."
+      "definition": "Unité de jeu : le moment où le joueur joue. Il dure un shift par défaut, réglable."
+    },
+    {
+      "id": "time.step",
+      "term": "Step",
+      "definition": "Unité du temps commun, l'« heure » des équipages : 100 impulses. Vingt steps font un cycle."
+    },
+    {
+      "id": "time.shift",
+      "term": "Shift",
+      "definition": "Unité du temps commun, la « semaine » des équipages : 10 cycles. Quatre shifts font une phase."
+    },
+    {
+      "id": "time.phase",
+      "term": "Phase",
+      "definition": "Unité du temps commun, le « mois » des équipages : 4 shifts. Dix phases font une epoch."
+    },
+    {
+      "id": "time.epoch",
+      "term": "Epoch",
+      "definition": "Unité du temps commun, l'« an » des équipages : 10 phases, soit 400 cycles."
     }
   ]
 }
