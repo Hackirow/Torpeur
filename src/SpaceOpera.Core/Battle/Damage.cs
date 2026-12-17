@@ -129,12 +129,13 @@ public static class Damage
     }
 
     /// <summary>Un module volatil qui passe détruit explose s'il contient quelque chose (n° 1055, remplace la probabilité
-    /// stock ÷ capacité de P6) et inflige stock ÷ 10 dégâts à son secteur, sans bouclier ni armure (Retenu CODE).</summary>
+    /// stock ÷ capacité de P6) et inflige à son secteur, sans bouclier ni armure, 2 dégâts par emplacement plein, au prorata
+    /// du remplissage (Retenu CODE). La règle ne dépend pas de l'échelle des unités de stock (rapport TEST n° 11).</summary>
     private static void Explode(BattleState state, ShipState target, ModuleState module, int moduleIndex, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
     {
         int capacity = module.Def.EffectsOf<Storage>().Sum(s => s.Capacity);
         if (capacity == 0 || module.Stock == 0) return;
-        int damage = module.Stock / 10;
+        int damage = 2 * module.Def.Volume * module.Stock / capacity;
         module.Stock = 0;
         module.Exploded = true;
         var e = journal.Add(state.Round, "Damage", "Explosion", -1, target.Id.Value, cause, (int)module.Sector, moduleIndex, damage);
