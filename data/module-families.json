@@ -211,14 +211,14 @@
       "sailors": 1, "specialists": 0, "decisions": "n° 910-920, 968, 975-977, 980", "glossaryKey": "weapon.launcher",
       "dimensions": [
         { "id": "calibre", "label": "Calibre du missile", "min": 1, "max": 4, "default": 1, "note": "En emplacements, 10 points chacun (n° 968, 975) ; bornes Retenu (CODE)" },
-        { "id": "mounts", "label": "Affûts", "min": 1, "max": 4, "default": 1, "note": "Un missile par affût et par salve (n° 911, 916, 975) ; bornes Retenu (CODE)" },
+        { "id": "tubes", "label": "Tubes", "min": 1, "max": 4, "default": 1, "note": "Un missile par tube et par salve (n° 911, 916, 975, 1211) ; on dit tube pour le lanceur, affût pour le canon (n° 1212) ; bornes Retenu (CODE)" },
         { "id": "links", "label": "Liaisons", "min": 1, "max": 8, "default": 2, "note": "Une liaison par missile en vol (n° 917, 975) ; 2 par défaut (n° 918), bornes Retenu (CODE)" },
         { "id": "payloadShare", "label": "Charge", "min": 0, "max": 10, "default": 4, "note": "Points par emplacement de calibre (n° 968, 976)" },
         { "id": "propulsionShare", "label": "Propulsion", "min": 0, "max": 10, "default": 4, "note": "Points par emplacement de calibre ; la cybernétique prend le reste (n° 976)" }
       ],
       "checks": [ { "formula": "10 - payloadShare - propulsionShare", "message": "Missile : charge et propulsion dépassent 10 points par emplacement de calibre (n° 968)" } ],
       "properties": [
-        { "id": "salvo", "label": "Missiles par salve", "formula": "mounts", "aggregate": "Rate", "field": "—" },
+        { "id": "salvo", "label": "Missiles par salve", "formula": "tubes", "aggregate": "Rate", "field": "—", "note": "Une salve = un missile par tube (n° 1211)" },
         { "id": "reload", "label": "Rechargement", "unit": "rounds par salve", "perSlot": 2, "aggregate": "Rate", "note": "n° 918" },
         { "id": "links", "label": "Liaisons", "unit": "missiles suivis", "formula": "links", "aggregate": "Rate", "field": "—", "note": "n° 917, 975" },
         { "id": "lock", "label": "Conduite de tir", "unit": "%", "perSlot": 70, "aggregate": "Rate", "note": "n° 968" },
