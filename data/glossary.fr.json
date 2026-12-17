@@ -178,7 +178,7 @@
     {
       "id": "combat.round",
       "term": "Round",
-      "definition": "Pas de temps du combat : 60 secondes."
+      "definition": "Échelle micro du temps, le tour tactique du combat : 60 secondes."
     },
     {
       "id": "combat.salvo",
@@ -364,6 +364,16 @@
       "id": "weapon.tube",
       "term": "Tube",
       "definition": "Monture d'un lanceur. Une salve compte un missile par tube."
+    },
+    {
+      "id": "time.cycle",
+      "term": "Cycle",
+      "definition": "Échelle méso du temps, l'équivalent d'un jour. Dix cycles font un tour."
+    },
+    {
+      "id": "time.turn",
+      "term": "Tour",
+      "definition": "Échelle macro du temps, le tour stratégique : dix cycles."
     }
   ]
 }
