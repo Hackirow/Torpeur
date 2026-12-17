@@ -164,7 +164,7 @@
         { "resource": "pieces", "perSlot": 100 }
       ] },
       "properties": [
-        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "100 vivres (1 point = 1 homme 10 jours, n° 1029) ou 100 pièces (n° 1030) par emplacement (n° 1031)" },
+        { "id": "capacity", "label": "Capacité", "unit": "points", "perSlot": 100, "field": "Métallurgie", "note": "100 rations (1 ration = 1 homme pendant 1 tour, n° 1199) ou 100 pièces (n° 1030) par emplacement (n° 1031)" },
         { "id": "mass", "label": "Masse à vide", "perSlot": 1, "field": "—", "note": "Comme le réservoir (n° 1026) ; masse et équipage Retenu (CODE)" }
       ],
       "scale": [], "sliders": []
@@ -459,7 +459,7 @@
         { "id": "weight", "label": "Poids", "formula": "20 + 10 * (assault + support + armor - 8)", "aggregate": "Rate", "field": "—", "note": "20 au réglage de référence (n° 1172)" },
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Capitaine et lieutenant (n° 1108)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "4 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -504,7 +504,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 60, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Personnel 60 (n° 1163), répartition 50 / 8 / 2 actée (n° 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "6 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -552,7 +552,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Carburant emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par le curseur Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "formula": "10 * crewPerVehicle", "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1123" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "8 + (5 - crewPerVehicle) + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier ; +1 par homme retiré par véhicule (n° 1136)" }
       ],
@@ -599,7 +599,7 @@
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "1 - movement_0", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie, aucun à la marche (n° 1130, 1150, 1164)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "n° 1131" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "6 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -647,7 +647,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "8 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -692,7 +692,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 60, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "9 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -739,7 +739,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "9 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -787,7 +787,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 80, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "8 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -830,7 +830,7 @@
         { "id": "cohesion", "label": "Cohésion", "perSlot": 70, "aggregate": "Rate", "field": "—" },
         { "id": "ammoPerCombat", "label": "Munitions", "unit": "point par combat", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "6 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -875,7 +875,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "3 + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -922,7 +922,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "3 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -969,7 +969,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "3 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
@@ -1017,7 +1017,7 @@
         { "id": "ammoCarried", "label": "Munitions emportées", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1108, 1170)" },
         { "id": "fuelPerMove", "label": "Condensat", "unit": "point par mouvement motorisé", "formula": "movement_1", "aggregate": "Rate", "field": "—", "note": "1 point par compagnie (n° 1150, 1164)" },
         { "id": "fuelCarried", "label": "Condensat emporté", "perSlot": 10, "aggregate": "Rate", "field": "—", "note": "Réglé par Endurance ↔ Vitesse (n° 1137, 1170)" },
-        { "id": "rations", "label": "Rations", "unit": "point par tour", "perSlot": 1, "aggregate": "Rate", "field": "—", "note": "1 point (100 hommes) par compagnie et par tour stratégique (n° 1150, 1164)" },
+        { "id": "rations", "label": "Rations", "unit": "rations par tour", "perSlot": 100, "aggregate": "Rate", "field": "—", "note": "1 ration par homme et par tour stratégique ; le point de vivres disparaît (n° 1199)" },
         { "id": "officers", "label": "Officiers", "formula": "2", "aggregate": "Rate", "field": "—", "note": "Un commandant (personnage) et un adjoint (figurant) ; personnel acté (n° 1180, 1181)" },
         { "id": "value", "label": "Valeur", "unit": "points de valeur", "formula": "2 + (comms - 1) + (detection - 1)", "aggregate": "Rate", "field": "—", "note": "Valeur de combat, étalon d'équilibrage et non prix (n° 1175, 1182) ; le triangle ne la change pas, +1 par cran de Communications ou de Détection au-delà du premier" }
       ],
