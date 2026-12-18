@@ -68,7 +68,7 @@
     {
       "id": "module.bay",
       "term": "Baie",
-      "definition": "Abrite et réarme les parasites."
+      "definition": "Composant qui abrite et réarme les parasites. On dit aussi hangar."
     },
     {
       "id": "weapon.cannon",
@@ -108,7 +108,7 @@
     {
       "id": "hull.parasite",
       "term": "Parasite",
-      "definition": "Petit bâtiment embarqué : chasseur, intercepteur, bombardier ou éclaireur. Il brûle beaucoup de condensat et dépend de son porteur."
+      "definition": "Petit appareil embarqué : chasseur, intercepteur, bombardier ou éclaireur. Il brûle beaucoup de condensat et dépend de son porteur."
     },
     {
       "id": "property.ceiling",
@@ -228,7 +228,7 @@
     {
       "id": "society.district",
       "term": "District",
-      "definition": "Case de la carte planétaire, où l'on monte des bâtiments. Une ville est un groupe de districts bâtis ; en argot, un quartier."
+      "definition": "Case de la carte planétaire, où l'on monte des édifices. Une ville est un groupe de districts bâtis ; en argot, un quartier."
     },
     {
       "id": "society.stratum",
@@ -323,7 +323,7 @@
     {
       "id": "resource.energy",
       "term": "Énergie",
-      "definition": "Flux qui fait fonctionner modules et bâtiments ; son unité est la charge. Argot : jus, courant."
+      "definition": "Flux qui fait fonctionner composants et édifices ; son unité est la charge. Argot : jus, courant."
     },
     {
       "id": "resource.meal",
@@ -343,12 +343,12 @@
     {
       "id": "resource.goods",
       "term": "Bien",
-      "definition": "Produit de consommation courante. Argot : camelote, pacotille."
+      "definition": "Produit de consommation courante. Argot : camelote, pacotille, fourniture."
     },
     {
       "id": "resource.kit",
       "term": "Kit",
-      "definition": "Produit de réparation des modules, dotations et bâtiments. Argot : trousse, rustines."
+      "definition": "Produit de réparation des composants, dotations et édifices. Argot : trousse, rustines."
     },
     {
       "id": "resource.management",
@@ -398,7 +398,7 @@
     {
       "id": "material.module",
       "term": "Module",
-      "definition": "Tout matériel fabriqué puis mis en service : composant, dotation ou bâtiment."
+      "definition": "Tout matériel fabriqué puis mis en service : composant, dotation ou édifice."
     },
     {
       "id": "material.component",
@@ -412,8 +412,78 @@
     },
     {
       "id": "material.building",
-      "term": "Bâtiment",
+      "term": "Édifice",
       "definition": "Module planétaire, monté dans un district. Son placement donne des bonus selon ses voisins."
+    },
+    {
+      "id": "building.farm",
+      "term": "Ferme",
+      "definition": "Édifice qui tire l'organique. Argot : la terre, le potager."
+    },
+    {
+      "id": "building.mine",
+      "term": "Mine",
+      "definition": "Édifice qui tire le minéral. Argot : la fosse, le trou."
+    },
+    {
+      "id": "building.extractor",
+      "term": "Extracteur",
+      "definition": "Édifice qui tire le gaz. Argot : la pompe, le soufflet."
+    },
+    {
+      "id": "building.well",
+      "term": "Puits",
+      "definition": "Édifice qui tire le fluide. Argot : le forage."
+    },
+    {
+      "id": "building.center",
+      "term": "Centre",
+      "definition": "Édifice de Service : santé et loisirs. Argot : la permanence, le salon."
+    },
+    {
+      "id": "building.factory",
+      "term": "Usine",
+      "definition": "Édifice de Labeur : cantina, raffinerie, manufacture ou fabrique selon sa conception. Argot : la boîte."
+    },
+    {
+      "id": "building.workshop",
+      "term": "Fabrique",
+      "definition": "Usine qui produit biens et kits. Argot : l'atelier."
+    },
+    {
+      "id": "building.university",
+      "term": "Université",
+      "definition": "Édifice de Savoir : recherche, conception, éducation. Argot : la fac, la chaire."
+    },
+    {
+      "id": "building.office",
+      "term": "Bureau",
+      "definition": "Édifice de Gestion. Argot : le guichet, la paperasserie."
+    },
+    {
+      "id": "building.barracks",
+      "term": "Caserne",
+      "definition": "Édifice des troupes de l'Armée. Argot : la chambrée."
+    },
+    {
+      "id": "building.spaceport",
+      "term": "Spatioport",
+      "definition": "Édifice des échanges et des flottes civiles. Argot : le quai, le port."
+    },
+    {
+      "id": "building.arsenal",
+      "term": "Arsenal",
+      "definition": "Édifice de la Marine, qui donne sa capacité en équipages et en vaisseaux. Argot : la darse, le bassin."
+    },
+    {
+      "id": "building.warehouse",
+      "term": "Entrepôt",
+      "definition": "Édifice qui protège les ressources de la dégradation. Argot : le dépôt, la remise."
+    },
+    {
+      "id": "building.city",
+      "term": "Cité",
+      "definition": "Édifice de logement. Argot : la ruche, le bloc."
     }
   ]
 }
