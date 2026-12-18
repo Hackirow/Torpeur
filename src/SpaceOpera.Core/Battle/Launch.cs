@@ -14,11 +14,11 @@ public static class Launch
 {
     /// <summary>Débit des baies servies, en places par impulse (n° 993).</summary>
     public static int BayThroughput(ShipState ship) =>
-        ship.Modules.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<Bay>().Sum(b => b.Throughput));
+        ship.Components.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<Bay>().Sum(b => b.Throughput));
 
     /// <summary>Opérations des Tours servies, en parasites par impulse (n° 994, 1009).</summary>
     public static int TowerOperations(ShipState ship) =>
-        ship.Modules.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<FlightControl>().Sum(t => t.Operations));
+        ship.Components.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<FlightControl>().Sum(t => t.Operations));
 
     /// <summary>
     /// Plafond de sortie de l'impulse (n° 994), en parasites de <paramref name="placesEach"/> places : le plus petit du débit des
@@ -38,14 +38,14 @@ public static class Launch
     }
 
     public static int GuidanceCapacity(ShipState ship) =>
-        ship.Modules.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<WeaponMount>().Sum(w => w.Links));
+        ship.Components.Where(m => m.Powered && m.Functional).Sum(m => m.Def.EffectsOf<WeaponMount>().Sum(w => w.Links));
 
     private static void LaunchMissiles(BattleState state, ShipState ship, Dictionary<int, ShipState> byId, BattleJournal journal)
     {
         var table = state.ContactsOf(ship.Side);
-        for (int index = 0; index < ship.Modules.Length; index++)
+        for (int index = 0; index < ship.Components.Length; index++)
         {
-            var launcher = ship.Modules[index];
+            var launcher = ship.Components[index];
             if (launcher.Weapon is not { Family: WeaponFamily.Launcher, MissileId: not null } w || launcher.Missile is not { } missile) continue;
             if (!launcher.Powered || !launcher.Functional || launcher.Cooldown > 0) continue;
             var target = Fire.ChooseTarget(ship, launcher, table, byId, state.Impulse);
@@ -129,5 +129,5 @@ public static class Launch
     }
 
     private static bool HasStock(ShipState ship, StockKind kind, int amount) =>
-        amount <= 0 || ship.Modules.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).Sum(m => m.Stock) >= amount;
+        amount <= 0 || ship.Components.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).Sum(m => m.Stock) >= amount;
 }

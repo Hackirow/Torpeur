@@ -15,17 +15,17 @@ public static class Upkeep
         {
             foreach (var flank in ShipState.ShieldSides)
             {
-                int regen = ship.Modules.Where(m => m.Sector == flank && m.Powered && m.Functional)
+                int regen = ship.Components.Where(m => m.Sector == flank && m.Powered && m.Functional)
                     .Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Regen)) * Infiltration.ShieldRegenPercent(ship.Emission) / 100;
                 if (regen > 0) ship.SetShield(flank, Math.Min(ship.ShieldCapacity(flank), ship.ShieldOf(flank) + regen));
             }
 
-            foreach (var module in ship.Modules)
+            foreach (var module in ship.Components)
                 if (module.Cooldown > 0) module.Cooldown--;
 
             // Charge des rayons servis (n° 927) : + Transformation × rendement, plafonnée à l'Accumulation ;
             // l'énergie de charge compte dans la dépense de l'impulse, donc dans la signature.
-            foreach (var ray in ship.Modules.Where(m => m.Powered && m.Functional && m.Weapon is { IsCharged: true }))
+            foreach (var ray in ship.Components.Where(m => m.Powered && m.Functional && m.Weapon is { IsCharged: true }))
             {
                 var charge = ray.Weapon!.Charge!;
                 if (ray.Charge >= charge.Accumulation) continue;
@@ -40,14 +40,14 @@ public static class Upkeep
                 entry.Ready += ready;
             }
 
-            foreach (var dc in ship.Modules.Where(m => m.Powered && m.Functional))
+            foreach (var dc in ship.Components.Where(m => m.Powered && m.Functional))
                 foreach (var effect in dc.Def.EffectsOf<DamageControl>())
                     if (effect.ImpulsesPerRepair > 0 && state.Impulse % effect.ImpulsesPerRepair == 0)
                         Repair(state, ship, journal);
 
-            for (int w = 0; w < ship.Modules.Length; w++)
+            for (int w = 0; w < ship.Components.Length; w++)
             {
-                var workshop = ship.Modules[w];
+                var workshop = ship.Components[w];
                 if (!workshop.Powered || !workshop.Functional) continue;
                 foreach (var effect in workshop.Def.EffectsOf<Workshop>())
                     RunWorkshop(state, ship, workshop, w, effect, journal);
@@ -63,12 +63,12 @@ public static class Upkeep
     /// cases d'un module qui en garde une ; lourde : aussi un module dont toutes les cases sont touchées, sauf s'il a
     /// explosé (Retenu CODE, soumis à JB). Sans kits, l'atelier s'arrête et le journal le dit.
     /// </summary>
-    private static void RunWorkshop(BattleState state, ShipState ship, ModuleState workshop, int index, Workshop effect, BattleJournal journal)
+    private static void RunWorkshop(BattleState state, ShipState ship, ComponentState workshop, int index, Workshop effect, BattleJournal journal)
     {
         workshop.RepairCarry += effect.CellsPercent * workshop.EfficiencyPercent / 100;
         while (workshop.RepairCarry >= 100)
         {
-            int target = Array.FindIndex(ship.Modules, m => !m.Exploded && m.CellsAlive < m.Def.Volume && (m.CellsAlive > 0 || effect.Heavy));
+            int target = Array.FindIndex(ship.Components, m => !m.Exploded && m.CellsAlive < m.Def.Volume && (m.CellsAlive > 0 || effect.Heavy));
             if (target < 0) { workshop.RepairCarry = 0; return; }
             int debt = workshop.KitsCarry + effect.KitsPercent;
             if (!Fire.TakeStock(ship, StockKind.Kits, debt / 100))
@@ -79,21 +79,21 @@ public static class Upkeep
             }
             workshop.KitsCarry = debt % 100;
             workshop.RepairCarry -= 100;
-            var m = ship.Modules[target];
+            var m = ship.Components[target];
             bool restored = m.CellsAlive == 0;
             m.CellsAlive++;
             ship.DestroyedCells[m.Sector] = Math.Max(0, ship.DestroyedCells.GetValueOrDefault(m.Sector) - 1);
             var e = journal.Add(state.Impulse, "Upkeep", "CellRepaired", ship.Id.Value, -1, null, (int)m.Sector, target, index);
-            if (restored) journal.Add(state.Impulse, "Upkeep", "ModuleRestored", ship.Id.Value, -1, e, (int)m.Sector, target);
+            if (restored) journal.Add(state.Impulse, "Upkeep", "ComponentRestored", ship.Id.Value, -1, e, (int)m.Sector, target);
         }
     }
 
     /// <summary>Remet une case au premier module endommagé hors cœur, dans l'ordre des modules.</summary>
     private static void Repair(BattleState state, ShipState ship, BattleJournal journal)
     {
-        for (int i = 0; i < ship.Modules.Length; i++)
+        for (int i = 0; i < ship.Components.Length; i++)
         {
-            var m = ship.Modules[i];
+            var m = ship.Components[i];
             // Un module détruit revient au chantier (n° 1054) : le PC avaries ne le reprend pas.
             if (m.Sector == Sector.Core || m.Destroyed || m.CellsAlive >= m.Def.Volume) continue;
             m.CellsAlive++;

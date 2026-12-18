@@ -16,12 +16,12 @@ public class StationRotationTests
     public void Every_reference_station_has_a_drive_in_its_core()
     {
         foreach (var id in new[] { "bastion.ref1", "fort.ref1", "citadelle.ref1" })
-            Assert.Contains(TestData.Catalog.Designs[id].Sectors[Sector.Core].Modules,
-                p => TestData.Catalog.Module(p.ModuleId).EffectsOf<StationDrive>().Any());
+            Assert.Contains(TestData.Catalog.Designs[id].Sectors[Sector.Core].Components,
+                p => TestData.Catalog.Component(p.ComponentId).EffectsOf<StationDrive>().Any());
         var design = TestData.Catalog.Designs["fort.ref1"];
         var core = design.Sectors[Sector.Core];
         var stripped = design with { Sectors = new Dictionary<Sector, SectorLayout>(design.Sectors)
-            { [Sector.Core] = core with { Modules = [.. core.Modules.Where(p => !TestData.Catalog.Module(p.ModuleId).EffectsOf<StationDrive>().Any())] } } };
+            { [Sector.Core] = core with { Components = [.. core.Components.Where(p => !TestData.Catalog.Component(p.ComponentId).EffectsOf<StationDrive>().Any())] } } };
         Assert.Contains(DesignValidator.ValidateStation(stripped, TestData.Catalog), e => e.Contains("moteur de station"));
     }
 
@@ -36,7 +36,7 @@ public class StationRotationTests
         var journal = new BattleJournal();
         rules.Step(state, [new RotateStation(fort.Id, 1)], journal);
         Assert.True(StationRotation.IsRotating(fort));
-        Assert.True(fort.Modules.Single(m => m.Def.EffectsOf<StationDrive>().Any()).Powered);
+        Assert.True(fort.Components.Single(m => m.Def.EffectsOf<StationDrive>().Any()).Powered);
         Assert.Equal(StationRotation.FirePenaltyPercent, SquadronCommand.PenaltyPercent(state, fort));
         for (int i = 1; i < impulses; i++) rules.Step(state, [], journal);
         Assert.False(StationRotation.IsRotating(fort));
@@ -45,14 +45,14 @@ public class StationRotationTests
         Assert.Equal("Nord", Stations.CardinalName(Sector.Starboard, fort.Heading));
         Assert.Contains(journal.Events, e => e.Type == "RotationCompleted");
         rules.Step(state, [], journal);
-        Assert.False(fort.Modules.Single(m => m.Def.EffectsOf<StationDrive>().Any()).Powered);
+        Assert.False(fort.Components.Single(m => m.Def.EffectsOf<StationDrive>().Any()).Powered);
     }
 
     [Fact]
     public void Without_a_drive_a_station_cannot_turn_and_ships_never_quarter_turn()
     {
         var fort = Fort();
-        foreach (var m in fort.Modules.Where(m => m.Def.EffectsOf<StationDrive>().Any())) m.CellsAlive = 0;
+        foreach (var m in fort.Components.Where(m => m.Def.EffectsOf<StationDrive>().Any())) m.CellsAlive = 0;
         var journal = new BattleJournal();
         new BattleRules().Step(State(fort), [new RotateStation(fort.Id, 1)], journal);
         Assert.False(StationRotation.IsRotating(fort));

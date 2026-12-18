@@ -200,7 +200,7 @@ public class PlansTests
         int full = PlanRunner.StockPercent(state, sq, StockKind.Ammo);
         Assert.Equal(100, full);
         Assert.False(PlanRunner.IsMet(state, sq, progress, ammo));
-        foreach (var module in state.Ships.Where(s => s.Squadron == sq.Id).SelectMany(s => s.Modules)
+        foreach (var module in state.Ships.Where(s => s.Squadron == sq.Id).SelectMany(s => s.Components)
                      .Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == StockKind.Ammo)))
             module.Stock /= 4;
         Assert.True(PlanRunner.IsMet(state, sq, progress, ammo));
@@ -208,7 +208,7 @@ public class PlansTests
         // Lanceurs (n° 723) : l'ordonnance a ses propres soutes, vider les munitions ne la touche pas.
         var ordnance = ammo with { Stock = StockKind.Ordnance };
         Assert.False(PlanRunner.IsMet(state, sq, progress, ordnance));
-        foreach (var module in state.Ships.Where(s => s.Squadron == sq.Id).SelectMany(s => s.Modules)
+        foreach (var module in state.Ships.Where(s => s.Squadron == sq.Id).SelectMany(s => s.Components)
                      .Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == StockKind.Ordnance)))
             module.Stock /= 4;
         Assert.True(PlanRunner.IsMet(state, sq, progress, ordnance));
@@ -236,7 +236,7 @@ public class PlansTests
         var before = new SideAi(side).Decide(SideView.Of(state, side));
         hidden.Position += new Vec2(-120, 40);
         hidden.Velocity = new Vec2(3, -2);
-        foreach (var module in hidden.Modules) module.CellsAlive = 0;
+        foreach (var module in hidden.Components) module.CellsAlive = 0;
         var after = new SideAi(side).Decide(SideView.Of(state, side));
         Assert.Equal(before, after);
     }

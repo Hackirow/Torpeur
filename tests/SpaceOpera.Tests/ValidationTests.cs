@@ -33,7 +33,7 @@ public class ValidationTests
     {
         var design = TestData.Catalog.Designs["patrol.ref1"];
         var stern = design.Sectors[Sector.Stern];
-        var wrong = stern with { Modules = stern.Modules.Select(p => p.ModuleId == "satcannon.mk1" ? p with { Mount = Mount.Flank } : p).ToList() };
+        var wrong = stern with { Components = stern.Components.Select(p => p.ComponentId == "satcannon.mk1" ? p with { Mount = Mount.Flank } : p).ToList() };
         var bad = design with { Sectors = new Dictionary<Sector, SectorLayout>(design.Sectors) { [Sector.Stern] = wrong } };
         Assert.Contains(DesignValidator.Validate(bad, TestData.Catalog), e => e.Contains("montage"));
     }

@@ -16,12 +16,12 @@ public class RayChargeTests
     private static ShipState Escort(int id, int side, Vec2 position)
     {
         var ship = ShipBuilder.Create(C, id, side, side, "escort.ref1", position, 0);
-        var def = C.Module("ray.ref");
-        for (int i = 0; i < ship.Modules.Length; i++)
-            if (ship.Modules[i].Weapon?.Family == WeaponFamily.Ray)
+        var def = C.Component("ray.ref");
+        for (int i = 0; i < ship.Components.Length; i++)
+            if (ship.Components[i].Weapon?.Family == WeaponFamily.Ray)
             {
-                var old = ship.Modules[i];
-                ship.Modules[i] = new ModuleState
+                var old = ship.Components[i];
+                ship.Components[i] = new ComponentState
                 {
                     Def = def, Sector = old.Sector, Mount = old.Mount, Weapon = Ray, CellsAlive = def.Volume, CrewPresent = def.Crew,
                 };
@@ -36,7 +36,7 @@ public class RayChargeTests
         Assert.True(Ray.IsCharged);
         Assert.Equal(new RayCharge(20, 10), Ray.Charge);
         Assert.Equal((1, 1, 2, 60.0), (Ray.ShieldDisruption, Ray.Penetration, Ray.HullDestruction, Ray.Range));
-        Assert.Equal(10, C.Module("ray.ref").EnergyDemand); // transformation × consommation (n° 927)
+        Assert.Equal(10, C.Component("ray.ref").EnergyDemand); // transformation × consommation (n° 927)
         Assert.True(Ray.CanIntercept);
     }
 
@@ -55,7 +55,7 @@ public class RayChargeTests
     {
         var ship = Escort(0, 0, Vec2.Zero);
         var state = new BattleState { Seed = 1, Ships = [ship] };
-        var ray = ship.Modules.First(m => m.Weapon?.IsCharged == true);
+        var ray = ship.Components.First(m => m.Weapon?.IsCharged == true);
         ray.Powered = true;
         Upkeep.Apply(state, new BattleJournal());
         Assert.Equal(10, ray.Charge);
@@ -77,7 +77,7 @@ public class RayChargeTests
         var rules = new BattleRules();
         var journal = new BattleJournal();
         for (int i = 0; i < 8 && rules.Step(state, [], journal) is null; i++) { }
-        var rayIndices = Enumerable.Range(0, a.Modules.Length).Where(i => a.Modules[i].Weapon?.IsCharged == true).ToHashSet();
+        var rayIndices = Enumerable.Range(0, a.Components.Length).Where(i => a.Components[i].Weapon?.IsCharged == true).ToHashSet();
         var shots = journal.Events.Where(e => e.Type is "Hit" or "Miss" && e.Source == 0 && rayIndices.Contains((int)e.Values[0])).ToList();
         Assert.NotEmpty(shots);
         // Doctrine par défaut : pleine charge, toujours 20 unités déchargées.

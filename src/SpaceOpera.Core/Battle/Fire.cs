@@ -40,14 +40,14 @@ public static class Fire
     public static double Evasion(ShipState target) => 1 - Math.Pow(0.9, Detection.JammerCount(target));
 
     /// <summary>Arc de tir d'un montage : chasse = proue, retraite = poupe, flanc = son secteur.</summary>
-    public static Sector ArcOf(ModuleState weapon) => weapon.Mount switch
+    public static Sector ArcOf(ComponentState weapon) => weapon.Mount switch
     {
         Mount.Chase => Sector.Bow,
         Mount.Retreat => Sector.Stern,
         _ => weapon.Sector,
     };
 
-    public static bool InArc(ShipState shooter, ModuleState weapon, Vec2 targetPosition) =>
+    public static bool InArc(ShipState shooter, ComponentState weapon, Vec2 targetPosition) =>
         Arcs.ExposedSector(shooter.Position, shooter.Heading, shooter.Rolled, targetPosition) == ArcOf(weapon);
 
     /// <summary>Facteur de piste au tir (n° 897) : détectée 0,5, classée 1, identifiée 1,5.</summary>
@@ -94,7 +94,7 @@ public static class Fire
         firingTrack == ContactLevel.Identified && target.Velocity.Length < StillSpeed;
 
     /// <param name="solutionPercent">Solution de tir de l'officier pour cette cible : 125, 100 ou 75 (n° 908).</param>
-    public static double HitChance(ShipState shooter, ModuleState weapon, ShipState target, ContactLevel level,
+    public static double HitChance(ShipState shooter, ComponentState weapon, ShipState target, ContactLevel level,
         int squadronPenaltyPercent = 0, int solutionPercent = 100)
     {
         var w = weapon.Weapon!;
@@ -155,9 +155,9 @@ public static class Fire
             var table = state.ContactsOf(shooter.Side);
             var rng = new RngStream(state.Seed, DrawPurpose.Hit, state.Impulse, shooter.Id.Value);
             bool fired = false;
-            for (int index = 0; index < shooter.Modules.Length; index++)
+            for (int index = 0; index < shooter.Components.Length; index++)
             {
-                var weapon = shooter.Modules[index];
+                var weapon = shooter.Components[index];
                 weapon.ReservedShots = 0;
                 if (weapon.Weapon is not { IsDirect: true } w || !weapon.Powered || !weapon.Functional || weapon.Cooldown > 0) continue;
                 if (w.IsCharged)
@@ -202,7 +202,7 @@ public static class Fire
             }
             // Une arme ne consomme son énergie que si elle tire ; un rayon à charge la consomme en chargeant (Upkeep).
             if (fired)
-                shooter.EnergySpent += shooter.Modules.Where(m => m.Powered && m.Weapon is { IsDirect: true, IsCharged: false }).Sum(m => m.Def.EnergyDemand);
+                shooter.EnergySpent += shooter.Components.Where(m => m.Powered && m.Weapon is { IsDirect: true, IsCharged: false }).Sum(m => m.Def.EnergyDemand);
         }
         return hits;
     }
@@ -215,7 +215,7 @@ public static class Fire
     private static PendingHit? FireCharged(BattleState state, ShipState shooter, int index, ContactTable table,
         Dictionary<int, ShipState> byId, ref RngStream rng, BattleJournal journal)
     {
-        var weapon = shooter.Modules[index];
+        var weapon = shooter.Components[index];
         var w = weapon.Weapon!;
         int threshold = Math.Max(1, (w.Charge!.Accumulation * shooter.RayFirePercent + 99) / 100);
         if (weapon.Charge < threshold) return null;
@@ -244,7 +244,7 @@ public static class Fire
 
     /// <summary>La piste désignée si elle est valable, sinon la plus proche dans l'arc et à portée.</summary>
     internal static (ShipState Ship, Contact Contact)? ChooseTarget(
-        ShipState shooter, ModuleState weapon, ContactTable table, Dictionary<int, ShipState> byId, int impulse)
+        ShipState shooter, ComponentState weapon, ContactTable table, Dictionary<int, ShipState> byId, int impulse)
     {
         (ShipState, Contact)? best = null;
         double bestDistance = double.MaxValue;
@@ -266,7 +266,7 @@ public static class Fire
     public static bool TakeStock(ShipState ship, StockKind kind, int amount)
     {
         if (amount <= 0) return true;
-        var stores = ship.Modules.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).ToList();
+        var stores = ship.Components.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind)).ToList();
         if (stores.Sum(s => s.Stock) < amount) return false;
         foreach (var store in stores)
         {

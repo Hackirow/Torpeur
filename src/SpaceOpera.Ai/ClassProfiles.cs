@@ -70,9 +70,9 @@ public sealed class ProfileBook
             FireVsHull(s, patrol), FireVsHull(s, escort), FireVsHull(s, cruiser), FireVsParasites(s),
             s.Design.Sectors.Values.Sum(l => (double)l.Cells * (1 + l.Armor)) + ShipState.ShieldSides.Sum(s.ShieldOf),
             SideAi.MaxAcceleration(s),
-            s.Modules.Sum(m => m.Def.EffectsOf<Sensor>().Sum(e => e.Strength)),
+            s.Components.Sum(m => m.Def.EffectsOf<Sensor>().Sum(e => e.Strength)),
             EnduranceImpulses(s),
-            s.Modules.Sum(m => (double)m.Def.EffectsOf<Command>().Sum(e => e.CrewCapacity)),
+            s.Components.Sum(m => (double)m.Def.EffectsOf<Command>().Sum(e => e.CrewCapacity)),
         }).ToList();
         // Sans soute à vider, l'endurance est celle de la meilleure classe à soutes.
         double longest = raw.Select(r => r[7]).Where(double.IsFinite).DefaultIfEmpty(0).Max();
@@ -103,7 +103,7 @@ public sealed class ProfileBook
     private static double Rate(WeaponDef w) => (double)w.ShotsPerImpulse / (1 + w.ImpulsesBetweenSalvos);
 
     private static double FireVsHull(ShipState ship, int armor) =>
-        ship.Modules.Where(m => m.Weapon is not null).Sum(m => m.Missile is { } missile
+        ship.Components.Where(m => m.Weapon is not null).Sum(m => m.Missile is { } missile
             ? Rate(m.Weapon!) * missile.Accuracy * Damage.AfterArmor(missile.HullDestruction, armor, missile.Penetration)
             : m.Weapon!.IsShortRange ? 0
             : Rate(m.Weapon) * m.Weapon.Accuracy * Damage.AfterArmor(m.Weapon.HullDestruction, armor, m.Weapon.Penetration))
@@ -111,7 +111,7 @@ public sealed class ProfileBook
             Rate(w) * w.Accuracy * Damage.AfterArmor(w.HullDestruction, armor, w.Penetration)));
 
     private static double FireVsParasites(ShipState ship) =>
-        ship.Modules.Where(m => m.Weapon is { CanIntercept: true }).Sum(m => Rate(m.Weapon!) * m.Weapon!.Accuracy)
+        ship.Components.Where(m => m.Weapon is { CanIntercept: true }).Sum(m => Rate(m.Weapon!) * m.Weapon!.Accuracy)
         + ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Fighter).Sum(h => h.Ready * h.Weapons.Sum(w => Rate(w) * w.Accuracy));
 
     /// <summary>Impulses de feu continu avant la première soute vide ; infini si aucune arme ne puise dans une soute.</summary>
@@ -120,11 +120,11 @@ public sealed class ProfileBook
         double impulses = double.PositiveInfinity;
         foreach (var kind in new[] { StockKind.Ammo, StockKind.Ordnance })
         {
-            double use = ship.Modules.Where(m => m.Weapon is not null).Sum(m => kind == StockKind.Ordnance
+            double use = ship.Components.Where(m => m.Weapon is not null).Sum(m => kind == StockKind.Ordnance
                 ? (m.Missile is { } missile ? Rate(m.Weapon!) * missile.Ordnance : 0)
                 : m.Missile is null ? Rate(m.Weapon!) * m.Weapon!.AmmoPerShot : 0);
             if (use <= 0) continue;
-            double stock = ship.Modules.Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == kind)).Sum(m => m.Stock);
+            double stock = ship.Components.Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == kind)).Sum(m => m.Stock);
             impulses = Math.Min(impulses, stock / use);
         }
         return impulses;

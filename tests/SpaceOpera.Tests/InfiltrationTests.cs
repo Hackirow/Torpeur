@@ -31,8 +31,8 @@ public class InfiltrationTests
         Assert.Equal(Emission.Silent, silent.Emission);
         Assert.Equal(0, silent.Thrust);
         Assert.Equal(Vec2.Zero, silent.Velocity);
-        Assert.All(silent.Modules.Where(m => m.Def.EffectsOf<Shield>().Any()), m => Assert.False(m.Powered));
-        Assert.All(silent.Modules.Where(m => m.Def.EffectsOf<Sensor>().Any() && m.Functional), m => Assert.True(m.Powered));
+        Assert.All(silent.Components.Where(m => m.Def.EffectsOf<Shield>().Any()), m => Assert.False(m.Powered));
+        Assert.All(silent.Components.Where(m => m.Def.EffectsOf<Sensor>().Any() && m.Functional), m => Assert.True(m.Powered));
         Assert.Equal(normal.EnergyProduced * 25 / 100, silent.EnergyProduced);
     }
 

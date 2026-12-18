@@ -57,7 +57,7 @@ switch (command)
         Console.WriteLine("modèle             famille    empl.  masse  équip.  points  volatil  effet");
         foreach (var c in catalog.ModuleModels.Values)
         {
-            var m = c.Module;
+            var m = c.Component;
             string effect = string.Join(", ", m.Effects.Select(e => e.ToString()));
             if (c.Weapon is { } w) effect += $" ; {w.ShieldDisruption}/{w.Penetration}/{w.HullDestruction} portée {w.Range:0} précision {w.Accuracy:0.00} tirs {w.ShotsPerImpulse} munition {w.AmmoPerShot}";
             if (c.Weapon?.Charge is { } rc) effect += $" ; charge {rc.Transformation}/impulse jusqu'à {rc.Accumulation}";

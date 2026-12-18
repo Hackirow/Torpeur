@@ -10,23 +10,23 @@ public static class DesignValidator
         foreach (var (sector, layout) in design.Sectors)
         {
             int used = 0;
-            foreach (var p in layout.Modules)
+            foreach (var p in layout.Components)
             {
-                if (!catalog.Modules.TryGetValue(p.ModuleId, out var m))
+                if (!catalog.Components.TryGetValue(p.ComponentId, out var m))
                 {
-                    yield return $"{design.Id} : module inconnu {p.ModuleId}";
+                    yield return $"{design.Id} : composant inconnu {p.ComponentId}";
                     continue;
                 }
                 used += m.Volume * p.Count;
                 bool isWeapon = m.EffectsOf<WeaponMount>().Any();
                 if (isWeapon && !MountFits(sector, p.Mount ?? (design.IsStation ? Stations.MountOf(sector) : null)))
-                    yield return $"{design.Id} : montage {p.Mount?.ToString() ?? "absent"} impossible en {sector} pour {p.ModuleId}";
+                    yield return $"{design.Id} : montage {p.Mount?.ToString() ?? "absent"} impossible en {sector} pour {p.ComponentId}";
                 if (catalog.Weapons.Count > 0)
                     foreach (var w in m.EffectsOf<WeaponMount>())
                         if (!catalog.Weapons.ContainsKey(w.WeaponId))
-                            yield return $"{design.Id} : arme inconnue {w.WeaponId} pour {p.ModuleId}";
+                            yield return $"{design.Id} : arme inconnue {w.WeaponId} pour {p.ComponentId}";
                 if (!isWeapon && p.Mount is not null)
-                    yield return $"{design.Id} : {p.ModuleId} n'est pas une arme et ne prend pas de montage";
+                    yield return $"{design.Id} : {p.ComponentId} n'est pas une arme et ne prend pas de montage";
             }
             // Un secteur peut garder des cases libres, marge laissée à l'équilibrage (JB, 16/12) ; il ne peut pas déborder.
             if (used > layout.Cells)
@@ -35,8 +35,8 @@ public static class DesignValidator
 
         if (design.Hangar is { } hangar)
         {
-            int slots = design.Sectors.Values.SelectMany(l => l.Modules)
-                .Sum(p => catalog.Modules.TryGetValue(p.ModuleId, out var m) ? m.EffectsOf<Bay>().Sum(b => b.Slots) * p.Count : 0);
+            int slots = design.Sectors.Values.SelectMany(l => l.Components)
+                .Sum(p => catalog.Components.TryGetValue(p.ComponentId, out var m) ? m.EffectsOf<Bay>().Sum(b => b.Slots) * p.Count : 0);
             int used = 0;
             foreach (var (id, count) in hangar)
             {
@@ -64,19 +64,19 @@ public static class DesignValidator
         if (!design.IsStation)
         {
             if (design.Station is not null) yield return $"{design.Id} : classe de station sur une coque {design.Hull}";
-            if (design.Sectors.Values.SelectMany(l => l.Modules).Any(p => catalog.Module(p.ModuleId).EffectsOf<StationDrive>().Any()))
+            if (design.Sectors.Values.SelectMany(l => l.Components).Any(p => catalog.Component(p.ComponentId).EffectsOf<StationDrive>().Any()))
                 yield return $"{design.Id} : un moteur de station sur une coque {design.Hull}";
             yield break;
         }
         if (design.Station is null) yield return $"{design.Id} : station sans classe (Bastion, Fort ou Citadelle)";
-        var modules = design.Sectors.Values.SelectMany(l => l.Modules).Select(p => catalog.Module(p.ModuleId)).ToList();
+        var modules = design.Sectors.Values.SelectMany(l => l.Components).Select(p => catalog.Component(p.ComponentId)).ToList();
         if (modules.Any(m => m.EffectsOf<Thrust>().Any())) yield return $"{design.Id} : une station n'a pas de propulseur";
         if (modules.Any(m => m.EffectsOf<HyperDrive>().Any())) yield return $"{design.Id} : une station n'a pas de distorpeur";
         // N° 756 : le cœur de toute station contient un moteur dédié.
-        if (!design.Sectors.TryGetValue(Sector.Core, out var core) || !core.Modules.Any(p => catalog.Module(p.ModuleId).EffectsOf<StationDrive>().Any()))
+        if (!design.Sectors.TryGetValue(Sector.Core, out var core) || !core.Components.Any(p => catalog.Component(p.ComponentId).EffectsOf<StationDrive>().Any()))
             yield return $"{design.Id} : pas de moteur de station au cœur";
         foreach (var side in new[] { Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port })
-            if (!design.Sectors.TryGetValue(side, out var layout) || !layout.Modules.Any(p => catalog.Module(p.ModuleId).EffectsOf<Shield>().Any()))
+            if (!design.Sectors.TryGetValue(side, out var layout) || !layout.Components.Any(p => catalog.Component(p.ComponentId).EffectsOf<Shield>().Any()))
                 yield return $"{design.Id} : pas de déflecteur au {Stations.CardinalName(side).ToLowerInvariant()}";
     }
 

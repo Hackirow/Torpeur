@@ -37,7 +37,7 @@ public static class Infiltration
     };
 
     /// <summary>En infiltration, les senseurs sont servis avant tout le reste ; les autres usages gardent l'ordre de la doctrine.</summary>
-    public static int Priority(ModuleState module, int doctrineRank) =>
+    public static int Priority(ComponentState module, int doctrineRank) =>
         doctrineRank != int.MaxValue && module.Def.EffectsOf<Sensor>().Any() ? -1 : doctrineRank;
 
     /// <summary>Énergie minimale vue sur la cible : 4 au repos (<see cref="Detection.RestingEnergy"/>), 2 réduite, 1 silencieuse.</summary>

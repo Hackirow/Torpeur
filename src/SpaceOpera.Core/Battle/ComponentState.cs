@@ -8,9 +8,9 @@ using SpaceOpera.Core.Definitions;
 /// fonctionne plus (Atelier) ; détruit quand toutes ses cases sont touchées ou qu'il a explosé (chantier). Plein ou rien :
 /// ni les cases perdues dans la redondance ni l'équipage manquant ne réduisent le rendement (Retenu CODE, remplace P7).
 /// </summary>
-public sealed class ModuleState
+public sealed class ComponentState
 {
-    public required ModuleDef Def { get; init; }
+    public required ComponentDef Def { get; init; }
     public required Sector Sector { get; init; }
     public Mount? Mount { get; init; }
     /// <summary>Arme portée par le module, s'il en porte une.</summary>
@@ -51,23 +51,23 @@ public sealed class ModuleState
     /// <summary>Rendement en % : 100 si le module est nominal, 0 sinon (n° 1056, plein ou rien).</summary>
     public int EfficiencyPercent => Def.Volume > 0 && Functional ? 100 : 0;
 
-    public ModuleState Clone() => (ModuleState)MemberwiseClone();
+    public ComponentState Clone() => (ComponentState)MemberwiseClone();
 
     /// <summary>Instancie les modules d'un plan : un état par exemplaire, dans l'ordre des secteurs puis des placements.</summary>
-    public static ModuleState[] FromDesign(ShipDesign design, Func<string, ModuleDef> lookup, Func<string, WeaponDef>? weapons = null, Func<string, MissileDef>? missiles = null)
+    public static ComponentState[] FromDesign(ShipDesign design, Func<string, ComponentDef> lookup, Func<string, WeaponDef>? weapons = null, Func<string, MissileDef>? missiles = null)
     {
-        var list = new List<ModuleState>();
+        var list = new List<ComponentState>();
         foreach (var (sector, layout) in design.Sectors.OrderBy(kv => kv.Key))
-            foreach (var placement in layout.Modules)
+            foreach (var placement in layout.Components)
             {
-                var def = lookup(placement.ModuleId);
+                var def = lookup(placement.ComponentId);
                 int stock = def.EffectsOf<Storage>().Sum(s => s.Capacity);
                 var weapon = weapons is null ? null : def.EffectsOf<WeaponMount>().Select(w => weapons(w.WeaponId)).FirstOrDefault();
                 var missile = weapon?.MissileId is { } mid && missiles is not null ? missiles(mid) : null;
                 // Une arme de station sans montage prend celui de son côté (n° 687).
                 var mount = placement.Mount ?? (design.IsStation && def.EffectsOf<WeaponMount>().Any() ? Stations.MountOf(sector) : null);
                 for (int i = 0; i < placement.Count; i++)
-                    list.Add(new ModuleState
+                    list.Add(new ComponentState
                     {
                         Def = def, Sector = sector, Mount = mount, Weapon = weapon, Missile = missile,
                         CellsAlive = def.Volume, CrewPresent = def.Crew, Stock = stock,

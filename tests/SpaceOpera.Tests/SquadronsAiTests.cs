@@ -22,7 +22,7 @@ public class SquadronsAiTests
         Assert.Equal(EnergyUse.Shields, d.EnergyPriority[0]);
         Assert.Equal(20, d.RiskAcceptedPercent);
         Assert.Equal(Posture.Cautious, d.Posture);
-        Assert.Same(Doctrine.Standard, new Catalog { Modules = TestData.Catalog.Modules, Designs = TestData.Catalog.Designs }.Doctrine("standard"));
+        Assert.Same(Doctrine.Standard, new Catalog { Components = TestData.Catalog.Components, Designs = TestData.Catalog.Designs }.Doctrine("standard"));
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public class SquadronsAiTests
     {
         var ship = Ship(0, "escort.ref1", 0, Vec2.Zero);
         Assert.Equal(0, CommandPenalty.PercentOf(ship));
-        foreach (var bridge in ship.Modules.Where(m => m.Def.EffectsOf<Command>().Any())) bridge.CellsAlive = 0;
+        foreach (var bridge in ship.Components.Where(m => m.Def.EffectsOf<Command>().Any())) bridge.CellsAlive = 0;
         Assert.True(CommandPenalty.CrewAboard(ship) > 4 * 7);
         Assert.Equal(CommandPenalty.Cap, CommandPenalty.PercentOf(ship));
     }
@@ -42,7 +42,7 @@ public class SquadronsAiTests
         int capacity = CommandPenalty.CrewCapacity(ship);
         int crew = CommandPenalty.CrewAboard(ship);
         // Ajoute 5 membres d'équipage au-delà de la capacité : deux tranches entamées, 10 %.
-        var extra = ship.Modules.First(m => m.Def.Crew > 0);
+        var extra = ship.Components.First(m => m.Def.Crew > 0);
         extra.CrewPresent += capacity - crew + 5;
         Assert.Equal(10, CommandPenalty.PercentOf(ship));
     }
@@ -71,10 +71,10 @@ public class SquadronsAiTests
     [Fact]
     public void Energy_priority_follows_the_doctrine_order()
     {
-        var shield = TestData.Catalog.Modules.Values.First(m => m.EffectsOf<Shield>().Any());
-        var thruster = TestData.Catalog.Modules.Values.First(m => m.EffectsOf<Thrust>().Any());
-        var s = new ModuleState { Def = shield, Sector = Sector.Port };
-        var t = new ModuleState { Def = thruster, Sector = Sector.Stern };
+        var shield = TestData.Catalog.Components.Values.First(m => m.EffectsOf<Shield>().Any());
+        var thruster = TestData.Catalog.Components.Values.First(m => m.EffectsOf<Thrust>().Any());
+        var s = new ComponentState { Def = shield, Sector = Sector.Port };
+        var t = new ComponentState { Def = thruster, Sector = Sector.Stern };
         EnergyUse[] shieldsFirst = [EnergyUse.Shields, EnergyUse.Thrust];
         Assert.True(Energy.Priority(s, Sector.Port, shieldsFirst) < Energy.Priority(t, Sector.Port, shieldsFirst));
         Assert.True(Energy.Priority(s, Sector.Port) > Energy.Priority(t, Sector.Port));

@@ -43,7 +43,7 @@ public class EnergyDetectionTests
     public void Losing_the_reactor_cuts_everything_and_is_journaled()
     {
         var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<EnergyProduction>().Any())) m.CellsAlive = 0;
+        foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<EnergyProduction>().Any())) m.CellsAlive = 0;
         var journal = new BattleJournal();
         new BattleRules().Step(State(ship), [new SetThrust(ship.Id, 1, 0)], journal);
         Assert.Equal(0, ship.EnergyProduced);
@@ -75,13 +75,13 @@ public class EnergyDetectionTests
         var speed = ship.Velocity;
         Assert.True(speed.X > 0);
 
-        foreach (var tank in ship.Modules.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Fuel))) tank.Stock = 0;
+        foreach (var tank in ship.Components.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Fuel))) tank.Stock = 0;
         var journal = new BattleJournal();
         rules.Step(state, [new SetThrust(ship.Id, 1, 0)], journal);
         Assert.True(ship.GeneratorDry);
         Assert.Equal(0, ship.EnergyProduced);
         Assert.Equal(0, ship.Thrust);
-        Assert.DoesNotContain(ship.Modules, m => m.Powered && m.Def.EnergyDemand > 0);
+        Assert.DoesNotContain(ship.Components, m => m.Powered && m.Def.EnergyDemand > 0);
         Assert.Equal(speed, ship.Velocity);
         Assert.Single(journal.Events, e => e.Type == "GeneratorDry");
 
@@ -103,17 +103,17 @@ public class EnergyDetectionTests
     public void Propulsion_is_served_before_sensors()
     {
         var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        var sensor = ship.Modules.First(m => m.Def.EffectsOf<Sensor>().Any());
-        var thruster = ship.Modules.First(m => m.Def.EffectsOf<Thrust>().Any());
+        var sensor = ship.Components.First(m => m.Def.EffectsOf<Sensor>().Any());
+        var thruster = ship.Components.First(m => m.Def.EffectsOf<Thrust>().Any());
         Assert.True(Energy.Priority(thruster, Sector.Port) < Energy.Priority(sensor, Sector.Port));
     }
 
     [Fact]
     public void Weapons_of_the_other_flank_are_not_served()
     {
-        var weapon = new ModuleState
+        var weapon = new ComponentState
         {
-            Def = TestData.Catalog.Module("heavycannon.mk1"), Sector = Sector.Starboard, Mount = Mount.Flank,
+            Def = TestData.Catalog.Component("heavycannon.mk1"), Sector = Sector.Starboard, Mount = Mount.Flank,
             CellsAlive = 2, CrewPresent = 3,
         };
         Assert.Equal(int.MaxValue, Energy.Priority(weapon, Sector.Port));
@@ -184,7 +184,7 @@ public class EnergyDetectionTests
         var b = Ship(1, "escort.ref1", 1, new Vec2(1000, 0));
         new BattleRules().Step(State(a, b), [], new BattleJournal());
         double withJammers = Detection.Ratio(a, b);
-        foreach (var m in b.Modules.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
+        foreach (var m in b.Components.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
         Assert.True(Detection.Ratio(a, b) > withJammers);
     }
 
@@ -196,9 +196,9 @@ public class EnergyDetectionTests
         var state = State(a, b);
         new BattleRules().Step(state, [], new BattleJournal());
         var clone = state.Clone();
-        clone.Ships[0].Modules[0].CellsAlive = 0;
+        clone.Ships[0].Components[0].CellsAlive = 0;
         clone.ContactsOf(a.Side).Find(1)!.Level = ContactLevel.None;
-        Assert.NotEqual(0, state.Ships[0].Modules[0].CellsAlive);
+        Assert.NotEqual(0, state.Ships[0].Components[0].CellsAlive);
         Assert.Equal(ContactLevel.Identified, state.ContactsOf(a.Side).Find(1)!.Level);
     }
 }
