@@ -8,7 +8,7 @@ public static class CatalogLoader
 {
     public static Catalog LoadFromDirectory(string directory)
     {
-        var modules = new Dictionary<string, ModuleDef>(LoadModules(File.ReadAllText(Path.Combine(directory, "modules.json"))), StringComparer.Ordinal);
+        var modules = new Dictionary<string, ComponentDef>(LoadComponents(File.ReadAllText(Path.Combine(directory, "components.json"))), StringComparer.Ordinal);
         var designs = LoadDesigns(File.ReadAllText(Path.Combine(directory, "designs.json")));
         string weaponsPath = Path.Combine(directory, "weapons.json");
         var weapons = new Dictionary<string, WeaponDef>(
@@ -26,7 +26,7 @@ public static class CatalogLoader
             : new SortedDictionary<string, CompiledModel>(StringComparer.Ordinal);
         var catalog = new Catalog
         {
-            Modules = modules, Designs = designs, Weapons = weapons,
+            Components = modules, Designs = designs, Weapons = weapons,
             Missiles = File.Exists(missilesPath) ? LoadMissiles(File.ReadAllText(missilesPath)) : new Dictionary<string, MissileDef>(),
             Parasites = File.Exists(parasitesPath) ? LoadParasites(File.ReadAllText(parasitesPath)) : new Dictionary<string, ParasiteDef>(),
             Doctrines = File.Exists(doctrinesPath) ? LoadDoctrines(File.ReadAllText(doctrinesPath)) : new Dictionary<string, Doctrine>(),
@@ -45,13 +45,13 @@ public static class CatalogLoader
         return catalog;
     }
 
-    public static IReadOnlyDictionary<string, ModuleDef> LoadModules(string json)
+    public static IReadOnlyDictionary<string, ComponentDef> LoadComponents(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        var result = new Dictionary<string, ModuleDef>(StringComparer.Ordinal);
-        foreach (var m in doc.RootElement.GetProperty("modules").EnumerateArray())
+        var result = new Dictionary<string, ComponentDef>(StringComparer.Ordinal);
+        foreach (var m in doc.RootElement.GetProperty("components").EnumerateArray())
         {
-            var def = new ModuleDef(
+            var def = new ComponentDef(
                 Id: m.GetProperty("id").GetString()!,
                 Volume: m.GetProperty("volume").GetInt32(),
                 Mass: m.GetProperty("mass").GetDouble(),
@@ -60,8 +60,8 @@ public static class CatalogLoader
                 Volatile: m.TryGetProperty("volatile", out var v) && v.GetBoolean(),
                 Effects: m.GetProperty("effects").EnumerateArray().Select(ReadEffect).ToList(),
                 // Redondance (n° 1053, 1058) : cases, 0 sauf mention tant que le coût de la protection n'est pas fixé.
-                Redundancy: m.TryGetProperty("redundancy", out var r) ? r.GetInt32() : ModuleDef.RedundancyOf(m.GetProperty("volume").GetInt32()));
-            if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Module en double : {def.Id}"]);
+                Redundancy: m.TryGetProperty("redundancy", out var r) ? r.GetInt32() : ComponentDef.RedundancyOf(m.GetProperty("volume").GetInt32()));
+            if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Composant en double : {def.Id}"]);
         }
         return result;
     }
@@ -336,7 +336,7 @@ public static class CatalogLoader
     /// par le catalogue de niveau 1 est une erreur.
     /// </summary>
     public static SortedDictionary<string, CompiledModel> CompileModels(IReadOnlyList<ModuleModel> models, Core.Design.ModuleFamilies families,
-        Dictionary<string, ModuleDef> modules, Dictionary<string, WeaponDef> weapons)
+        Dictionary<string, ComponentDef> modules, Dictionary<string, WeaponDef> weapons)
     {
         var errors = new List<string>();
         var result = new SortedDictionary<string, CompiledModel>(StringComparer.Ordinal);
@@ -347,7 +347,7 @@ public static class CatalogLoader
             try
             {
                 var compiled = ModuleCompiler.Compile(model, family);
-                if (!modules.TryAdd(model.Id, compiled.Module)) { errors.Add($"Module en double : {model.Id}"); continue; }
+                if (!modules.TryAdd(model.Id, compiled.Component)) { errors.Add($"Composant en double : {model.Id}"); continue; }
                 if (compiled.Weapon is { } w && !weapons.TryAdd(w.Id, w)) { errors.Add($"Arme en double : {w.Id}"); continue; }
                 result[model.Id] = compiled;
             }
@@ -406,8 +406,8 @@ public static class CatalogLoader
                 // Une station nomme ses secteurs north, east, south, west (n° 687) ; une arme sans montage prend celui de son côté.
                 var cardinal = Stations.FromCardinal(s.Name);
                 var sector = cardinal ?? Enum.Parse<Sector>(s.Name, ignoreCase: true);
-                var placements = s.Value.GetProperty("modules").EnumerateArray().Select(p => new ModulePlacement(
-                    p.GetProperty("module").GetString()!,
+                var placements = s.Value.GetProperty("components").EnumerateArray().Select(p => new ComponentPlacement(
+                    p.GetProperty("component").GetString()!,
                     p.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
                     p.TryGetProperty("mount", out var mo) ? Enum.Parse<Mount>(mo.GetString()!) : null)).ToList();
                 sectors[sector] = new SectorLayout(
@@ -426,7 +426,7 @@ public static class CatalogLoader
         return result;
     }
 
-    private static ModuleEffect ReadEffect(JsonElement e)
+    private static ComponentEffect ReadEffect(JsonElement e)
     {
         int Int(string name, int fallback = 0) => e.TryGetProperty(name, out var p) ? p.GetInt32() : fallback;
         double Dbl(string name) => e.GetProperty(name).GetDouble();

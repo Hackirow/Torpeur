@@ -1,9 +1,9 @@
 namespace SpaceOpera.Core.Definitions;
 
 /// <summary>Placement d'un module dans un secteur. <see cref="Mount"/> n'a de sens que pour une arme.</summary>
-public sealed record ModulePlacement(string ModuleId, int Count = 1, Mount? Mount = null);
+public sealed record ComponentPlacement(string ComponentId, int Count = 1, Mount? Mount = null);
 
-public sealed record SectorLayout(int Cells, int Armor, IReadOnlyList<ModulePlacement> Modules);
+public sealed record SectorLayout(int Cells, int Armor, IReadOnlyList<ComponentPlacement> Components);
 
 /// <summary>
 /// Un modèle ne stocke que les choix de conception ; le reste est calculé (n° 78).

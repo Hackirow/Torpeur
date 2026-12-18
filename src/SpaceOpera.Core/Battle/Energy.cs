@@ -24,18 +24,18 @@ public static class Energy
 
     /// <summary>Condensat disponible dans les réservoirs en service.</summary>
     public static int FuelOf(ShipState ship) =>
-        ship.Modules.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Fuel)).Sum(m => m.Stock);
+        ship.Components.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Fuel)).Sum(m => m.Stock);
 
     /// <summary>Rang de priorité d'un module ; plus petit = servi d'abord.</summary>
-    public static int Priority(ModuleState module, Sector engagedFlank) =>
+    public static int Priority(ComponentState module, Sector engagedFlank) =>
         Priority(module, engagedFlank, Doctrine.DefaultEnergyPriority);
 
     /// <summary>Rang selon l'ordre de la doctrine ; un usage absent de l'ordre passe après tous les autres.</summary>
-    public static int Priority(ModuleState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order) =>
+    public static int Priority(ComponentState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order) =>
         Priority(module, engagedFlank, order, allSides: false);
 
     /// <summary><paramref name="allSides"/> : une station n'a pas de flanc engagé et sert les armes de tous ses côtés (Retenu CODE).</summary>
-    public static int Priority(ModuleState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order, bool allSides)
+    public static int Priority(ComponentState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order, bool allSides)
     {
         int Rank(EnergyUse use)
         {
@@ -61,8 +61,8 @@ public static class Energy
     {
         foreach (var ship in ships)
         {
-            if (ship.Modules.Length == 0) continue;
-            int produced = ship.Modules.Sum(m => m.Def.EffectsOf<EnergyProduction>().Sum(e => e.Amount) * m.EfficiencyPercent / 100)
+            if (ship.Components.Length == 0) continue;
+            int produced = ship.Components.Sum(m => m.Def.EffectsOf<EnergyProduction>().Sum(e => e.Amount) * m.EfficiencyPercent / 100)
                 * Infiltration.GeneratorPercent(ship.Emission) / 100;
             if (produced > 0)
             {
@@ -86,8 +86,8 @@ public static class Energy
             bool thrusting = !silent && orders.TryGetValue(ship.Id, out var order) && order.Throttle > 0;
             int available = produced, spent = 0;
 
-            foreach (var module in ship.Modules) module.Powered = false;
-            var demanding = ship.Modules
+            foreach (var module in ship.Components) module.Powered = false;
+            var demanding = ship.Components
                 .Select((m, index) => (m, index))
                 .Where(x => x.m.Functional && x.m.Def.EnergyDemand > 0)
                 .Where(x => thrusting || !x.m.Def.EffectsOf<Thrust>().Any())
@@ -119,12 +119,12 @@ public static class Energy
                 }
             }
             // Modules sans demande (réacteur, soutes, coque) : toujours actifs s'ils sont vivants.
-            foreach (var module in ship.Modules)
+            foreach (var module in ship.Components)
                 if (module.Functional && module.Def.EnergyDemand == 0) module.Powered = true;
 
             ship.EnergyProduced = produced;
             ship.EnergySpent = spent;
-            ship.Thrust = ship.Modules.Where(m => m.Powered)
+            ship.Thrust = ship.Components.Where(m => m.Powered)
                 .Sum(m => (double)m.Def.EffectsOf<Thrust>().Sum(t => t.Amount) * m.EfficiencyPercent / 100)
                 * Infiltration.ThrustPercent(ship.Emission) / 100;
             journal.Add(state.Impulse, "Energy", "EnergyBalance", ship.Id.Value, -1, null, produced, spent, available);

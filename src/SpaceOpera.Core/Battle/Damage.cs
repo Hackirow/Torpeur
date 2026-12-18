@@ -96,11 +96,11 @@ public static class Damage
         }
 
         int pick = rng.NextBelow(live);
-        ModuleState? module = null;
+        ComponentState? module = null;
         int moduleIndex = -1;
-        for (int i = 0; i < target.Modules.Length; i++)
+        for (int i = 0; i < target.Components.Length; i++)
         {
-            var m = target.Modules[i];
+            var m = target.Components[i];
             if (m.Sector != sector || m.CellsAlive == 0) continue;
             if (pick < m.CellsAlive) { module = m; moduleIndex = i; break; }
             pick -= m.CellsAlive;
@@ -118,12 +118,12 @@ public static class Damage
 
         // Au-delà de la redondance, le module passe endommagé et ne fonctionne plus (n° 1054, 1056).
         if (wasFunctional && !module.Functional && module.CellsAlive > 0)
-            journal.Add(state.Impulse, "Damage", "ModuleDamaged", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
+            journal.Add(state.Impulse, "Damage", "ComponentDamaged", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
         if (!module.Functional && module.Def.Effects.OfType<Shield>().Any())
             target.SetShield(sector, Math.Min(target.ShieldOf(sector), target.ShieldCapacity(sector)));
         if (module.CellsAlive > 0) { CheckCore(state, target, sector, journal, cellEvent); return; }
 
-        journal.Add(state.Impulse, "Damage", "ModuleDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
+        journal.Add(state.Impulse, "Damage", "ComponentDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
         if (module.Def.Volatile && chain < MaxChain) Explode(state, target, module, moduleIndex, ref rng, journal, cellEvent, chain);
         CheckCore(state, target, sector, journal, cellEvent);
     }
@@ -131,7 +131,7 @@ public static class Damage
     /// <summary>Un module volatil qui passe détruit explose s'il contient quelque chose (n° 1055, remplace la probabilité
     /// stock ÷ capacité de P6) et inflige à son secteur, sans bouclier ni armure, 2 dégâts par emplacement plein, au prorata
     /// du remplissage (Retenu CODE). La règle ne dépend pas de l'échelle des unités de stock (rapport TEST n° 11).</summary>
-    private static void Explode(BattleState state, ShipState target, ModuleState module, int moduleIndex, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
+    private static void Explode(BattleState state, ShipState target, ComponentState module, int moduleIndex, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
     {
         int capacity = module.Def.EffectsOf<Storage>().Sum(s => s.Capacity);
         if (capacity == 0 || module.Stock == 0) return;
@@ -152,7 +152,7 @@ public static class Damage
             target.Status = ShipStatus.Destroyed;
             journal.Add(state.Impulse, "Damage", "ShipDestroyed", -1, target.Id.Value, cause);
         }
-        else if (!target.Modules.Any(m => !m.Destroyed && m.Def.EffectsOf<EnergyProduction>().Any()))
+        else if (!target.Components.Any(m => !m.Destroyed && m.Def.EffectsOf<EnergyProduction>().Any()))
         {
             target.Status = ShipStatus.Wreck;
             journal.Add(state.Impulse, "Damage", "ShipWrecked", -1, target.Id.Value, cause);
@@ -160,5 +160,5 @@ public static class Damage
     }
 
     public static int LiveCells(ShipState ship, Sector sector) =>
-        ship.Modules.Where(m => m.Sector == sector).Sum(m => m.CellsAlive);
+        ship.Components.Where(m => m.Sector == sector).Sum(m => m.CellsAlive);
 }

@@ -42,17 +42,17 @@ public static class Autonomy
     public static AutonomyLine Of(Catalog catalog, string designId)
     {
         var ship = ShipBuilder.Create(catalog, 0, 0, 0, designId, Vec2.Zero, 0);
-        int Stock(StockKind kind) => ship.Modules.Sum(m => m.Def.EffectsOf<Storage>().Where(e => e.Kind == kind).Sum(e => e.Capacity));
+        int Stock(StockKind kind) => ship.Components.Sum(m => m.Def.EffectsOf<Storage>().Where(e => e.Kind == kind).Sum(e => e.Capacity));
         int ammo = Stock(StockKind.Ammo), ordnance = Stock(StockKind.Ordnance), fuel = Stock(StockKind.Fuel);
 
         // Canons : munitions par impulse de feu continu, toutes pièces servies.
-        double shells = ship.Modules.Where(m => m.Weapon is not null && m.Missile is null)
+        double shells = ship.Components.Where(m => m.Weapon is not null && m.Missile is null)
             .Sum(m => (double)m.Weapon!.ShotsPerImpulse / (1 + m.Weapon.ImpulsesBetweenSalvos) * m.Weapon.AmmoPerShot);
         // Lanceurs : une salve = un missile par lanceur.
-        int salvo = ship.Modules.Where(m => m.Missile is not null).Sum(m => m.Missile!.Ordnance * m.Weapon!.ShotsPerImpulse);
+        int salvo = ship.Components.Where(m => m.Missile is not null).Sum(m => m.Missile!.Ordnance * m.Weapon!.ShotsPerImpulse);
         // Parasites : une sortie complète = tout le groupe embarqué.
         int sortie = ship.Hangar.Sum(h => h.Def.FuelPerSortie * h.Def.BaySlots * h.Ready);
-        double burn = FuelPerStep(ship.Modules.Sum(m => m.Def.EffectsOf<EnergyProduction>().Sum(e => e.Amount)));
+        double burn = FuelPerStep(ship.Components.Sum(m => m.Def.EffectsOf<EnergyProduction>().Sum(e => e.Amount)));
 
         return new AutonomyLine(designId, ship.Design.Hull, ammo, ordnance, fuel,
             shells > 0 ? ammo / shells : null,

@@ -58,7 +58,7 @@ public class DesignStatsTests
         var thinned = cruiser with
         {
             Sectors = cruiser.Sectors.ToDictionary(kv => kv.Key, kv => kv.Key == Core.Definitions.Sector.Stern
-                ? kv.Value with { Modules = [.. stern.Modules.Where(p => p.ModuleId != "reactor.mk1")] } : kv.Value),
+                ? kv.Value with { Components = [.. stern.Components.Where(p => p.ComponentId != "reactor.mk1")] } : kv.Value),
         };
         Assert.Contains("réacteurs", Redundancy.Shortfalls(thinned, TestData.Catalog));
     }

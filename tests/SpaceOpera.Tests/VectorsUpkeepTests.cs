@@ -26,13 +26,13 @@ public class VectorsUpkeepTests
     {
         // n° 911, 917, 918, 1027 : plus de conduite de tir ; chaque lanceur suit 2 missiles en vol, tant qu'il est alimenté et fonctionnel.
         var cruiser = Ship(0, "cruiser.ref1", 0, Vec2.Zero);
-        int launchers = cruiser.Modules.Count(m => m.Weapon?.Family == WeaponFamily.Launcher);
+        int launchers = cruiser.Components.Count(m => m.Weapon?.Family == WeaponFamily.Launcher);
         Assert.True(launchers > 0);
-        foreach (var m in cruiser.Modules) m.Powered = true;
+        foreach (var m in cruiser.Components) m.Powered = true;
         Assert.Equal(2 * launchers, Launch.GuidanceCapacity(cruiser));
-        cruiser.Modules.First(m => m.Weapon?.Family == WeaponFamily.Launcher).CellsAlive = 0;
+        cruiser.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher).CellsAlive = 0;
         Assert.Equal(2 * (launchers - 1), Launch.GuidanceCapacity(cruiser));
-        Assert.DoesNotContain(TestData.Catalog.Modules.Keys, id => id.StartsWith("firecontrol", StringComparison.Ordinal));
+        Assert.DoesNotContain(TestData.Catalog.Components.Keys, id => id.StartsWith("firecontrol", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class VectorsUpkeepTests
         // n° 723 : le lanceur consomme l'ordonnance seule, le canon les munitions ; vider les munitions n'arrête pas les missiles.
         static void Empty(ShipState ship, StockKind kind)
         {
-            foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind))) m.Stock = 0;
+            foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind))) m.Stock = 0;
         }
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
@@ -138,8 +138,8 @@ public class VectorsUpkeepTests
         var state = new BattleState { Seed = 1, Ships = [carrier] };
         var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, ParasiteMission.Protect)]);
         int launched = journal.Events.Where(e => e.Type == "ParasitesLaunched").Sum(e => (int)e.Values[1]);
-        int bays = carrier.Modules.Count(m => m.Def.EffectsOf<Bay>().Any());
-        int towers = carrier.Modules.Count(m => m.Def.EffectsOf<FlightControl>().Any());
+        int bays = carrier.Components.Count(m => m.Def.EffectsOf<Bay>().Any());
+        int towers = carrier.Components.Count(m => m.Def.EffectsOf<FlightControl>().Any());
         Assert.Equal(Math.Min(bays * Bay.DefaultThroughput, towers * 2), Launch.SortieCeiling(carrier));
         Assert.Equal(Launch.SortieCeiling(carrier), launched);
     }
@@ -148,7 +148,7 @@ public class VectorsUpkeepTests
     public void Without_a_served_tower_nothing_sorties()
     {
         var carrier = Ship(0, "carrier.ref1", 0, Vec2.Zero);
-        foreach (var tower in carrier.Modules.Where(m => m.Def.EffectsOf<FlightControl>().Any())) tower.CellsAlive = 0;
+        foreach (var tower in carrier.Components.Where(m => m.Def.EffectsOf<FlightControl>().Any())) tower.CellsAlive = 0;
         var state = new BattleState { Seed = 1, Ships = [carrier] };
         var journal = Run(state, 1, _ => [new LaunchParasites(carrier.Id, "fighter.mk1", 100, ParasiteMission.Protect)]);
         Assert.DoesNotContain(journal.Events, e => e.Type == "ParasitesLaunched");
@@ -160,14 +160,14 @@ public class VectorsUpkeepTests
     {
         var ship = Ship(0, "escort.ref1", 0, Vec2.Zero);
         ship.ShieldPort = 0;
-        var damaged = ship.Modules.First(m => m.Sector == Sector.Bow);
+        var damaged = ship.Components.First(m => m.Sector == Sector.Bow);
         damaged.CellsAlive--;
         ship.DestroyedCells[Sector.Bow] = 1;
         var state = new BattleState { Seed = 1, Ships = [ship] };
         var journal = Run(state, 3);
         Assert.True(ship.ShieldPort > 0);
         Assert.True(ship.ShieldPort <= ship.ShieldCapacity(Sector.Port));
-        if (ship.Modules.Any(m => m.Def.EffectsOf<DamageControl>().Any()))
+        if (ship.Components.Any(m => m.Def.EffectsOf<DamageControl>().Any()))
         {
             Assert.Contains(journal.Events, e => e.Type == "CellRepaired");
             Assert.Equal(0, ship.DestroyedCells[Sector.Bow]);
@@ -188,7 +188,7 @@ public class VectorsUpkeepTests
 
         var a2 = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var d2 = Ship(1, "patrol.ref2", 1, new Vec2(1_000_000, 0));
-        foreach (var m in d2.Modules.Where(m => m.Weapon is not null)) m.CellsAlive = 0;
+        foreach (var m in d2.Components.Where(m => m.Weapon is not null)) m.CellsAlive = 0;
         outcome = rules.Step(new BattleState { Seed = 1, Ships = [a2, d2], Defender = d2.Side }, [], new BattleJournal());
         Assert.Equal(a2.Side, outcome!.Winner);
         Assert.Equal("DefenderEliminated", outcome.Reason);

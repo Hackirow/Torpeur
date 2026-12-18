@@ -5,7 +5,7 @@ using SpaceOpera.Core.Definitions;
 /// <summary>Ensemble des définitions chargées et validées.</summary>
 public sealed class Catalog
 {
-    public required IReadOnlyDictionary<string, ModuleDef> Modules { get; init; }
+    public required IReadOnlyDictionary<string, ComponentDef> Components { get; init; }
     public required IReadOnlyDictionary<string, ShipDesign> Designs { get; init; }
     public IReadOnlyDictionary<string, WeaponDef> Weapons { get; init; } = new Dictionary<string, WeaponDef>();
     public IReadOnlyDictionary<string, MissileDef> Missiles { get; init; } = new Dictionary<string, MissileDef>();
@@ -19,7 +19,7 @@ public sealed class Catalog
     public IReadOnlyDictionary<string, GlossaryTerm> Glossary { get; init; } = new Dictionary<string, GlossaryTerm>();
     /// <summary>Familles de modules revues, pour les IHM de consultation et de conception (onglet « Modules navals »).</summary>
     public Core.Design.ModuleFamilies ModuleFamilies { get; init; } = Core.Design.ModuleFamilies.Empty;
-    /// <summary>Modèles homologués compilés depuis les familles revues (module-models.json), déjà versés dans <see cref="Modules"/>.</summary>
+    /// <summary>Modèles homologués compilés depuis les familles revues (module-models.json), déjà versés dans <see cref="Components"/>.</summary>
     public IReadOnlyDictionary<string, CompiledModel> ModuleModels { get; init; } = new SortedDictionary<string, CompiledModel>(StringComparer.Ordinal);
 
     /// <summary>Définition d'une clé, ou null si le glossaire ne l'a pas.</summary>
@@ -31,8 +31,8 @@ public sealed class Catalog
     public ScenarioDef Scenario(string id) =>
         Scenarios.TryGetValue(id, out var s) ? s : throw new KeyNotFoundException($"Scénario inconnu : {id}");
 
-    public ModuleDef Module(string id) =>
-        Modules.TryGetValue(id, out var m) ? m : throw new KeyNotFoundException($"Module inconnu : {id}");
+    public ComponentDef Component(string id) =>
+        Components.TryGetValue(id, out var m) ? m : throw new KeyNotFoundException($"Composant inconnu : {id}");
 
     public WeaponDef Weapon(string id) =>
         Weapons.TryGetValue(id, out var w) ? w : throw new KeyNotFoundException($"Arme inconnue : {id}");

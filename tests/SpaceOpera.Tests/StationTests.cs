@@ -37,15 +37,15 @@ public class StationTests
     {
         const string json = """
         { "designs": [ { "id": "s", "hull": "Station", "station": "Bastion", "sectors": {
-            "north": { "cells": 3, "modules": [ { "module": "deflector.mk1" }, { "module": "ray.mk1" } ] },
-            "east":  { "cells": 2, "modules": [ { "module": "deflector.mk1" }, { "module": "satcannon.mk1" } ] },
-            "south": { "cells": 2, "modules": [ { "module": "deflector.mk1" }, { "module": "launcher.mk1" } ] },
-            "west":  { "cells": 1, "modules": [ { "module": "deflector.mk1" } ] },
-            "core":  { "cells": 2, "modules": [ { "module": "reactor.mk1" } ] } } } ] }
+            "north": { "cells": 3, "components": [ { "component": "deflector.mk1" }, { "component": "ray.mk1" } ] },
+            "east":  { "cells": 2, "components": [ { "component": "deflector.mk1" }, { "component": "satcannon.mk1" } ] },
+            "south": { "cells": 2, "components": [ { "component": "deflector.mk1" }, { "component": "launcher.mk1" } ] },
+            "west":  { "cells": 1, "components": [ { "component": "deflector.mk1" } ] },
+            "core":  { "cells": 2, "components": [ { "component": "reactor.mk1" } ] } } } ] }
         """;
         var design = CatalogLoader.LoadDesigns(json)["s"];
         Assert.Equal([Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port, Sector.Core], design.Sectors.Keys);
-        var modules = ModuleState.FromDesign(design, TestData.Catalog.Module, TestData.Catalog.Weapon);
+        var modules = ComponentState.FromDesign(design, TestData.Catalog.Component, TestData.Catalog.Weapon);
         Assert.Equal(Mount.Chase, modules.Single(m => m.Def.Id == "ray.mk1").Mount);
         Assert.Equal(Mount.Flank, modules.Single(m => m.Def.Id == "satcannon.mk1").Mount);
         Assert.Equal(Mount.Retreat, modules.Single(m => m.Def.Id == "launcher.mk1").Mount);
@@ -58,7 +58,7 @@ public class StationTests
         var bastion = TestData.Catalog.Designs["bastion.ref1"];
         var sectors = bastion.Sectors.ToDictionary(kv => kv.Key, kv => kv.Value);
         var west = sectors[Sector.Port];
-        sectors[Sector.Port] = west with { Modules = [.. west.Modules.Where(p => p.ModuleId != "deflector.mk1"), new ModulePlacement("thruster.mk1", 2)] };
+        sectors[Sector.Port] = west with { Components = [.. west.Components.Where(p => p.ComponentId != "deflector.mk1"), new ComponentPlacement("thruster.mk1", 2)] };
         var broken = bastion with { Sectors = sectors, Station = null };
         var errors = DesignValidator.ValidateStation(broken, TestData.Catalog).ToList();
         Assert.Contains(errors, e => e.Contains("sans classe", StringComparison.Ordinal));
@@ -104,7 +104,7 @@ public class StationTests
         Assert.Equal(fort.ShieldCapacity(Sector.Port), fort.ShieldPort);
 
         int drained = fort.ShieldBow;
-        foreach (var m in fort.Modules) m.Powered = true;
+        foreach (var m in fort.Components) m.Powered = true;
         Upkeep.Apply(state, journal);
         Assert.True(fort.ShieldBow > drained);
     }
@@ -116,7 +116,7 @@ public class StationTests
         var state = new BattleState { Seed = 1, Ships = [bastion] };
         Energy.Apply(state, [bastion], new Dictionary<ShipId, SetThrust>(), new BattleJournal());
         foreach (var sector in new[] { Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port })
-            Assert.All(bastion.Modules.Where(m => m.Sector == sector && m.Weapon is not null), m => Assert.True(m.Powered));
+            Assert.All(bastion.Components.Where(m => m.Sector == sector && m.Weapon is not null), m => Assert.True(m.Powered));
     }
 
     [Fact]

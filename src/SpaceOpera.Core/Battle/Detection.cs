@@ -31,10 +31,10 @@ public static class Detection
     };
 
     public static double SensorStrength(ShipState ship) =>
-        ship.Modules.Where(m => m.Powered).Sum(m => m.Def.EffectsOf<Sensor>().Sum(s => s.Strength) * m.EfficiencyPercent / 100.0);
+        ship.Components.Where(m => m.Powered).Sum(m => m.Def.EffectsOf<Sensor>().Sum(s => s.Strength) * m.EfficiencyPercent / 100.0);
 
     public static double JammerCount(ShipState ship) =>
-        ship.Modules.Where(m => m.Powered && m.Def.EffectsOf<Jammer>().Any()).Sum(m => m.EfficiencyPercent / 100.0);
+        ship.Components.Where(m => m.Powered && m.Def.EffectsOf<Jammer>().Any()).Sum(m => m.EfficiencyPercent / 100.0);
 
     public static double Ratio(ShipState searcher, ShipState target) => Ratio(searcher.Position, SensorStrength(searcher), target);
 

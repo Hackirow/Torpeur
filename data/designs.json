@@ -8,51 +8,51 @@
         "bow": {
           "cells": 3,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "component": "jammer.mk1"
             }
           ]
         },
         "stern": {
           "cells": 7,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "thruster.mk1",
+              "component": "thruster.mk1",
               "count": 2
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Retreat"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "fueltank.mk1"
+              "component": "fueltank.mk1"
             }
           ]
         },
         "port": {
           "cells": 4,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1"
+              "component": "deflector.mk1"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "mount": "Flank"
             }
           ]
@@ -60,16 +60,16 @@
         "starboard": {
           "cells": 4,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1"
+              "component": "deflector.mk1"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "mount": "Flank"
             }
           ]
@@ -77,21 +77,21 @@
         "core": {
           "cells": 7,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1"
+              "component": "ordnance.mk1"
             },
             {
-              "module": "damagecontrol.mk1"
+              "component": "damagecontrol.mk1"
             }
           ]
         }
@@ -104,55 +104,55 @@
         "bow": {
           "cells": 3,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "component": "jammer.mk1"
             }
           ]
         },
         "stern": {
           "cells": 7,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "thruster.mk1",
+              "component": "thruster.mk1",
               "count": 2
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Retreat"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "fueltank.mk1"
+              "component": "fueltank.mk1"
             }
           ]
         },
         "port": {
           "cells": 5,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1"
+              "component": "deflector.mk1"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Flank"
             }
           ]
@@ -160,20 +160,20 @@
         "starboard": {
           "cells": 5,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1"
+              "component": "deflector.mk1"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Flank"
             }
           ]
@@ -181,18 +181,18 @@
         "core": {
           "cells": 5,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "lightbridge.mk1"
+              "component": "lightbridge.mk1"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1"
+              "component": "ordnance.mk1"
             }
           ]
         }
@@ -206,59 +206,59 @@
         "bow": {
           "cells": 5,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "component": "jammer.mk1"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Chase"
             },
             {
-              "module": "lightbridge.mk1"
+              "component": "lightbridge.mk1"
             }
           ]
         },
         "stern": {
           "cells": 8,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "thruster.mk1",
+              "component": "thruster.mk1",
               "count": 3
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Retreat"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             }
           ]
         },
         "port": {
           "cells": 5,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1"
+              "component": "deflector.mk1"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Flank"
             }
           ]
@@ -266,20 +266,20 @@
         "starboard": {
           "cells": 5,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1"
+              "component": "deflector.mk1"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "mount": "Flank"
             }
           ]
@@ -287,31 +287,31 @@
         "core": {
           "cells": 13,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "hyperdrive.light"
+              "component": "hyperdrive.light"
             },
             {
-              "module": "quarters.mk1",
+              "component": "quarters.mk1",
               "count": 2
             },
             {
-              "module": "fueltank.mk1"
+              "component": "fueltank.mk1"
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1"
+              "component": "ordnance.mk1"
             },
             {
-              "module": "galley.mk1"
+              "component": "galley.mk1"
             }
           ]
         }
@@ -325,16 +325,16 @@
         "bow": {
           "cells": 6,
           "armor": 2,
-          "modules": [
+          "components": [
             {
-              "module": "sensors.mk1",
+              "component": "sensors.mk1",
               "count": 2
             },
             {
-              "module": "jammer.mk1"
+              "component": "jammer.mk1"
             },
             {
-              "module": "heavycannon.mk1",
+              "component": "heavycannon.mk1",
               "mount": "Chase"
             }
           ]
@@ -342,47 +342,47 @@
         "stern": {
           "cells": 14,
           "armor": 2,
-          "modules": [
+          "components": [
             {
-              "module": "thruster.mk1",
+              "component": "thruster.mk1",
               "count": 6
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             }
           ]
         },
         "port": {
           "cells": 11,
           "armor": 2,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "count": 2,
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 3,
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Flank"
             }
@@ -391,23 +391,23 @@
         "starboard": {
           "cells": 11,
           "armor": 2,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "count": 2,
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 3,
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Flank"
             }
@@ -416,40 +416,40 @@
         "core": {
           "cells": 23,
           "armor": 2,
-          "modules": [
+          "components": [
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "reactor.mk1",
+              "component": "reactor.mk1",
               "count": 2
             },
             {
-              "module": "hyperdrive.medium"
+              "component": "hyperdrive.medium"
             },
             {
-              "module": "quarters.mk1",
+              "component": "quarters.mk1",
               "count": 4
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1",
+              "component": "ordnance.mk1",
               "count": 2
             },
             {
-              "module": "galley.mk1"
+              "component": "galley.mk1"
             },
             {
-              "module": "kitstore.mk1"
+              "component": "kitstore.mk1"
             },
             {
-              "module": "infirmary.mk1"
+              "component": "infirmary.mk1"
             }
           ]
         }
@@ -466,61 +466,61 @@
         "bow": {
           "cells": 8,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "sensors.mk1",
+              "component": "sensors.mk1",
               "count": 2
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "lightbridge.mk1"
+              "component": "lightbridge.mk1"
             },
             {
-              "module": "tower.mk1"
+              "component": "tower.mk1"
             }
           ]
         },
         "stern": {
           "cells": 16,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "thruster.mk1",
+              "component": "thruster.mk1",
               "count": 8
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             }
           ]
         },
         "port": {
           "cells": 18,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "bay.mk1",
+              "component": "bay.mk1",
               "count": 6
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 4,
               "mount": "Flank"
             }
@@ -529,17 +529,17 @@
         "starboard": {
           "cells": 18,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "bay.mk1",
+              "component": "bay.mk1",
               "count": 6
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 4,
               "mount": "Flank"
             }
@@ -548,47 +548,47 @@
         "core": {
           "cells": 27,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "reactor.mk1",
+              "component": "reactor.mk1",
               "count": 2
             },
             {
-              "module": "hyperdrive.medium"
+              "component": "hyperdrive.medium"
             },
             {
-              "module": "quarters.mk1",
+              "component": "quarters.mk1",
               "count": 5
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             },
             {
-              "module": "magazine.mk1",
+              "component": "magazine.mk1",
               "count": 2
             },
             {
-              "module": "ordnance.mk1"
+              "component": "ordnance.mk1"
             },
             {
-              "module": "galley.mk1",
+              "component": "galley.mk1",
               "count": 2
             },
             {
-              "module": "kitstore.mk1"
+              "component": "kitstore.mk1"
             },
             {
-              "module": "infirmary.mk1"
+              "component": "infirmary.mk1"
             },
             {
-              "module": "damagecontrol.mk1"
+              "component": "damagecontrol.mk1"
             },
             {
-              "module": "tower.mk1"
+              "component": "tower.mk1"
             }
           ]
         }
@@ -607,67 +607,67 @@
         "bow": {
           "cells": 7,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "sensors.mk1",
+              "component": "sensors.mk1",
               "count": 2
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "tower.mk1"
+              "component": "tower.mk1"
             }
           ]
         },
         "stern": {
           "cells": 16,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "thruster.mk1",
+              "component": "thruster.mk1",
               "count": 8
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             }
           ]
         },
         "port": {
           "cells": 18,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "bay.mk1",
+              "component": "bay.mk1",
               "count": 5
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Flank"
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             },
             {
-              "module": "ordnance.mk1",
+              "component": "ordnance.mk1",
               "count": 2
             }
           ]
@@ -675,26 +675,26 @@
         "starboard": {
           "cells": 18,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "bay.mk1",
+              "component": "bay.mk1",
               "count": 5
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Flank"
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             },
             {
-              "module": "magazine.mk1",
+              "component": "magazine.mk1",
               "count": 2
             }
           ]
@@ -702,40 +702,40 @@
         "core": {
           "cells": 24,
           "armor": 1,
-          "modules": [
+          "components": [
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "reactor.mk1",
+              "component": "reactor.mk1",
               "count": 2
             },
             {
-              "module": "hyperdrive.medium"
+              "component": "hyperdrive.medium"
             },
             {
-              "module": "quarters.mk1",
+              "component": "quarters.mk1",
               "count": 5
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "galley.mk1",
+              "component": "galley.mk1",
               "count": 2
             },
             {
-              "module": "infirmary.mk1"
+              "component": "infirmary.mk1"
             },
             {
-              "module": "damagecontrol.mk1"
+              "component": "damagecontrol.mk1"
             },
             {
-              "module": "tower.mk1"
+              "component": "tower.mk1"
             }
           ]
         }
@@ -749,17 +749,17 @@
         "bow": {
           "cells": 10,
           "armor": 3,
-          "modules": [
+          "components": [
             {
-              "module": "sensors.mk1",
+              "component": "sensors.mk1",
               "count": 2
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "heavycannon.mk1",
+              "component": "heavycannon.mk1",
               "count": 2,
               "mount": "Chase"
             }
@@ -768,52 +768,52 @@
         "stern": {
           "cells": 20,
           "armor": 3,
-          "modules": [
+          "components": [
             {
-              "module": "thruster.mk1",
+              "component": "thruster.mk1",
               "count": 12
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 2,
               "mount": "Retreat"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             }
           ]
         },
         "port": {
           "cells": 26,
           "armor": 3,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 4
             },
             {
-              "module": "heavycannon.mk1",
+              "component": "heavycannon.mk1",
               "count": 4,
               "mount": "Flank"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "count": 3,
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 4,
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 4,
               "mount": "Flank"
             }
@@ -822,28 +822,28 @@
         "starboard": {
           "cells": 26,
           "armor": 3,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 4
             },
             {
-              "module": "heavycannon.mk1",
+              "component": "heavycannon.mk1",
               "count": 4,
               "mount": "Flank"
             },
             {
-              "module": "ray.mk1",
+              "component": "ray.mk1",
               "count": 3,
               "mount": "Flank"
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 4,
               "mount": "Flank"
             },
             {
-              "module": "satcannon.mk1",
+              "component": "satcannon.mk1",
               "count": 4,
               "mount": "Flank"
             }
@@ -852,45 +852,45 @@
         "core": {
           "cells": 40,
           "armor": 3,
-          "modules": [
+          "components": [
             {
-              "module": "bridge.mk1",
+              "component": "bridge.mk1",
               "count": 3
             },
             {
-              "module": "reactor.mk1",
+              "component": "reactor.mk1",
               "count": 4
             },
             {
-              "module": "hyperdrive.heavy"
+              "component": "hyperdrive.heavy"
             },
             {
-              "module": "quarters.mk1",
+              "component": "quarters.mk1",
               "count": 5
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 3
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1",
+              "component": "ordnance.mk1",
               "count": 4
             },
             {
-              "module": "galley.mk1",
+              "component": "galley.mk1",
               "count": 2
             },
             {
-              "module": "kitstore.mk1"
+              "component": "kitstore.mk1"
             },
             {
-              "module": "infirmary.mk1"
+              "component": "infirmary.mk1"
             },
             {
-              "module": "damagecontrol.mk1"
+              "component": "damagecontrol.mk1"
             }
           ]
         }
@@ -904,51 +904,51 @@
         "north": {
           "cells": 11,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             }
           ]
         },
         "east": {
           "cells": 9,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "component": "jammer.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             }
           ]
@@ -956,77 +956,77 @@
         "south": {
           "cells": 11,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "fueltank.mk1"
+              "component": "fueltank.mk1"
             }
           ]
         },
         "west": {
           "cells": 9,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 3
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             }
           ]
         },
         "core": {
           "cells": 13,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "stationdrive.mk1"
+              "component": "stationdrive.mk1"
             },
             {
-              "module": "reactor.mk1",
+              "component": "reactor.mk1",
               "count": 3
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1"
+              "component": "ordnance.mk1"
             },
             {
-              "module": "damagecontrol.mk1"
+              "component": "damagecontrol.mk1"
             }
           ]
         }
@@ -1040,51 +1040,51 @@
         "north": {
           "cells": 11,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             }
           ]
         },
         "east": {
           "cells": 9,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1"
+              "component": "jammer.mk1"
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             }
           ]
@@ -1092,81 +1092,81 @@
         "south": {
           "cells": 11,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "fueltank.mk1"
+              "component": "fueltank.mk1"
             }
           ]
         },
         "west": {
           "cells": 9,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 3
             },
             {
-              "module": "launcher.mk1"
+              "component": "launcher.mk1"
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 3
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             }
           ]
         },
         "core": {
           "cells": 15,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "stationdrive.mk1"
+              "component": "stationdrive.mk1"
             },
             {
-              "module": "reactor.mk1",
+              "component": "reactor.mk1",
               "count": 3
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "lightbridge.mk1"
+              "component": "lightbridge.mk1"
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1",
+              "component": "ordnance.mk1",
               "count": 2
             },
             {
-              "module": "damagecontrol.mk1"
+              "component": "damagecontrol.mk1"
             }
           ]
         }
@@ -1180,54 +1180,54 @@
         "north": {
           "cells": 14,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 4
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 3
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "reactor.mk1"
+              "component": "reactor.mk1"
             }
           ]
         },
         "east": {
           "cells": 12,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 4
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 2
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "fueltank.mk1",
+              "component": "fueltank.mk1",
               "count": 2
             }
           ]
@@ -1235,81 +1235,81 @@
         "south": {
           "cells": 14,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 4
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 3
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             },
             {
-              "module": "bridge.mk1"
+              "component": "bridge.mk1"
             },
             {
-              "module": "fueltank.mk1"
+              "component": "fueltank.mk1"
             }
           ]
         },
         "west": {
           "cells": 12,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "deflector.mk1",
+              "component": "deflector.mk1",
               "count": 2
             },
             {
-              "module": "launcher.mk1",
+              "component": "launcher.mk1",
               "count": 4
             },
             {
-              "module": "satcannon.mk1"
+              "component": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
+              "component": "jammer.mk1",
               "count": 4
             },
             {
-              "module": "sensors.mk1"
+              "component": "sensors.mk1"
             }
           ]
         },
         "core": {
           "cells": 18,
           "armor": 5,
-          "modules": [
+          "components": [
             {
-              "module": "stationdrive.mk1"
+              "component": "stationdrive.mk1"
             },
             {
-              "module": "reactor.mk1",
+              "component": "reactor.mk1",
               "count": 4
             },
             {
-              "module": "bridge.mk1",
+              "component": "bridge.mk1",
               "count": 2
             },
             {
-              "module": "magazine.mk1"
+              "component": "magazine.mk1"
             },
             {
-              "module": "ordnance.mk1",
+              "component": "ordnance.mk1",
               "count": 2
             },
             {
-              "module": "damagecontrol.mk1"
+              "component": "damagecontrol.mk1"
             }
           ]
         }

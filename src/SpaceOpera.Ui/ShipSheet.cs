@@ -116,7 +116,7 @@ public static class ShipSheetText
         string served = ship.Design.IsStation ? "tous les côtés servis" : "flanc engagé " + Names[ship.EngagedFlank].ToLowerInvariant();
         sb.AppendLine(CultureInfo.InvariantCulture, $"Énergie : {ship.EnergySpent} dépensée / {ship.EnergyProduced} produite ; {served}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"Équipage : {CommandPenalty.CrewAboard(ship)} pour {CommandPenalty.CrewCapacity(ship)} au pont ; malus de commandement {CommandPenalty.PercentOf(ship)} %");
-        foreach (var group in ship.Modules.GroupBy(m => m.Sector).OrderBy(g => g.Key))
+        foreach (var group in ship.Components.GroupBy(m => m.Sector).OrderBy(g => g.Key))
         {
             sb.AppendLine();
             sb.AppendLine(CultureInfo.InvariantCulture, $"{SectorName(ship, group.Key)} — {Condition(SectorDiagram.ConditionOf(ship, group.Key))}");

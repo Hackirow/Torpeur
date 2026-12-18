@@ -55,7 +55,7 @@ public static class ReadinessRules
     private static int Offense(ShipState ship, IEnumerable<SwarmState> swarms)
     {
         long weight = 0, value = 0;
-        foreach (var module in ship.Modules.Where(m => m.Weapon is not null))
+        foreach (var module in ship.Components.Where(m => m.Weapon is not null))
         {
             int w = Math.Max(1, module.Def.Points);
             weight += w;
@@ -75,13 +75,13 @@ public static class ReadinessRules
     }
 
     /// <summary>Reste de la soute dont l'arme dépend, en % de la capacité d'origine ; 100 pour une arme sans soute.</summary>
-    private static int StockPercent(ShipState ship, ModuleState weapon)
+    private static int StockPercent(ShipState ship, ComponentState weapon)
     {
         StockKind? kind = weapon.Missile is not null ? StockKind.Ordnance
             : weapon.Weapon!.AmmoPerShot > 0 ? StockKind.Ammo : null;
         if (kind is not { } k) return 100;
         int capacity = 0, stock = 0;
-        foreach (var store in ship.Modules)
+        foreach (var store in ship.Components)
         {
             int cap = store.Def.EffectsOf<Storage>().Where(e => e.Kind == k).Sum(e => e.Capacity);
             capacity += cap;
@@ -94,7 +94,7 @@ public static class ReadinessRules
     {
         int cells = ship.Design.Cells;
         int structure = cells == 0 ? 100 : 100 * Math.Max(0, cells - ship.DestroyedCells.Values.Sum()) / cells;
-        var deflectors = ship.Modules.Where(m => m.Def.EffectsOf<Shield>().Any()).ToList();
+        var deflectors = ship.Components.Where(m => m.Def.EffectsOf<Shield>().Any()).ToList();
         if (deflectors.Count == 0) return structure;
         int capacity = deflectors.Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Stock));
         int charge = capacity == 0 ? 0 : Math.Min(100, 100 * ShipState.ShieldSides.Sum(ship.ShieldOf) / capacity);
@@ -111,10 +111,10 @@ public static class ReadinessRules
     }
 
     /// <summary>Part restante d'une capacité portée par des modules, en % de l'état neuf ; null si le modèle n'en a pas.</summary>
-    private static int? Share(ShipState ship, Func<ModuleState, double> amount)
+    private static int? Share(ShipState ship, Func<ComponentState, double> amount)
     {
-        double full = ship.Modules.Sum(amount);
+        double full = ship.Components.Sum(amount);
         if (full <= 0) return null;
-        return (int)(100 * ship.Modules.Sum(m => amount(m) * m.EfficiencyPercent / 100) / full);
+        return (int)(100 * ship.Components.Sum(m => amount(m) * m.EfficiencyPercent / 100) / full);
     }
 }

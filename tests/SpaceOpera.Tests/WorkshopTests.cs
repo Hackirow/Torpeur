@@ -48,23 +48,23 @@ public class WorkshopTests
     [Fact]
     public void Reference_workshop_compiles_to_a_light_repair_effect()
     {
-        var effect = C.Module("workshop.ref").EffectsOf<Workshop>().Single();
+        var effect = C.Component("workshop.ref").EffectsOf<Workshop>().Single();
         Assert.Equal(new Workshop(5, 100, 100, false), effect);
-        Assert.Equal(3, C.Module("workshop.ref").Points);
+        Assert.Equal(3, C.Component("workshop.ref").Points);
     }
 
     /// <summary>Escorteur dont les deux derniers modules deviennent un Atelier et un magasin de kits.</summary>
-    private static (ShipState Ship, ModuleState Workshop, ModuleState Store) Ship(Workshop? effect = null, int parts = 20)
+    private static (ShipState Ship, ComponentState Workshop, ComponentState Store) Ship(Workshop? effect = null, int parts = 20)
     {
         var ship = ShipBuilder.Create(C, 0, 0, 0, "escort.ref1", Vec2.Zero, 0);
-        var def = C.Module("workshop.ref");
+        var def = C.Component("workshop.ref");
         if (effect is not null) def = def with { Effects = [effect] };
-        int n = ship.Modules.Length;
-        var workshop = new ModuleState { Def = def, Sector = Sector.Core, CellsAlive = def.Volume, CrewPresent = def.Crew, Powered = true };
-        var storeDef = C.Module("kitstore.mk1");
-        var store = new ModuleState { Def = storeDef, Sector = Sector.Core, CellsAlive = 1, CrewPresent = storeDef.Crew, Stock = parts, Powered = true };
-        ship.Modules[n - 1] = workshop;
-        ship.Modules[n - 2] = store;
+        int n = ship.Components.Length;
+        var workshop = new ComponentState { Def = def, Sector = Sector.Core, CellsAlive = def.Volume, CrewPresent = def.Crew, Powered = true };
+        var storeDef = C.Component("kitstore.mk1");
+        var store = new ComponentState { Def = storeDef, Sector = Sector.Core, CellsAlive = 1, CrewPresent = storeDef.Crew, Stock = parts, Powered = true };
+        ship.Components[n - 1] = workshop;
+        ship.Components[n - 2] = store;
         return (ship, workshop, store);
     }
 
@@ -72,7 +72,7 @@ public class WorkshopTests
     public void Workshop_repairs_one_cell_per_impulse_and_spends_parts()
     {
         var (ship, _, store) = Ship();
-        var targets = ship.Modules.Where(m => m.Def.Volume >= 2).Take(2).ToList();
+        var targets = ship.Components.Where(m => m.Def.Volume >= 2).Take(2).ToList();
         foreach (var t in targets) t.CellsAlive--;
         var state = new BattleState { Seed = 1, Ships = [ship] };
         var journal = new BattleJournal();
@@ -90,7 +90,7 @@ public class WorkshopTests
     public void Without_parts_the_workshop_stalls()
     {
         var (ship, _, _) = Ship(parts: 0);
-        var target = ship.Modules.First(m => m.Def.Volume >= 2);
+        var target = ship.Components.First(m => m.Def.Volume >= 2);
         target.CellsAlive--;
         var journal = new BattleJournal();
         Upkeep.Apply(new BattleState { Seed = 1, Ships = [ship] }, journal);
@@ -102,16 +102,16 @@ public class WorkshopTests
     public void Only_heavy_repairs_restore_a_dead_module_and_never_an_exploded_one()
     {
         var (light, _, _) = Ship();
-        var dead = light.Modules.First(m => m.Def.Volume == 1);
+        var dead = light.Components.First(m => m.Def.Volume == 1);
         dead.CellsAlive = 0;
         var journal = new BattleJournal();
         Upkeep.Apply(new BattleState { Seed = 1, Ships = [light] }, journal);
         Assert.Equal(0, dead.CellsAlive);
 
         var (heavy, _, _) = Ship(new Workshop(5, 100, 100, true));
-        var deadToo = heavy.Modules.First(m => m.Def.Volume == 1);
+        var deadToo = heavy.Components.First(m => m.Def.Volume == 1);
         deadToo.CellsAlive = 0;
-        var exploded = heavy.Modules.Last(m => m.Def.Volume == 1 && m != deadToo && m.Def.Id != "kitstore.mk1" && m.Def.Id != "workshop.ref");
+        var exploded = heavy.Components.Last(m => m.Def.Volume == 1 && m != deadToo && m.Def.Id != "kitstore.mk1" && m.Def.Id != "workshop.ref");
         exploded.CellsAlive = 0;
         exploded.Exploded = true;
         journal = new BattleJournal();
@@ -120,6 +120,6 @@ public class WorkshopTests
         Upkeep.Apply(state, journal);
         Assert.Equal(1, deadToo.CellsAlive);
         Assert.Equal(0, exploded.CellsAlive);
-        Assert.Contains(journal.Events, e => e.Type == "ModuleRestored");
+        Assert.Contains(journal.Events, e => e.Type == "ComponentRestored");
     }
 }

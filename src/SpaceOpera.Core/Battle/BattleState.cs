@@ -36,7 +36,7 @@ public sealed class ShipState
     public ShipStatus Status { get; set; } = ShipStatus.Active;
 
     /// <summary>Modules instanciés. Vide pour un vaisseau de test réduit à sa masse et sa poussée.</summary>
-    public ModuleState[] Modules { get; init; } = [];
+    public ComponentState[] Components { get; init; } = [];
     /// <summary>Flanc dont les armes sont servies en énergie (Retenu CODE : bâbord par défaut).</summary>
     public Sector EngagedFlank { get; set; } = Sector.Port;
     /// <summary>Énergie produite et dépensée cet impulse (phase 2) ; la dépense nourrit la détection adverse.</summary>
@@ -115,7 +115,7 @@ public sealed class ShipState
 
     /// <summary>Stock maximal de bouclier d'un flanc : déflecteurs vivants du secteur.</summary>
     public int ShieldCapacity(Sector sector) =>
-        Modules.Where(m => m.Sector == sector && m.Functional).Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Stock));
+        Components.Where(m => m.Sector == sector && m.Functional).Sum(m => m.Def.EffectsOf<Shield>().Sum(s => s.Stock));
 
     public void ResetShields()
     {
@@ -129,7 +129,7 @@ public sealed class ShipState
             Id = Id, Side = Side, Squadron = Squadron, Design = Design,
             Position = Position, Velocity = Velocity, Heading = Heading, Rolled = Rolled,
             FlippedThisImpulse = FlippedThisImpulse, Mass = Mass, Thrust = Thrust, Status = Status,
-            Modules = [.. Modules.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
+            Components = [.. Components.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent, FuelBurn = FuelBurn, GeneratorDry = GeneratorDry,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,

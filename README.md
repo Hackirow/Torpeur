@@ -1,6 +1,6 @@
 # Torpeur
 
-Jeu de guerre spatial au tour par tour, en C# (.NET 10). Ce dépôt porte la tranche 1 : le résolveur de combat déterministe, le catalogue de modules et de coques, l'IA de combat et les outils statistiques d'équilibrage.
+Jeu de guerre spatial au tour par tour, en C# (.NET 10). Ce dépôt porte la tranche 1 : le résolveur de combat déterministe, le catalogue de composants et de coques, l'IA de combat et les outils statistiques d'équilibrage.
 
 La spécification fait foi : onglet « Spécification tranche 1 » de la base documentaire du projet.
 

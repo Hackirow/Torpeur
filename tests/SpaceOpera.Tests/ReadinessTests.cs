@@ -18,12 +18,12 @@ public class ReadinessTests
 
     private static void Disarm(ShipState ship)
     {
-        foreach (var m in ship.Modules.Where(m => m.Weapon is not null)) m.CellsAlive = 0;
+        foreach (var m in ship.Components.Where(m => m.Weapon is not null)) m.CellsAlive = 0;
     }
 
     private static void EmptyStores(ShipState ship, int keepPercent)
     {
-        foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind is StockKind.Ammo or StockKind.Ordnance)))
+        foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind is StockKind.Ammo or StockKind.Ordnance)))
             m.Stock = m.Stock * keepPercent / 100;
     }
 
@@ -65,7 +65,7 @@ public class ReadinessTests
         ship.ShieldPort = 0;
         ship.ShieldStarboard = 0;
         Assert.InRange(ReadinessRules.Of(ship, []).Defense, 60, 70);
-        foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<Thrust>().Any())) m.CellsAlive = 0;
+        foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<Thrust>().Any())) m.CellsAlive = 0;
         Assert.Equal(50, ReadinessRules.Of(ship, []).Maneuver);
     }
 
@@ -97,7 +97,7 @@ public class ReadinessTests
         {
             var ship = Ship(1, "escort.ref1", 10);
             // La moitié des armes hors service, soutes à moitié : entre 25 et 50 d'offensive.
-            var weapons = ship.Modules.Where(m => m.Weapon is not null).ToList();
+            var weapons = ship.Components.Where(m => m.Weapon is not null).ToList();
             foreach (var m in weapons.Take(weapons.Count / 2)) m.CellsAlive = 0;
             EmptyStores(ship, keepPercent: 60);
             Assert.InRange(ReadinessRules.Of(ship, []).Offense, ReadinessRules.Weak, ReadinessRules.Steady - 1);
@@ -164,7 +164,7 @@ public class ReadinessTests
             sq.Maneuver = Maneuver.Disengage;
             sq.TargetTrack = 9;
             if (crippled)
-                foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<Thrust>().Any() || m.Def.EffectsOf<Sensor>().Any())) m.CellsAlive = 0;
+                foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<Thrust>().Any() || m.Def.EffectsOf<Sensor>().Any())) m.CellsAlive = 0;
             return [.. new SideAi(Side).Decide(SideView.Of(state, Side))];
         }
 

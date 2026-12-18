@@ -35,8 +35,8 @@ public class FireDamageTests
     public void Weapon_arcs_follow_mounts()
     {
         var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        var port = ship.Modules.First(m => m.Weapon is not null && m.Sector == Sector.Port && m.Mount == Mount.Flank);
-        var stern = ship.Modules.First(m => m.Weapon is not null && m.Mount == Mount.Retreat);
+        var port = ship.Components.First(m => m.Weapon is not null && m.Sector == Sector.Port && m.Mount == Mount.Flank);
+        var stern = ship.Components.First(m => m.Weapon is not null && m.Mount == Mount.Retreat);
         Assert.True(Fire.InArc(ship, port, new Vec2(0, 50)));
         Assert.False(Fire.InArc(ship, port, new Vec2(0, -50)));
         Assert.True(Fire.InArc(ship, stern, new Vec2(-50, 0)));
@@ -50,8 +50,8 @@ public class FireDamageTests
         var b = Ship(1, "battleship.ref1", 1, new Vec2(0, 10));
         new BattleRules().Step(new BattleState { Seed = 1, Ships = [a, b] }, [], new BattleJournal());
         b.Velocity = new Vec2(1, 0);
-        foreach (var m in b.Modules.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
-        var ray = a.Modules.First(m => m.Weapon?.Family == WeaponFamily.Ray && m.Sector == Sector.Port);
+        foreach (var m in b.Components.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
+        var ray = a.Components.First(m => m.Weapon?.Family == WeaponFamily.Ray && m.Sector == Sector.Port);
         double identified = Fire.HitChance(a, ray, b, ContactLevel.Identified);
         double classified = Fire.HitChance(a, ray, b, ContactLevel.Classified);
         double detected = Fire.HitChance(a, ray, b, ContactLevel.Detected);
@@ -72,7 +72,7 @@ public class FireDamageTests
         // n° 902 : base × portée × piste × esquive × compétence, sans taille ni bonus de senseur (n° 899).
         var a = Ship(0, "battleship.ref1", 0, Vec2.Zero);
         var b = Ship(1, "patrol.ref2", 1, new Vec2(0, 40));
-        var weapon = a.Modules.First(m => m.Weapon?.Family == WeaponFamily.Cannon);
+        var weapon = a.Components.First(m => m.Weapon?.Family == WeaponFamily.Cannon);
         var cannon = weapon.Weapon!;
         b.Velocity = new Vec2(cannon.Range / 4, 0); // transverse : le quart de la vitesse de l'obus
         double expected = cannon.Accuracy * (1 - cannon.Falloff * 40 / cannon.Range) * 1.0 * 0.75 * 1.25;
@@ -89,7 +89,7 @@ public class FireDamageTests
         // n° 903 : cible immobile et identifiée touchée à 100 %.
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var b = Ship(1, "patrol.ref2", 1, new Vec2(0, 70));
-        var weapon = a.Modules.First(m => m.Weapon is not null);
+        var weapon = a.Components.First(m => m.Weapon is not null);
         b.Velocity = Vec2.Zero;
         Assert.Equal(1, Fire.HitChance(a, weapon, b, ContactLevel.Identified, 0, 75));
         Assert.True(Fire.HitChance(a, weapon, b, ContactLevel.Classified) < 1);
@@ -106,7 +106,7 @@ public class FireDamageTests
         Assert.Equal(ContactLevel.Classified, Fire.FiringTrack(ContactLevel.Identified, b));
         Assert.Equal(ContactLevel.Detected, Fire.FiringTrack(ContactLevel.Classified, b));
         Assert.Equal(ContactLevel.Detected, Fire.FiringTrack(ContactLevel.Detected, b));
-        foreach (var m in b.Modules.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
+        foreach (var m in b.Components.Where(m => m.Def.EffectsOf<Jammer>().Any())) m.Powered = false;
         Assert.Equal(ContactLevel.Identified, Fire.FiringTrack(ContactLevel.Identified, b));
     }
 
@@ -161,7 +161,7 @@ public class FireDamageTests
     public void Full_magazine_explodes_and_empty_core_destroys_the_ship()
     {
         var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        foreach (var m in ship.Modules.Where(m => m.Sector == Sector.Core && !m.Def.Volatile)) m.CellsAlive = 0;
+        foreach (var m in ship.Components.Where(m => m.Sector == Sector.Core && !m.Def.Volatile)) m.CellsAlive = 0;
         var state = new BattleState { Seed = 1, Ships = [ship] };
         var journal = new BattleJournal();
         var rng = new RngStream(1, DrawPurpose.Damage, 1, 0);
@@ -174,7 +174,7 @@ public class FireDamageTests
     public void Losing_the_last_reactor_leaves_a_wreck()
     {
         var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        foreach (var m in ship.Modules.Where(m => m.Def.EffectsOf<EnergyProduction>().Any())) m.CellsAlive = 0;
+        foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<EnergyProduction>().Any())) m.CellsAlive = 0;
         var state = new BattleState { Seed = 1, Ships = [ship] };
         var journal = new BattleJournal();
         var rng = new RngStream(1, DrawPurpose.Damage, 1, 0);

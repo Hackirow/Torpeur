@@ -59,7 +59,7 @@ public sealed record ModuleSheet(
 /// Calcul de la fiche d'un module à partir de sa famille et de sa conception (onglet « Modules navals ») :
 /// valeur par emplacement → rendement d'échelle → curseurs (pourcentages cumulés, bornés à 0) → total.
 /// Calcul pur et déterministe. Les modèles homologués (module-models.json) sont compilés vers le moteur par
-/// SpaceOpera.Data.ModuleCompiler pour les familles branchées ; les autres restent au catalogue de niveau 1 (modules.json).
+/// SpaceOpera.Data.ModuleCompiler pour les familles branchées ; les autres restent au catalogue de niveau 1 (components.json).
 /// </summary>
 public static class ModuleDesigner
 {

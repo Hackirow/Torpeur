@@ -118,9 +118,9 @@ public static class Vectors
         foreach (var ship in ships.Values.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value))
         {
             var rng = new RngStream(state.Seed, DrawPurpose.Interception, state.Impulse, ship.Id.Value);
-            for (int index = 0; index < ship.Modules.Length; index++)
+            for (int index = 0; index < ship.Components.Length; index++)
             {
-                var module = ship.Modules[index];
+                var module = ship.Components[index];
                 for (int shot = 0; shot < module.ReservedShots; shot++)
                 {
                     var w = module.Weapon!;

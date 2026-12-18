@@ -37,9 +37,9 @@ public sealed record DesignStats(
 
         foreach (var (sector, layout) in design.Sectors)
         {
-            foreach (var placement in layout.Modules)
+            foreach (var placement in layout.Components)
             {
-                var m = catalog.Module(placement.ModuleId);
+                var m = catalog.Component(placement.ComponentId);
                 int n = placement.Count;
                 mass += m.Mass * n;
                 points += m.Points * n;
@@ -88,10 +88,10 @@ public static class Redundancy
     {
         var missing = new List<string>();
         if (!IsMilitary(design.Hull)) return missing;
-        void Doubled(string what, Func<ModuleDef, bool> has)
+        void Doubled(string what, Func<ComponentDef, bool> has)
         {
-            var sectors = design.Sectors.Where(kv => kv.Value.Modules.Any(p => has(catalog.Module(p.ModuleId)))).Select(kv => kv.Key).ToList();
-            int count = design.Sectors.Values.SelectMany(l => l.Modules).Where(p => has(catalog.Module(p.ModuleId))).Sum(p => p.Count);
+            var sectors = design.Sectors.Where(kv => kv.Value.Components.Any(p => has(catalog.Component(p.ComponentId)))).Select(kv => kv.Key).ToList();
+            int count = design.Sectors.Values.SelectMany(l => l.Components).Where(p => has(catalog.Component(p.ComponentId))).Sum(p => p.Count);
             if (count < 2 || sectors.Count < 2) missing.Add(what);
         }
         Doubled("réacteurs", m => m.EffectsOf<EnergyProduction>().Any());

@@ -7,11 +7,11 @@ using SpaceOpera.Core.Design;
 public sealed record ModuleModel(string Id, ModuleDesign Design);
 
 /// <summary>Modèle compilé : fiche de l'atelier, module du moteur et, pour une arme, sa définition de tir.</summary>
-public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, ModuleDef Module, WeaponDef? Weapon);
+public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, ComponentDef Component, WeaponDef? Weapon);
 
 /// <summary>
 /// Branchement des familles revues sur le moteur de bataille (GO du 14/12) : la fiche calculée par
-/// <see cref="ModuleDesigner"/> devient un <see cref="ModuleDef"/> à effets typés, et un canon reçoit son <see cref="WeaponDef"/>.
+/// <see cref="ModuleDesigner"/> devient un <see cref="ComponentDef"/> à effets typés, et un canon reçoit son <see cref="WeaponDef"/>.
 /// Correspondances Retenu (CODE), valeurs de départ :
 /// générateur → production (puissance) ; propulseur → poussée et énergie ; senseur → force = puissance ÷ 10 ;
 /// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 50 (le moteur compte
@@ -61,7 +61,7 @@ public static class ModuleCompiler
         int I(string property) => (int)Math.Round(V(property), MidpointRounding.AwayFromZero);
 
         WeaponDef? weapon = null;
-        ModuleEffect effect = family.Id switch
+        ComponentEffect effect = family.Id switch
         {
             "generator" => new EnergyProduction(I("power")),
             "thruster" => new Thrust(I("thrust"), I("energy")),
@@ -97,7 +97,7 @@ public static class ModuleCompiler
                 Charge: new RayCharge(I("accumulation"), I("transformation")));
         }
         // Protection (n° 1058, 1065, 1066) : les cases ajoutées comptent dans le volume et les points, et sont la redondance.
-        var module = new ModuleDef(model.Id, sheet.Cells, V("mass"), sheet.Crew,
+        var module = new ComponentDef(model.Id, sheet.Cells, V("mass"), sheet.Crew,
             PointsPerSlot[family.Id] * sheet.Cells, VolatileFamilies.Contains(family.Id) || sheet.Storage?.Volatile == true, [effect],
             Redundancy: sheet.ProtectionCells);
         return new CompiledModel(model, sheet, module, weapon);

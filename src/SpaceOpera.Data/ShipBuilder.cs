@@ -15,7 +15,7 @@ public static class ShipBuilder
         {
             Id = new ShipId(id), Side = new SideId(side), Squadron = new SquadronId(squadron), Design = design,
             Position = position, Heading = design.IsStation ? Stations.Heading : heading, Mass = stats.Mass, Points = (int)Math.Round(stats.Points),
-            Modules = ModuleState.FromDesign(design, catalog.Module, catalog.Weapons.Count > 0 ? catalog.Weapon : null,
+            Components = ComponentState.FromDesign(design, catalog.Component, catalog.Weapons.Count > 0 ? catalog.Weapon : null,
                 catalog.Missiles.Count > 0 ? catalog.Missile : null),
         };
         ship.ResetShields();

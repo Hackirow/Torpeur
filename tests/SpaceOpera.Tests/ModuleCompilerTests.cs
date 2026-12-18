@@ -15,7 +15,7 @@ public class ModuleCompilerTests
         Assert.NotEmpty(C.ModuleModels);
         foreach (var (id, compiled) in C.ModuleModels)
         {
-            Assert.Same(compiled.Module, C.Module(id));
+            Assert.Same(compiled.Component, C.Component(id));
             if (compiled.Weapon is { } w) Assert.Same(w, C.Weapon(w.Id));
         }
     }
@@ -23,21 +23,21 @@ public class ModuleCompilerTests
     [Fact]
     public void Generator_sensor_thruster_and_jammer_reproduce_level_one()
     {
-        var reactor = C.Module("reactor.mk1");
-        var generator = C.Module("generator.ref");
+        var reactor = C.Component("reactor.mk1");
+        var generator = C.Component("generator.ref");
         Assert.Equal(reactor.EffectsOf<EnergyProduction>().Single().Amount, generator.EffectsOf<EnergyProduction>().Single().Amount);
         Assert.True(generator.Volatile);
-        Assert.Equal(1.0, C.Module("sensor.ref").EffectsOf<Sensor>().Single().Strength, 6);
-        Assert.Equal(C.Module("thruster.mk1").EffectsOf<Thrust>().Single(), C.Module("thruster.ref").EffectsOf<Thrust>().Single());
-        Assert.Equal(0.1, C.Module("jammer.ref").EffectsOf<Jammer>().Single().Evasion, 6);
+        Assert.Equal(1.0, C.Component("sensor.ref").EffectsOf<Sensor>().Single().Strength, 6);
+        Assert.Equal(C.Component("thruster.mk1").EffectsOf<Thrust>().Single(), C.Component("thruster.ref").EffectsOf<Thrust>().Single());
+        Assert.Equal(0.1, C.Component("jammer.ref").EffectsOf<Jammer>().Single().Evasion, 6);
     }
 
     [Fact]
     public void Station_drive_reproduces_level_one_and_reads_its_sheet()
     {
         // n° 1063 : puissance 10, énergie de rotation 3, masse 2, 1 marin, 3 points par emplacement ; même rotation que stationdrive.mk1.
-        var mk1 = C.Module("stationdrive.mk1").EffectsOf<StationDrive>().Single();
-        var drive = C.Module("stationdrive.ref");
+        var mk1 = C.Component("stationdrive.mk1").EffectsOf<StationDrive>().Single();
+        var drive = C.Component("stationdrive.ref");
         Assert.Equal((mk1.Power, mk1.Energy), (drive.EffectsOf<StationDrive>().Single().Power, drive.EffectsOf<StationDrive>().Single().Energy));
         Assert.Equal((2, 4.0, 2, 6, false), (drive.Volume, drive.Mass, drive.Crew, drive.Points, drive.Volatile));
         // Vivacité (n° 1061) : quart de tour plus court contre plus d'énergie, énergie au double.
@@ -49,17 +49,17 @@ public class ModuleCompilerTests
     [Fact]
     public void Deflector_and_stores_follow_their_sheet()
     {
-        var shield = C.Module("deflector.ref").EffectsOf<Shield>().Single();
+        var shield = C.Component("deflector.ref").EffectsOf<Shield>().Single();
         Assert.Equal((10, 2, 3), (shield.Stock, shield.Regen, shield.Energy));
         // Capacité de la fiche, sans sécurité depuis la redondance commune (n° 1055, 1065).
-        Assert.Equal(new Storage(StockKind.Ammo, 1000), C.Module("rack.ammo.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Ordnance, 100), C.Module("rack.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Rations, 100), C.Module("store.rations.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(new Storage(StockKind.Kits, 100), C.Module("store.kits.ref").EffectsOf<Storage>().Single());
-        Assert.Equal(StockKind.Fuel, C.Module("tank.ref").EffectsOf<Storage>().Single().Kind);
-        Assert.True(C.Module("rack.ref").Volatile);
-        Assert.True(C.Module("rack.ammo.ref").Volatile); // Rack : contenus explosifs (n° 1026)
-        Assert.False(C.Module("store.rations.ref").Volatile);
+        Assert.Equal(new Storage(StockKind.Ammo, 1000), C.Component("rack.ammo.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Ordnance, 100), C.Component("rack.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Rations, 100), C.Component("store.rations.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(new Storage(StockKind.Kits, 100), C.Component("store.kits.ref").EffectsOf<Storage>().Single());
+        Assert.Equal(StockKind.Fuel, C.Component("tank.ref").EffectsOf<Storage>().Single().Kind);
+        Assert.True(C.Component("rack.ref").Volatile);
+        Assert.True(C.Component("rack.ammo.ref").Volatile); // Rack : contenus explosifs (n° 1026)
+        Assert.False(C.Component("store.rations.ref").Volatile);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class ModuleCompilerTests
     public void Model_id_colliding_with_level_one_is_refused()
     {
         var models = CatalogLoader.LoadModuleModels("""{ "models": [ { "id": "reactor.mk1", "family": "generator", "size": 2 } ] }""");
-        var modules = new Dictionary<string, ModuleDef>(C.Modules, StringComparer.Ordinal);
+        var modules = new Dictionary<string, ComponentDef>(C.Components, StringComparer.Ordinal);
         var weapons = new Dictionary<string, WeaponDef>(C.Weapons, StringComparer.Ordinal);
         var ex = Assert.Throws<CatalogException>(() => CatalogLoader.CompileModels(models, C.ModuleFamilies, modules, weapons));
         Assert.Contains(ex.Errors, e => e.Contains("reactor.mk1"));
@@ -104,7 +104,7 @@ public class ModuleCompilerTests
         var cruiser = C.Designs["cruiser.ref1"];
         var sectors = cruiser.Sectors.ToDictionary(s => s.Key, s => s.Value with
         {
-            Modules = s.Value.Modules.Select(p => swap.TryGetValue(p.ModuleId, out var id) ? p with { ModuleId = id } : p).ToList(),
+            Components = s.Value.Components.Select(p => swap.TryGetValue(p.ComponentId, out var id) ? p with { ComponentId = id } : p).ToList(),
         });
         var design = cruiser with { Id = "cruiser.models", Sectors = sectors };
         Assert.Empty(DesignValidator.Validate(design, C));
@@ -120,8 +120,8 @@ public class ModuleCompilerTests
         {
             Size = 4, Dimensions = new Dictionary<string, int> { [ModuleDesigner.Protection] = 2 },
         };
-        var plain = ModuleCompiler.Compile(new ModuleModel("g.plain", design with { Dimensions = null }), family).Module;
-        var guarded = ModuleCompiler.Compile(new ModuleModel("g.guarded", design), family).Module;
+        var plain = ModuleCompiler.Compile(new ModuleModel("g.plain", design with { Dimensions = null }), family).Component;
+        var guarded = ModuleCompiler.Compile(new ModuleModel("g.guarded", design), family).Component;
         Assert.Equal((4, 0), (plain.Volume, plain.Redundancy));
         Assert.Equal((6, 2), (guarded.Volume, guarded.Redundancy));
         Assert.Equal(plain.Points * 6 / 4, guarded.Points);
