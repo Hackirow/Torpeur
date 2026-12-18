@@ -7,8 +7,8 @@ public class DesignStatsTests
 {
     [Theory]
     //          modèle            masse  accél  prod  dem  1 flanc  équip  capacité  points
-    [InlineData("patrol.ref1", 40.0, 0.5, 48, 27, 22, 31, 40, 85)]
-    [InlineData("patrol.ref2", 40.0, 0.5, 48, 28, 22, 28, 30, 86)]
+    [InlineData("patrol.ref1", 42.0, 0.48, 48, 27, 22, 31, 40, 86)]
+    [InlineData("patrol.ref2", 42.0, 0.48, 48, 28, 22, 28, 30, 87)]
     [InlineData("escort.ref1", 56.2, 0.53, 48, 32, 26, 36, 70, 115)]
     [InlineData("cruiser.ref1", 119.0, 0.5, 72, 61, 48, 69, 80, 225)]
     [InlineData("carrier.ref1", 114.4, 0.7, 72, 64, 60, 86, 110, 246)]

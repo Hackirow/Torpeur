@@ -41,6 +41,10 @@ public sealed class ShipState
     public Sector EngagedFlank { get; set; } = Sector.Port;
     /// <summary>Énergie produite et dépensée cet impulse (phase 2) ; la dépense nourrit la détection adverse.</summary>
     public int EnergyProduced { get; set; }
+    /// <summary>Combustion du générateur pas encore prélevée au réservoir (<see cref="Energy.BurnPerFuel"/> = 1 condensat).</summary>
+    public int FuelBurn { get; set; }
+    /// <summary>Générateur arrêté faute de condensat (n° 1232).</summary>
+    public bool GeneratorDry { get; set; }
     public int EnergySpent { get; set; }
     /// <summary>Quart de tour en cours d'une station (n° 758) : +1 sens direct, −1 sens horaire, 0 sans rotation.</summary>
     public int RotationQuarters { get; set; }
@@ -126,7 +130,7 @@ public sealed class ShipState
             Position = Position, Velocity = Velocity, Heading = Heading, Rolled = Rolled,
             FlippedThisImpulse = FlippedThisImpulse, Mass = Mass, Thrust = Thrust, Status = Status,
             Modules = [.. Modules.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
-            EnergyProduced = EnergyProduced, EnergySpent = EnergySpent,
+            EnergyProduced = EnergyProduced, EnergySpent = EnergySpent, FuelBurn = FuelBurn, GeneratorDry = GeneratorDry,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, RayFirePercent = RayFirePercent, Hangar = [.. Hangar.Select(h => h.Clone())],

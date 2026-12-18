@@ -8,7 +8,7 @@ namespace SpaceOpera.Data;
 /// Autonomie d'un plan de classe, calculée depuis le catalogue (échelle des unités abstraites, n° 1198, 1200, 1201 ;
 /// valeurs Retenu (CODE) avec TEST, rapport d'équilibrage n° 11). Chaque grandeur suppose que le stock ne sert qu'à elle.
 /// <see cref="AutonomyLine.NetSorties"/> compte les sorties qui restent après un engagement de 3 cycles (60 steps, n° 1223) de générateur à pleine puissance.
-/// <see cref="AutonomyLine.GeneratorSteps"/> est une lecture : le moteur de bataille ne brûle pas encore le condensat du générateur.
+/// <see cref="AutonomyLine.GeneratorSteps"/> suppose la pleine puissance : en bataille, le générateur brûle ce condensat impulse par impulse (<see cref="Energy"/>, n° 1232).
 /// </summary>
 public sealed record AutonomyLine(
     string DesignId,
@@ -25,10 +25,10 @@ public sealed record AutonomyLine(
 public static class Autonomy
 {
     /// <summary>Puissance d'un emplacement de générateur (n° 788).</summary>
-    public const int PowerPerSlot = 12;
+    public const int PowerPerSlot = Energy.PowerPerSlot;
 
     /// <summary>Condensat brûlé par emplacement de générateur et par step à pleine puissance (rapport TEST n° 11). Le n° 1227 vise 10 cycles d'autonomie pour le croiseur : réservoirs recalés à la bascule des classes.</summary>
-    public const int FuelPerSlotStep = 5;
+    public const int FuelPerSlotStep = Energy.FuelPerSlotStep;
 
     /// <summary>Condensat par step pour une puissance produite, au prorata.</summary>
     public static double FuelPerStep(double power) => power * FuelPerSlotStep / PowerPerSlot;

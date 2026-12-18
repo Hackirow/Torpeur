@@ -34,6 +34,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -127,6 +130,9 @@
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -936,11 +942,14 @@
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
-              "count": 2
+              "module": "jammer.mk1"
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
             }
           ]
         },
@@ -967,6 +976,9 @@
             },
             {
               "module": "bridge.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -986,7 +998,7 @@
             },
             {
               "module": "jammer.mk1",
-              "count": 2
+              "count": 3
             },
             {
               "module": "sensors.mk1"
@@ -1066,11 +1078,14 @@
               "module": "satcannon.mk1"
             },
             {
-              "module": "jammer.mk1",
-              "count": 2
+              "module": "jammer.mk1"
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
             }
           ]
         },
@@ -1097,6 +1112,9 @@
             },
             {
               "module": "bridge.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1116,7 +1134,7 @@
             },
             {
               "module": "jammer.mk1",
-              "count": 2
+              "count": 3
             },
             {
               "module": "sensors.mk1"
@@ -1203,10 +1221,14 @@
             },
             {
               "module": "jammer.mk1",
-              "count": 3
+              "count": 2
             },
             {
               "module": "sensors.mk1"
+            },
+            {
+              "module": "fueltank.mk1",
+              "count": 2
             }
           ]
         },
@@ -1234,6 +1256,9 @@
             },
             {
               "module": "bridge.mk1"
+            },
+            {
+              "module": "fueltank.mk1"
             }
           ]
         },
@@ -1254,7 +1279,7 @@
             },
             {
               "module": "jammer.mk1",
-              "count": 3
+              "count": 4
             },
             {
               "module": "sensors.mk1"

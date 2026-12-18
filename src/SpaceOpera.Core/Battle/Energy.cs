@@ -7,9 +7,25 @@ using SpaceOpera.Core.Journal;
 /// Phase 2 : énergie. Production = somme des réacteurs × rendement. La demande est servie par ordre de priorité :
 /// propulsion, armes du flanc engagé, déflecteurs, senseurs, brouilleurs, conduite de tir, baies, PC avaries,
 /// puis le reste. Un module non servi est coupé pour l'impulse (EnergyShortfall).
+/// Le générateur brûle du condensat au prorata de la puissance produite (échelle CODE + TEST, rapport n° 11).
+/// À sec, il ne produit plus rien : tout module qui demande de l'énergie est inopérant (n° 1232, GeneratorDry) ;
+/// le vaisseau garde sa vitesse (n° 787) et ses armes sans demande d'énergie.
 /// </summary>
 public static class Energy
 {
+    /// <summary>Puissance d'un emplacement de générateur (n° 788).</summary>
+    public const int PowerPerSlot = 12;
+
+    /// <summary>Condensat brûlé par emplacement de générateur et par step à pleine puissance (rapport TEST n° 11).</summary>
+    public const int FuelPerSlotStep = 5;
+
+    /// <summary>Dette de combustion qui vaut 1 condensat : la dette croît de puissance × <see cref="FuelPerSlotStep"/> par impulse.</summary>
+    public const int BurnPerFuel = PowerPerSlot * UniversalClock.ImpulsesPerStep;
+
+    /// <summary>Condensat disponible dans les réservoirs en service.</summary>
+    public static int FuelOf(ShipState ship) =>
+        ship.Modules.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Fuel)).Sum(m => m.Stock);
+
     /// <summary>Rang de priorité d'un module ; plus petit = servi d'abord.</summary>
     public static int Priority(ModuleState module, Sector engagedFlank) =>
         Priority(module, engagedFlank, Doctrine.DefaultEnergyPriority);
@@ -48,6 +64,24 @@ public static class Energy
             if (ship.Modules.Length == 0) continue;
             int produced = ship.Modules.Sum(m => m.Def.EffectsOf<EnergyProduction>().Sum(e => e.Amount) * m.EfficiencyPercent / 100)
                 * Infiltration.GeneratorPercent(ship.Emission) / 100;
+            if (produced > 0)
+            {
+                if (FuelOf(ship) == 0)
+                {
+                    // Cause : réservoirs vides, détruits ou hors service. Signalé une fois, à l'impulse où le générateur s'arrête.
+                    if (!ship.GeneratorDry) journal.Add(state.Impulse, "Energy", "GeneratorDry", ship.Id.Value, -1, null, produced);
+                    ship.GeneratorDry = true;
+                    produced = 0;
+                }
+                else
+                {
+                    ship.GeneratorDry = false;
+                    ship.FuelBurn += produced * FuelPerSlotStep;
+                    int due = Math.Min(ship.FuelBurn / BurnPerFuel, FuelOf(ship));
+                    Fire.TakeStock(ship, StockKind.Fuel, due);
+                    ship.FuelBurn -= due * BurnPerFuel;
+                }
+            }
             bool silent = ship.Emission == Emission.Silent;
             bool thrusting = !silent && orders.TryGetValue(ship.Id, out var order) && order.Throttle > 0;
             int available = produced, spent = 0;
