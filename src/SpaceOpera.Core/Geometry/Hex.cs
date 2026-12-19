@@ -75,6 +75,23 @@ public readonly record struct Hex(int Q, int R)
     /// <summary>Centre de l'hexagone dans le plan, pour un hexagone de largeur 1 (y vers le bas de la carte).</summary>
     public Vec2 ToPlane() => new(Q + R / 2.0, R * Math.Sqrt(3) / 2);
 
+    /// <summary>Hexagone qui contient un point du plan (arrondi cubique) ; inverse de <see cref="ToPlane"/>.</summary>
+    public static Hex FromPlane(Vec2 point)
+    {
+        double r = point.Y / (Math.Sqrt(3) / 2), q = point.X - r / 2, s = -q - r;
+        double rq = Math.Round(q), rr = Math.Round(r), rs = Math.Round(s);
+        double dq = Math.Abs(rq - q), dr = Math.Abs(rr - r), ds = Math.Abs(rs - s);
+        if (dq > dr && dq > ds) rq = -rr - rs;
+        else if (dr > ds) rr = -rq - rs;
+        return new Hex((int)rq, (int)rr);
+    }
+
+    /// <summary>Angle d'une face dans le plan, en radians : 0 pour l'est (face 1), sens horaire à l'écran.</summary>
+    public static double FaceAngle(int face) => (NormalizeFace(face) - 1) * Math.PI / 3;
+
+    /// <summary>Face la plus proche d'un angle du plan (radians, 0 = est).</summary>
+    public static int FaceOfAngle(double radians) => NormalizeFace((int)Math.Round(radians / (Math.PI / 3), MidpointRounding.AwayFromZero) + 1);
+
     /// <summary>
     /// Faces de cet hexagone tournées vers <paramref name="target"/> : une seule, ou les deux faces voisines quand la
     /// cible est exactement sur la limite entre elles. Vide si la cible est dans le même hexagone. Calcul entier.

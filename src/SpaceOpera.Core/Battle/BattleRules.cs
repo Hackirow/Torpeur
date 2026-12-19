@@ -13,8 +13,8 @@ public sealed record BattleOutcome(SideId? Winner, string Reason);
 /// </summary>
 public sealed class BattleRules
 {
-    /// <summary>Rotation maximale par impulse : 90° (proposé, Retenu CODE).</summary>
-    public const double MaxTurnPerImpulse = Math.PI / 2;
+    /// <summary>La poussée s'accumule en centièmes d'hexagone par impulse avant de changer la vitesse (Retenu CODE).</summary>
+    public const int ThrustCreditPerHex = 100;
 
     public BattleOutcome? Step(BattleState state, IReadOnlyList<ICommand> commands, BattleJournal journal)
     {
@@ -41,7 +41,7 @@ public sealed class BattleRules
         BattleState state, List<ShipState> ships, IReadOnlyList<ICommand> commands, BattleJournal journal)
     {
         var orders = new Dictionary<ShipId, SetThrust>();
-        foreach (var ship in ships) { ship.FlippedThisImpulse = false; ship.LaunchOrders.Clear(); }
+        foreach (var ship in ships) ship.LaunchOrders.Clear();
         var byId = ships.ToDictionary(s => s.Id);
 
         // Couches mission et escadre d'abord : les ordres retardés a l'impulse précédent passent sans nouveau jet,
@@ -66,24 +66,16 @@ public sealed class BattleRules
             }
             switch (command)
             {
-                case SetThrust or FlipFlank when ship.Design.IsStation:
-                    // Une station ne se déplace pas, ne tourne pas et ne bascule pas (n° 687, Retenu CODE).
+                case SetThrust when ship.Design.IsStation:
+                    // Une station ne se déplace pas ; elle ne tourne que par son moteur (n° 756, 758).
                     journal.Add(state.Impulse, "Commands", "CommandRejected", id.Value, -1, null);
                     break;
                 case SetThrust t:
                     orders[id] = t with { Throttle = Math.Clamp(t.Throttle, 0.0, 1.0) };
                     break;
-                case FlipFlank when ship.FlippedThisImpulse:
-                    journal.Add(state.Impulse, "Commands", "CommandRejected", id.Value, -1, null);
-                    break;
                 case RotateStation r:
                     if (!StationRotation.Start(state, ship, r.Quarters, journal))
                         journal.Add(state.Impulse, "Commands", "CommandRejected", id.Value, -1, null);
-                    break;
-                case FlipFlank:
-                    ship.Rolled = !ship.Rolled;
-                    ship.FlippedThisImpulse = true;
-                    journal.Add(state.Impulse, "Commands", "FlankFlipped", id.Value, -1, null);
                     break;
                 case LaunchParasites l when l.Count > 0:
                     ship.LaunchOrders.Add(l);
@@ -183,21 +175,27 @@ public sealed class BattleRules
         }
     }
 
-    /// <summary>Euler semi-implicite : la vitesse d'abord, puis la position. Pas de mécanique orbitale.</summary>
+    /// <summary>
+    /// Mouvement vectoriel hexagonal (n° 1361) : la rotation est libre entre les six faces ; la poussée, le long de
+    /// l'axe de la proue (n° 787), change la vitesse d'un nombre entier d'hexagones par impulse, le reste étant reporté ;
+    /// la vitesse est conservée (inertie), puis le vaisseau avance de son vecteur. Pas de mécanique orbitale.
+    /// </summary>
     private static void Move(BattleState state, List<ShipState> ships, Dictionary<ShipId, SetThrust> orders, BattleJournal journal)
     {
         foreach (var ship in ships)
         {
             if (orders.TryGetValue(ship.Id, out var order))
             {
-                double turn = Arcs.NormalizeDegrees((order.Heading - ship.Heading) * 180.0 / Math.PI) * Math.PI / 180.0;
-                ship.Heading += Math.Clamp(turn, -MaxTurnPerImpulse, MaxTurnPerImpulse);
+                ship.Facing = Hex.FaceOfAngle(order.Heading);
                 double acceleration = ship.Mass > 0 ? ship.Thrust * order.Throttle / ship.Mass : 0;
-                ship.Velocity += Vec2.FromHeading(ship.Heading) * acceleration;
+                ship.ThrustCredit += (int)Math.Round(acceleration * ThrustCreditPerHex);
+                int gained = ship.ThrustCredit / ThrustCreditPerHex;
+                ship.ThrustCredit -= gained * ThrustCreditPerHex;
+                ship.Speed += Hex.Directions[ship.Facing] * gained;
             }
-            ship.Position += ship.Velocity;
+            ship.Hex += ship.Speed;
             journal.Add(state.Impulse, "Movement", "Moved", ship.Id.Value, -1, null,
-                ship.Position.X, ship.Position.Y, ship.Velocity.X, ship.Velocity.Y, ship.Heading);
+                ship.Hex.Q, ship.Hex.R, ship.Speed.Q, ship.Speed.R, ship.Facing);
         }
         Squadrons.CheckExits(state, ships, journal);
     }

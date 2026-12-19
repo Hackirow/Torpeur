@@ -60,7 +60,8 @@ public class FormationManeuverTests
         var ais = new IBattleAi[] { new SideAi(new SideId(0)), new SideAi(new SideId(1)) };
         for (int i = 0; i < 5; i++) rules.Step(state, ais.SelectMany(ai => ai.Decide(state)).ToList(), journal);
         var (a, b) = (state.Ships[0], state.Ships[1]);
-        double v = SideAi.MaxAcceleration(a) * SideAi.CruiseImpulses;
+        // Vitesse entière en hexagones (n° 1361), sous la vitesse de croisière.
+        double v = Math.Floor(SideAi.MaxAcceleration(a) * SideAi.CruiseImpulses);
         (a.Position, a.Velocity, a.Heading) = (new Vec2(200 + gap, 0), new Vec2(v, 0), 0);
         (b.Position, b.Velocity, b.Heading) = (new Vec2(200, 0), new Vec2(-v, 0), Math.PI);
         rules.Step(state, [], journal); // la table de contacts prend les nouvelles positions
@@ -94,18 +95,19 @@ public class FormationManeuverTests
     [Fact]
     public void Chosen_engagement_range_is_held_in_parallel()
     {
-        static double MeanDistance(BattleReplay replay)
+        static int Closest(BattleReplay replay)
         {
-            var d = replay.Snapshots.Skip(40).Take(20)
+            var d = replay.Snapshots
                 .Where(s => s.Ships.All(x => x.Status == ShipStatus.Active))
-                .Select(s => (s.Ships[0].Position - s.Ships[1].Position).Length).ToList();
+                .Select(s => s.Ships[0].Hex.DistanceTo(s.Ships[1].Hex)).ToList();
             Assert.NotEmpty(d);
-            return d.Average();
+            return d.Min();
         }
-        // Deux cuirassés : par défaut la distance du canon (64) ; à 150 demandés, ils restent plus loin.
-        var near = MeanDistance(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1"), 1));
-        var far = MeanDistance(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1", 150), 1));
-        Assert.True(far > near + 40, $"{near:0} contre {far:0}");
+        // Deux cuirassés : par défaut ils ferment vers la distance du canon (64) ; à 150 demandés, ils restent plus loin.
+        // On compare la plus courte distance atteinte, en hexagones, tant que les deux sont en ligne.
+        var near = Closest(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1"), 1));
+        var far = Closest(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1", 150), 1));
+        Assert.True(far > near + 25, $"{near} contre {far}");
     }
 
     [Fact]

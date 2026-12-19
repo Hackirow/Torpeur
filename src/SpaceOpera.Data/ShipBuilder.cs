@@ -14,7 +14,7 @@ public static class ShipBuilder
         var ship = new ShipState
         {
             Id = new ShipId(id), Side = new SideId(side), Squadron = new SquadronId(squadron), Design = design,
-            Position = position, Heading = design.IsStation ? Stations.Heading : heading, Mass = stats.Mass, Points = (int)Math.Round(stats.Points),
+            Hex = Hex.FromPlane(position), Facing = design.IsStation ? Stations.Facing : Hex.FaceOfAngle(heading), Mass = stats.Mass, Points = (int)Math.Round(stats.Points),
             Components = ComponentState.FromDesign(design, catalog.Component, catalog.Weapons.Count > 0 ? catalog.Weapon : null,
                 catalog.Missiles.Count > 0 ? catalog.Missile : null),
         };

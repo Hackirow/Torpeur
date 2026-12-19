@@ -49,7 +49,7 @@ public class VectorsUpkeepTests
     public void Launchers_fire_a_salvo_every_other_impulse_and_missiles_strike()
     {
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+        var b = Ship(1, "escort.ref1", 1, new Vec2(0, -150));
         b.InterceptReservePercent = 0;
         var journal = Run(new BattleState { Seed = 5, Ships = [a, b] }, 12);
         var launches = journal.Events.Where(e => e.Type == "MissileLaunched" && e.Source == 0).Select(e => e.Impulse).Distinct().ToList();
@@ -67,14 +67,14 @@ public class VectorsUpkeepTests
             foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == kind))) m.Stock = 0;
         }
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+        var b = Ship(1, "escort.ref1", 1, new Vec2(0, -150));
         b.InterceptReservePercent = 0;
         Empty(a, StockKind.Ammo);
         var journal = Run(new BattleState { Seed = 5, Ships = [a, b] }, 6);
         Assert.Contains(journal.Events, e => e.Type == "MissileLaunched" && e.Source == 0);
 
         var c = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-        var d = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+        var d = Ship(1, "escort.ref1", 1, new Vec2(0, -150));
         Empty(c, StockKind.Ordnance);
         journal = Run(new BattleState { Seed = 5, Ships = [c, d] }, 6);
         Assert.DoesNotContain(journal.Events, e => e.Type == "MissileLaunched" && e.Source == 0);
@@ -101,7 +101,7 @@ public class VectorsUpkeepTests
         for (ulong seed = 1; seed <= 5; seed++)
         {
             var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
-            var b = Ship(1, "escort.ref1", 1, new Vec2(0, 150));
+            var b = Ship(1, "escort.ref1", 1, new Vec2(0, -150));
             b.InterceptReservePercent = 100;
             var journal = Run(new BattleState { Seed = seed, Ships = [a, b] }, 15,
                 _ => [new EngageFlank(b.Id, Sector.Starboard)]);

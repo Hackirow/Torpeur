@@ -39,7 +39,7 @@ public sealed record Infirmary(int Energy) : ComponentEffect(Energy);
 public sealed record HyperDrive(double MaxMass, int Energy) : ComponentEffect(Energy);
 /// <summary>
 /// Moteur de station (n° 756), obligatoire au cœur : tient l'orbite, positionne la station et la fait tourner par quarts
-/// de tour (n° 758). Durée d'un quart de tour = masse ÷ puissance, arrondie à l'impulse supérieur.
+/// de tour (n° 758). Durée d'un sixième de tour = masse ÷ puissance, arrondie à l'impulse supérieur.
 /// </summary>
 public sealed record StationDrive(int Power, int Energy) : ComponentEffect(Energy);
 public sealed record Storage(StockKind Kind, int Capacity) : ComponentEffect;

@@ -73,17 +73,18 @@ public class StationTests
     public void Station_faces_north_and_has_a_shield_on_each_side()
     {
         var fort = Ship(0, "fort.ref1", 0, Vec2.Zero, heading: 1.0);
-        Assert.Equal(Stations.Heading, fort.Heading);
+        Assert.Equal(Stations.Facing, fort.Facing);
         foreach (var side in ShipState.ShieldSides)
         {
             Assert.True(fort.ShieldCapacity(side) > 0);
             Assert.Equal(fort.ShieldCapacity(side), fort.ShieldOf(side));
         }
-        // Une menace au nord (+Y) frappe la proue, à l'est (+X) le tribord.
-        Assert.Equal(Sector.Bow, Arcs.ExposedSector(fort.Position, fort.Heading, fort.Rolled, new Vec2(0, 100)));
-        Assert.Equal(Sector.Starboard, Arcs.ExposedSector(fort.Position, fort.Heading, fort.Rolled, new Vec2(100, 0)));
-        Assert.Equal(Sector.Stern, Arcs.ExposedSector(fort.Position, fort.Heading, fort.Rolled, new Vec2(0, -100)));
-        Assert.Equal(Sector.Port, Arcs.ExposedSector(fort.Position, fort.Heading, fort.Rolled, new Vec2(-100, 0)));
+        // Une menace par la face de proue frappe le nord, par les faces suivantes dans le sens horaire l'est.
+        Hex Toward(int relative) => fort.Hex + Hex.Directions[Hex.NormalizeFace(fort.Facing + relative)] * 100;
+        Assert.Equal(Sector.Bow, HexArcs.ExposedSector(fort.Hex, fort.Facing, Toward(0)));
+        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(fort.Hex, fort.Facing, Toward(1)));
+        Assert.Equal(Sector.Stern, HexArcs.ExposedSector(fort.Hex, fort.Facing, Toward(3)));
+        Assert.Equal(Sector.Port, HexArcs.ExposedSector(fort.Hex, fort.Facing, Toward(5)));
 
         var clone = fort.Clone();
         Assert.Equal(fort.ShieldBow, clone.ShieldBow);
@@ -94,7 +95,8 @@ public class StationTests
     public void Hit_from_the_north_drains_the_north_shield_and_upkeep_regenerates_it()
     {
         var fort = Ship(0, "fort.ref1", 0, Vec2.Zero);
-        var shooter = Ship(1, "cruiser.ref1", 1, new Vec2(0, 50), heading: -Math.PI / 2);
+        // Le côté nord de la station regarde la face Stations.Facing (transitoire, avant les trois flancs du n° 1367).
+        var shooter = Ship(1, "cruiser.ref1", 1, (Hex.Directions[Stations.Facing] * 50).ToPlane());
         var state = new BattleState { Seed = 1, Ships = [fort, shooter] };
         var journal = new BattleJournal();
         var weapon = TestData.Catalog.Weapon("heavycannon.w1");
@@ -120,16 +122,16 @@ public class StationTests
     }
 
     [Fact]
-    public void Station_rejects_thrust_and_flip_and_stays_in_place()
+    public void Station_rejects_thrust_and_stays_in_place()
     {
         var bastion = Ship(0, "bastion.ref1", 0, new Vec2(10, 20));
+        var start = bastion.Hex;
         var state = new BattleState { Seed = 1, Ships = [bastion] };
         var journal = new BattleJournal();
-        new BattleRules().Step(state, [new SetThrust(bastion.Id, 1, 0), new FlipFlank(bastion.Id)], journal);
-        Assert.Equal(new Vec2(10, 20), bastion.Position);
-        Assert.Equal(Stations.Heading, bastion.Heading);
-        Assert.False(bastion.Rolled);
-        Assert.Equal(2, journal.Events.Count(e => e.Type == "CommandRejected" && e.Source == 0));
+        new BattleRules().Step(state, [new SetThrust(bastion.Id, 1, 0)], journal);
+        Assert.Equal(start, bastion.Hex);
+        Assert.Equal(Stations.Facing, bastion.Facing);
+        Assert.Single(journal.Events, e => e.Type == "CommandRejected" && e.Source == 0);
     }
 
     [Theory]

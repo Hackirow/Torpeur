@@ -10,37 +10,35 @@ using SpaceOpera.Core.Definitions;
 public static class HexArcs
 {
     /// <summary>Secteur que porte une face, pour un vaisseau qui regarde vers <paramref name="facing"/>.</summary>
-    public static Sector SectorOfFace(int facing, bool rolled, int face)
+    public static Sector SectorOfFace(int facing, int face)
     {
         int relative = Hex.NormalizeFace(face - facing);
         if (relative == 0) return Sector.Bow;
         if (relative == 3) return Sector.Stern;
-        bool starboard = relative < 3;
-        if (rolled) starboard = !starboard;
-        return starboard ? Sector.Starboard : Sector.Port;
+        return relative < 3 ? Sector.Starboard : Sector.Port;
     }
 
     /// <summary>
     /// Secteur exposé à une menace venant de <paramref name="threat"/>. Sur la limite entre deux faces, le flanc
     /// l'emporte sur la proue et sur la poupe (convention du n° 291). Retenu (CODE) : une menace dans le même hexagone
-    /// (stack, n° 1362) touche tribord, ou bâbord si le vaisseau est retourné.
+    /// (contact à portée 0, n° 1368) touche tribord.
     /// </summary>
-    public static Sector ExposedSector(Hex position, int facing, bool rolled, Hex threat)
+    public static Sector ExposedSector(Hex position, int facing, Hex threat)
     {
         var faces = position.FacesToward(threat);
-        if (faces.Count == 0) return rolled ? Sector.Port : Sector.Starboard;
-        var first = SectorOfFace(facing, rolled, faces[0]);
+        if (faces.Count == 0) return Sector.Starboard;
+        var first = SectorOfFace(facing, faces[0]);
         if (faces.Count == 1 || first is Sector.Port or Sector.Starboard) return first;
-        return SectorOfFace(facing, rolled, faces[1]);
+        return SectorOfFace(facing, faces[1]);
     }
 
     /// <summary>
     /// Flanc dont le déflecteur reçoit un tir venant de <paramref name="threat"/> (n° 1360) : le déflecteur couvre les
     /// deux faces de son flanc ; null par la proue ou la poupe, qui restent sans bouclier.
     /// </summary>
-    public static Sector? ShieldSide(Hex position, int facing, bool rolled, Hex threat)
+    public static Sector? ShieldSide(Hex position, int facing, Hex threat)
     {
-        var sector = ExposedSector(position, facing, rolled, threat);
+        var sector = ExposedSector(position, facing, threat);
         return sector is Sector.Port or Sector.Starboard ? sector : null;
     }
 

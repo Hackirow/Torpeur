@@ -92,7 +92,7 @@ public static class Energy
                 .Where(x => x.m.Functional && x.m.Def.EnergyDemand > 0)
                 .Where(x => thrusting || !x.m.Def.EffectsOf<Thrust>().Any())
                 .Where(x => !silent || !x.m.Def.EffectsOf<Shield>().Any())
-                // Moteur de station (n° 756) : il ne consomme que pendant un quart de tour.
+                // Moteur de station (n° 756) : il ne consomme que pendant un sixième de tour.
                 .Where(x => StationRotation.IsRotating(ship) || !x.m.Def.EffectsOf<StationDrive>().Any())
                 .Select(x => (x.m, x.index, rank: silent || ship.Emission == Emission.Reduced
                     ? Infiltration.Priority(x.m, Priority(x.m, ship.EngagedFlank, ship.EnergyPriority, ship.Design.IsStation))
