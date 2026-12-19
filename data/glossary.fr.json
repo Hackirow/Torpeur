@@ -163,12 +163,12 @@
     {
       "id": "travel.gate",
       "term": "Porte",
-      "definition": "Anomalie naturelle qui mène lentement à toute porte à portée du distorpeur."
+      "definition": "Anomalie naturelle, point d'entrée et de sortie de la plongée libre, vers tout hexagone à portée du distorpeur."
     },
     {
       "id": "travel.tunnel",
       "term": "Tunnel",
-      "definition": "Anomalie naturelle qui relie vite deux points précis."
+      "definition": "Anomalie naturelle, liaison bilatérale forcée et rapide entre deux hexagones précis, même lointains."
     },
     {
       "id": "ship.sector",
@@ -413,7 +413,7 @@
     {
       "id": "material.building",
       "term": "Édifice",
-      "definition": "Module planétaire, monté dans un district. Son placement donne des bonus selon ses voisins."
+      "definition": "Module planétaire, monté dans un district, aussi appelé établissement. Son placement donne des bonus selon ses voisins."
     },
     {
       "id": "building.farm",
@@ -484,6 +484,26 @@
       "id": "building.city",
       "term": "Cité",
       "definition": "Édifice de logement. Argot : la ruche, le bloc."
+    },
+    {
+      "id": "map.galaxy",
+      "term": "Galaxie",
+      "definition": "Ensemble de la carte stratégique, découpée en bassins."
+    },
+    {
+      "id": "map.basin",
+      "term": "Bassin",
+      "definition": "Grand découpage de la galaxie, qui groupe des constellations."
+    },
+    {
+      "id": "map.constellation",
+      "term": "Constellation",
+      "definition": "Groupe de systèmes voisins ; il forme souvent une région administrative."
+    },
+    {
+      "id": "map.hex",
+      "term": "Hexagone",
+      "definition": "Case de la carte galactique, qui porte au plus un système. Les sauts se comptent en hexagones. En argot : la brasse."
     }
   ]
 }
