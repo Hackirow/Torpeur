@@ -77,7 +77,8 @@ public class PlanBricksAiTests
     [Fact]
     public void A_move_step_stops_at_its_last_waypoint_where_a_patrol_loops()
     {
-        Vec2[] waypoints = [new Vec2(0, 100), new Vec2(100, 100)];
+        // Points au centre d'un hexagone : la position d'un vaisseau est un hexagone (n° 1356).
+        Vec2[] waypoints = [new Vec2(100, 0), new Vec2(200, 0)];
         // Le vaisseau passe au premier point puis au dernier ; l'IA garde en mémoire le point atteint.
         SetThrust Last(bool plan)
         {
@@ -106,13 +107,14 @@ public class PlanBricksAiTests
     [Fact]
     public void A_move_step_follows_its_waypoints_in_order()
     {
-        Vec2[] waypoints = [new Vec2(0, 100), new Vec2(100, 100)];
+        // Points au centre d'un hexagone : la position d'un vaisseau est un hexagone (n° 1356).
+        Vec2[] waypoints = [new Vec2(100, 0), new Vec2(200, 0)];
         var sq = new SquadronState { Id = new SquadronId(0), Side = Hunter, Mission = Mission.Patrol, Waypoints = [.. waypoints] };
-        var state = new BattleState { Seed = 1, Ships = [Ship(0, 0, new Vec2(0, 95))], Squadrons = [sq] };
+        var state = new BattleState { Seed = 1, Ships = [Ship(0, 0, new Vec2(95, 0))], Squadrons = [sq] };
         state.Plans[sq.Id] = new PlanProgress { Plan = new PlanDef("go", [new StepDef("go", StepBrick.Move, waypoints)]), Step = 0 };
         // À moins de 15 du premier point : cap sur le second.
         var thrust = new SideAi(Hunter).Decide(SideView.Of(state, Hunter)).OfType<SetThrust>().Single();
-        Assert.Equal(Bearing(new Vec2(0, 95), new Vec2(100, 100)), thrust.Heading, 6);
+        Assert.Equal(Bearing(new Vec2(95, 0), new Vec2(200, 0)), thrust.Heading, 6);
     }
 
     /// <summary>Une escadre silencieuse de deux vaisseaux, qui a vu à l'impulse 1 un ennemi à la distance donnée.</summary>

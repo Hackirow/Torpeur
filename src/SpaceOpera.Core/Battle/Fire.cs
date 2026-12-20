@@ -47,8 +47,12 @@ public static class Fire
         _ => weapon.Sector,
     };
 
+    /// <summary>Arc en faces d'hexagone (n° 1360) : 1 face en chasse ou en retraite, les 2 faces du flanc sinon.</summary>
+    public static bool InArc(ShipState shooter, ComponentState weapon, Hex target) =>
+        HexArcs.ExposedSector(shooter.Hex, shooter.Facing, target) == ArcOf(weapon);
+
     public static bool InArc(ShipState shooter, ComponentState weapon, Vec2 targetPosition) =>
-        Arcs.ExposedSector(shooter.Position, shooter.Heading, shooter.Rolled, targetPosition) == ArcOf(weapon);
+        InArc(shooter, weapon, Hex.FromPlane(targetPosition));
 
     /// <summary>Facteur de piste au tir (n° 897) : détectée 0,5, classée 1, identifiée 1,5.</summary>
     public static double TrackFactor(ContactLevel level) => level switch

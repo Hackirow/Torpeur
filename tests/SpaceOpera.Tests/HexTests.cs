@@ -108,7 +108,7 @@ public class HexTests
         for (int facing = 0; facing < Hex.Faces; facing++)
         {
             var threat = Hex.Directions[(facing + relativeFace) % 6] * 10;
-            Assert.Equal(expected, HexArcs.ExposedSector(Hex.Zero, facing, rolled: false, threat));
+            Assert.Equal(expected, HexArcs.ExposedSector(Hex.Zero, facing, threat));
         }
     }
 
@@ -117,31 +117,29 @@ public class HexTests
     {
         const int facing = 1;
         Hex Boundary(int a, int b) => Hex.Directions[(facing + a) % 6] * 3 + Hex.Directions[(facing + b) % 6] * 3;
-        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(Hex.Zero, facing, false, Boundary(0, 1)));
-        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(Hex.Zero, facing, false, Boundary(2, 3)));
-        Assert.Equal(Sector.Port, HexArcs.ExposedSector(Hex.Zero, facing, false, Boundary(3, 4)));
-        Assert.Equal(Sector.Port, HexArcs.ExposedSector(Hex.Zero, facing, false, Boundary(5, 0)));
+        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(Hex.Zero, facing, Boundary(0, 1)));
+        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(Hex.Zero, facing, Boundary(2, 3)));
+        Assert.Equal(Sector.Port, HexArcs.ExposedSector(Hex.Zero, facing, Boundary(3, 4)));
+        Assert.Equal(Sector.Port, HexArcs.ExposedSector(Hex.Zero, facing, Boundary(5, 0)));
     }
 
     [Fact]
-    public void Rolling_swaps_port_and_starboard()
+    public void A_threat_in_the_same_hex_strikes_starboard()
     {
-        var right = Hex.Directions[1] * 4;
-        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(Hex.Zero, 0, false, right));
-        Assert.Equal(Sector.Port, HexArcs.ExposedSector(Hex.Zero, 0, true, right));
-        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(Hex.Zero, 0, false, Hex.Zero));
-        Assert.Equal(Sector.Port, HexArcs.ExposedSector(Hex.Zero, 0, true, Hex.Zero));
+        // n° 1368 : ennemis dans le même hexagone, contact à portée 0 ; Retenu (CODE) : le coup arrive par tribord.
+        Assert.Equal(Sector.Starboard, HexArcs.ExposedSector(Hex.Zero, 0, Hex.Zero));
+        Assert.Equal(Sector.Starboard, HexArcs.ShieldSide(Hex.Zero, 3, Hex.Zero));
     }
 
     [Fact]
     public void Deflectors_cover_the_flanks_and_leave_bow_and_stern_bare()
     {
-        Assert.Null(HexArcs.ShieldSide(Hex.Zero, 0, false, Hex.Directions[0] * 6));
-        Assert.Null(HexArcs.ShieldSide(Hex.Zero, 0, false, Hex.Directions[3] * 6));
-        Assert.Equal(Sector.Starboard, HexArcs.ShieldSide(Hex.Zero, 0, false, Hex.Directions[2] * 6));
-        Assert.Equal(Sector.Port, HexArcs.ShieldSide(Hex.Zero, 0, false, Hex.Directions[5] * 6));
+        Assert.Null(HexArcs.ShieldSide(Hex.Zero, 0, Hex.Directions[0] * 6));
+        Assert.Null(HexArcs.ShieldSide(Hex.Zero, 0, Hex.Directions[3] * 6));
+        Assert.Equal(Sector.Starboard, HexArcs.ShieldSide(Hex.Zero, 0, Hex.Directions[2] * 6));
+        Assert.Equal(Sector.Port, HexArcs.ShieldSide(Hex.Zero, 0, Hex.Directions[5] * 6));
         // La limite entre la proue et le flanc est couverte.
-        Assert.Equal(Sector.Starboard, HexArcs.ShieldSide(Hex.Zero, 0, false, Hex.Directions[0] * 2 + Hex.Directions[1] * 2));
+        Assert.Equal(Sector.Starboard, HexArcs.ShieldSide(Hex.Zero, 0, Hex.Directions[0] * 2 + Hex.Directions[1] * 2));
     }
 
     [Fact]

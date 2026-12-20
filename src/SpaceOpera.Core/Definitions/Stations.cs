@@ -8,14 +8,18 @@ public enum StationClass { Bastion, Fort, Citadelle }
 
 /// <summary>
 /// Stations (n° 687, 689) : quatre secteurs cardinaux et un cœur commun, un déflecteur par côté, pas de propulsion.
-/// Retenu (CODE) : les secteurs cardinaux réutilisent les quatre arcs du vaisseau, la station gardant un cap fixe
-/// vers le nord : nord = proue, est = tribord, sud = poupe, ouest = bâbord. Les arcs de 90° (n° 291) restent bornés
-/// par les diagonales. Une station ne tourne pas, ne bascule pas et sert les armes de ses quatre côtés.
+/// Retenu (CODE), transitoire : les quatre côtés réutilisent les secteurs du vaisseau posés sur les faces de l'hexagone
+/// (n° 1359), nord = proue (une face), est = tribord (deux faces), sud = poupe, ouest = bâbord. La station ne se
+/// déplace pas, tourne par sixièmes de tour (n° 1361) et sert les armes de tous ses côtés. Les trois flancs de deux
+/// faces du n° 1367 remplaceront ce découpage.
 /// </summary>
 public static class Stations
 {
-    /// <summary>Cap initial d'une station : la proue (le nord) vers +Y, le haut de la carte. Elle tourne ensuite par quarts de tour (n° 758).</summary>
-    public const double Heading = Math.PI / 2;
+    /// <summary>
+    /// Cap initial d'une station : la proue (le « nord ») vers la face nord-ouest. Elle tourne ensuite par sixièmes de
+    /// tour (n° 758, 1361). Transitoire : les trois flancs du n° 1367 remplaceront les quatre côtés cardinaux.
+    /// </summary>
+    public const int Facing = 5;
 
     public static int Bastions(StationClass c) => c switch
     {
@@ -43,21 +47,6 @@ public static class Stations
         Sector.Port => "Ouest",
         _ => "Cœur",
     };
-
-    /// <summary>
-    /// Nom cardinal du côté où se trouve un secteur une fois la station tournée (n° 758) : un quart de tour en sens
-    /// direct amène le nord (la proue) à l'ouest.
-    /// </summary>
-    public static string CardinalName(Sector sector, double heading)
-    {
-        if (sector == Sector.Core) return CardinalName(sector);
-        int quarters = (int)Math.Round((heading - Heading) / (Math.PI / 2));
-        int index = sector switch { Sector.Bow => 0, Sector.Starboard => 1, Sector.Stern => 2, _ => 3 };
-        return CardinalName((((index - quarters) % 4 + 4) % 4) switch
-        {
-            0 => Sector.Bow, 1 => Sector.Starboard, 2 => Sector.Stern, _ => Sector.Port,
-        });
-    }
 
     /// <summary>Montage déduit du secteur pour une arme de station : chasse au nord, retraite au sud, flanc à l'est et à l'ouest.</summary>
     public static Mount MountOf(Sector sector) => sector switch

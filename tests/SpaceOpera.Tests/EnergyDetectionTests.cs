@@ -36,7 +36,8 @@ public class EnergyDetectionTests
         rules.Step(state, [new SetThrust(ship.Id, 1, 0)], new BattleJournal());
         Assert.True(ship.Thrust > 0);
         Assert.True(ship.EnergySpent > idle);
-        Assert.True(ship.Velocity.X > 0);
+        // n° 1361 : la poussée s'accumule en centièmes d'hexagone avant de changer le vecteur.
+        Assert.True(ship.Speed.Q > 0 || ship.ThrustCredit > 0);
     }
 
     [Fact]
@@ -71,9 +72,10 @@ public class EnergyDetectionTests
         var ship = Ship(0, "escort.ref1", 0, Vec2.Zero);
         var state = State(ship);
         var rules = new BattleRules();
-        rules.Step(state, [new SetThrust(ship.Id, 1, 0)], new BattleJournal());
-        var speed = ship.Velocity;
-        Assert.True(speed.X > 0);
+        while (ship.Speed == Hex.Zero) rules.Step(state, [new SetThrust(ship.Id, 1, 0)], new BattleJournal());
+        var speed = ship.Speed;
+        int credit = ship.ThrustCredit;
+        Assert.True(speed.Q > 0);
 
         foreach (var tank in ship.Components.Where(m => m.Def.EffectsOf<Storage>().Any(s => s.Kind == StockKind.Fuel))) tank.Stock = 0;
         var journal = new BattleJournal();
@@ -82,7 +84,8 @@ public class EnergyDetectionTests
         Assert.Equal(0, ship.EnergyProduced);
         Assert.Equal(0, ship.Thrust);
         Assert.DoesNotContain(ship.Components, m => m.Powered && m.Def.EnergyDemand > 0);
-        Assert.Equal(speed, ship.Velocity);
+        Assert.Equal(speed, ship.Speed);
+        Assert.Equal(credit, ship.ThrustCredit);
         Assert.Single(journal.Events, e => e.Type == "GeneratorDry");
 
         // Signalé une seule fois, à l'impulse de l'arrêt.

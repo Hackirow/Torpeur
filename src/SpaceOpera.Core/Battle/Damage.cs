@@ -48,12 +48,13 @@ public static class Damage
 
     private static void Resolve(BattleState state, ShipState target, PendingHit hit, ref RngStream rng, BattleJournal journal)
     {
-        var sector = Arcs.ExposedSector(target.Position, target.Heading, target.Rolled, hit.From);
-        // Déflecteur selon l'angle d'arrivée (n° 1052) : un vaisseau n'en porte qu'aux flancs, chacun sur 135° ;
-        // une station garde celui du côté touché (n° 687).
-        Sector? shieldSide = target.Design.IsStation ? sector : Arcs.ShieldSide(target.Position, target.Heading, target.Rolled, hit.From);
+        var from = Hex.FromPlane(hit.From);
+        var sector = HexArcs.ExposedSector(target.Hex, target.Facing, from);
+        // Déflecteur selon la face d'arrivée (n° 1360) : un vaisseau n'en porte qu'aux flancs, chacun sur ses 2 faces,
+        // proue et poupe nues ; une station garde celui du côté touché.
+        Sector? shieldSide = target.Design.IsStation ? sector : HexArcs.ShieldSide(target.Hex, target.Facing, from);
         int before = shieldSide is { } ss ? target.ShieldOf(ss) : 0;
-        // Station en rotation (n° 758) : le déflecteur n'est plein qu'à la fin du quart de tour.
+        // Station en rotation (n° 758) : le déflecteur n'est plein qu'à la fin du sixième de tour.
         int usable = StationRotation.IsRotating(target) ? before * StationRotation.ShieldSharePercent / 100 : before;
         int left = usable;
         int damage = AfterShield(hit.HullDestruction, hit.Weapon.ShieldDisruption, ref left);

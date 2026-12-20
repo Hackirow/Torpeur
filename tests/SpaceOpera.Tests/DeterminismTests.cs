@@ -42,29 +42,18 @@ public class DeterminismTests
         Assert.Equal("ImpulseLimit", outcome.Reason);
     }
 
-    [Fact]
-    public void Flank_flip_is_allowed_once_per_impulse()
-    {
-        var (state, rules, _) = Setup(1);
-        var ship = state.Ships[0];
-        var journal = new BattleJournal();
-        rules.Step(state, [new FlipFlank(ship.Id), new FlipFlank(ship.Id)], journal);
-        Assert.True(ship.Rolled);
-        Assert.Single(journal.Events, e => e.Type == "FlankFlipped");
-        Assert.Single(journal.Events, e => e.Type == "CommandRejected");
-    }
 
     [Fact]
     public void Velocity_is_conserved_without_thrust()
     {
         var (state, rules, _) = Setup(1);
         var ship = state.Ships[0];
-        ship.Velocity = new Vec2(3, -2);
-        var start = ship.Position;
+        ship.Speed = new Hex(3, -2);
+        var start = ship.Hex;
         rules.Step(state, [], new BattleJournal());
         rules.Step(state, [], new BattleJournal());
-        Assert.Equal(new Vec2(3, -2), ship.Velocity);
-        Assert.Equal(start + new Vec2(6, -4), ship.Position);
+        Assert.Equal(new Hex(3, -2), ship.Speed);
+        Assert.Equal(start + new Hex(6, -4), ship.Hex);
     }
 
     private static BattleJournal Run(ulong seed)

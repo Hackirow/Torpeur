@@ -6,13 +6,8 @@ public interface ICommand
     ShipId? Ship { get; }
 }
 
-/// <summary>Poussée demandée, en fraction de la poussée maximale, et cap visé.</summary>
+/// <summary>Poussée demandée, en fraction de la poussée maximale, et cap visé : la face la plus proche de l'angle (n° 1361).</summary>
 public sealed record SetThrust(ShipId Target, double Throttle, double Heading) : ICommand
-{
-    public ShipId? Ship => Target;
-}
-
-public sealed record FlipFlank(ShipId Target) : ICommand
 {
     public ShipId? Ship => Target;
 }
@@ -55,7 +50,7 @@ public sealed record SetPosture(SquadronId Squadron, Definitions.Posture Posture
     public ShipId? Ship => null;
 }
 
-/// <summary>Quart de tour d'une station (n° 758) : +1 sens direct, −1 sens horaire.</summary>
+/// <summary>Sixième de tour d'une station (n° 758, 1361) : +1 sens horaire à l'écran, −1 sens inverse.</summary>
 public sealed record RotateStation(ShipId StationId, int Quarters) : ICommand
 {
     public ShipId? Ship => StationId;

@@ -72,7 +72,7 @@ public class RayChargeTests
     public void Ray_fires_its_full_charge_once_charged()
     {
         var a = Escort(0, 0, Vec2.Zero);
-        var b = ShipBuilder.Create(C, 1, 1, 1, "patrol.ref2", new Vec2(0, 30), 0);
+        var b = ShipBuilder.Create(C, 1, 1, 1, "patrol.ref2", new Vec2(0, -30), 0);
         var state = new BattleState { Seed = 3, Ships = [a, b] };
         var rules = new BattleRules();
         var journal = new BattleJournal();

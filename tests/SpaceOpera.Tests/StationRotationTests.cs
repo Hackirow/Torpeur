@@ -6,7 +6,7 @@ using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 using SpaceOpera.Data;
 
-/// <summary>Moteur de station (n° 756) et rotation par quarts de tour (n° 758).</summary>
+/// <summary>Moteur de station (n° 756) et rotation par sixièmes de tour (n° 758).</summary>
 public class StationRotationTests
 {
     private static ShipState Fort() => ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "fort.ref1", Vec2.Zero, 0);
@@ -40,9 +40,7 @@ public class StationRotationTests
         Assert.Equal(StationRotation.FirePenaltyPercent, SquadronCommand.PenaltyPercent(state, fort));
         for (int i = 1; i < impulses; i++) rules.Step(state, [], journal);
         Assert.False(StationRotation.IsRotating(fort));
-        Assert.Equal(Math.PI, fort.Heading, 6);
-        Assert.Equal("Ouest", Stations.CardinalName(Sector.Bow, fort.Heading));
-        Assert.Equal("Nord", Stations.CardinalName(Sector.Starboard, fort.Heading));
+        Assert.Equal(Hex.NormalizeFace(Stations.Facing + 1), fort.Facing);
         Assert.Contains(journal.Events, e => e.Type == "RotationCompleted");
         rules.Step(state, [], journal);
         Assert.False(fort.Components.Single(m => m.Def.EffectsOf<StationDrive>().Any()).Powered);
@@ -86,6 +84,6 @@ public class StationRotationTests
         var fort = Fort();
         int cells = fort.Design.Sectors[Sector.Bow].Cells;
         fort.DestroyedCells[Sector.Bow] = damage switch { 0 => 0, 1 => 1, _ => (cells + 1) / 2 };
-        Assert.Equal(turns, StationRotation.Advice(fort, new Vec2(0, 100), temperament) != 0);
+        Assert.Equal(turns, StationRotation.Advice(fort, (Hex.Directions[Stations.Facing] * 100).ToPlane(), temperament) != 0);
     }
 }

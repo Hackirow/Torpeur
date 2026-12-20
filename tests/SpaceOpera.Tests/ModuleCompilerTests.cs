@@ -40,7 +40,7 @@ public class ModuleCompilerTests
         var drive = C.Component("stationdrive.ref");
         Assert.Equal((mk1.Power, mk1.Energy), (drive.EffectsOf<StationDrive>().Single().Power, drive.EffectsOf<StationDrive>().Single().Energy));
         Assert.Equal((2, 4.0, 2, 6, false), (drive.Volume, drive.Mass, drive.Crew, drive.Points, drive.Volatile));
-        // Vivacité (n° 1061) : quart de tour plus court contre plus d'énergie, énergie au double.
+        // Vivacité (n° 1061) : sixième de tour plus court contre plus d'énergie, énergie au double.
         var family = C.ModuleFamilies.Family("stationdrive");
         var lively = ModuleDesigner.Compute(family, new ModuleDesign("stationdrive", "Vif", 2, new Dictionary<string, int> { ["vivacity"] = 2 }));
         Assert.Equal((30.0, 12.0), (lively.Line("power")!.Total!.Value, lively.Line("energy")!.Total!.Value));

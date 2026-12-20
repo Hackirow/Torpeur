@@ -22,13 +22,21 @@ public sealed class ShipState
     public required SquadronId Squadron { get; init; }
     public required ShipDesign Design { get; init; }
 
-    public Vec2 Position { get; set; }
-    public Vec2 Velocity { get; set; }
-    /// <summary>Cap en radians, 0 = proue vers +X.</summary>
-    public double Heading { get; set; }
-    /// <summary>Inversion bâbord et tribord (n° 81).</summary>
-    public bool Rolled { get; set; }
-    public bool FlippedThisImpulse { get; set; }
+    /// <summary>Hexagone occupé (n° 1356, 1363).</summary>
+    public Hex Hex { get; set; }
+    /// <summary>Vitesse : vecteur en hexagones par impulse, conservé d'un impulse à l'autre (n° 1361).</summary>
+    public Hex Speed { get; set; }
+    /// <summary>Cap : face vers laquelle regarde la proue, 0 à 5 (n° 1359).</summary>
+    public int Facing { get; set; } = 1;
+    /// <summary>Poussée pas encore convertie en vitesse, en centièmes d'hexagone par impulse (Retenu CODE).</summary>
+    public int ThrustCredit { get; set; }
+
+    /// <summary>Centre de l'hexagone dans le plan. L'écriture place le vaisseau dans l'hexagone qui contient le point.</summary>
+    public Vec2 Position { get => Hex.ToPlane(); set => Hex = Hex.FromPlane(value); }
+    /// <summary>Vitesse dans le plan. L'écriture l'arrondit à un vecteur d'hexagones.</summary>
+    public Vec2 Velocity { get => Speed.ToPlane(); set => Speed = Hex.FromPlane(value); }
+    /// <summary>Cap en radians dans le plan (0 = est, sens horaire à l'écran). L'écriture prend la face la plus proche.</summary>
+    public double Heading { get => Hex.FaceAngle(Facing); set => Facing = Hex.FaceOfAngle(value); }
 
     public double Mass { get; init; }
     /// <summary>Poussée disponible cet impulse. Recalculée par la phase d'énergie quand le vaisseau a des modules.</summary>
@@ -46,9 +54,9 @@ public sealed class ShipState
     /// <summary>Générateur arrêté faute de condensat (n° 1232).</summary>
     public bool GeneratorDry { get; set; }
     public int EnergySpent { get; set; }
-    /// <summary>Quart de tour en cours d'une station (n° 758) : +1 sens direct, −1 sens horaire, 0 sans rotation.</summary>
+    /// <summary>Sixième de tour en cours d'une station (n° 758, 1361) : +1 sens horaire, −1 sens inverse, 0 sans rotation.</summary>
     public int RotationQuarters { get; set; }
-    /// <summary>Impulses de rotation déjà accomplis dans le quart de tour en cours.</summary>
+    /// <summary>Impulses de rotation déjà accomplis dans le sixième de tour en cours.</summary>
     public int RotationProgress { get; set; }
     /// <summary>
     /// Bruit de ses tirs et lancements de l'impulse (n° 755) : il s'ajoute à sa signature à la détection de l'impulse
@@ -127,8 +135,7 @@ public sealed class ShipState
         return new ShipState
         {
             Id = Id, Side = Side, Squadron = Squadron, Design = Design,
-            Position = Position, Velocity = Velocity, Heading = Heading, Rolled = Rolled,
-            FlippedThisImpulse = FlippedThisImpulse, Mass = Mass, Thrust = Thrust, Status = Status,
+            Hex = Hex, Speed = Speed, Facing = Facing, ThrustCredit = ThrustCredit, Mass = Mass, Thrust = Thrust, Status = Status,
             Components = [.. Components.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent, FuelBurn = FuelBurn, GeneratorDry = GeneratorDry,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,

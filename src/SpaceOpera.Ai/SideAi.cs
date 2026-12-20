@@ -326,7 +326,7 @@ public sealed class SideAi(SideId side) : IBattleAi
 
         if (aim is { } p && target is not null)
         {
-            var exposed = Arcs.ExposedSector(ship.Position, ship.Heading, ship.Rolled, p);
+            var exposed = HexArcs.ExposedSector(ship.Hex, ship.Facing, Hex.FromPlane(p));
             var flank = exposed is Sector.Port or Sector.Starboard ? exposed : BestFlank(ship);
             if (flank != ship.EngagedFlank) yield return new EngageFlank(ship.Id, flank);
             yield return new FireAt(ship.Id, target.TrackId);
@@ -423,10 +423,9 @@ public sealed class SideAi(SideId side) : IBattleAi
         double bearing = Math.Atan2(r.Y, r.X);
         bool flankGuns = ship.Components.Any(m => m.Functional && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank);
         if (!flankGuns) return bearing;
-        // Bâbord est à +90° du cap (repère direct), tribord à −90° ; l'inversion les échange (n° 81).
+        // Tribord prend les faces suivantes dans le sens horaire (n° 1359), soit +90° du cap dans le plan ; bâbord −90°.
         bool portBest = BestFlank(ship) == Sector.Port;
-        if (ship.Rolled) portBest = !portBest;
-        return portBest ? bearing - Math.PI / 2 : bearing + Math.PI / 2;
+        return portBest ? bearing + Math.PI / 2 : bearing - Math.PI / 2;
     }
 
     private static Sector BestFlank(ShipState ship)
