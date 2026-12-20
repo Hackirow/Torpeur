@@ -37,11 +37,14 @@ public class FireDamageTests
         var ship = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var port = ship.Components.First(m => m.Weapon is not null && m.Sector == Sector.Port && m.Mount == Mount.Flank);
         var stern = ship.Components.First(m => m.Weapon is not null && m.Mount == Mount.Retreat);
-        // Cap à l'est, y vers le bas de la carte : bâbord est au nord.
-        Assert.True(Fire.InArc(ship, port, new Vec2(0, -50)));
-        Assert.False(Fire.InArc(ship, port, new Vec2(0, 50)));
-        Assert.True(Fire.InArc(ship, stern, new Vec2(-50, 0)));
-        Assert.False(Fire.InArc(ship, stern, new Vec2(50, 0)));
+        // Cap à l'est (face 1) : bâbord tient les faces 5 et 0, tribord les faces 2 et 3, la poupe la face 4 (n° 1359, 1360).
+        Assert.True(Fire.InArc(ship, port, Hex.Directions[5] * 50));
+        Assert.True(Fire.InArc(ship, port, Hex.Directions[0] * 50));
+        Assert.False(Fire.InArc(ship, port, Hex.Directions[2] * 50));
+        Assert.False(Fire.InArc(ship, port, Hex.Directions[1] * 50));
+        Assert.True(Fire.InArc(ship, stern, Hex.Directions[4] * 50));
+        Assert.False(Fire.InArc(ship, stern, Hex.Directions[1] * 50));
+        Assert.False(Fire.InArc(ship, stern, Hex.Directions[3] * 50));
     }
 
     [Fact]
@@ -76,7 +79,7 @@ public class FireDamageTests
         var weapon = a.Components.First(m => m.Weapon?.Family == WeaponFamily.Cannon);
         var cannon = weapon.Weapon!;
         b.Velocity = new Vec2(cannon.Range / 4, 0); // transverse : le quart de la vitesse de l'obus
-        double distance = (b.Position - a.Position).Length; // centre d'hexagone le plus proche
+        int distance = a.Hex.DistanceTo(b.Hex); // portée comptée en hexagones (n° 1363)
         double expected = cannon.Accuracy * (1 - cannon.Falloff * distance / cannon.Range) * 1.0 * 0.75 * 1.25;
         Assert.Equal(expected, Fire.HitChance(a, weapon, b, ContactLevel.Classified, 0, 125), 9);
         Assert.Equal(0.75, Fire.DodgeFactor(cannon, a, b), 9);
@@ -200,21 +203,20 @@ public class FireDamageTests
     [Fact]
     public void Flank_deflector_absorbs_a_hit_on_the_bow_quarter_but_not_dead_ahead()
     {
-        // n° 1360 : le déflecteur couvre les deux faces de son flanc ; à 40° de la proue côté bâbord, le coup arrive par
+        // n° 1360 : le déflecteur couvre les deux faces de son flanc ; sur la face voisine de la proue côté bâbord, le coup arrive par
         // la première face de bâbord et le déflecteur l'absorbe ; droit devant, proue nue : aucun bouclier.
         var weapon = TestData.Catalog.Weapons.Values.First(w => w.ShieldDisruption > 0) with { HullDestruction = 1 };
         ShipState Cruiser() { var c = ShipBuilder.Create(TestData.Catalog, 1, 1, 1, "cruiser.ref1", Vec2.Zero, 0); c.ResetShields(); return c; }
         var quarter = Cruiser();
         int port = quarter.ShieldOf(Sector.Port);
-        double rad = 40 * Math.PI / 180;
-        var from = new Vec2(Math.Cos(rad) * 50, -Math.Sin(rad) * 50);
+        var from = Hex.Directions[0] * 50; // première face de bâbord pour un cap à l'est
         Damage.Apply(new BattleState { Seed = 1, Ships = [quarter] }, [new PendingHit(new ShipId(9), quarter.Id, weapon, from, 1, default)], new BattleJournal());
         Assert.Equal(port - weapon.ShieldDisruption, quarter.ShieldOf(Sector.Port));
         Assert.Equal(0, quarter.DestroyedCells.Values.Sum());
 
         var ahead = Cruiser();
         var journal = new BattleJournal();
-        Damage.Apply(new BattleState { Seed = 1, Ships = [ahead] }, [new PendingHit(new ShipId(9), ahead.Id, weapon, new Vec2(50, 0), 1, default)], journal);
+        Damage.Apply(new BattleState { Seed = 1, Ships = [ahead] }, [new PendingHit(new ShipId(9), ahead.Id, weapon, Hex.Directions[1] * 50, 1, default)], journal);
         Assert.Equal(port, ahead.ShieldOf(Sector.Port));
         Assert.DoesNotContain(journal.Events, e => e.Type == "ShieldHit");
     }

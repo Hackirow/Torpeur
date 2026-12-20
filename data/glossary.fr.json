@@ -163,12 +163,12 @@
     {
       "id": "travel.gate",
       "term": "Porte",
-      "definition": "Anomalie naturelle, point d'entrée et de sortie de la plongée, vers tout hexagone à portée du distorpeur."
+      "definition": "Anomalie naturelle, entrée et sortie de la plongée vers tout hexagone de la constellation à portée du distorpeur."
     },
     {
       "id": "travel.tunnel",
       "term": "Tunnel",
-      "definition": "Trou noir quantique qui occupe un hexagone. On s'y laisse tomber depuis une porte et on le traverse en un cycle, sans consommation."
+      "definition": "Ligne entre deux constellations, dont chaque bout est une embouchure. On y saute sans condensat : un cycle par tranche de trois hexagones."
     },
     {
       "id": "ship.sector",
@@ -524,6 +524,11 @@
       "id": "map.station",
       "term": "Station",
       "definition": "Construction artificielle en orbite, par opposition au satellite, qui est naturel."
+    },
+    {
+      "id": "travel.jump",
+      "term": "Saut",
+      "definition": "Passage d'une constellation à une autre par un tunnel, avec le distorpeur. Gratuit mais lent, il se fait en torpeur."
     }
   ]
 }

@@ -7,7 +7,7 @@ using SpaceOpera.Core.Moves;
 using SpaceOpera.Core.Random;
 
 /// <summary>Coup au but en attente de résolution : tous les tirs de l'impulse partent avant les dégâts.</summary>
-public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon, Vec2 From, int HullDestruction, EventId Cause);
+public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon, Hex From, int HullDestruction, EventId Cause);
 
 /// <summary>
 /// Phase 5 : tirs directs (canons et rayons). Une arme tire sur une piste de la table de contacts de son camp,
@@ -47,12 +47,25 @@ public static class Fire
         _ => weapon.Sector,
     };
 
-    /// <summary>Arc en faces d'hexagone (n° 1360) : 1 face en chasse ou en retraite, les 2 faces du flanc sinon.</summary>
-    public static bool InArc(ShipState shooter, ComponentState weapon, Hex target) =>
-        HexArcs.ExposedSector(shooter.Hex, shooter.Facing, target) == ArcOf(weapon);
+    /// <summary>
+    /// Arc en faces d'hexagone (n° 1360). Canons et rayons : 1 face en chasse ou en retraite, les 2 faces du flanc
+    /// sinon. Lanceurs : 3 faces, centrées sur la proue en chasse et sur la poupe en retraite ; Retenu (CODE),
+    /// provisoire : un lanceur de flanc couvre les 2 faces de son flanc et la proue. Une cible sur la limite de la
+    /// face ajoutée est dans l'arc. Les stations gardent l'arc de leur côté jusqu'aux trois flancs du n° 1367.
+    /// </summary>
+    public static bool InArc(ShipState shooter, ComponentState weapon, Hex target)
+    {
+        var arc = ArcOf(weapon);
+        if (HexArcs.ExposedSector(shooter.Hex, shooter.Facing, target) == arc) return true;
+        if (weapon.Weapon?.Family != WeaponFamily.Launcher || shooter.Design.IsStation) return false;
+        return arc switch
+        {
+            Sector.Bow => HexArcs.InArc(shooter.Hex, shooter.Facing, 3, target),
+            Sector.Stern => HexArcs.InArc(shooter.Hex, shooter.Facing + 3, 3, target),
+            _ => HexArcs.InArc(shooter.Hex, shooter.Facing, 1, target),
+        };
+    }
 
-    public static bool InArc(ShipState shooter, ComponentState weapon, Vec2 targetPosition) =>
-        InArc(shooter, weapon, Hex.FromPlane(targetPosition));
 
     /// <summary>Facteur de piste au tir (n° 897) : détectée 0,5, classée 1, identifiée 1,5.</summary>
     public static double TrackFactor(ContactLevel level) => level switch
@@ -77,25 +90,23 @@ public static class Fire
     /// <summary>
     /// Facteur d'esquive (n° 900) : 1 − vitesse transverse de la cible ÷ vitesse de l'obus, borné à 0. La vitesse de l'obus
     /// est la portée du canon par impulse (n° 887). Vitesse transverse = composante de la vitesse relative (cible − tireur)
-    /// perpendiculaire à la ligne de visée (Retenu CODE). Le rayon, quasi instantané, n'est pas esquivé.
+    /// perpendiculaire à la ligne de visée (Retenu CODE) ; la vitesse relative est la différence des deux vecteurs hexagonaux
+    /// (n° 1361), mesurée en largeurs d'hexagone. Au contact, dans le même hexagone, pas d'esquive. Le rayon, quasi instantané, n'est pas esquivé.
     /// </summary>
     public static double DodgeFactor(WeaponDef w, ShipState shooter, ShipState target)
     {
         if (w.Family != WeaponFamily.Cannon || w.Range <= 0) return 1;
-        var line = target.Position - shooter.Position;
+        var line = (target.Hex - shooter.Hex).ToPlane();
         double length = line.Length;
         if (length <= 0) return 1;
-        var relative = target.Velocity - shooter.Velocity;
+        var relative = (target.Speed - shooter.Speed).ToPlane();
         double transverse = Math.Abs(line.X * relative.Y - line.Y * relative.X) / length;
         return Math.Max(0, 1 - transverse / w.Range);
     }
 
-    /// <summary>Cible immobile (Retenu CODE : vitesse sous 0,01 case par impulse).</summary>
-    public const double StillSpeed = 0.01;
-
     /// <summary>Tir immanquable (n° 903) : cible immobile et identifiée (après brouillage).</summary>
     public static bool Unmissable(ShipState target, ContactLevel firingTrack) =>
-        firingTrack == ContactLevel.Identified && target.Velocity.Length < StillSpeed;
+        firingTrack == ContactLevel.Identified && target.Speed == Hex.Zero;
 
     /// <param name="solutionPercent">Solution de tir de l'officier pour cette cible : 125, 100 ou 75 (n° 908).</param>
     public static double HitChance(ShipState shooter, ComponentState weapon, ShipState target, ContactLevel level,
@@ -104,7 +115,7 @@ public static class Fire
         var w = weapon.Weapon!;
         var track = FiringTrack(level, target);
         if (Unmissable(target, track)) return 1;
-        double distance = (target.Position - shooter.Position).Length;
+        int distance = shooter.Hex.DistanceTo(target.Hex);
         // Malus du vaisseau et malus d'escadre s'ajoutent et retirent leur pourcentage (n° 648, 908).
         double commandPenalty = Math.Min(100, CommandPenalty.PercentOf(shooter) + squadronPenaltyPercent) / 100.0;
         double skill = solutionPercent / 100.0 * (1 - commandPenalty);
@@ -197,8 +208,7 @@ public static class Fire
                     var shotId = journal.Add(state.Impulse, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p);
                     if (hit)
                     {
-                        double distance = (ship.Position - shooter.Position).Length;
-                        hits.Add(new PendingHit(shooter.Id, ship.Id, w, shooter.Position, HullDestructionAt(w, distance), shotId));
+                        hits.Add(new PendingHit(shooter.Id, ship.Id, w, shooter.Hex, HullDestructionAt(w, shooter.Hex.DistanceTo(ship.Hex)), shotId));
                     }
                 }
                 if (w.ImpulsesBetweenSalvos > 0) weapon.Cooldown = w.ImpulsesBetweenSalvos;
@@ -234,8 +244,8 @@ public static class Fire
         bool hit = rng.Chance(p);
         var shotId = journal.Add(state.Impulse, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p, charge);
         if (!hit) return null;
-        var discharge = Discharge(w, charge, (ship.Position - shooter.Position).Length);
-        return new PendingHit(shooter.Id, ship.Id, discharge, shooter.Position, discharge.HullDestruction, shotId);
+        var discharge = Discharge(w, charge, shooter.Hex.DistanceTo(ship.Hex));
+        return new PendingHit(shooter.Id, ship.Id, discharge, shooter.Hex, discharge.HullDestruction, shotId);
     }
 
     /// <summary>Arme équivalente à une décharge : valeurs par unité × charge × atténuation, arrondies au plus proche (n° 928).</summary>
@@ -251,13 +261,13 @@ public static class Fire
         ShipState shooter, ComponentState weapon, ContactTable table, Dictionary<int, ShipState> byId, int impulse)
     {
         (ShipState, Contact)? best = null;
-        double bestDistance = double.MaxValue;
+        int bestDistance = int.MaxValue;
         foreach (var contact in table.Tracks)
         {
             if (contact.IsGhost(impulse) || contact.Level == ContactLevel.None) continue;
             if (!byId.TryGetValue(contact.TrackId, out var ship) || ship.Status != ShipStatus.Active) continue;
-            double distance = (ship.Position - shooter.Position).Length;
-            if (distance > weapon.Weapon!.Range || !InArc(shooter, weapon, ship.Position)) continue;
+            int distance = shooter.Hex.DistanceTo(ship.Hex);
+            if (distance > weapon.Weapon!.Range || !InArc(shooter, weapon, ship.Hex)) continue;
             if (shooter.TargetTrack == contact.TrackId) return (ship, contact);
             if (distance < bestDistance) { bestDistance = distance; best = (ship, contact); }
         }

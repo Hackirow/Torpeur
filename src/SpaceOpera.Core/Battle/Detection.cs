@@ -8,7 +8,8 @@ using SpaceOpera.Core.Journal;
 /// signal = somme des senseurs servis × rendement × max(énergie au repos, énergie dépensée par la cible) ;
 /// l'énergie au repos vaut 4, moins en infiltration (n° 752, <see cref="Infiltration"/>) ; le bruit des tirs et
 /// lancements de l'impulse précédent s'y ajoute (<see cref="FireNoise(WeaponFamily)"/>) ;
-/// bruit = (1 + somme des brouilleurs servis × rendement) × distance ÷ 100.
+/// bruit = (1 + somme des brouilleurs servis × rendement) × distance en hexagones ÷ 100.
+/// Dans le même hexagone (contact, n° 1368), le bruit est nul : la cible est vue dès qu'elle émet.
 /// Rapport ≥ 1 : détecté, ≥ 2 : classé, ≥ 4 : identifié. Le camp garde le meilleur niveau de l'impulse.
 /// Les parasites à senseurs en vol (reconnaissance, n° 655) cherchent aussi : force = senseurs × nombre d'unités ;
 /// le chercheur noté dans le journal est alors −1 − numéro de l'essaim.
@@ -36,11 +37,11 @@ public static class Detection
     public static double JammerCount(ShipState ship) =>
         ship.Components.Where(m => m.Powered && m.Def.EffectsOf<Jammer>().Any()).Sum(m => m.EfficiencyPercent / 100.0);
 
-    public static double Ratio(ShipState searcher, ShipState target) => Ratio(searcher.Position, SensorStrength(searcher), target);
+    public static double Ratio(ShipState searcher, ShipState target) => Ratio(searcher.Hex, SensorStrength(searcher), target);
 
-    public static double Ratio(Geometry.Vec2 from, double sensors, ShipState target)
+    public static double Ratio(Geometry.Hex from, double sensors, ShipState target)
     {
-        double distance = (target.Position - from).Length;
+        int distance = from.DistanceTo(target.Hex);
         double signal = sensors * (Math.Max(Infiltration.RestingEnergy(target.Emission), target.EnergySpent) + target.FireNoise);
         if (signal <= 0) return 0;
         double noise = (1 + JammerCount(target)) * distance / 100.0;
@@ -58,9 +59,9 @@ public static class Detection
         foreach (var side in ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value))
         {
             var table = state.ContactsOf(side);
-            var searchers = ships.Where(s => s.Side == side).Select(s => (Id: s.Id.Value, s.Position, Sensors: SensorStrength(s)))
+            var searchers = ships.Where(s => s.Side == side).Select(s => (Id: s.Id.Value, s.Hex, Sensors: SensorStrength(s)))
                 .Concat(state.Swarms.Where(w => w.Side == side && w.Count > 0 && w.Parasite is { Sensors: > 0 })
-                    .OrderBy(w => w.Id.Value).Select(w => (Id: -1 - w.Id.Value, w.Position, Sensors: w.Parasite!.Sensors * w.Count)))
+                    .OrderBy(w => w.Id.Value).Select(w => (Id: -1 - w.Id.Value, w.Hex, Sensors: w.Parasite!.Sensors * w.Count)))
                 .ToList();
             foreach (var target in ships.Where(s => s.Side != side))
             {
@@ -68,7 +69,7 @@ public static class Detection
                 int by = -1;
                 foreach (var searcher in searchers)
                 {
-                    var level = LevelOf(Ratio(searcher.Position, searcher.Sensors, target));
+                    var level = LevelOf(Ratio(searcher.Hex, searcher.Sensors, target));
                     if (level > best) { best = level; by = searcher.Id; }
                 }
 
@@ -86,8 +87,8 @@ public static class Detection
                 contact ??= table.GetOrAdd(target.Id.Value);
                 var previous = contact.Level;
                 contact.Level = best;
-                contact.LastPosition = target.Position;
-                contact.LastVelocity = target.Velocity;
+                contact.LastHex = target.Hex;
+                contact.LastSpeed = target.Speed;
                 contact.LastSeenImpulse = state.Impulse;
                 if (best >= ContactLevel.Classified) { contact.Hull = target.Design.Hull; contact.EstimatedMass = target.Mass; }
                 if (best >= ContactLevel.Identified) contact.DesignId = target.Design.Id;
