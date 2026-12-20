@@ -1,6 +1,7 @@
 // IHM de base de Torpeur (n° 441, Avalonia). Usage :
 //   SpaceOpera.Ui [graine] [doctrine attaquant] [doctrine défenseur] [--camp N] [--mj]
 //   SpaceOpera.Ui --screenshot fichier.png [graine] [impulse] [vue 0|1|2] [vaisseau] [--scenario id]   rendu sans écran
+//   Options d'affichage (n° 1424), partout : --clair, --contraste, --confortable
 //   SpaceOpera.Ui --atelier [famille] [plan|conception] [taille] [curseur=cran (−2 à +2) …] [dimension=valeur …] [responsable=… lieu=… date=…] [ressource=munitions|ordonnance|rations|kits|civil] [--screenshot fichier.png]
 //     atelier des modules : plan d'ingénierie et conception par famille revue (consigne JB du 13/12)
 // Mode MJ (n° 852) : --mj (ou --debug, --triche), ou TORPEUR_MJ=1 dans l'environnement. Il ouvre la vérité, les deux
@@ -20,6 +21,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 var catalog = CatalogLoader.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "data"));
 App.Glossary = catalog.Glossary;
 Pictos.Load(Path.Combine(AppContext.BaseDirectory, "data", "ui-pictos.json"));
+args = DisplayOptions.Parse(args);
 (App.GameMaster, args) = GameMasterMode.Parse(args, Environment.GetEnvironmentVariable(GameMasterMode.EnvironmentVariable));
 int campAt = Array.IndexOf(args, "--camp");
 bool campGiven = campAt >= 0;

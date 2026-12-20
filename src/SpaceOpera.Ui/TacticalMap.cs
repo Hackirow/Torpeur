@@ -45,17 +45,17 @@ public sealed class TacticalMap : Control
         double w = Math.Max(1, Bounds.Width), h = Math.Max(1, Bounds.Height);
         _scale = Math.Min((w - 40) / Math.Max(1, size.X), (h - 40) / Math.Max(1, size.Y));
         _origin = new Point((w - size.X * _scale) / 2, (h - size.Y * _scale) / 2);
-        context.FillRectangle(Palette.Brush(Palette.FauxNoir), new Rect(0, 0, w, h));
+        context.FillRectangle(Palette.Brush(Palette.Background), new Rect(0, 0, w, h));
         if (State is null) return;
 
         DrawScale(context, h);
-        var faint = new Pen(Palette.Brush(Color.FromArgb(90, Palette.FauxBlanc.R, Palette.FauxBlanc.G, Palette.FauxBlanc.B)), 1, new DashStyle([4, 4], 0));
+        var faint = new Pen(Palette.Brush(Color.FromArgb(90, Palette.Ink.R, Palette.Ink.G, Palette.Ink.B)), 1, new DashStyle([4, 4], 0));
         if (State.Emergence is { } z && (Viewpoint is null || Viewpoint == State.Defender || Viewpoint == z.Side))
             context.DrawEllipse(null, faint, ToScreen(z.Center), z.Radius * _scale, z.Radius * _scale);
         foreach (var exit in State.ExitPoints)
         {
             var c = ToScreen(exit);
-            context.DrawRectangle(null, new Pen(Palette.Brush(Palette.FauxBlanc), 1), new Rect(c.X - 5, c.Y - 5, 10, 10));
+            context.DrawRectangle(null, new Pen(Palette.Brush(Palette.Ink), 1), new Rect(c.X - 5, c.Y - 5, 10, 10));
         }
 
         DrawOccupiedHexes(context);
@@ -78,6 +78,7 @@ public sealed class TacticalMap : Control
         }
         if (Viewpoint is { } me) DrawContacts(context, me);
         DrawStackCounts(context);
+        DrawEmblems(context);
         DrawFormations(context);
     }
 
@@ -88,7 +89,7 @@ public sealed class TacticalMap : Control
     private void DrawOccupiedHexes(DrawingContext context)
     {
         if (_scale < 6) return;
-        var pen = new Pen(Palette.Brush(Color.FromArgb(110, Palette.FauxBlanc.R, Palette.FauxBlanc.G, Palette.FauxBlanc.B)), 1);
+        var pen = new Pen(Palette.Brush(Color.FromArgb(110, Palette.Ink.R, Palette.Ink.G, Palette.Ink.B)), 1);
         double r = _scale / Math.Sqrt(3);
         foreach (var hex in VisiblePawns().Select(p => p.Hex).Distinct())
         {
@@ -121,6 +122,19 @@ public sealed class TacticalMap : Control
         }
     }
 
+    /// <summary>
+    /// Jamais la couleur seule (n° 1396, 1424) : l'emblème de l'emplacement du pool sous chaque pion, à gauche, à l'encre
+    /// du fond ; il suit l'emplacement et non la nation.
+    /// </summary>
+    private void DrawEmblems(DrawingContext context)
+    {
+        foreach (var pawn in VisiblePawns().Distinct().OrderBy(p => (p.Side.Value, p.Hex.Q, p.Hex.R)))
+        {
+            var c = ToScreen(pawn.Hex.ToPlane());
+            Symbols.DrawEmblem(context, new Point(c.X - 2.4 * Unit, c.Y + 2.6 * Unit), Palette.SlotOf(pawn.Side), Palette.Ink, 0.75);
+        }
+    }
+
     /// <summary>Pions visibles : vaisseaux du camp (ou tous, en vérité) et contacts ennemis à leur dernier hexagone.</summary>
     private IEnumerable<(SideId Side, Hex Hex)> VisiblePawns()
     {
@@ -149,13 +163,13 @@ public sealed class TacticalMap : Control
             bool mobile = !ships.All(s => s.Design.IsStation);
             var anchor = new Point(ToScreen(centroid).X, top.Y - (mobile ? 5.5 : 6.5) * Unit);
             if (Symbols.HasShield(sq.Echelon))
-                Symbols.DrawNavalFormation(context, new Point(anchor.X, anchor.Y - 2), Palette.OfSide(sq.Side), Palette.FauxNoir,
+                Symbols.DrawNavalFormation(context, new Point(anchor.X, anchor.Y - 2), Palette.OfSide(sq.Side), Palette.InkOn(Palette.OfSide(sq.Side)),
                     (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile, scale: 0.9);
             if (sq.Flagship is { } f && State.Ships.FirstOrDefault(s => s.Id == f) is { Status: ShipStatus.Active } flag)
             {
                 var c = ToScreen(flag.Position);
                 double left = flag.Design.IsStation ? StationRadius(flag.Design.Station ?? StationClass.Bastion) : 2 * Unit;
-                context.DrawEllipse(Palette.Brush(Palette.FauxBlanc), new Pen(Palette.Brush(Palette.FauxNoir), 1.3),
+                context.DrawEllipse(Palette.Brush(Palette.Ink), new Pen(Palette.Brush(Palette.Background), 1.3),
                     new Point(c.X - left, c.Y), 3.4, 3.4);
             }
         }
@@ -194,7 +208,7 @@ public sealed class TacticalMap : Control
     {
         var center = ToScreen(position);
         double r = StationRadius(c);
-        Symbols.DrawFort(context, center, color, Palette.FauxNoir, Stations.Bastions(c), r, filled);
+        Symbols.DrawFort(context, center, color, Palette.Background, Stations.Bastions(c), r, filled);
         if (selected) context.DrawEllipse(null, new Pen(Palette.Brush(Palette.Chartreuse), 2), center, r + Unit, r + Unit);
     }
 
@@ -218,7 +232,7 @@ public sealed class TacticalMap : Control
         context.DrawGeometry(filled ? brush : null, new Pen(brush, 2), geometry);
         if (selected) context.DrawEllipse(null, new Pen(Palette.Brush(Palette.Chartreuse), 2), center, 3 * Unit, 3 * Unit);
         var text = new FormattedText(letter, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 11,
-            Palette.Brush(filled ? Palette.FauxBlanc : color));
+            Palette.Brush(filled ? Palette.InkOn(color) : color));
         context.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
     }
 
@@ -232,7 +246,7 @@ public sealed class TacticalMap : Control
         {
             // Symbols compte le cap avec y vers le haut ; le plan de la grille a y vers le bas.
             double heading = swarm.Velocity.Length > 1e-6 ? -Math.Atan2(swarm.Velocity.Y, swarm.Velocity.X) : 0;
-            Symbols.DrawParasites(context, c, heading, Palette.OfSide(swarm.Side), Palette.FauxNoir, HullLetters.Of(p.Role),
+            Symbols.DrawParasites(context, c, heading, Palette.OfSide(swarm.Side), Palette.InkOn(Palette.OfSide(swarm.Side)), HullLetters.Of(p.Role),
                 swarm.Echelon ?? NavalEchelon.Aile, filled: true, scale: 1.0);
             label = swarm.Count.ToString(CultureInfo.InvariantCulture);
         }
@@ -241,7 +255,7 @@ public sealed class TacticalMap : Control
             context.DrawEllipse(brush, null, c, 3, 3);
             label = swarm.Count.ToString(CultureInfo.InvariantCulture);
         }
-        var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(Palette.FauxBlanc));
+        var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(Palette.Ink));
         double dx = swarm.Parasite is null ? 7 : 7 + 9 * ((swarm.Echelon is NavalEchelon.Aile or null) ? 0 : 1);
         context.DrawText(text, new Point(c.X + dx, c.Y - 6));
     }
@@ -250,7 +264,7 @@ public sealed class TacticalMap : Control
     private void DrawFire(DrawingContext context)
     {
         var hit = new Pen(Palette.Brush(Palette.Rose), 1.5);
-        var miss = new Pen(Palette.Brush(Color.FromArgb(70, Palette.FauxBlanc.R, Palette.FauxBlanc.G, Palette.FauxBlanc.B)), 1);
+        var miss = new Pen(Palette.Brush(Color.FromArgb(70, Palette.Ink.R, Palette.Ink.G, Palette.Ink.B)), 1);
         foreach (var e in ImpulseEvents.Where(e => e.Type is "Hit" or "Miss"))
         {
             var from = State!.Ships.FirstOrDefault(s => s.Id.Value == e.Source);
@@ -263,10 +277,10 @@ public sealed class TacticalMap : Control
     private void DrawScale(DrawingContext context, double h)
     {
         double udt = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(1, 120 / _scale))));
-        var pen = new Pen(Palette.Brush(Palette.FauxBlanc), 1);
+        var pen = new Pen(Palette.Brush(Palette.Ink), 1);
         var start = new Point(16, h - 16);
         context.DrawLine(pen, start, new Point(16 + udt * _scale, h - 16));
-        var text = new FormattedText($"{udt:0} cases", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.FauxBlanc));
+        var text = new FormattedText($"{udt:0} cases", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.Ink));
         context.DrawText(text, new Point(16, h - 32));
     }
 
