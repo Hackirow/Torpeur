@@ -163,12 +163,12 @@
     {
       "id": "travel.gate",
       "term": "Porte",
-      "definition": "Anomalie naturelle qui mène lentement à toute porte à portée du distorpeur."
+      "definition": "Anomalie naturelle, point d'entrée et de sortie de la plongée, vers tout hexagone à portée du distorpeur."
     },
     {
       "id": "travel.tunnel",
       "term": "Tunnel",
-      "definition": "Anomalie naturelle qui relie vite deux points précis."
+      "definition": "Trou noir quantique qui occupe un hexagone. On s'y laisse tomber depuis une porte et on le traverse en un cycle, sans consommation."
     },
     {
       "id": "ship.sector",
@@ -413,7 +413,7 @@
     {
       "id": "material.building",
       "term": "Édifice",
-      "definition": "Module planétaire, monté dans un district. Son placement donne des bonus selon ses voisins."
+      "definition": "Module planétaire, monté dans un district, aussi appelé établissement. Son placement donne des bonus selon ses voisins."
     },
     {
       "id": "building.farm",
@@ -484,6 +484,46 @@
       "id": "building.city",
       "term": "Cité",
       "definition": "Édifice de logement. Argot : la ruche, le bloc."
+    },
+    {
+      "id": "map.galaxy",
+      "term": "Galaxie",
+      "definition": "Ensemble de la carte stratégique, découpée en constellations."
+    },
+    {
+      "id": "map.basin",
+      "term": "Bassin",
+      "definition": "Synonyme de constellation, comme amas ou archipel, pour nommer les zones sans redites."
+    },
+    {
+      "id": "map.constellation",
+      "term": "Constellation",
+      "definition": "Groupe de systèmes voisins, domaine entre le système et la galaxie. Elle héberge au plus une région par empire."
+    },
+    {
+      "id": "map.hex",
+      "term": "Hexagone",
+      "definition": "Case de la carte galactique, qui porte au plus un système. Les sauts se comptent en hexagones. En argot : la brasse."
+    },
+    {
+      "id": "map.nebula",
+      "term": "Nébuleuse",
+      "definition": "Nuage de gaz qui occupe un hexagone de la galaxie. En argot : la brume ou le smog."
+    },
+    {
+      "id": "map.blackhole",
+      "term": "Trou noir",
+      "definition": "Écueil si profond qu'on ne peut ni y plonger ni en émerger. En argot : le gouffre."
+    },
+    {
+      "id": "map.satellite",
+      "term": "Satellite",
+      "definition": "Corps naturel en orbite d'une planète, aussi appelé lune. Sans atmosphère, c'est un caillou qu'on peut frapper depuis l'espace."
+    },
+    {
+      "id": "map.station",
+      "term": "Station",
+      "definition": "Construction artificielle en orbite, par opposition au satellite, qui est naturel."
     }
   ]
 }
