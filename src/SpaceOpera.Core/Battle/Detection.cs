@@ -37,7 +37,16 @@ public static class Detection
     public static double JammerCount(ShipState ship) =>
         ship.Components.Where(m => m.Powered && m.Def.EffectsOf<Jammer>().Any()).Sum(m => m.EfficiencyPercent / 100.0);
 
-    public static double Ratio(ShipState searcher, ShipState target) => Ratio(searcher.Hex, SensorStrength(searcher), target);
+    /// <summary>
+    /// Force des senseurs tournés vers <paramref name="target"/> (n° 1406) : l'arc d'un senseur limite la détection
+    /// elle-même ; un senseur ne compte que si sa face couvre la cible.
+    /// </summary>
+    public static double SensorStrength(ShipState ship, Geometry.Hex target) =>
+        ship.Components.Where(m => m.Powered).Sum(m => m.Def.EffectsOf<Sensor>()
+            .Where(s => Geometry.HexArcs.Covers(ship.Hex, Geometry.HexArcs.CoveredFaces(ship.Facing, m.Sector, null, ship.Design.IsStation, s.Arc ?? ArcSizes.Sensor), target))
+            .Sum(s => s.Strength) * m.EfficiencyPercent / 100.0);
+
+    public static double Ratio(ShipState searcher, ShipState target) => Ratio(searcher.Hex, SensorStrength(searcher, target.Hex), target);
 
     public static double Ratio(Geometry.Hex from, double sensors, ShipState target)
     {
@@ -59,7 +68,9 @@ public static class Detection
         foreach (var side in ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value))
         {
             var table = state.ContactsOf(side);
-            var searchers = ships.Where(s => s.Side == side).Select(s => (Id: s.Id.Value, s.Hex, Sensors: SensorStrength(s)))
+            // Parasites de reconnaissance : senseurs sans arc. Vaisseaux : force selon la cible (n° 1406), plus bas.
+            var own = ships.Where(s => s.Side == side).ToList();
+            var searchers = Enumerable.Empty<(int Id, Geometry.Hex Hex, double Sensors)>()
                 .Concat(state.Swarms.Where(w => w.Side == side && w.Count > 0 && w.Parasite is { Sensors: > 0 })
                     .OrderBy(w => w.Id.Value).Select(w => (Id: -1 - w.Id.Value, w.Hex, Sensors: w.Parasite!.Sensors * w.Count)))
                 .ToList();
@@ -67,6 +78,11 @@ public static class Detection
             {
                 var best = ContactLevel.None;
                 int by = -1;
+                foreach (var ship in own)
+                {
+                    var level = LevelOf(Ratio(ship, target));
+                    if (level > best) { best = level; by = ship.Id.Value; }
+                }
                 foreach (var searcher in searchers)
                 {
                     var level = LevelOf(Ratio(searcher.Hex, searcher.Sensors, target));

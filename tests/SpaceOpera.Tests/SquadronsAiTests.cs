@@ -227,7 +227,8 @@ public class SquadronsAiTests
             foreach (var ship in state.Ships.Where(s => s.Status == ShipStatus.Active))
             {
                 double accel = start[ship.Id];
-                Assert.True(ship.Velocity.Length <= accel * (SideAi.CruiseImpulses + 1) + 1e-6,
+                // La vitesse se compte en hexagones entiers (n° 1361) : un hexagone de marge pour la quantification.
+                Assert.True(ship.Velocity.Length <= accel * (SideAi.CruiseImpulses + 1) + 1,
                     $"impulse {state.Impulse}, vaisseau {ship.Id.Value} : {ship.Velocity.Length:0.00}");
             }
     }

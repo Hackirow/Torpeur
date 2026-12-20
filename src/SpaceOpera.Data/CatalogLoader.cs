@@ -432,15 +432,18 @@ public static class CatalogLoader
         double Dbl(string name) => e.GetProperty(name).GetDouble();
         string kind = e.GetProperty("kind").GetString()!;
         int energy = Int("energy");
+        // Arc du module (n° 1405) : "arc": { "axis": 1, "flank": 2 }, en faces.
+        ArcSize? Arc() => e.TryGetProperty("arc", out var a)
+            ? new ArcSize(a.GetProperty("axis").GetInt32(), a.GetProperty("flank").GetInt32()) : null;
         return kind switch
         {
             "EnergyProduction" => new EnergyProduction(Int("amount")),
             "Thrust" => new Thrust(Int("amount"), energy),
             "StationDrive" => new StationDrive(Int("power"), energy),
             "Shield" => new Shield(Int("stock"), Int("regen"), energy),
-            "Sensor" => new Sensor(Dbl("strength"), energy),
+            "Sensor" => new Sensor(Dbl("strength"), energy, Arc()),
             "Jammer" => new Jammer(Dbl("evasion"), energy),
-            "Weapon" => new WeaponMount(e.GetProperty("weapon").GetString()!, energy, Int("links")),
+            "Weapon" => new WeaponMount(e.GetProperty("weapon").GetString()!, energy, Int("links"), Arc()),
             "Bay" => new Bay(Int("slots"), energy, Int("throughput", Bay.DefaultThroughput)),
             "Tower" => new FlightControl(Int("operations"), Int("supervised"), energy),
             "Command" => new Command(Int("crewCapacity"), energy),

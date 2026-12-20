@@ -10,10 +10,34 @@ public abstract record ComponentEffect(int Energy = 0);
 public sealed record EnergyProduction(int Amount) : ComponentEffect;
 public sealed record Thrust(int Amount, int Energy) : ComponentEffect(Energy);
 public sealed record Shield(int Stock, int Regen, int Energy) : ComponentEffect(Energy);
-public sealed record Sensor(double Strength, int Energy) : ComponentEffect(Energy);
+/// <summary>
+/// Taille d'arc d'un module, en faces d'hexagone, de 0 (non concerné) à 6 (omnidirectionnel) (n° 1405) : une valeur
+/// quand le module est monté dans l'axe (proue, poupe, cœur ; chasse ou retraite), une autre sur un flanc.
+/// </summary>
+public sealed record ArcSize(int Axis, int Flank)
+{
+    public int Of(bool flank) => Math.Clamp(flank ? Flank : Axis, 0, 6);
+}
+
+/// <summary><see cref="Arc"/> : arc du senseur (n° 1405, 1406) ; sans valeur, l'arc de départ <see cref="ArcSizes.Sensor"/>.</summary>
+public sealed record Sensor(double Strength, int Energy, ArcSize? Arc = null) : ComponentEffect(Energy);
 public sealed record Jammer(double Evasion, int Energy) : ComponentEffect(Energy);
 /// <summary><see cref="Links"/> : missiles en vol que le lanceur guide, une liaison par missile (n° 911, 917, 918) ; 0 pour les autres armes.</summary>
-public sealed record WeaponMount(string WeaponId, int Energy, int Links = 0) : ComponentEffect(Energy);
+/// <see cref="Arc"/> : arc de l'arme (n° 1405) ; sans valeur, l'arc de départ de sa famille (<see cref="ArcSizes.Of"/>).
+public sealed record WeaponMount(string WeaponId, int Energy, int Links = 0, ArcSize? Arc = null) : ComponentEffect(Energy);
+
+/// <summary>
+/// Arcs de départ (n° 1405, valeurs reprises du n° 1360, à équilibrer) : canon et rayon 1 face dans l'axe, 2 sur un
+/// flanc ; lanceur et senseur 3 faces partout.
+/// </summary>
+public static class ArcSizes
+{
+    public static readonly ArcSize Direct = new(1, 2);
+    public static readonly ArcSize Wide = new(3, 3);
+    public static readonly ArcSize Sensor = Wide;
+
+    public static ArcSize Of(WeaponFamily family) => family == WeaponFamily.Launcher ? Wide : Direct;
+}
 /// <summary>
 /// Baie ou hangar (n° 987, synonymes) : <see cref="Slots"/> places de parasite, <see cref="Throughput"/> places traitées
 /// par impulse (entrée, sortie, réarmement ; 2 par emplacement, n° 993).

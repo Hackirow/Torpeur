@@ -48,22 +48,14 @@ public static class Fire
     };
 
     /// <summary>
-    /// Arc en faces d'hexagone (n° 1360). Canons et rayons : 1 face en chasse ou en retraite, les 2 faces du flanc
-    /// sinon. Lanceurs : 3 faces, centrées sur la proue en chasse et sur la poupe en retraite ; Retenu (CODE),
-    /// provisoire : un lanceur de flanc couvre les 2 faces de son flanc et la proue. Une cible sur la limite de la
-    /// face ajoutée est dans l'arc. Une arme de station couvre les 2 faces de son flanc (n° 1367).
+    /// Arc de tir en faces d'hexagone (n° 1405) : chaque arme porte sa taille d'arc, dans l'axe et sur un flanc ; sans
+    /// valeur, celle de sa famille (canon et rayon 1 face dans l'axe, 2 sur un flanc ; lanceur 3). Une cible sur la
+    /// limite de l'arc est dedans.
     /// </summary>
     public static bool InArc(ShipState shooter, ComponentState weapon, Hex target)
     {
-        var arc = ArcOf(weapon);
-        if (shooter.ExposedTo(target) == arc) return true;
-        if (weapon.Weapon?.Family != WeaponFamily.Launcher || shooter.Design.IsStation) return false;
-        return arc switch
-        {
-            Sector.Bow => HexArcs.InArc(shooter.Hex, shooter.Facing, 3, target),
-            Sector.Stern => HexArcs.InArc(shooter.Hex, shooter.Facing + 3, 3, target),
-            _ => HexArcs.InArc(shooter.Hex, shooter.Facing, 1, target),
-        };
+        var size = weapon.Def.EffectsOf<WeaponMount>().FirstOrDefault()?.Arc ?? ArcSizes.Of(weapon.Weapon!.Family);
+        return HexArcs.Covers(shooter.Hex, HexArcs.CoveredFaces(shooter.Facing, weapon.Sector, weapon.Mount, shooter.Design.IsStation, size), target);
     }
 
 
