@@ -28,7 +28,7 @@ public class AutonomyTests
     [Fact]
     public void Net_sorties_keep_the_generator_fed_for_a_full_engagement()
     {
-        // Remarque de TEST : le générateur puise dans le même réservoir. carrier.ref2 : (6 000 − 60 × 30) ÷ 220 = 19,1 sorties.
+        // Remarque de TEST : le générateur puise dans le même réservoir. carrier.ref2 : (6 000 − 60 × 30) ÷ 220 = 19,1 sorties (hangar 6 chasseurs, 6 bombardiers, 2 reconnaissances).
         var carrier = Autonomy.Of(C, "carrier.ref2");
         Assert.Equal(19.1, carrier.NetSorties!.Value, 1);
         // carrier.ref1 : (2 000 − 1 800) ÷ 240 = 0,8, soit moins d'une sortie complète après un engagement.
