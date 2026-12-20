@@ -25,9 +25,11 @@ public class FireDamageTests
     }
 
     [Theory]
-    [InlineData(1, 1, 0, 0)]   // saturation contre armure 1 : rien ne passe
-    [InlineData(4, 4, 3, 3)]   // canon lourd contre armure 4 : 3 passent
-    [InlineData(3, 4, 2, 1)]   // rayon contre armure 4 : 1 passe
+    [InlineData(1, 10, 0, 0)]   // saturation contre armure 10 : rien ne passe (base 100, n° 1436, 1438)
+    [InlineData(4, 40, 30, 3)]  // canon lourd contre armure 40 : 3 passent
+    [InlineData(3, 40, 20, 1)]  // rayon contre armure 40 : 1 passe
+    [InlineData(3, 40, 26, 2)]  // écart de 14 points : arrondi à 1 case arrêtée
+    [InlineData(3, 40, 25, 1)]  // écart de 15 points : arrondi à 2 cases arrêtées
     public void Armor_rule(int damage, int armor, int penetration, int expected)
         => Assert.Equal(expected, Damage.AfterArmor(damage, armor, penetration));
 

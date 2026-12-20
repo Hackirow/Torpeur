@@ -43,8 +43,13 @@ public static class Damage
         return (2 * hullDestruction * excess + shieldDisruption) / (2 * shieldDisruption);
     }
 
-    /// <summary>Armure : max(0, dégâts − max(0, armure − pénétration)), coup par coup.</summary>
-    public static int AfterArmor(int damage, int armor, int penetration) => Math.Max(0, damage - Math.Max(0, armor - penetration));
+    /// <summary>
+    /// Armure : max(0, dégâts − max(0, armure − pénétration) ÷ 10), coup par coup. Armure et pénétration sont en base 100
+    /// (n° 1436), la destruction reste en cases (n° 1438) : 10 points d'armure non percés arrêtent une case. Retenu (CODE) :
+    /// l'écart est arrondi au plus proche, demi vers le haut.
+    /// </summary>
+    public static int AfterArmor(int damage, int armor, int penetration) =>
+        Math.Max(0, damage - (Math.Max(0, armor - penetration) + BaseScale.Factor / 2) / BaseScale.Factor);
 
     private static void Resolve(BattleState state, ShipState target, PendingHit hit, ref RngStream rng, BattleJournal journal)
     {

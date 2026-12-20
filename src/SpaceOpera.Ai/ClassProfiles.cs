@@ -68,7 +68,8 @@ public sealed class ProfileBook
         var raw = ships.Select(s => new[]
         {
             FireVsHull(s, patrol), FireVsHull(s, escort), FireVsHull(s, cruiser), FireVsParasites(s),
-            s.Design.Sectors.Values.Sum(l => (double)l.Cells * (1 + l.Armor)) + ShipState.ShieldSides.Sum(s.ShieldOf),
+            s.Design.Sectors.Values.Sum(l => (double)l.Cells * (1 + (double)l.Armor / BaseScale.Factor))
+                + ShipState.ShieldSides.Sum(s.ShieldOf) / (double)BaseScale.Factor,
             SideAi.MaxAcceleration(s),
             s.Components.Sum(m => m.Def.EffectsOf<Sensor>().Sum(e => e.Strength)),
             EnduranceImpulses(s),

@@ -32,11 +32,11 @@ public class RayChargeTests
     [Fact]
     public void Reference_ray_compiles_to_a_charged_weapon()
     {
-        // n° 932 par emplacement : accumulation 10, transformation 5 ; 2 emplacements. Par unité : 1/1/2 (n° 928), portée 60 (n° 924).
+        // n° 932 par emplacement : accumulation 10, transformation 5 ; 2 emplacements. Par unité : 10/10/2 en base 100 (n° 928, 1436), portée 60 (n° 924).
         Assert.True(Ray.IsCharged);
         Assert.Equal(new RayCharge(20, 10), Ray.Charge);
-        Assert.Equal((1, 1, 2, 60.0), (Ray.ShieldDisruption, Ray.Penetration, Ray.HullDestruction, Ray.Range));
-        Assert.Equal(10, C.Component("ray.ref").EnergyDemand); // transformation × consommation (n° 927)
+        Assert.Equal((10, 10, 2, 60.0), (Ray.ShieldDisruption, Ray.Penetration, Ray.HullDestruction, Ray.Range));
+        Assert.Equal(100, C.Component("ray.ref").EnergyDemand); // transformation × consommation (n° 927)
         Assert.True(Ray.CanIntercept);
     }
 
@@ -44,9 +44,9 @@ public class RayChargeTests
     public void Discharge_scales_with_charge_and_halves_at_sixty()
     {
         var close = Fire.Discharge(Ray, 20, 0);
-        Assert.Equal((20, 20, 40), (close.ShieldDisruption, close.Penetration, close.HullDestruction));
+        Assert.Equal((200, 200, 40), (close.ShieldDisruption, close.Penetration, close.HullDestruction));
         var far = Fire.Discharge(Ray, 20, 60);
-        Assert.Equal((10, 10, 20), (far.ShieldDisruption, far.Penetration, far.HullDestruction));
+        Assert.Equal((100, 100, 20), (far.ShieldDisruption, far.Penetration, far.HullDestruction));
         Assert.Equal(0, Fire.Discharge(Ray, 20, 120).HullDestruction);
     }
 

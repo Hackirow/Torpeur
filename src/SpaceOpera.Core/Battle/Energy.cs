@@ -13,8 +13,8 @@ using SpaceOpera.Core.Journal;
 /// </summary>
 public static class Energy
 {
-    /// <summary>Puissance d'un emplacement de générateur (n° 788).</summary>
-    public const int PowerPerSlot = 12;
+    /// <summary>Puissance d'un emplacement de générateur (n° 788), en base 100 (n° 1436).</summary>
+    public const int PowerPerSlot = 120;
 
     /// <summary>Condensat brûlé par emplacement de générateur et par step à pleine puissance (rapport TEST n° 11).</summary>
     public const int FuelPerSlotStep = 5;

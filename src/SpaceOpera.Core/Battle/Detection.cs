@@ -16,19 +16,19 @@ using SpaceOpera.Core.Journal;
 /// </summary>
 public static class Detection
 {
-    /// <summary>Énergie minimale vue sur une cible : son réacteur au repos.</summary>
-    public const int RestingEnergy = 4;
+    /// <summary>Énergie minimale vue sur une cible : son réacteur au repos (base 100, n° 1436).</summary>
+    public const int RestingEnergy = 40;
 
     /// <summary>
     /// Bruit d'une arme qui tire ou lance (n° 755) : le lanceur est le plus bruyant (propulseur de l'ordonnance),
     /// puis le rayon (flux d'énergie), puis le canon (accélération magnétique ou charge de la munition).
-    /// Par module et par impulse de tir, en équivalent d'énergie dépensée ; valeurs Retenu CODE, à équilibrer.
+    /// Par module et par impulse de tir, en équivalent d'énergie dépensée (base 100) ; valeurs Retenu CODE, à équilibrer.
     /// </summary>
     public static int FireNoise(WeaponFamily family) => family switch
     {
-        WeaponFamily.Launcher or WeaponFamily.Torpedo => 12,
-        WeaponFamily.Ray => 8,
-        _ => 4,
+        WeaponFamily.Launcher or WeaponFamily.Torpedo => 120,
+        WeaponFamily.Ray => 80,
+        _ => 40,
     };
 
     public static double SensorStrength(ShipState ship) =>
@@ -53,7 +53,9 @@ public static class Detection
         int distance = from.DistanceTo(target.Hex);
         double signal = sensors * (Math.Max(Infiltration.RestingEnergy(target.Emission), target.EnergySpent) + target.FireNoise);
         if (signal <= 0) return 0;
-        double noise = (1 + JammerCount(target)) * distance / 100.0;
+        // Senseurs et énergie sont tous deux en base 100 (n° 1436) : le signal est cent fois plus fort, le bruit aussi,
+        // pour garder les mêmes seuils de contact.
+        double noise = (1 + JammerCount(target)) * distance / 100.0 * BaseScale.Factor * BaseScale.Factor;
         return noise <= 0 ? double.PositiveInfinity : signal / noise;
     }
 
