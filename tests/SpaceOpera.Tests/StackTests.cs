@@ -137,6 +137,15 @@ public class StackTargetTests
     }
 
     [Fact]
+    public void The_fill_order_starts_again_from_the_centre_after_seven_ships()
+    {
+        Assert.Null(Stacks.CellOf(0));
+        Assert.Equal(0, Stacks.CellOf(1));
+        Assert.Equal(3, Stacks.CellOf(6));
+        Assert.Null(Stacks.CellOf(7));
+    }
+
+    [Fact]
     public void The_mini_map_puts_the_flagship_at_the_centre_then_fills_the_front_and_the_flanks()
     {
         var ships = Enumerable.Range(0, 8).Select(i => Ship(20 - i, 1, Hex.Zero)).ToList();
