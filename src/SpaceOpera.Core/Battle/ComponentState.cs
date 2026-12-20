@@ -64,8 +64,8 @@ public sealed class ComponentState
                 int stock = def.EffectsOf<Storage>().Sum(s => s.Capacity);
                 var weapon = weapons is null ? null : def.EffectsOf<WeaponMount>().Select(w => weapons(w.WeaponId)).FirstOrDefault();
                 var missile = weapon?.MissileId is { } mid && missiles is not null ? missiles(mid) : null;
-                // Une arme de station sans montage prend celui de son côté (n° 687).
-                var mount = placement.Mount ?? (design.IsStation && def.EffectsOf<WeaponMount>().Any() ? Stations.MountOf(sector) : null);
+                // Une arme de station est montée en flanc (n° 1367).
+                var mount = placement.Mount ?? (design.IsStation && def.EffectsOf<WeaponMount>().Any() ? Definitions.Mount.Flank : null);
                 for (int i = 0; i < placement.Count; i++)
                     list.Add(new ComponentState
                     {

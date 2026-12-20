@@ -251,8 +251,8 @@ public sealed class SideAi(SideId side) : IBattleAi
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats, SquadronReach reach)
     {
-        // Une station ne se déplace pas et sert tous ses côtés (n° 687) : elle désigne sa cible et tourne d'un quart
-        // de tour quand le côté exposé s'abîme, selon le tempérament de l'officier (n° 758).
+        // Une station ne se déplace pas et sert tous ses flancs (n° 1367) : elle désigne sa cible et tourne d'un sixième
+        // de tour quand le flanc exposé s'abîme, selon le tempérament de l'officier (n° 758).
         if (ship.Design.IsStation)
         {
             if (target is not null)

@@ -70,15 +70,15 @@ public sealed class ShipState
 
     /// <summary>
     /// Stock de bouclier de chaque côté, alimenté par les déflecteurs du secteur (n° 292). Un vaisseau ne porte ses
-    /// déflecteurs qu'aux flancs ; une station en a un par côté (n° 687), d'où les stocks de proue (nord) et de poupe (sud).
+    /// déflecteurs qu'aux flancs ; une station peut en porter sur chacun de ses trois flancs (n° 1367), d'où le stock
+    /// de proue, qui est celui de son flanc A.
     /// </summary>
     public int ShieldPort { get; set; }
     public int ShieldStarboard { get; set; }
     public int ShieldBow { get; set; }
-    public int ShieldStern { get; set; }
 
     /// <summary>Côtés qui peuvent porter un bouclier.</summary>
-    public static readonly Sector[] ShieldSides = [Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port];
+    public static readonly Sector[] ShieldSides = [Sector.Bow, Sector.Starboard, Sector.Port];
     /// <summary>Cases détruites par secteur, pour la pénétration au cœur et l'état du secteur (n° 551).</summary>
     public Dictionary<Sector, int> DestroyedCells { get; init; } = [];
     /// <summary>Solution de tir de l'officier par vaisseau cible engagé, en % (n° 908) : 125, 100 ou 75.</summary>
@@ -104,12 +104,16 @@ public sealed class ShipState
     /// <summary>Ordre de service de l'énergie (doctrine de l'escadre).</summary>
     public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
 
+    /// <summary>Secteur exposé à une menace : flanc de la station (n° 1367) ou secteur du vaisseau (n° 1359).</summary>
+    public Sector ExposedTo(Hex threat) => Design.IsStation
+        ? Stations.ExposedFlank(Hex, Facing, threat)
+        : HexArcs.ExposedSector(Hex, Facing, threat);
+
     public int ShieldOf(Sector sector) => sector switch
     {
         Sector.Port => ShieldPort,
         Sector.Starboard => ShieldStarboard,
         Sector.Bow => ShieldBow,
-        Sector.Stern => ShieldStern,
         _ => 0,
     };
 
@@ -118,7 +122,6 @@ public sealed class ShipState
         if (sector == Sector.Port) ShieldPort = value;
         else if (sector == Sector.Starboard) ShieldStarboard = value;
         else if (sector == Sector.Bow) ShieldBow = value;
-        else if (sector == Sector.Stern) ShieldStern = value;
     }
 
     /// <summary>Stock maximal de bouclier d'un flanc : déflecteurs vivants du secteur.</summary>
@@ -138,7 +141,7 @@ public sealed class ShipState
             Hex = Hex, Speed = Speed, Facing = Facing, ThrustCredit = ThrustCredit, Mass = Mass, Thrust = Thrust, Status = Status,
             Components = [.. Components.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent, FuelBurn = FuelBurn, GeneratorDry = GeneratorDry,
-            ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow, ShieldStern = ShieldStern,
+            ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, RayFirePercent = RayFirePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
             RotationQuarters = RotationQuarters, RotationProgress = RotationProgress,

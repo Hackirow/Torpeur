@@ -34,7 +34,7 @@ public static class Energy
     public static int Priority(ComponentState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order) =>
         Priority(module, engagedFlank, order, allSides: false);
 
-    /// <summary><paramref name="allSides"/> : une station n'a pas de flanc engagé et sert les armes de tous ses côtés (Retenu CODE).</summary>
+    /// <summary><paramref name="allSides"/> : une station n'a pas de flanc engagé et sert les armes de tous ses flancs (Retenu CODE).</summary>
     public static int Priority(ComponentState module, Sector engagedFlank, IReadOnlyList<EnergyUse> order, bool allSides)
     {
         int Rank(EnergyUse use)

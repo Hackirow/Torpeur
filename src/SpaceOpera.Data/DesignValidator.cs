@@ -19,7 +19,7 @@ public static class DesignValidator
                 }
                 used += m.Volume * p.Count;
                 bool isWeapon = m.EffectsOf<WeaponMount>().Any();
-                if (isWeapon && !MountFits(sector, p.Mount ?? (design.IsStation ? Stations.MountOf(sector) : null)))
+                if (isWeapon && !(design.IsStation ? sector != Sector.Core && (p.Mount ?? Mount.Flank) == Mount.Flank : MountFits(sector, p.Mount)))
                     yield return $"{design.Id} : montage {p.Mount?.ToString() ?? "absent"} impossible en {sector} pour {p.ComponentId}";
                 if (catalog.Weapons.Count > 0)
                     foreach (var w in m.EffectsOf<WeaponMount>())
@@ -56,8 +56,8 @@ public static class DesignValidator
     }
 
     /// <summary>
-    /// Station (n° 671, 687, 756) : une classe Bastion, Fort ou Citadelle, un moteur de station au cœur, pas de propulsion ni de distorpeur,
-    /// un déflecteur au moins de chaque côté. Inversement, seule une station a une classe de station.
+    /// Station (n° 671, 756, 1367) : une classe Bastion, Fort ou Citadelle, un moteur de station au cœur, pas de propulsion ni de distorpeur,
+    /// trois flancs A, B, C et un cœur. Inversement, seule une station a une classe de station.
     /// </summary>
     public static IEnumerable<string> ValidateStation(ShipDesign design, Catalog catalog)
     {
@@ -75,9 +75,12 @@ public static class DesignValidator
         // N° 756 : le cœur de toute station contient un moteur dédié.
         if (!design.Sectors.TryGetValue(Sector.Core, out var core) || !core.Components.Any(p => catalog.Component(p.ComponentId).EffectsOf<StationDrive>().Any()))
             yield return $"{design.Id} : pas de moteur de station au cœur";
-        foreach (var side in new[] { Sector.Bow, Sector.Starboard, Sector.Stern, Sector.Port })
-            if (!design.Sectors.TryGetValue(side, out var layout) || !layout.Components.Any(p => catalog.Component(p.ComponentId).EffectsOf<Shield>().Any()))
-                yield return $"{design.Id} : pas de déflecteur au {Stations.CardinalName(side).ToLowerInvariant()}";
+        // N° 1367 : trois flancs et un cœur, rien d'autre ; le déflecteur de flanc est permis, pas imposé.
+        foreach (var flank in Stations.Flanks)
+            if (!design.Sectors.ContainsKey(flank))
+                yield return $"{design.Id} : pas de {Stations.FlankName(flank).ToLowerInvariant()}";
+        if (design.Sectors.ContainsKey(Sector.Stern))
+            yield return $"{design.Id} : une station n'a que trois flancs et un cœur";
     }
 
     /// <summary>Références croisées : missile d'un lanceur, armes d'un parasite.</summary>

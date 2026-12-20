@@ -403,9 +403,9 @@ public static class CatalogLoader
             var sectors = new Dictionary<Sector, SectorLayout>();
             foreach (var s in d.GetProperty("sectors").EnumerateObject())
             {
-                // Une station nomme ses secteurs north, east, south, west (n° 687) ; une arme sans montage prend celui de son côté.
-                var cardinal = Stations.FromCardinal(s.Name);
-                var sector = cardinal ?? Enum.Parse<Sector>(s.Name, ignoreCase: true);
+                // Une station nomme ses flancs a, b, c (n° 1367) ; ses armes sont montées en flanc.
+                var flank = Stations.FromFlank(s.Name);
+                var sector = flank ?? Enum.Parse<Sector>(s.Name, ignoreCase: true);
                 var placements = s.Value.GetProperty("components").EnumerateArray().Select(p => new ComponentPlacement(
                     p.GetProperty("component").GetString()!,
                     p.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
