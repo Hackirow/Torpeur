@@ -163,12 +163,12 @@
     {
       "id": "travel.gate",
       "term": "Porte",
-      "definition": "Anomalie naturelle, point d'entrée et de sortie de la plongée libre, vers tout hexagone à portée du distorpeur."
+      "definition": "Anomalie naturelle, point d'entrée et de sortie de la plongée, vers tout hexagone à portée du distorpeur."
     },
     {
       "id": "travel.tunnel",
       "term": "Tunnel",
-      "definition": "Anomalie naturelle, liaison bilatérale forcée et rapide entre deux hexagones précis, même lointains."
+      "definition": "Trou noir quantique qui occupe un hexagone. On s'y laisse tomber depuis une porte et on le traverse en un cycle, sans consommation."
     },
     {
       "id": "ship.sector",
@@ -488,22 +488,42 @@
     {
       "id": "map.galaxy",
       "term": "Galaxie",
-      "definition": "Ensemble de la carte stratégique, découpée en bassins."
+      "definition": "Ensemble de la carte stratégique, découpée en constellations."
     },
     {
       "id": "map.basin",
       "term": "Bassin",
-      "definition": "Grand découpage de la galaxie, qui groupe des constellations."
+      "definition": "Synonyme de constellation, comme amas ou archipel, pour nommer les zones sans redites."
     },
     {
       "id": "map.constellation",
       "term": "Constellation",
-      "definition": "Groupe de systèmes voisins ; il forme souvent une région administrative."
+      "definition": "Groupe de systèmes voisins, domaine entre le système et la galaxie. Elle héberge au plus une région par empire."
     },
     {
       "id": "map.hex",
       "term": "Hexagone",
       "definition": "Case de la carte galactique, qui porte au plus un système. Les sauts se comptent en hexagones. En argot : la brasse."
+    },
+    {
+      "id": "map.nebula",
+      "term": "Nébuleuse",
+      "definition": "Nuage de gaz qui occupe un hexagone de la galaxie. En argot : la brume ou le smog."
+    },
+    {
+      "id": "map.blackhole",
+      "term": "Trou noir",
+      "definition": "Écueil si profond qu'on ne peut ni y plonger ni en émerger. En argot : le gouffre."
+    },
+    {
+      "id": "map.satellite",
+      "term": "Satellite",
+      "definition": "Corps naturel en orbite d'une planète, aussi appelé lune. Sans atmosphère, c'est un caillou qu'on peut frapper depuis l'espace."
+    },
+    {
+      "id": "map.station",
+      "term": "Station",
+      "definition": "Construction artificielle en orbite, par opposition au satellite, qui est naturel."
     }
   ]
 }
