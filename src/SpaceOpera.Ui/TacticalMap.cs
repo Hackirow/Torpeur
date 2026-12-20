@@ -153,7 +153,24 @@ public sealed class TacticalMap : Control
     /// </summary>
     private void DrawFormations(DrawingContext context)
     {
-        foreach (var sq in State!.Squadrons.Where(q => Visible(q.Side)).OrderBy(q => q.Id.Value))
+        // Stack de formations (n° 1457) : un seul pion, donc un seul écu au-dessus de l'hexagone. Retenu (CODE) : l'écu prend
+        // l'échelon le plus haut du stack et le numéro de sa première formation ; l'effectif est le nombre à droite du pion.
+        var merged = new HashSet<int>();
+        foreach (var stack in Stacks.Of(State!.Ships.Where(s => Visible(s.Side))))
+        {
+            var squadrons = stack.Select(s => State.SquadronOf(s)).OfType<SquadronState>().Distinct().OrderBy(q => q.Id.Value).ToList();
+            if (squadrons.Count < 2) continue;
+            var side = stack[0].Side;
+            var echelon = squadrons.Max(q => q.Echelon);
+            var c = ToScreen(stack[0].Hex.ToPlane());
+            if (Symbols.HasShield(echelon))
+                Symbols.DrawNavalFormation(context, new Point(c.X, c.Y - 5.5 * Unit - 2), Palette.OfSide(side), Palette.InkOn(Palette.OfSide(side)),
+                    (squadrons[0].Id.Value + 1).ToString(CultureInfo.InvariantCulture), echelon, mobile: true, scale: 0.9);
+            foreach (var q in squadrons)
+                if (State.Ships.Where(s => s.Side == q.Side && s.Squadron == q.Id && s.Status == ShipStatus.Active).All(s => s.Hex == stack[0].Hex))
+                    merged.Add(q.Id.Value);
+        }
+        foreach (var sq in State.Squadrons.Where(q => Visible(q.Side)).OrderBy(q => q.Id.Value))
         {
             var ships = State.Ships.Where(s => s.Side == sq.Side && s.Squadron == sq.Id && s.Status == ShipStatus.Active).ToList();
             if (ships.Count == 0) continue;
@@ -162,7 +179,7 @@ public sealed class TacticalMap : Control
             // Une formation de stations est fixe (fortification) : trait sous l'écu au lieu du chevron (n° 683, 691).
             bool mobile = !ships.All(s => s.Design.IsStation);
             var anchor = new Point(ToScreen(centroid).X, top.Y - (mobile ? 5.5 : 6.5) * Unit);
-            if (Symbols.HasShield(sq.Echelon))
+            if (Symbols.HasShield(sq.Echelon) && !merged.Contains(sq.Id.Value))
                 Symbols.DrawNavalFormation(context, new Point(anchor.X, anchor.Y - 2), Palette.OfSide(sq.Side), Palette.InkOn(Palette.OfSide(sq.Side)),
                     (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile, scale: 0.9);
             if (sq.Flagship is { } f && State.Ships.FirstOrDefault(s => s.Id == f) is { Status: ShipStatus.Active } flag)
