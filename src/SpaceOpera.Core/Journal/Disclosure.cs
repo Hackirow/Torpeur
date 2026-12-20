@@ -73,7 +73,7 @@ public sealed class Disclosure
             "ParasitesLaunched");
         // Vie du vaisseau : connue de son seul camp.
         Add(Ref.Ship, Ref.None, "Moved", "EnergyBalance", "EnergyShortfall", "GeneratorDry", "LaunchBlocked", "CellRepaired", "ComponentRestored", "RepairStalled",
-            "RotationStarted", "RotationCompleted", "RotationStopped", "ShipEscaped", "FireSolution");
+            "RotationStarted", "RotationCompleted", "StackAligned", "RotationStopped", "ShipEscaped", "FireSolution");
         // Dégâts subis : le vaisseau touché les connaît, pas le tireur (rapports partiels).
         Add(Ref.None, Ref.Ship, "CellDestroyed", "CorePenetration", "ComponentDamaged", "ComponentDestroyed", "Explosion");
         // Commandement, plans et cohésion de l'escadre : connus de son camp.

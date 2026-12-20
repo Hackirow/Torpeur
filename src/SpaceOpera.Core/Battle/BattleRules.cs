@@ -182,6 +182,7 @@ public sealed class BattleRules
     /// </summary>
     private static void Move(BattleState state, List<ShipState> ships, Dictionary<ShipId, SetThrust> orders, BattleJournal journal)
     {
+        var before = ships.ToDictionary(s => s.Id.Value, s => s.Hex);
         foreach (var ship in ships)
         {
             if (orders.TryGetValue(ship.Id, out var order))
@@ -197,6 +198,7 @@ public sealed class BattleRules
             journal.Add(state.Impulse, "Movement", "Moved", ship.Id.Value, -1, null,
                 ship.Hex.Q, ship.Hex.R, ship.Speed.Q, ship.Speed.R, ship.Facing);
         }
+        Stacks.Align(state, ships, before, journal);
         Squadrons.CheckExits(state, ships, journal);
     }
 
