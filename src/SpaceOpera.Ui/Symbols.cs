@@ -250,5 +250,36 @@ public static class Symbols
             context.DrawText(text, new Point(l.X - text.Width / 2, l.Y - text.Height / 2));
         }
     }
-}
 
+    /// <summary>
+    /// Emblème d'un emplacement du pool (n° 1424, planche 2) : disque, triangle, carré, losange, croix, chevron, dans
+    /// l'ordre des six emplacements. Mesures de la planche (demi-taille 6) multipliées par <paramref name="scale"/>.
+    /// </summary>
+    public static void DrawEmblem(DrawingContext context, Point center, int slot, Color ink, double scale)
+    {
+        var brush = new SolidColorBrush(ink);
+        var stroke = new Pen(brush, 2.2 * scale, lineCap: PenLineCap.Square);
+        Point P(double x, double y) => new(center.X + x * scale, center.Y + y * scale);
+        StreamGeometry Path(bool closed, params (double X, double Y)[] points)
+        {
+            var g = new StreamGeometry();
+            using var f = g.Open();
+            f.BeginFigure(P(points[0].X, points[0].Y), closed);
+            foreach (var (x, y) in points.Skip(1)) f.LineTo(P(x, y));
+            f.EndFigure(closed);
+            return g;
+        }
+        switch (((slot % 6) + 6) % 6)
+        {
+            case 0: context.DrawEllipse(brush, null, center, 5.5 * scale, 5.5 * scale); break;
+            case 1: context.DrawGeometry(brush, null, Path(true, (0, -6), (6.5, 5), (-6.5, 5))); break;
+            case 2: context.DrawRectangle(brush, null, new Rect(P(-5, -5), P(5, 5))); break;
+            case 3: context.DrawGeometry(brush, null, Path(true, (0, -7), (6, 0), (0, 7), (-6, 0))); break;
+            case 4:
+                context.DrawLine(stroke, P(-6, 0), P(6, 0));
+                context.DrawLine(stroke, P(0, -6), P(0, 6));
+                break;
+            default: context.DrawGeometry(null, stroke, Path(false, (-6, 4), (0, -4), (6, 4))); break;
+        }
+    }
+}

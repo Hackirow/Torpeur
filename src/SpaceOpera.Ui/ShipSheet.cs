@@ -102,8 +102,8 @@ public sealed class SectorDiagram : Control
 
     private static void DrawHull(DrawingContext context, ShipState ship, Rect box)
     {
-        // Contour faux-blanc sur la fiche sombre : un secteur noir (détruit) reste lisible.
-        var border = new Pen(Palette.Brush(Palette.FauxBlanc), 1.5) { LineJoin = PenLineJoin.Round };
+        // Contour à l'encre du fond : un secteur noir (détruit) reste lisible sur la fiche sombre.
+        var border = new Pen(Palette.Brush(Palette.Ink), 1.5) { LineJoin = PenLineJoin.Round };
         string[] labels = ["Proue", "Bâbord", "Cœur", "Tribord", "Poupe"];
         foreach (var (sector, shape, label) in HullShapes(ship, box))
         {
@@ -130,7 +130,7 @@ public sealed class SectorDiagram : Control
         var c = new Point(3.5 * u, 4.4 * u);
         double r = 3.1 * u;
         Point V(double degrees, double radius) => new(c.X + radius * Math.Cos(degrees * Math.PI / 180), c.Y + radius * Math.Sin(degrees * Math.PI / 180));
-        var border = new Pen(Palette.Brush(Palette.FauxBlanc), 2);
+        var border = new Pen(Palette.Brush(Palette.Ink), 2);
         // Sommets à l'écran (y vers le bas) : −90 en haut, puis −30, 30, 90, 150, 210 dans le sens horaire.
         (Sector Sector, double From, string Label)[] flanks = [(Sector.Bow, 210, "A"), (Sector.Starboard, -30, "B"), (Sector.Port, 90, "C")];
         foreach (var (sector, from, label) in flanks)
@@ -172,7 +172,7 @@ public sealed class SectorDiagram : Control
         {
             var color = Palette.OfSide(sq.Side);
             if (Symbols.HasShield(sq.Echelon))
-                Symbols.DrawNavalFormation(context, new Point(Width - 1.1 * u, 1.1 * u), color, Palette.FauxNoir,
+                Symbols.DrawNavalFormation(context, new Point(Width - 1.1 * u, 1.1 * u), color, Palette.InkOn(color),
                     (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: !Ship.Design.IsStation, scale: 1.0);
             // Coin haut gauche : le commandant de la formation sur le pavillon, sinon le commandant du vaisseau (n° 699).
             var rank = sq.Flagship == Ship.Id ? sq.CommanderRank : Ranks.CaptainOf(Ship.Design);

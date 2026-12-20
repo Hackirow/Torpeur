@@ -26,8 +26,8 @@ public sealed class MainWindow : Window
     private readonly SideId?[] _viewpoints;
     private readonly TacticalMap _map = new();
     private readonly SectorDiagram _diagram = new();
-    private readonly TextBlock _sheet = new() { TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace"), FontSize = 12 };
-    private readonly ListBox _journal = new() { FontFamily = new FontFamily("monospace"), FontSize = 11 };
+    private readonly TextBlock _sheet = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly ListBox _journal = new();
     private readonly Slider _slider = new() { Minimum = 0, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, LargeChange = 5 };
     private readonly TextBlock _impulseLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) };
     private readonly ComboBox _view = new() { MinWidth = 180 };
@@ -44,7 +44,8 @@ public sealed class MainWindow : Window
         Title = gameMaster ? "Torpeur — rejeu de bataille — mode MJ" : "Torpeur — rejeu de bataille";
         Width = 1280;
         Height = 800;
-        Background = Palette.Brush(Palette.FauxNoir);
+        ApplyDisplayOptions();
+        DisplayOptions.Changed += () => { ApplyDisplayOptions(); Refresh(); };
 
         _map.Extent = ComputeBounds(replay);
         _map.ShipClicked += id => { _selected = id; Refresh(); };
@@ -70,6 +71,10 @@ public sealed class MainWindow : Window
         buttons.Children.AddRange([back, _play, forward, _view, _impulseLabel]);
         DockPanel.SetDock(buttons, Dock.Left);
         bar.Children.Add(buttons);
+        var options = DisplayOptions.Bar();
+        options.Margin = new Thickness(12, 0, 0, 0);
+        DockPanel.SetDock(options, Dock.Right);
+        bar.Children.Add(options);
         bar.Children.Add(_slider);
 
         var sheetPanel = new StackPanel { Spacing = 8, Margin = new Thickness(8) };
@@ -95,6 +100,20 @@ public sealed class MainWindow : Window
         grid.Children.AddRange([_map, tabs, bar]);
         Content = grid;
         Refresh();
+    }
+
+    /// <summary>
+    /// Options d'affichage (n° 1424) : fond clair ou sombre ; en lecture confortable, la fiche et le journal passent sans
+    /// empattement, en corps relevé, interligne 1,5.
+    /// </summary>
+    private void ApplyDisplayOptions()
+    {
+        Background = Palette.Brush(Palette.Background);
+        _sheet.FontFamily = DisplayOptions.TextFont;
+        _sheet.FontSize = DisplayOptions.TextSize(12);
+        _sheet.LineHeight = DisplayOptions.Comfortable ? 1.5 * _sheet.FontSize : double.NaN;
+        _journal.FontFamily = DisplayOptions.TextFont;
+        _journal.FontSize = DisplayOptions.TextSize(11);
     }
 
     public int Impulse
@@ -159,7 +178,7 @@ public sealed class MainWindow : Window
     /// <summary>Chronique des intentions de l'IA (n° 735), invisible au joueur hors mode MJ (n° 739, 852).</summary>
     private ListBox Chronicle() => new()
     {
-        FontFamily = new FontFamily("monospace"), FontSize = 11,
+        FontFamily = DisplayOptions.TextFont, FontSize = DisplayOptions.TextSize(11),
         ItemsSource = Ai.Chronicle.Tell(_replay.Journal, [], _replay.Outcome).ToList(),
     };
 

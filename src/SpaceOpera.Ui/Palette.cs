@@ -22,7 +22,28 @@ public static class Palette
     ];
     public static readonly Color Barbarians = Color.Parse("#7D7468");
 
-    public static Color OfSide(SideId side) => side.Value >= 0 && side.Value < Empires.Length ? Empires[side.Value] : Barbarians;
+    /// <summary>Palette contrastée en option (n° 1424, Okabe et Ito), par emplacement du pool.</summary>
+    public static readonly Color[] Contrasted =
+    [
+        Color.Parse("#E69F00"), Color.Parse("#56B4E9"), Color.Parse("#F0E442"),
+        Color.Parse("#0072B2"), Color.Parse("#D55E00"), Color.Parse("#CC79A7"),
+    ];
+
+    /// <summary>Emplacement du pool des régimes (n° 1354) : six emplacements ; le camp en tient lieu dans les scénarios.</summary>
+    public static int SlotOf(SideId side) => ((side.Value % Contrasted.Length) + Contrasted.Length) % Contrasted.Length;
+
+    public static Color OfSide(SideId side) => DisplayOptions.Contrast
+        ? Contrasted[SlotOf(side)]
+        : side.Value >= 0 && side.Value < Empires.Length ? Empires[side.Value] : Barbarians;
+
+    /// <summary>Fond de l'écran : faux-noir (capteurs, par défaut) ou faux-blanc (option clair).</summary>
+    public static Color Background => DisplayOptions.Light ? FauxBlanc : FauxNoir;
+    /// <summary>Encre des traits et des textes posés sur le fond.</summary>
+    public static Color Ink => DisplayOptions.Light ? FauxNoir : FauxBlanc;
+
+    /// <summary>Encre d'une lettre posée sur un aplat : faux-noir sur une teinte claire, faux-blanc sinon (planche 2).</summary>
+    public static Color InkOn(Color fill) =>
+        (0.2126 * fill.R + 0.7152 * fill.G + 0.0722 * fill.B) / 255 > 0.5 ? FauxNoir : FauxBlanc;
 
     /// <summary>État d'un secteur sur la fiche (n° 549, 551) : vert, orange, rouge, noir.</summary>
     public static Color Of(SectorCondition condition) => condition switch
