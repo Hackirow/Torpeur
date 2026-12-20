@@ -12,6 +12,7 @@ public enum DrawPurpose : ushort
     Interception = 7,
     Move = 8,
     Scenario = 9,
+    StackTarget = 10,
 }
 
 /// <summary>
