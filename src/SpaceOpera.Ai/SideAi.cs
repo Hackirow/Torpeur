@@ -35,6 +35,17 @@ public sealed class SideAi(SideId side) : IBattleAi
     public const double SearchRadius = 100;
     /// <summary>Impulses pour un tour complet du cercle de recherche.</summary>
     public const int SearchSweepImpulses = 12;
+    /// <summary>
+    /// Porteur (n° 1461) : il tient sa distance à cette part du rayon d'action de ses parasites (Retenu IA, réglé par
+    /// duels). Le rayon nominal est un aller et retour sans marge : au-delà de 0,65 la cible qui manœuvre sort de
+    /// portée des frappes et de vue des senseurs ; en deçà le porteur entre dans la portée des canons.
+    /// </summary>
+    public const double CarrierStandoffShare = 0.65;
+    /// <summary>
+    /// Porteur (n° 1461) : il rompt quand l'ennemi a refermé sous cette part de sa distance d'engagement ; le prudent
+    /// à la moitié, le téméraire, qui accepte le contact plus tôt, au quart (Retenu IA).
+    /// </summary>
+    public const double CarrierBreakSharePrudent = 0.5, CarrierBreakShareBold = 0.25;
 
     /// <summary>Missions et briques qui cherchent un contact perdu ; les autres reprennent leur mission.</summary>
     private static bool Hunts(Mission mission) => mission is Mission.Engage or Mission.Pursue or Mission.Scout;
@@ -71,9 +82,16 @@ public sealed class SideAi(SideId side) : IBattleAi
 
             // Couche mission : manœuvre et piste.
             var target = PickTarget(sq, threats, centroid);
+            // Porteur (n° 1461) : sa distance d'engagement est le rayon d'action de ses parasites. Il l'ouvre et la
+            // tient, puis rompt devant une approche qu'il ne peut pas tenir ; la rupture ne se reprend pas.
+            double? carrierRange = sq.Mission == Mission.Pursue ? null : CarrierRange(ships);
+            if (carrierRange is { } hold && target is not null && !sq.Broken
+                && (target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament))
+                _withdrawn.Add(sq.Id);
             Maneuver maneuver = sq.Broken || _withdrawn.Contains(sq.Id) ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
                 : sq.Mission == Mission.Pursue ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
+                : carrierRange is not null ? Maneuver.HoldRange
                 : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel ? sq.Maneuver // manœuvre de formation tenue (n° 777)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
@@ -98,8 +116,8 @@ public sealed class SideAi(SideId side) : IBattleAi
             // Couches escadre et vaisseau. Distance de combat de l'escadre : celle qu'elle a choisie, sinon la plus
             // courte des distances de prédilection de ses vaisseaux, pour que tous portent leurs armes (n° 777, 778).
             var reach = new SquadronReach(
-                sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange),
-                ships.Max(OuterRange));
+                carrierRange ?? (sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange)),
+                ships.Max(OuterRange), carrierRange);
             int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
@@ -273,7 +291,8 @@ public sealed class SideAi(SideId side) : IBattleAi
     }
 
     /// <summary>Distances de l'escadre : de combat (route parallèle) et la plus longue portée de ses armes (passe).</summary>
-    private readonly record struct SquadronReach(double Engagement, double Outer);
+    /// <summary><see cref="Standoff"/> : distance tenue par une escadre de porteur, quelle que soit sa manœuvre (n° 1461).</summary>
+    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null);
 
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats, SquadronReach reach)
@@ -316,7 +335,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             var r = predicted - ship.Position;
             double d = r.Length;
             double range = PreferredRange(ship);
-            double standoff = maneuver switch
+            double standoff = reach.Standoff ?? maneuver switch
             {
                 Maneuver.Close => range * 0.5,
                 Maneuver.Open => range * 1.5,
@@ -460,6 +479,28 @@ public sealed class SideAi(SideId side) : IBattleAi
         int Count(Sector s) => ship.Components.Count(m => m.Functional && m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank && m.Sector == s);
         return Count(Sector.Starboard) > Count(Sector.Port) ? Sector.Starboard : Sector.Port;
     }
+
+    /// <summary>
+    /// Distance d'engagement d'une escadre de porteur (n° 1461) : le plus court rayon d'action des groupes de frappe
+    /// de ses porteurs (bombardiers, à défaut chasseurs ; aller et retour dans l'autonomie), × 0,65. Null sans porteur.
+    /// Le groupe compte qu'il soit au hangar, en vol ou au réarmement : la distance ne saute pas à chaque sortie.
+    /// </summary>
+    public static double? CarrierRange(IReadOnlyList<ShipState> ships)
+    {
+        double? shortest = null;
+        foreach (var ship in ships.Where(s => s.Design.Hull == HullCategory.Carrier && !s.Detached))
+        {
+            var strike = ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Bomber).ToList();
+            if (strike.Count == 0) strike = [.. ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Fighter)];
+            if (strike.Count == 0) continue;
+            double radius = strike.Min(h => h.Def.Speed * h.Def.EnduranceImpulses / 2);
+            shortest = shortest is { } known ? Math.Min(known, radius) : radius;
+        }
+        return shortest * CarrierStandoffShare;
+    }
+
+    public static double CarrierBreakShare(Temperament temperament) =>
+        temperament == Temperament.Bold ? CarrierBreakShareBold : CarrierBreakSharePrudent;
 
     public static double PreferredRange(ShipState ship)
     {
