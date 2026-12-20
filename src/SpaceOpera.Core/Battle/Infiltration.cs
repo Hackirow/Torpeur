@@ -40,11 +40,11 @@ public static class Infiltration
     public static int Priority(ComponentState module, int doctrineRank) =>
         doctrineRank != int.MaxValue && module.Def.EffectsOf<Sensor>().Any() ? -1 : doctrineRank;
 
-    /// <summary>Énergie minimale vue sur la cible : 4 au repos (<see cref="Detection.RestingEnergy"/>), 2 réduite, 1 silencieuse.</summary>
+    /// <summary>Énergie minimale vue sur la cible : 40 au repos (<see cref="Detection.RestingEnergy"/>), 20 réduite, 10 silencieuse (base 100).</summary>
     public static int RestingEnergy(Emission emission) => emission switch
     {
-        Emission.Reduced => 2,
-        Emission.Silent => 1,
+        Emission.Reduced => 20,
+        Emission.Silent => 10,
         _ => Detection.RestingEnergy,
     };
 }

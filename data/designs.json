@@ -7,7 +7,7 @@
       "sectors": {
         "bow": {
           "cells": 3,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "sensors.mk1"
@@ -19,7 +19,7 @@
         },
         "stern": {
           "cells": 7,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "thruster.mk1",
@@ -42,7 +42,7 @@
         },
         "port": {
           "cells": 4,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1"
@@ -59,7 +59,7 @@
         },
         "starboard": {
           "cells": 4,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1"
@@ -76,7 +76,7 @@
         },
         "core": {
           "cells": 7,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "bridge.mk1"
@@ -103,7 +103,7 @@
       "sectors": {
         "bow": {
           "cells": 3,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "sensors.mk1"
@@ -115,7 +115,7 @@
         },
         "stern": {
           "cells": 7,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "thruster.mk1",
@@ -138,7 +138,7 @@
         },
         "port": {
           "cells": 5,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1"
@@ -159,7 +159,7 @@
         },
         "starboard": {
           "cells": 5,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1"
@@ -180,7 +180,7 @@
         },
         "core": {
           "cells": 5,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "lightbridge.mk1"
@@ -205,7 +205,7 @@
       "sectors": {
         "bow": {
           "cells": 5,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "sensors.mk1"
@@ -224,7 +224,7 @@
         },
         "stern": {
           "cells": 8,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "thruster.mk1",
@@ -244,7 +244,7 @@
         },
         "port": {
           "cells": 5,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1"
@@ -265,7 +265,7 @@
         },
         "starboard": {
           "cells": 5,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1"
@@ -286,7 +286,7 @@
         },
         "core": {
           "cells": 13,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "bridge.mk1"
@@ -324,7 +324,7 @@
       "sectors": {
         "bow": {
           "cells": 6,
-          "armor": 2,
+          "armor": 20,
           "components": [
             {
               "component": "sensors.mk1",
@@ -341,7 +341,7 @@
         },
         "stern": {
           "cells": 14,
-          "armor": 2,
+          "armor": 20,
           "components": [
             {
               "component": "thruster.mk1",
@@ -365,7 +365,7 @@
         },
         "port": {
           "cells": 11,
-          "armor": 2,
+          "armor": 20,
           "components": [
             {
               "component": "deflector.mk1",
@@ -390,7 +390,7 @@
         },
         "starboard": {
           "cells": 11,
-          "armor": 2,
+          "armor": 20,
           "components": [
             {
               "component": "deflector.mk1",
@@ -415,7 +415,7 @@
         },
         "core": {
           "cells": 23,
-          "armor": 2,
+          "armor": 20,
           "components": [
             {
               "component": "bridge.mk1"
@@ -465,7 +465,7 @@
       "sectors": {
         "bow": {
           "cells": 8,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "sensors.mk1",
@@ -485,7 +485,7 @@
         },
         "stern": {
           "cells": 16,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "thruster.mk1",
@@ -509,7 +509,7 @@
         },
         "port": {
           "cells": 18,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1",
@@ -528,7 +528,7 @@
         },
         "starboard": {
           "cells": 18,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1",
@@ -547,7 +547,7 @@
         },
         "core": {
           "cells": 27,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "bridge.mk1"
@@ -606,7 +606,7 @@
       "sectors": {
         "bow": {
           "cells": 7,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "sensors.mk1",
@@ -623,7 +623,7 @@
         },
         "stern": {
           "cells": 16,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "thruster.mk1",
@@ -647,7 +647,7 @@
         },
         "port": {
           "cells": 18,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1",
@@ -674,7 +674,7 @@
         },
         "starboard": {
           "cells": 18,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "deflector.mk1",
@@ -701,7 +701,7 @@
         },
         "core": {
           "cells": 24,
-          "armor": 1,
+          "armor": 10,
           "components": [
             {
               "component": "bridge.mk1"
@@ -748,7 +748,7 @@
       "sectors": {
         "bow": {
           "cells": 10,
-          "armor": 3,
+          "armor": 30,
           "components": [
             {
               "component": "sensors.mk1",
@@ -767,7 +767,7 @@
         },
         "stern": {
           "cells": 20,
-          "armor": 3,
+          "armor": 30,
           "components": [
             {
               "component": "thruster.mk1",
@@ -791,7 +791,7 @@
         },
         "port": {
           "cells": 26,
-          "armor": 3,
+          "armor": 30,
           "components": [
             {
               "component": "deflector.mk1",
@@ -821,7 +821,7 @@
         },
         "starboard": {
           "cells": 26,
-          "armor": 3,
+          "armor": 30,
           "components": [
             {
               "component": "deflector.mk1",
@@ -851,7 +851,7 @@
         },
         "core": {
           "cells": 40,
-          "armor": 3,
+          "armor": 30,
           "components": [
             {
               "component": "bridge.mk1",
@@ -903,7 +903,7 @@
       "sectors": {
         "a": {
           "cells": 11,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -929,7 +929,7 @@
         },
         "b": {
           "cells": 9,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -955,7 +955,7 @@
         },
         "c": {
           "cells": 11,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -984,7 +984,7 @@
         },
         "core": {
           "cells": 13,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "stationdrive.mk1"
@@ -1016,7 +1016,7 @@
       "sectors": {
         "a": {
           "cells": 11,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -1042,7 +1042,7 @@
         },
         "b": {
           "cells": 9,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -1068,7 +1068,7 @@
         },
         "c": {
           "cells": 11,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -1097,7 +1097,7 @@
         },
         "core": {
           "cells": 15,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "stationdrive.mk1"
@@ -1133,7 +1133,7 @@
       "sectors": {
         "a": {
           "cells": 14,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -1160,7 +1160,7 @@
         },
         "b": {
           "cells": 12,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -1188,7 +1188,7 @@
         },
         "c": {
           "cells": 14,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "deflector.mk1",
@@ -1218,7 +1218,7 @@
         },
         "core": {
           "cells": 18,
-          "armor": 5,
+          "armor": 50,
           "components": [
             {
               "component": "stationdrive.mk1"

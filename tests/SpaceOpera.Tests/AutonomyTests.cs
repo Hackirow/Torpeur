@@ -10,9 +10,9 @@ public class AutonomyTests
     [Fact]
     public void Generator_burn_follows_the_power_produced()
     {
-        // Rapport TEST n° 11 : 5 condensat par emplacement de 12 charges et par step, au prorata de la puissance.
-        Assert.Equal(30, Autonomy.FuelPerStep(72));
-        Assert.Equal(27.6, Autonomy.FuelPerStep(72 * 0.92), 6);
+        // Rapport TEST n° 11 : 5 condensat par emplacement de 120 charges et par step, au prorata de la puissance.
+        Assert.Equal(30, Autonomy.FuelPerStep(720));
+        Assert.Equal(27.6, Autonomy.FuelPerStep(720 * 0.92), 6);
     }
 
     [Fact]

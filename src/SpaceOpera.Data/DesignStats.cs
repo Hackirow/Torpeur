@@ -58,14 +58,15 @@ public sealed record DesignStats(
             }
             double armor = layout.Armor * layout.Cells / ArmorDivisor;
             mass += armor;
-            points += armor;
+            // Les points de valeur ne passent pas en base 100 (étalons économiques, n° 1175, 1238).
+            points += armor / BaseScale.Factor;
         }
 
         return new DesignStats(
             design.Id, design.Cells, mass, thrust / mass, produced, demand,
             EnergyDemandOneFlank: demand - portWeaponEnergy,
             crew, command, beds, hyper, points, bays, portShield,
-            Upkeep: Math.Pow(mass, UpkeepExponent));
+            Upkeep: Math.Pow(mass / BaseScale.Factor, UpkeepExponent));
     }
 }
 

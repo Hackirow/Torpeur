@@ -14,7 +14,7 @@ public sealed record CompiledModel(ModuleModel Model, ModuleSheet Sheet, Compone
 /// <see cref="ModuleDesigner"/> devient un <see cref="ComponentDef"/> à effets typés, et un canon reçoit son <see cref="WeaponDef"/>.
 /// Correspondances Retenu (CODE), valeurs de départ :
 /// générateur → production (puissance) ; propulseur → poussée et énergie ; senseur → force = puissance ÷ 10 ;
-/// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 50 (le moteur compte
+/// déflecteur → capacité, puissance (régénération), énergie ; brouilleur → esquive = puissance ÷ 500 (base 100 ; le moteur compte
 /// encore les brouilleurs servis) ; réservoir → condensat ; Rack → munitions ou ordonnance, Magasin → rations ou kits, selon la ressource choisie (n° 1026) ;
 /// canon → arme à coups = affûts, dégâts et portée par calibre, précision ÷ 100, chute 0,5 (n° 890), munition = calibre par coup ;
 /// atelier → réparation au combat (cadence, consommation de kits, taille des réparations) ;
@@ -69,7 +69,7 @@ public static class ModuleCompiler
             "stationdrive" => new StationDrive(I("power"), I("energy")),
             "sensor" => new Sensor(V("power") / 10.0, I("energy")),
             "deflector" => new Shield(I("capacity"), I("power"), I("energy")),
-            "jammer" => new Jammer(V("power") / 50.0, I("energy")),
+            "jammer" => new Jammer(V("power") / 50.0 / BaseScale.Factor, I("energy")),
             "tank" or "rack" or "store" => new Storage(StockOf[sheet.Storage!.Resource], I("capacity")),
             "cannon" or "ray" => new WeaponMount(WeaponIdOf(model.Id), I("energy")),
             // Atelier (n° 1040, 1041) : cadence et consommation en centièmes ; taille des réparations lourde = option 1.

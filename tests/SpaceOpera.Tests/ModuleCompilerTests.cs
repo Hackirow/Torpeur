@@ -27,7 +27,7 @@ public class ModuleCompilerTests
         var generator = C.Component("generator.ref");
         Assert.Equal(reactor.EffectsOf<EnergyProduction>().Single().Amount, generator.EffectsOf<EnergyProduction>().Single().Amount);
         Assert.True(generator.Volatile);
-        Assert.Equal(1.0, C.Component("sensor.ref").EffectsOf<Sensor>().Single().Strength, 6);
+        Assert.Equal(10.0, C.Component("sensor.ref").EffectsOf<Sensor>().Single().Strength, 6);
         Assert.Equal(C.Component("thruster.mk1").EffectsOf<Thrust>().Single(), C.Component("thruster.ref").EffectsOf<Thrust>().Single());
         Assert.Equal(0.1, C.Component("jammer.ref").EffectsOf<Jammer>().Single().Evasion, 6);
     }
@@ -35,22 +35,22 @@ public class ModuleCompilerTests
     [Fact]
     public void Station_drive_reproduces_level_one_and_reads_its_sheet()
     {
-        // n° 1063 : puissance 10, énergie de rotation 3, masse 2, 1 marin, 3 points par emplacement ; même rotation que stationdrive.mk1.
+        // n° 1063 (base 100, n° 1436) : puissance 100, énergie de rotation 30, masse 20, 1 marin, 3 points par emplacement ; même rotation que stationdrive.mk1.
         var mk1 = C.Component("stationdrive.mk1").EffectsOf<StationDrive>().Single();
         var drive = C.Component("stationdrive.ref");
         Assert.Equal((mk1.Power, mk1.Energy), (drive.EffectsOf<StationDrive>().Single().Power, drive.EffectsOf<StationDrive>().Single().Energy));
-        Assert.Equal((2, 4.0, 2, 6, false), (drive.Volume, drive.Mass, drive.Crew, drive.Points, drive.Volatile));
+        Assert.Equal((2, 40.0, 2, 6, false), (drive.Volume, drive.Mass, drive.Crew, drive.Points, drive.Volatile));
         // Vivacité (n° 1061) : sixième de tour plus court contre plus d'énergie, énergie au double.
         var family = C.ModuleFamilies.Family("stationdrive");
         var lively = ModuleDesigner.Compute(family, new ModuleDesign("stationdrive", "Vif", 2, new Dictionary<string, int> { ["vivacity"] = 2 }));
-        Assert.Equal((30.0, 12.0), (lively.Line("power")!.Total!.Value, lively.Line("energy")!.Total!.Value));
+        Assert.Equal((300.0, 120.0), (lively.Line("power")!.Total!.Value, lively.Line("energy")!.Total!.Value));
     }
 
     [Fact]
     public void Deflector_and_stores_follow_their_sheet()
     {
         var shield = C.Component("deflector.ref").EffectsOf<Shield>().Single();
-        Assert.Equal((10, 2, 3), (shield.Stock, shield.Regen, shield.Energy));
+        Assert.Equal((100, 20, 30), (shield.Stock, shield.Regen, shield.Energy));
         // Capacité de la fiche, sans sécurité depuis la redondance commune (n° 1055, 1065).
         Assert.Equal(new Storage(StockKind.Ammo, 1000), C.Component("rack.ammo.ref").EffectsOf<Storage>().Single());
         Assert.Equal(new Storage(StockKind.Ordnance, 100), C.Component("rack.ref").EffectsOf<Storage>().Single());
@@ -66,8 +66,8 @@ public class ModuleCompilerTests
     public void Cannon_gets_a_weapon_from_calibre_and_mounts()
     {
         var w = C.Weapon(ModuleCompiler.WeaponIdOf("cannon.heavy.ref"));
-        // Calibre 4, 1 affût : perturbation 2c, pénétration et destruction c, portée 20c (n° 890), munition c par coup (n° 884).
-        Assert.Equal((WeaponFamily.Cannon, 8, 4, 4, 80.0, 1, 4), (w.Family, w.ShieldDisruption, w.Penetration, w.HullDestruction, w.Range, w.ShotsPerImpulse, w.AmmoPerShot));
+        // Calibre 4, 1 affût : perturbation 20c, pénétration 10c (base 100), destruction c en cases (n° 1438), portée 20c (n° 890), munition c par coup (n° 884).
+        Assert.Equal((WeaponFamily.Cannon, 80, 40, 4, 80.0, 1, 4), (w.Family, w.ShieldDisruption, w.Penetration, w.HullDestruction, w.Range, w.ShotsPerImpulse, w.AmmoPerShot));
         Assert.Equal(0.6, w.Accuracy, 6);
         Assert.True(w.CanIntercept); // n° 916
         Assert.Equal(3, C.Weapon(ModuleCompiler.WeaponIdOf("cannon.light.ref")).ShotsPerImpulse);
