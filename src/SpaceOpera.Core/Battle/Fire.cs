@@ -192,15 +192,17 @@ public static class Fire
 
                 var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
                 if (target is null) continue;
-                var (ship, contact) = target.Value;
+                var (designated, designatedContact) = target.Value;
 
                 for (int shot = 0; shot < shots; shot++)
                 {
                     if (w.AmmoPerShot > 0 && !TakeAmmo(shooter, w.AmmoPerShot))
                     {
-                        journal.Add(state.Impulse, "Fire", "OutOfAmmo", shooter.Id.Value, ship.Id.Value, null, index);
+                        journal.Add(state.Impulse, "Fire", "OutOfAmmo", shooter.Id.Value, designated.Id.Value, null, index);
                         break;
                     }
+                    // Cible dans un stack (n° 1412) : chaque coup peut aller à un autre vaisseau du stack.
+                    var (ship, contact) = Stacks.DrawTarget(state, shooter, designated, designatedContact, table, index * 64 + shot, journal);
                     fired = true;
                     int solution = FireSolution(state, shooter, ship, journal);
                     double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter), solution);
@@ -235,7 +237,7 @@ public static class Fire
         if (weapon.Charge < threshold) return null;
         var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
         if (target is null) return null;
-        var (ship, contact) = target.Value;
+        var (ship, contact) = Stacks.DrawTarget(state, shooter, target.Value.Ship, target.Value.Contact, table, index * 64, journal);
         int charge = weapon.Charge;
         weapon.Charge = 0;
         shooter.FireNoise += charge;

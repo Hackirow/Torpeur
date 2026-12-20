@@ -69,7 +69,7 @@ public sealed class Disclosure
         void Everyone(params string[] types) { foreach (var x in types) t[x] = (Ref.None, Ref.None, true); }
 
         // Tirs, lancements et munitions : le tireur et sa cible le savent.
-        Add(Ref.Ship, Ref.Ship, "Hit", "Miss", "ShieldHit", "ArmorStopped", "MissileLaunched", "OutOfAmmo", "OutOfOrdnance",
+        Add(Ref.Ship, Ref.Ship, "Hit", "Miss", "ShieldHit", "ArmorStopped", "MissileLaunched", "OutOfAmmo", "OutOfOrdnance", "StackDiverted",
             "ParasitesLaunched");
         // Vie du vaisseau : connue de son seul camp.
         Add(Ref.Ship, Ref.None, "Moved", "EnergyBalance", "EnergyShortfall", "GeneratorDry", "LaunchBlocked", "CellRepaired", "ComponentRestored", "RepairStalled",

@@ -1,6 +1,7 @@
 namespace SpaceOpera.Tests;
 
 using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 using SpaceOpera.Data;
@@ -58,5 +59,77 @@ public class StackTests
         Assert.Empty(Stacks.Of([station, ship, wreck]));
         new BattleRules().Step(new BattleState { Seed = 1, Ships = [station, ship, wreck] }, [], new BattleJournal());
         Assert.Equal(2, ship.Facing);
+    }
+}
+
+/// <summary>Cible dans un stack (n° 1412).</summary>
+public class StackTargetTests
+{
+    private static ShipState Ship(int id, int side, Hex hex, string design = "escort.ref1")
+        => ShipBuilder.Create(TestData.Catalog, id, side, side, design, hex.ToPlane(), Hex.FaceAngle(1));
+
+    private static (BattleState State, ShipState Shooter, ShipState Target, ContactTable Table) Setup(bool detectOthers, params string[] stack)
+    {
+        var shooter = Ship(0, 0, new Hex(-30, 0));
+        var ships = new List<ShipState> { shooter };
+        for (int i = 0; i < stack.Length; i++) ships.Add(Ship(10 + i, 1, Hex.Zero, stack[i]));
+        var state = new BattleState { Seed = 3, Ships = ships };
+        foreach (var m in shooter.Components) m.Powered = true;
+        foreach (var s in ships.Skip(1)) s.EnergySpent = 100;
+        Detection.Apply(state, ships, new BattleJournal());
+        var table = state.ContactsOf(shooter.Side);
+        foreach (var s in ships.Skip(1))
+        {
+            var c = table.Find(s.Id.Value)!;
+            c.Level = s.Id.Value == 10 || detectOthers ? ContactLevel.Identified : ContactLevel.None;
+        }
+        return (state, shooter, ships[1], table);
+    }
+
+    private static Dictionary<int, int> Tally(BattleState state, ShipState shooter, ShipState target, ContactTable table, int shots)
+    {
+        var tally = new Dictionary<int, int>();
+        var contact = table.Find(target.Id.Value)!;
+        for (int shot = 0; shot < shots; shot++)
+        {
+            var (ship, _) = Stacks.DrawTarget(state, shooter, target, contact, table, shot, new BattleJournal());
+            tally[ship.Id.Value] = tally.GetValueOrDefault(ship.Id.Value) + 1;
+        }
+        return tally;
+    }
+
+    [Fact]
+    public void Two_shots_in_three_stay_on_the_designated_ship_the_rest_goes_by_mass()
+    {
+        var (state, shooter, target, table) = Setup(true, "escort.ref1", "patrol.ref1", "battleship.ref1");
+        var tally = Tally(state, shooter, target, table, 6000);
+        Assert.InRange(tally[10], 3800, 4200);
+        // Hors de la cible désignée, le cuirassé, plus lourd, prend plus de coups que le patrouilleur.
+        Assert.True(tally[12] > tally[11]);
+        double massShare = state.Ships[3].Mass / (state.Ships[2].Mass + state.Ships[3].Mass);
+        Assert.InRange((double)tally[12] / (tally[11] + tally[12]), massShare - 0.05, massShare + 0.05);
+    }
+
+    [Fact]
+    public void A_lone_pawn_or_an_undetected_stack_mate_is_never_drawn()
+    {
+        var (state, shooter, target, table) = Setup(false, "escort.ref1", "patrol.ref1");
+        Assert.Equal(1000, Tally(state, shooter, target, table, 1000)[10]);
+        var (lone, loneShooter, loneTarget, loneTable) = Setup(true, "escort.ref1");
+        Assert.Equal(1000, Tally(lone, loneShooter, loneTarget, loneTable, 1000)[10]);
+    }
+
+    [Fact]
+    public void A_diverted_shot_is_journaled_and_the_draw_is_deterministic()
+    {
+        var (state, shooter, target, table) = Setup(true, "escort.ref1", "patrol.ref1");
+        var contact = table.Find(target.Id.Value)!;
+        for (int shot = 0; shot < 50; shot++)
+        {
+            var journal = new BattleJournal();
+            var first = Stacks.DrawTarget(state, shooter, target, contact, table, shot, journal).Ship;
+            Assert.Equal(first, Stacks.DrawTarget(state, shooter, target, contact, table, shot, new BattleJournal()).Ship);
+            Assert.Equal(first != target, journal.Events.Any(e => e.Type == "StackDiverted" && e.Target == first.Id.Value));
+        }
     }
 }
