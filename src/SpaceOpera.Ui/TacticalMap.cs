@@ -35,7 +35,9 @@ public sealed class TacticalMap : Control
     private double _scale = 1;
     private Point _origin;
 
-    private Point ToScreen(Vec2 p) => new(_origin.X + (p.X - Extent.Min.X) * _scale, _origin.Y + (Extent.Max.Y - p.Y) * _scale);
+    // Le plan de la grille a l'axe y vers le bas, comme l'écran (n° 1356) : pas de retournement, sinon la carte serait
+    // vue en miroir (tribord à gauche).
+    private Point ToScreen(Vec2 p) => new(_origin.X + (p.X - Extent.Min.X) * _scale, _origin.Y + (p.Y - Extent.Min.Y) * _scale);
 
     public override void Render(DrawingContext context)
     {
@@ -56,6 +58,7 @@ public sealed class TacticalMap : Control
             context.DrawRectangle(null, new Pen(Palette.Brush(Palette.FauxBlanc), 1), new Rect(c.X - 5, c.Y - 5, 10, 10));
         }
 
+        DrawOccupiedHexes(context);
         DrawFire(context);
         foreach (var swarm in State.Swarms.Where(s => s.Count > 0 && Visible(s.Side)).OrderBy(s => s.Id.Value))
             DrawSwarm(context, swarm);
@@ -74,7 +77,59 @@ public sealed class TacticalMap : Control
                     filled: true, selected: ship.Id == Selected);
         }
         if (Viewpoint is { } me) DrawContacts(context, me);
+        DrawStackCounts(context);
         DrawFormations(context);
+    }
+
+    /// <summary>
+    /// Contour de l'hexagone de chaque pion (n° 1356, 1373 : combat à plat, pion centré), dès qu'une case fait au moins
+    /// 6 pixels à l'écran. Hexagone à sommet en haut, de largeur 1 dans le plan.
+    /// </summary>
+    private void DrawOccupiedHexes(DrawingContext context)
+    {
+        if (_scale < 6) return;
+        var pen = new Pen(Palette.Brush(Color.FromArgb(110, Palette.FauxBlanc.R, Palette.FauxBlanc.G, Palette.FauxBlanc.B)), 1);
+        double r = _scale / Math.Sqrt(3);
+        foreach (var hex in VisiblePawns().Select(p => p.Hex).Distinct())
+        {
+            var c = ToScreen(hex.ToPlane());
+            var g = new StreamGeometry();
+            using (var x = g.Open())
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    double a = Math.PI / 6 + i * Math.PI / 3;
+                    var p = new Point(c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a));
+                    if (i == 0) x.BeginFigure(p, false); else x.LineTo(p);
+                }
+                x.EndFigure(true);
+            }
+            context.DrawGeometry(null, pen, g);
+        }
+    }
+
+    /// <summary>Stack (n° 1362) : un seul pion à l'écran, avec le nombre de vaisseaux de l'hexagone à sa droite.</summary>
+    private void DrawStackCounts(DrawingContext context)
+    {
+        foreach (var group in VisiblePawns().GroupBy(p => (p.Side.Value, p.Hex.Q, p.Hex.R)).Where(g => g.Count() > 1).OrderBy(g => g.Key))
+        {
+            var first = group.First();
+            var c = ToScreen(first.Hex.ToPlane());
+            var text = new FormattedText("×" + group.Count().ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.OfSide(first.Side)));
+            context.DrawText(text, new Point(c.X + 2.6 * Unit, c.Y - 2.2 * Unit));
+        }
+    }
+
+    /// <summary>Pions visibles : vaisseaux du camp (ou tous, en vérité) et contacts ennemis à leur dernier hexagone.</summary>
+    private IEnumerable<(SideId Side, Hex Hex)> VisiblePawns()
+    {
+        foreach (var ship in State!.Ships.Where(s => s.Status is ShipStatus.Active or ShipStatus.Wreck && Visible(s.Side)))
+            yield return (ship.Side, ship.Hex);
+        if (Viewpoint is not { } me) yield break;
+        foreach (var c in State.ContactsOf(me).Tracks.Where(c => c.BestLevel > Core.Definitions.ContactLevel.None))
+            if (State.Ships.FirstOrDefault(s => s.Id.Value == c.TrackId) is { } enemy)
+                yield return (enemy.Side, c.LastHex);
     }
 
     /// <summary>
@@ -146,8 +201,8 @@ public sealed class TacticalMap : Control
     private void DrawShip(DrawingContext context, Vec2 position, double heading, Color color, string letter, bool filled, bool selected)
     {
         var center = ToScreen(position);
-        // Repère écran : y vers le bas, donc le cap s'inverse.
-        double cos = Math.Cos(-heading), sin = Math.Sin(-heading);
+        // Le plan a déjà l'axe y vers le bas, comme l'écran : le cap s'applique tel quel.
+        double cos = Math.Cos(heading), sin = Math.Sin(heading);
         Point P(double x, double y) => new(center.X + (x * cos - y * sin) * Unit, center.Y + (x * sin + y * cos) * Unit);
         var geometry = new StreamGeometry();
         using (var g = geometry.Open())
@@ -175,7 +230,8 @@ public sealed class TacticalMap : Control
         string label;
         if (swarm.Parasite is { } p)
         {
-            double heading = swarm.Velocity.Length > 1e-6 ? Math.Atan2(swarm.Velocity.Y, swarm.Velocity.X) : 0;
+            // Symbols compte le cap avec y vers le haut ; le plan de la grille a y vers le bas.
+            double heading = swarm.Velocity.Length > 1e-6 ? -Math.Atan2(swarm.Velocity.Y, swarm.Velocity.X) : 0;
             Symbols.DrawParasites(context, c, heading, Palette.OfSide(swarm.Side), Palette.FauxNoir, HullLetters.Of(p.Role),
                 swarm.Echelon ?? NavalEchelon.Aile, filled: true, scale: 1.0);
             label = swarm.Count.ToString(CultureInfo.InvariantCulture);
@@ -210,7 +266,7 @@ public sealed class TacticalMap : Control
         var pen = new Pen(Palette.Brush(Palette.FauxBlanc), 1);
         var start = new Point(16, h - 16);
         context.DrawLine(pen, start, new Point(16 + udt * _scale, h - 16));
-        var text = new FormattedText($"{udt:0} UDT", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.FauxBlanc));
+        var text = new FormattedText($"{udt:0} cases", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.FauxBlanc));
         context.DrawText(text, new Point(16, h - 32));
     }
 
