@@ -6,7 +6,7 @@
 //   scenarios                  liste des scénarios de scenarios.json
 //   run [scénario] [graine]    une bataille, empreinte du journal et décompte des événements ; avec --nation,
 //                              les évaluations de la couche nation (cause, avantage perçu, plan retenu, rivaux)
-//   duels [scénario] [--n N] [--doctrine camp=id]... [--db fichier.sqlite] [--full]
+//   duels [scénario] [--n N] [--doctrine camp=id]... [--db fichier.sqlite] [--full] [--layouts N] [--spread cases]
 //                              lot de N duels à graines 1..N (défaut : seeds du scénario) : taux de victoire
 //                              du défenseur avec intervalle de Wilson, issues, durée ; export SQLite avec --db
 //                              (battles ; --full ajoute events, snapshots et contacts)
@@ -154,95 +154,117 @@ switch (command)
         int n = Option(args, "--n") is { } nText ? int.Parse(nText, CultureInfo.InvariantCulture) : scenario.Seeds;
         var doctrines = Doctrines(args);
         var nation = Nation(args, catalog, scenario, doctrines);
-        var focus = new SideId(scenario.Defender ?? 0);
-        string batch = $"{scenario.Id} {string.Join(" ", doctrines.Select(kv => $"{kv.Key}={kv.Value}"))}".Trim();
-        if (Option(args, "--nation") is { } nationSides) batch += $" nation={nationSides}";
-        var sides = scenario.Squadrons.GroupBy(q => q.Side).OrderBy(g => g.Key).ToDictionary(
-            g => g.Key.ToString(CultureInfo.InvariantCulture),
-            g => new
-            {
-                doctrine = doctrines.GetValueOrDefault(g.Key) ?? g.First().Doctrine,
-                ships = g.SelectMany(q => q.Ships).Select(sh => sh.Design).ToList(),
-                points = ScenarioBuilder.PointsBySide(catalog, scenario)[g.Key],
-            });
-        string sidesJson = System.Text.Json.JsonSerializer.Serialize(sides);
         string? dbPath = Option(args, "--db");
         using var export = dbPath is null ? null : new SpaceOpera.Runner.SqliteExport(dbPath, args.Contains("--full"));
-
-        int wins = 0;
-        long impulses = 0;
-        var reasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        // Pertes en % de la valeur de chaque camp, selon que le camp suivi gagne ou perd : un vaisseau détruit ou en épave
-        // compte en entier, un vaisseau endommagé au prorata de ses cases détruites (valeur neutralisée).
-        static int LostPoints(ShipState sh) => sh.LostPoints;
-        var lossWhenWin = new Dictionary<int, long>();
-        var lossWhenLose = new Dictionary<int, long>();
-        // Combats au point mort (fil TEST) : bataille close à la limite d'impulses alors que plus aucun coup n'a porté
-        // (bouclier ou case) depuis plus d'un step (100 impulses), les deux camps ayant perdu le contact sans le rechercher.
-        // Ils sont comptés à part pour ne pas gonfler le taux du défenseur, qui gagne à la limite d'impulses.
-        int stallImpulses = UniversalClock.ImpulsesPerStep;
-        int phantoms = 0, phantomWins = 0;
-        bool full = export is not null && args.Contains("--full");
-        // Les duels sont indépendants et déterministes par graine : on les joue en parallèle par paquets,
-        // puis on les compte et on les exporte dans l'ordre des graines (engagements de 2 000 à 6 000 impulses, n° 1223).
-        // L'export complet garde chaque impulse en mémoire : il reste séquentiel.
-        int chunk = full ? 1 : Environment.ProcessorCount * 4;
-        for (int first = 1; first <= n; first += chunk)
+        // Mises en place (fil TEST, P1 validée par JB le 21/12) : --layouts N joue le lot sur N décalages latéraux du camp
+        // arrivant (--spread cases, 10 par défaut) et donne la moyenne des taux.
+        int layouts = Option(args, "--layouts") is { } lText ? int.Parse(lText, CultureInfo.InvariantCulture) : 1;
+        double spread = Option(args, "--spread") is { } sText ? double.Parse(sText, CultureInfo.InvariantCulture) : ScenarioLayouts.DefaultSpread;
+        var rates = new List<(double Offset, int Wins, int N)>();
+        foreach (double offset in ScenarioLayouts.Offsets(layouts, spread))
         {
-            int size = Math.Min(chunk, n - first + 1);
-            var results = new (BattleState State, BattleReplay Replay, List<BattleState> PerImpulse)[size];
-            Parallel.For(0, size, i =>
-            {
-                var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(first + i), doctrines);
-                var perImpulse = new List<BattleState>();
-                var replay = BattleRunner.Play(state, keepSnapshots: false,
-                    afterImpulse: full ? (st, _) => perImpulse.Add(st.Clone()) : null, aiFor: nation);
-                results[i] = (state, replay, perImpulse);
-            });
-            for (int i = 0; i < size; i++)
-            {
-                var (state, replay, perImpulse) = results[i];
-                bool won = replay.Outcome.Winner == focus;
-                if (won) wins++;
-                int lastBlow = replay.Journal.Events.Where(e => e.Type is "ShieldHit" or "CellDestroyed").Select(e => e.Impulse).DefaultIfEmpty(0).Max();
-                if (replay.Outcome.Reason == "ImpulseLimit" && state.Impulse - lastBlow > stallImpulses)
-                {
-                    phantoms++;
-                    if (won) phantomWins++;
-                }
-                foreach (var g in state.Ships.GroupBy(sh => sh.Side.Value))
-                {
-                    int total = g.Sum(sh => sh.Points), lost = g.Sum(LostPoints);
-                    var bucket = won ? lossWhenWin : lossWhenLose;
-                    bucket[g.Key] = bucket.GetValueOrDefault(g.Key) + (total == 0 ? 0 : 100L * lost / total);
-                }
-                impulses += state.Impulse;
-                reasons[replay.Outcome.Reason] = reasons.GetValueOrDefault(replay.Outcome.Reason) + 1;
-                if (export is not null)
-                {
-                    long id = export.AddBattle(batch, scenario.Id, (ulong)(first + i), sidesJson, replay.Outcome, state, replay.Journal);
-                    foreach (var snapshot in perImpulse) export.AddImpulse(id, snapshot);
-                }
-            }
+            var (w, count) = Batch(ScenarioLayouts.Shifted(catalog, scenario, offset));
+            rates.Add((offset, w, count));
         }
-        var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, n);
-        Console.WriteLine($"{scenario.Id} : {n} duels ({batch})");
-        Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : {wins}/{n} = {100.0 * wins / n:0.0} % [{100 * ci.Low:0.0} ; {100 * ci.High:0.0}]");
-        Console.WriteLine($"durée moyenne : {(double)impulses / n:0.0} impulses ({(double)impulses / n / UniversalClock.ImpulsesPerStep:0.0} steps sur {(double)scenario.MaxImpulses / UniversalClock.ImpulsesPerStep:0.#})");
-        foreach (var (reason, count) in reasons) Console.WriteLine($"  {reason,-20} {count}");
-        if (phantoms == n)
-            // Tous au point mort (par exemple deux camps silencieux, n° 752) : pas de taux hors point mort à calculer.
-            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; aucun combat hors point mort");
-        else if (phantoms > 0)
+        if (layouts > 1)
         {
-            var real = SpaceOpera.Core.Statistics.WinRate.Wilson(wins - phantomWins, n - phantoms);
-            Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {100.0 * (wins - phantomWins) / (n - phantoms):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
+            int total = rates.Sum(r => r.N), totalWins = rates.Sum(r => r.Wins);
+            var pooled = SpaceOpera.Core.Statistics.WinRate.Wilson(totalWins, total);
+            Console.WriteLine($"moyenne sur {layouts} mises en place (décalages {string.Join(" ; ", rates.Select(r => r.Offset.ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture)))} cases) : "
+                + $"{rates.Average(r => 100.0 * r.Wins / r.N):0.0} % [{100 * pooled.Low:0.0} ; {100 * pooled.High:0.0}] ({totalWins}/{total})");
         }
-        string Losses(Dictionary<int, long> bucket, int battles) => battles == 0 ? "-" :
-            string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
-        Console.WriteLine($"pertes en valeur quand le camp {focus.Value} gagne : {Losses(lossWhenWin, wins)} ; quand il perd : {Losses(lossWhenLose, n - wins)}");
         if (dbPath is not null) Console.WriteLine($"export : {dbPath}");
         return 0;
+
+        (int Wins, int N) Batch(ScenarioDef scenario)
+        {
+            var focus = new SideId(scenario.Defender ?? 0);
+            string batch = $"{scenario.Id} {string.Join(" ", doctrines.Select(kv => $"{kv.Key}={kv.Value}"))}".Trim();
+            if (Option(args, "--nation") is { } nationSides) batch += $" nation={nationSides}";
+            var sides = scenario.Squadrons.GroupBy(q => q.Side).OrderBy(g => g.Key).ToDictionary(
+                g => g.Key.ToString(CultureInfo.InvariantCulture),
+                g => new
+                {
+                    doctrine = doctrines.GetValueOrDefault(g.Key) ?? g.First().Doctrine,
+                    ships = g.SelectMany(q => q.Ships).Select(sh => sh.Design).ToList(),
+                    points = ScenarioBuilder.PointsBySide(catalog, scenario)[g.Key],
+                });
+            string sidesJson = System.Text.Json.JsonSerializer.Serialize(sides);
+
+            int wins = 0;
+            long impulses = 0;
+            var reasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            // Pertes en % de la valeur de chaque camp, selon que le camp suivi gagne ou perd : un vaisseau détruit ou en épave
+            // compte en entier, un vaisseau endommagé au prorata de ses cases détruites (valeur neutralisée).
+            static int LostPoints(ShipState sh) => sh.LostPoints;
+            var lossWhenWin = new Dictionary<int, long>();
+            var lossWhenLose = new Dictionary<int, long>();
+            // Combats au point mort (fil TEST) : bataille close à la limite d'impulses alors que plus aucun coup n'a porté
+            // (bouclier ou case) depuis plus d'un step (100 impulses), les deux camps ayant perdu le contact sans le rechercher.
+            // Ils sont comptés à part pour ne pas gonfler le taux du défenseur, qui gagne à la limite d'impulses.
+            int stallImpulses = UniversalClock.ImpulsesPerStep;
+            int phantoms = 0, phantomWins = 0;
+            bool full = export is not null && args.Contains("--full");
+            // Les duels sont indépendants et déterministes par graine : on les joue en parallèle par paquets,
+            // puis on les compte et on les exporte dans l'ordre des graines (engagements de 2 000 à 6 000 impulses, n° 1223).
+            // L'export complet garde chaque impulse en mémoire : il reste séquentiel.
+            int chunk = full ? 1 : Environment.ProcessorCount * 4;
+            for (int first = 1; first <= n; first += chunk)
+            {
+                int size = Math.Min(chunk, n - first + 1);
+                var results = new (BattleState State, BattleReplay Replay, List<BattleState> PerImpulse)[size];
+                Parallel.For(0, size, i =>
+                {
+                    var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(first + i), doctrines);
+                    var perImpulse = new List<BattleState>();
+                    var replay = BattleRunner.Play(state, keepSnapshots: false,
+                        afterImpulse: full ? (st, _) => perImpulse.Add(st.Clone()) : null, aiFor: nation);
+                    results[i] = (state, replay, perImpulse);
+                });
+                for (int i = 0; i < size; i++)
+                {
+                    var (state, replay, perImpulse) = results[i];
+                    bool won = replay.Outcome.Winner == focus;
+                    if (won) wins++;
+                    int lastBlow = replay.Journal.Events.Where(e => e.Type is "ShieldHit" or "CellDestroyed").Select(e => e.Impulse).DefaultIfEmpty(0).Max();
+                    if (replay.Outcome.Reason == "ImpulseLimit" && state.Impulse - lastBlow > stallImpulses)
+                    {
+                        phantoms++;
+                        if (won) phantomWins++;
+                    }
+                    foreach (var g in state.Ships.GroupBy(sh => sh.Side.Value))
+                    {
+                        int total = g.Sum(sh => sh.Points), lost = g.Sum(LostPoints);
+                        var bucket = won ? lossWhenWin : lossWhenLose;
+                        bucket[g.Key] = bucket.GetValueOrDefault(g.Key) + (total == 0 ? 0 : 100L * lost / total);
+                    }
+                    impulses += state.Impulse;
+                    reasons[replay.Outcome.Reason] = reasons.GetValueOrDefault(replay.Outcome.Reason) + 1;
+                    if (export is not null)
+                    {
+                        long id = export.AddBattle(batch, scenario.Id, (ulong)(first + i), sidesJson, replay.Outcome, state, replay.Journal);
+                        foreach (var snapshot in perImpulse) export.AddImpulse(id, snapshot);
+                    }
+                }
+            }
+            var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, n);
+            Console.WriteLine($"{scenario.Id} : {n} duels ({batch})");
+            Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : {wins}/{n} = {100.0 * wins / n:0.0} % [{100 * ci.Low:0.0} ; {100 * ci.High:0.0}]");
+            Console.WriteLine($"durée moyenne : {(double)impulses / n:0.0} impulses ({(double)impulses / n / UniversalClock.ImpulsesPerStep:0.0} steps sur {(double)scenario.MaxImpulses / UniversalClock.ImpulsesPerStep:0.#})");
+            foreach (var (reason, count) in reasons) Console.WriteLine($"  {reason,-20} {count}");
+            if (phantoms == n)
+                // Tous au point mort (par exemple deux camps silencieux, n° 752) : pas de taux hors point mort à calculer.
+                Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; aucun combat hors point mort");
+            else if (phantoms > 0)
+            {
+                var real = SpaceOpera.Core.Statistics.WinRate.Wilson(wins - phantomWins, n - phantoms);
+                Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {100.0 * (wins - phantomWins) / (n - phantoms):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
+            }
+            string Losses(Dictionary<int, long> bucket, int battles) => battles == 0 ? "-" :
+                string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
+            Console.WriteLine($"pertes en valeur quand le camp {focus.Value} gagne : {Losses(lossWhenWin, wins)} ; quand il perd : {Losses(lossWhenLose, n - wins)}");
+            return (wins, n);
+        }
     }
     case "chronicle":
     {
@@ -424,7 +446,7 @@ static string JournalLine(SpaceOpera.Core.Journal.BattleEvent e)
 /// <summary>Arguments hors options, après la commande.</summary>
 static List<string> Positional(string[] args)
 {
-    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--cycles", "--impulses", "--nation", "--camp"];
+    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--cycles", "--impulses", "--nation", "--camp", "--layouts", "--spread"];
     var result = new List<string>();
     for (int i = 1; i < args.Length; i++)
     {
