@@ -9,7 +9,7 @@ using SpaceOpera.Core.Battle;
 /// <summary>
 /// Mini-carte de formation (n° 1385, planche 26 d'ART, n° 1425 et 1443) : la rosette de 7 hexagones, 3 de diamètre,
 /// tournée au cap commun du stack. Une icône par vaisseau, à la place que lui donne <see cref="Stacks.MiniMap"/> ;
-/// plusieurs vaisseaux de même classe dans une case forment une pile ; gris = hors de combat (épave restée sur
+/// plusieurs vaisseaux de même classe dans une case forment une pile bordée ; gris = hors de combat (épave restée sur
 /// l'hexagone) ; point blanc sur fond sombre, noir sur fond clair = pavillon d'une formation (n° 545). Les cases du front portent un trait plein sur leur bord
 /// extérieur, celles des flancs un trait tireté, le dos rien ; la flèche donne le cap. Purement visuelle : aucune portée
 /// ne change.
@@ -124,7 +124,7 @@ public sealed class FormationMiniMap : Control
                 {
                     var p = pile[j];
                     var pos = new Point(at.X - j * 4.5 + m * 2.2, at.Y - j * 4.5 + m * 2.2);
-                    DrawIcon(context, pos, Angle(_facing), p.Wreck ? OutOfCombat : _color, HullLetters.Of(p.Ship.Design.Hull), j == 0);
+                    DrawIcon(context, pos, Angle(_facing), p.Wreck ? OutOfCombat : _color, HullLetters.Of(p.Ship.Design.Hull), j == 0, bordered: m > 0);
                     if (j == 0 && !p.Wreck && _flagships.Contains(p.Ship.Id.Value))
                         context.DrawEllipse(Palette.Brush(Palette.Ink), new Pen(Palette.Brush(Palette.Background), 0.8),
                             new Point(pos.X - 2.4 * IconUnit * Math.Cos(Angle(_facing)), pos.Y - 2.4 * IconUnit * Math.Sin(Angle(_facing))), 2.4, 2.4);
@@ -133,8 +133,11 @@ public sealed class FormationMiniMap : Control
         }
     }
 
-    /// <summary>Icône de coque de la carte tactique (n° 332), pointe au cap de la formation ; la lettre reste droite.</summary>
-    private static void DrawIcon(DrawingContext context, Point c, double heading, Color color, string letter, bool withLetter)
+    /// <summary>
+    /// Icône de coque de la carte tactique (n° 332), pointe au cap de la formation ; la lettre reste droite. Dans une pile,
+    /// chaque icône est bordée de la couleur du fond pour se détacher des autres (n° 1443, planche 26 v173).
+    /// </summary>
+    private static void DrawIcon(DrawingContext context, Point c, double heading, Color color, string letter, bool withLetter, bool bordered)
     {
         double cos = Math.Cos(heading), sin = Math.Sin(heading);
         Point P(double x, double y) => new(c.X + (x * cos - y * sin) * IconUnit, c.Y + (x * sin + y * cos) * IconUnit);
@@ -148,7 +151,7 @@ public sealed class FormationMiniMap : Control
             o.LineTo(P(-2, 1));
             o.EndFigure(true);
         }
-        context.DrawGeometry(Palette.Brush(color), new Pen(Palette.Brush(Palette.Background), 0.9), g);
+        context.DrawGeometry(Palette.Brush(color), bordered ? new Pen(Palette.Brush(Palette.Background), 1.1, lineJoin: PenLineJoin.Round) : null, g);
         if (!withLetter) return;
         var text = new FormattedText(letter, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(Palette.InkOn(color)));
         context.DrawText(text, new Point(c.X - text.Width / 2 - 2 * cos, c.Y - text.Height / 2 - 2 * sin));
