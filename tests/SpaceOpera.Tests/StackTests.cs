@@ -69,8 +69,11 @@ public class StackTargetTests
         => ShipBuilder.Create(TestData.Catalog, id, side, side, design, hex.ToPlane(), Hex.FaceAngle(1));
 
     private static (BattleState State, ShipState Shooter, ShipState Target, ContactTable Table) Setup(bool detectOthers, params string[] stack)
+        => SetupFrom(new Hex(-30, 0), detectOthers, stack);
+
+    private static (BattleState State, ShipState Shooter, ShipState Target, ContactTable Table) SetupFrom(Hex from, bool detectOthers, params string[] stack)
     {
-        var shooter = Ship(0, 0, new Hex(-30, 0));
+        var shooter = Ship(0, 0, from);
         var ships = new List<ShipState> { shooter };
         for (int i = 0; i < stack.Length; i++) ships.Add(Ship(10 + i, 1, Hex.Zero, stack[i]));
         var state = new BattleState { Seed = 3, Ships = ships };
@@ -131,5 +134,31 @@ public class StackTargetTests
             Assert.Equal(first, Stacks.DrawTarget(state, shooter, target, contact, table, shot, new BattleJournal()).Ship);
             Assert.Equal(first != target, journal.Events.Any(e => e.Type == "StackDiverted" && e.Target == first.Id.Value));
         }
+    }
+
+    [Fact]
+    public void The_mini_map_puts_the_flagship_at_the_centre_then_fills_the_front_and_the_flanks()
+    {
+        var ships = Enumerable.Range(0, 8).Select(i => Ship(20 - i, 1, Hex.Zero)).ToList();
+        var map = Stacks.MiniMap(ships);
+        Assert.Equal([13, 14, 15, 16, 17, 18, 19, 20], map.Select(x => x.Ship.Id.Value));
+        Assert.Equal([null, 0, 4, 2, 5, 1, 3, null], map.Select(x => x.Cell));
+    }
+
+    [Fact]
+    public void A_ship_placed_on_the_shooter_side_of_the_mini_map_weighs_double()
+    {
+        // Stack au cap est (face 1) : 10 au centre, 11 au front (est), 12 au flanc bâbord (nord-ouest).
+        // Le tireur vient de l'est : seule la case du front lui fait face.
+        var (state, shooter, target, table) = SetupFrom(new Hex(30, 0), true, "escort.ref1", "escort.ref1", "escort.ref1");
+        Assert.True(Stacks.FacesShooter(0, 1, target.Hex.FacesToward(shooter.Hex)));
+        Assert.False(Stacks.FacesShooter(4, 1, target.Hex.FacesToward(shooter.Hex)));
+        Assert.False(Stacks.FacesShooter(null, 1, target.Hex.FacesToward(shooter.Hex)));
+        var tally = Tally(state, shooter, target, table, 6000);
+        Assert.InRange((double)tally[11] / (tally[11] + tally[12]), 0.62, 0.72);
+        // Venu de l'ouest, face au dos vide, aucun des deux ne pèse double.
+        var (west, westShooter, westTarget, westTable) = Setup(true, "escort.ref1", "escort.ref1", "escort.ref1");
+        var even = Tally(west, westShooter, westTarget, westTable, 6000);
+        Assert.InRange((double)even[11] / (even[11] + even[12]), 0.45, 0.55);
     }
 }

@@ -41,34 +41,64 @@ public static class Stacks
         }
     }
 
+    /// <summary>
+    /// Ordre de remplissage de la mini-carte (n° 1385), en faces relatives au cap ; null = case centrale. Retenu (CODE),
+    /// d'après la planche 26 d'ART : le pavillon au centre, puis le front, les flancs (bâbord, tribord), les avants
+    /// (bâbord, tribord) et le dos ; au-delà de sept vaisseaux, on repart du centre.
+    /// </summary>
+    private static readonly int?[] FillOrder = [null, 0, 4, 2, 5, 1, 3];
+
+    /// <summary>
+    /// Mini-carte d'un stack (n° 1385) : la place de chaque vaisseau sur la rosette de 7 cases (3 hexagones de diamètre),
+    /// en face relative au cap commun (null = centre). Les vaisseaux sont rangés par escadre puis par identifiant, si bien
+    /// que le pavillon de la première escadre (n° 556, premier en ligne) tient le centre. La mini-carte ne compte que pour
+    /// les positions : elle ne change aucune portée.
+    /// </summary>
+    public static IReadOnlyList<(ShipState Ship, int? Cell)> MiniMap(IEnumerable<ShipState> stack) =>
+        [.. stack.OrderBy(s => s.Squadron.Value).ThenBy(s => s.Id.Value).Select((s, i) => (s, FillOrder[i % FillOrder.Length]))];
+
+    /// <summary>
+    /// Vaisseau placé du côté du tireur sur la mini-carte (n° 1412) : sa case de bord regarde une des faces tournées vers
+    /// le tireur (deux sur une limite). Le centre n'est d'aucun côté, ni un tireur dans le même hexagone.
+    /// </summary>
+    public static bool FacesShooter(int? cell, int facing, IReadOnlyList<int> shooterFaces) =>
+        cell is { } c && shooterFaces.Contains(Hex.NormalizeFace(facing + c));
+
+    /// <summary>Poids d'un vaisseau du côté du tireur dans le tirage (n° 1412, valeur de départ).</summary>
+    public const int ShooterSideWeight = 2;
+
     /// <summary>Chances sur 3 que le coup reste sur la cible désignée (n° 1412, valeur de départ).</summary>
     public const int KeepThirds = 2;
 
     /// <summary>
     /// Cible d'un coup tiré sur un stack (n° 1412) : la cible désignée avec 2 chances sur 3 ; sinon un autre vaisseau du
-    /// stack, détecté par le camp du tireur, tiré au prorata de la masse. Un pion seul n'est jamais dévié, et une cible
-    /// non détectée n'entre pas au tirage. Chaque déviation est journalisée (<c>StackDiverted</c>, valeur : cible désignée).
-    /// À venir avec la mini-carte (n° 1385) et les leurres (n° 856) : poids double du côté du tireur, leurres au tirage.
+    /// stack, détecté par le camp du tireur, tiré au prorata de la masse ; un vaisseau placé du côté du tireur sur la
+    /// mini-carte pèse double. Un pion seul n'est jamais dévié, et une cible non détectée n'entre pas au tirage. Chaque
+    /// déviation est journalisée (<c>StackDiverted</c>, valeur : cible désignée). Les leurres (n° 856) entreront au tirage
+    /// quand ils seront codés.
     /// </summary>
     public static (ShipState Ship, Contact Contact) DrawTarget(BattleState state, ShipState shooter, ShipState target, Contact contact,
         ContactTable table, int shot, BattleJournal journal)
     {
         if (!InStack(target)) return (target, contact);
-        var others = state.Ships
-            .Where(s => s.Id != target.Id && s.Side == target.Side && s.Hex == target.Hex && InStack(s))
-            .Select(s => (Ship: s, Contact: table.Find(s.Id.Value)))
+        var stack = state.Ships.Where(s => s.Side == target.Side && s.Hex == target.Hex && InStack(s)).ToList();
+        var shooterFaces = target.Hex.FacesToward(shooter.Hex);
+        var others = MiniMap(stack)
+            .Where(x => x.Ship.Id != target.Id)
+            .Select(x => (x.Ship, Contact: table.Find(x.Ship.Id.Value),
+                Weight: x.Ship.Mass * (FacesShooter(x.Cell, target.Facing, shooterFaces) ? ShooterSideWeight : 1)))
             .Where(x => x.Contact is { Level: > ContactLevel.None } c && !c.IsGhost(state.Impulse))
             .OrderBy(x => x.Ship.Id.Value)
             .ToList();
         if (others.Count == 0) return (target, contact);
         if (Rng.Below(state.Seed, DrawPurpose.StackTarget, state.Impulse, shooter.Id.Value, 2 * shot, 3) < KeepThirds) return (target, contact);
-        double total = others.Sum(x => x.Ship.Mass);
+        double total = others.Sum(x => x.Weight);
         double pick = Rng.Uniform(state.Seed, DrawPurpose.StackTarget, state.Impulse, shooter.Id.Value, 2 * shot + 1) * total;
         var chosen = others[^1];
         foreach (var x in others)
         {
-            if (pick < x.Ship.Mass) { chosen = x; break; }
-            pick -= x.Ship.Mass;
+            if (pick < x.Weight) { chosen = x; break; }
+            pick -= x.Weight;
         }
         journal.Add(state.Impulse, "Fire", "StackDiverted", shooter.Id.Value, chosen.Ship.Id.Value, null, target.Id.Value);
         return (chosen.Ship, chosen.Contact!);
