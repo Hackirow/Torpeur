@@ -60,6 +60,46 @@
       ]
     },
     {
+      "id": "triangle.porteur-croiseur.attaque",
+      "description": "Triangle à coût égal (n° 1458) : deux porteurs émergent et attaquent trois croiseurs. Repère TEST (rapport 12, addendum 4, 300 graines) : le porteur gagne 58 %.",
+      "durationCycles": 1, "seeds": 300, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
+      "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "carrier.ref2", "position": [0, -7.5], "heading": 0 },
+                     { "design": "carrier.ref2", "position": [0, 7.5], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 5]],
+          "ships": [ { "design": "cruiser.ref1", "position": [300, -10], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [300, 5], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [300, 20], "heading": 180 } ] }
+      ]
+    },
+    {
+      "id": "triangle.porteur-croiseur.defense",
+      "description": "Triangle à coût égal (n° 1458) : trois croiseurs émergent et attaquent deux porteurs. Repère TEST (rapport 12, addendum 4, 300 graines) : le porteur gagne 69 %.",
+      "durationCycles": 1, "seeds": 300, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
+      "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "cruiser.ref1", "position": [0, -10], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 5], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 20], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 5]],
+          "ships": [ { "design": "carrier.ref2", "position": [300, -7.5], "heading": 180 },
+                     { "design": "carrier.ref2", "position": [300, 7.5], "heading": 180 } ] }
+      ]
+    },
+    {
       "id": "patrouille.recherche",
       "description": "Une escorte patrouille entre trois points pendant qu'un patrouilleur émerge à l'écart (n° 371).",
       "durationCycles": 1, "seeds": 200, "defender": 1, "budget": null,
