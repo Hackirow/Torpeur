@@ -9,8 +9,9 @@ using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
 
 /// <summary>
-/// Schéma d'un vaisseau en cinq secteurs, proue en haut (n° 549) : proue, bâbord, cœur, tribord, poupe,
-/// colorés selon l'état lu sur les cases (n° 551) : vert, orange, rouge, noir.
+/// Schéma d'un vaisseau en cinq secteurs, proue en haut (n° 549) : proue, bâbord, cœur, tribord, poupe ; d'une station
+/// en trois flancs autour du cœur (n° 1402). Chaque secteur est
+/// coloré selon l'état lu sur les cases (n° 551) : vert, orange, rouge, noir.
 /// </summary>
 public sealed class SectorDiagram : Control
 {
@@ -41,15 +42,13 @@ public sealed class SectorDiagram : Control
         // Formes rectangulaires (JB, 8/12), hauteur × largeur en unités : proue et poupe 2 × 2, flancs 4 × 2,
         // cœur 4 × 3 ; tout est centré sur le cœur. Les coins restent libres pour l'écu et l'insigne.
         double u = Unit;
-        // Station (n° 1367) : trois flancs autour du cœur. Retenu (CODE), provisoire en attendant la planche ART :
-        // flanc A en haut, B à droite, C à gauche, cœur 3 × 3 au centre.
-        var cells = Ship.Design.IsStation ? new (Sector Sector, Rect Rect, string Label)[]
+        if (Ship.Design.IsStation)
         {
-            (Sector.Bow, new Rect(u, 0.5 * u, 5 * u, 2 * u), "FLANC A"),
-            (Sector.Port, new Rect(0, 2.5 * u, 2 * u, 4 * u), "C"),
-            (Sector.Core, new Rect(2 * u, 2.5 * u, 3 * u, 3 * u), "CŒUR"),
-            (Sector.Starboard, new Rect(5 * u, 2.5 * u, 2 * u, 4 * u), "B"),
-        } : new (Sector Sector, Rect Rect, string Label)[]
+            DrawStation(context, Ship);
+            DrawCorners(context);
+            return;
+        }
+        var cells = new (Sector Sector, Rect Rect, string Label)[]
         {
             (Sector.Bow, new Rect(2.5 * u, 0, 2 * u, 2 * u), "PROUE"),
             (Sector.Port, new Rect(0, 2 * u, 2 * u, 4 * u), "BÂB."),
@@ -65,7 +64,58 @@ public sealed class SectorDiagram : Control
             var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.FauxBlanc));
             context.DrawText(text, new Point(rect.Center.X - text.Width / 2, rect.Center.Y - text.Height / 2));
         }
-        if (Squadron is { } sq)
+        DrawCorners(context);
+    }
+
+    /// <summary>
+    /// Synoptique de station (n° 1402, 1408) : un hexagone à sommet en haut découpé en trois flancs de deux faces autour
+    /// d'un cœur hexagonal ; flanc A en haut (faces nord-ouest et nord-est), puis B et C dans le sens horaire.
+    /// </summary>
+    private static void DrawStation(DrawingContext context, ShipState ship)
+    {
+        double u = Unit;
+        var c = new Point(3.5 * u, 4.4 * u);
+        double r = 3.1 * u;
+        Point V(double degrees, double radius) => new(c.X + radius * Math.Cos(degrees * Math.PI / 180), c.Y + radius * Math.Sin(degrees * Math.PI / 180));
+        var border = new Pen(Palette.Brush(Palette.FauxBlanc), 2);
+        // Sommets à l'écran (y vers le bas) : −90 en haut, puis −30, 30, 90, 150, 210 dans le sens horaire.
+        (Sector Sector, double From, string Label)[] flanks = [(Sector.Bow, 210, "A"), (Sector.Starboard, -30, "B"), (Sector.Port, 90, "C")];
+        foreach (var (sector, from, label) in flanks)
+        {
+            var g = new StreamGeometry();
+            using (var x = g.Open())
+            {
+                x.BeginFigure(c, true);
+                x.LineTo(V(from, r));
+                x.LineTo(V(from + 60, r));
+                x.LineTo(V(from + 120, r));
+                x.EndFigure(true);
+            }
+            context.DrawGeometry(Palette.Brush(Palette.Of(ConditionOf(ship, sector))), border, g);
+            var mid = V(from + 60, r * 0.62);
+            var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 14, Palette.Brush(Palette.FauxBlanc));
+            context.DrawText(text, new Point(mid.X - text.Width / 2, mid.Y - text.Height / 2));
+        }
+        var core = new StreamGeometry();
+        using (var x = core.Open())
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                var p = V(-90 + 60 * i, r * 0.32);
+                if (i == 0) x.BeginFigure(p, true); else x.LineTo(p);
+            }
+            x.EndFigure(true);
+        }
+        context.DrawGeometry(Palette.Brush(Palette.Of(ConditionOf(ship, Sector.Core))), border, core);
+        var coreText = new FormattedText("Cœur", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(Palette.FauxBlanc));
+        context.DrawText(coreText, new Point(c.X - coreText.Width / 2, c.Y - coreText.Height / 2));
+    }
+
+    /// <summary>Coins : écu de la formation en haut à droite, insigne du commandant en haut à gauche.</summary>
+    private void DrawCorners(DrawingContext context)
+    {
+        double u = Unit;
+        if (Squadron is { } sq && Ship is not null)
         {
             var color = Palette.OfSide(sq.Side);
             if (Symbols.HasShield(sq.Echelon))
