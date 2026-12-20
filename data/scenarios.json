@@ -61,7 +61,7 @@
     },
     {
       "id": "triangle.porteur-croiseur.attaque",
-      "description": "Triangle à coût égal (n° 1458) : deux porteurs émergent et attaquent trois croiseurs. Repère TEST (rapport 12, addendum 4, 300 graines) : le porteur gagne 58 %.",
+      "description": "Triangle à coût égal (n° 1458) : deux porteurs émergent et attaquent trois croiseurs. Repère TEST (rapport 12, addendum 4 corrigé, 300 graines) : le porteur gagne 60,7 %.",
       "durationCycles": 1, "seeds": 300, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },
@@ -81,7 +81,7 @@
     },
     {
       "id": "triangle.porteur-croiseur.defense",
-      "description": "Triangle à coût égal (n° 1458) : trois croiseurs émergent et attaquent deux porteurs. Repère TEST (rapport 12, addendum 4, 300 graines) : le porteur gagne 69 %.",
+      "description": "Triangle à coût égal (n° 1458) : trois croiseurs émergent et attaquent deux porteurs. Repère TEST (rapport 12, addendum 4 corrigé, 300 graines) : le porteur gagne 66 %.",
       "durationCycles": 1, "seeds": 300, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-60, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 5], "radius": 30 },

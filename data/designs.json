@@ -597,7 +597,7 @@
     {
       "id": "carrier.ref2",
       "hangar": {
-        "fighter.mk1": 4,
+        "fighter.mk1": 6,
         "bomber.mk1": 6,
         "recon.mk1": 2
       },
