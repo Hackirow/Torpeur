@@ -78,7 +78,7 @@
     },
     {
       "id": "siege.bastion",
-      "description": "Règle des 3 contre 1 (JB, P52, n° 711) : trois croiseurs (672 points de valeur) attaquent un Bastion seul (238), soit 2,8 fois sa valeur ; cible : une chance sur deux vers 3 fois.",
+      "description": "Règle des 3 contre 1 (JB, P52, n° 711) : trois croiseurs (675 points de valeur) attaquent un Bastion seul (199), soit 3,4 fois sa valeur ; sur la courbe, le Bastion tombe une fois sur deux vers 3,2 fois.",
       "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
@@ -97,7 +97,7 @@
     },
     {
       "id": "siege.fort",
-      "description": "Règle des 3 contre 1 (JB, P52) : un cuirassé et un croiseur attaquent un Fort seul, d'environ un tiers de leur valeur ; cible : une chance sur deux.",
+      "description": "Règle des 3 contre 1 (JB, P52) : trois croiseurs (675 points de valeur) attaquent un Fort seul (207), soit 3,3 fois sa valeur ; sur la courbe, le Fort tombe une fois sur deux vers 3,1 fois.",
       "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
@@ -105,7 +105,8 @@
         { "id": 0, "side": 0, "echelon": "Escadre", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
           "mission": "Engage", "waypoints": [],
-          "ships": [ { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
+          "ships": [ { "design": "cruiser.ref1", "position": [0, -15], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 0], "heading": 0 },
                      { "design": "cruiser.ref1", "position": [0, 15], "heading": 0 } ] },
         { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
@@ -115,7 +116,7 @@
     },
     {
       "id": "siege.citadelle",
-      "description": "Règle des 3 contre 1 (JB, P52) : un cuirassé et deux croiseurs attaquent une Citadelle seule, d'environ un tiers de leur valeur ; cible : une chance sur deux.",
+      "description": "Règle des 3 contre 1 (JB, P52) : un cuirassé et deux croiseurs (901 points de valeur) attaquent une Citadelle seule (262), soit 3,4 fois sa valeur ; sur la courbe, la Citadelle tombe une fois sur deux vers 3,0 fois.",
       "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
