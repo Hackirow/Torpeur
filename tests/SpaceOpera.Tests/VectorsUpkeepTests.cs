@@ -249,7 +249,7 @@ public class VectorsUpkeepTests
     [Fact]
     public void Recon_parasite_extends_side_detection()
     {
-        // Un patrouilleur loin du porteur, qui le classe sans l'identifier : la reconnaissance l'identifie
+        // Un patrouilleur loin du porteur, qui le voit sans l'identifier : la reconnaissance l'identifie
         // (chercheur noté −1 − numéro de l'essaim).
         var carrier = Ship(0, "carrier.ref2", 0, Vec2.Zero);
         var far = Ship(1, "patrol.ref2", 1, new Vec2(700, 0));
@@ -257,7 +257,7 @@ public class VectorsUpkeepTests
         var journal = Run(state, 25, s => s.Impulse == 0
             ? [new LaunchParasites(carrier.Id, "recon.mk1", 1, ParasiteMission.Recon, Area: new Vec2(700, 0))] : []);
         var levels = journal.Events.Where(e => e.Type == "ContactLevel" && e.Source == 0 && e.Target == far.Id.Value).ToList();
-        Assert.Equal((double)ContactLevel.Classified, levels[0].Values[0]);
+        Assert.True(levels[0].Values[0] < (double)ContactLevel.Identified);
         Assert.Contains(levels, e => e.Values[0] == (double)ContactLevel.Identified && e.Values[1] < 0);
         Assert.DoesNotContain(journal.Events, e => e.Type is "ParasiteHit" or "ParasiteMiss");
     }

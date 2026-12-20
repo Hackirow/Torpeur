@@ -76,7 +76,7 @@ public class HexVectorsTests
     [Fact]
     public void A_launcher_covers_three_faces_and_a_cannon_keeps_its_own()
     {
-        // n° 1360 : lanceurs sur 3 faces. Retenu (CODE), provisoire : un lanceur de flanc ajoute la proue à ses 2 faces.
+        // N° 1405 : arc de départ du lanceur, 3 faces ; sur un flanc, ses 2 faces puis la proue (l'arc s'ouvre vers l'avant).
         var ship = Ship(0, "cruiser.ref1", 0, Hex.Zero, facing: 1);
         var launcher = ship.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher && m.Mount == Mount.Flank);
         int[] flank = launcher.Sector == Sector.Starboard ? [2, 3] : [5, 0];
@@ -89,11 +89,11 @@ public class HexVectorsTests
         var gun = ship.Components.FirstOrDefault(m => m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank);
         if (gun is not null) Assert.False(Fire.InArc(ship, gun, Hex.Directions[1] * 30));
 
-        // Une station garde l'arc de son côté.
+        // Station : le lanceur couvre les 2 faces de son flanc et la face suivante (n° 1367, 1405).
         var fort = Ship(1, "fort.ref1", 0, Hex.Zero);
-        var battery = fort.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher);
-        int faces = Enumerable.Range(0, Hex.Faces).Count(f => Fire.InArc(fort, battery, Hex.Directions[f] * 30));
-        Assert.InRange(faces, 1, 2);
+        var battery = fort.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher && m.Sector == Sector.Bow);
+        var covered = Enumerable.Range(0, Hex.Faces).Where(f => Fire.InArc(fort, battery, Hex.Directions[f] * 30)).ToList();
+        Assert.Equal([0, 4, 5], covered);
     }
 
     [Fact]
@@ -149,5 +149,58 @@ public class HexVectorsTests
         var docked = journal.Events.FirstOrDefault(e => e.Type == "ParasitesDocked");
         Assert.NotNull(docked);
         Assert.Equal(carrier.Hex, last);
+    }
+}
+
+/// <summary>Arc par module (n° 1405) et arc des senseurs (n° 1406).</summary>
+public class ModuleArcTests
+{
+    [Theory]
+    [InlineData(1, new[] { 0 })]
+    [InlineData(3, new[] { 0, 1, 5 })]
+    [InlineData(6, new[] { 0, 1, 2, 3, 4, 5 })]
+    public void An_axis_arc_opens_from_the_bow(int width, int[] faces)
+    {
+        int mask = HexArcs.CoveredFaces(0, Sector.Bow, null, station: false, new ArcSize(width, 0));
+        Assert.Equal(faces, Enumerable.Range(0, 6).Where(f => (mask & (1 << f)) != 0));
+    }
+
+    [Fact]
+    public void A_flank_arc_takes_its_two_faces_then_opens_forward_and_follows_the_facing()
+    {
+        int Faces(int facing, Sector sector, int width)
+            => HexArcs.CoveredFaces(facing, sector, Mount.Flank, station: false, new ArcSize(0, width));
+        Assert.Equal(0b000110, Faces(0, Sector.Starboard, 2));
+        Assert.Equal(0b000111, Faces(0, Sector.Starboard, 3));
+        Assert.Equal(0b110001, Faces(0, Sector.Port, 3));
+        Assert.Equal(0b001100, Faces(1, Sector.Starboard, 2));
+        // Une arme en retraite s'ouvre depuis la poupe, quel que soit son secteur.
+        Assert.Equal(0b001000, HexArcs.CoveredFaces(0, Sector.Stern, Mount.Retreat, false, ArcSizes.Direct));
+    }
+
+    [Fact]
+    public void A_sensor_only_sees_through_its_arc()
+    {
+        var ship = ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "patrol.ref2", Vec2.Zero, Hex.FaceAngle(1));
+        foreach (var m in ship.Components) m.Powered = true;
+        // Senseurs de proue et de poupe, 3 faces chacun : le patrouilleur voit tout autour, chaque face par un seul senseur.
+        Assert.All(Enumerable.Range(0, 6), f => Assert.Equal(Detection.SensorStrength(ship) / 2, Detection.SensorStrength(ship, Hex.Directions[f] * 50)));
+        // Sans son senseur de poupe, il est aveugle sur l'arrière et voit encore devant.
+        foreach (var m in ship.Components.Where(m => m.Sector == Sector.Stern && m.Def.EffectsOf<Sensor>().Any())) m.Powered = false;
+        Assert.Equal(0, Detection.SensorStrength(ship, Hex.Directions[4] * 50));
+        Assert.True(Detection.SensorStrength(ship, Hex.Directions[1] * 50) > 0);
+        // Contact : le même hexagone est dans tous les arcs.
+        Assert.Equal(Detection.SensorStrength(ship), Detection.SensorStrength(ship, ship.Hex));
+    }
+
+    [Fact]
+    public void A_sensor_arc_from_data_overrides_the_starting_arc()
+    {
+        const string json = """
+        { "components": [ { "id": "s", "volume": 1, "mass": 1, "crew": 0, "points": 1,
+            "effects": [ { "kind": "Sensor", "strength": 1.0, "energy": 1, "arc": { "axis": 1, "flank": 5 } } ] } ] }
+        """;
+        var sensor = CatalogLoader.LoadComponents(json)["s"].EffectsOf<Sensor>().Single();
+        Assert.Equal(new ArcSize(1, 5), sensor.Arc);
     }
 }

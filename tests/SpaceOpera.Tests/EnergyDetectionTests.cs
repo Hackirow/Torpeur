@@ -136,7 +136,7 @@ public class EnergyDetectionTests
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
         var b = Ship(1, "escort.ref1", 1, new Vec2(1000, 0));
         new BattleRules().Step(State(a, b), [], new BattleJournal());
-        double expected = Detection.SensorStrength(a) * Math.Max(4, b.EnergySpent)
+        double expected = Detection.SensorStrength(a, b.Hex) * Math.Max(4, b.EnergySpent)
                         / ((1 + Detection.JammerCount(b)) * 1000 / 100.0);
         Assert.Equal(expected, Detection.Ratio(a, b), 9);
     }
