@@ -86,4 +86,19 @@ public class StationRotationTests
         fort.DestroyedCells[Sector.Bow] = damage switch { 0 => 0, 1 => 1, _ => (cells + 1) / 2 };
         Assert.Equal(turns, StationRotation.Advice(fort, (Hex.Directions[Stations.Facing] * 100).ToPlane(), temperament) != 0);
     }
+
+    [Fact]
+    public void The_officer_turns_the_shortest_way_to_a_sound_flank()
+    {
+        // Le flanc A tient deux faces (n° 1367). Menace sur sa première face : un sixième de tour horaire présente le
+        // flanc C, il en faudrait deux dans l'autre sens pour présenter B. Sur sa seconde face, c'est l'inverse.
+        var fort = Fort();
+        fort.DestroyedCells[Sector.Bow] = (fort.Design.Sectors[Sector.Bow].Cells + 1) / 2;
+        Vec2 From(int relative) => (Hex.Directions[Hex.NormalizeFace(Stations.Facing + relative)] * 100).ToPlane();
+        Assert.Equal(1, StationRotation.Advice(fort, From(0), Temperament.Prudent));
+        Assert.Equal(-1, StationRotation.Advice(fort, From(1), Temperament.Prudent));
+        // Si le flanc le plus proche est aussi abîmé, l'officier fait les deux sixièmes vers l'autre.
+        fort.DestroyedCells[Sector.Port] = fort.Design.Sectors[Sector.Port].Cells;
+        Assert.Equal(-1, StationRotation.Advice(fort, From(0), Temperament.Prudent));
+    }
 }

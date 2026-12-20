@@ -901,7 +901,7 @@
       "hull": "Station",
       "station": "Bastion",
       "sectors": {
-        "north": {
+        "a": {
           "cells": 11,
           "armor": 5,
           "components": [
@@ -927,7 +927,7 @@
             }
           ]
         },
-        "east": {
+        "b": {
           "cells": 9,
           "armor": 5,
           "components": [
@@ -953,7 +953,7 @@
             }
           ]
         },
-        "south": {
+        "c": {
           "cells": 11,
           "armor": 5,
           "components": [
@@ -979,29 +979,6 @@
             },
             {
               "component": "fueltank.mk1"
-            }
-          ]
-        },
-        "west": {
-          "cells": 9,
-          "armor": 5,
-          "components": [
-            {
-              "component": "deflector.mk1",
-              "count": 3
-            },
-            {
-              "component": "launcher.mk1"
-            },
-            {
-              "component": "satcannon.mk1"
-            },
-            {
-              "component": "jammer.mk1",
-              "count": 3
-            },
-            {
-              "component": "sensors.mk1"
             }
           ]
         },
@@ -1037,7 +1014,7 @@
       "hull": "Station",
       "station": "Fort",
       "sectors": {
-        "north": {
+        "a": {
           "cells": 11,
           "armor": 5,
           "components": [
@@ -1063,7 +1040,7 @@
             }
           ]
         },
-        "east": {
+        "b": {
           "cells": 9,
           "armor": 5,
           "components": [
@@ -1089,7 +1066,7 @@
             }
           ]
         },
-        "south": {
+        "c": {
           "cells": 11,
           "armor": 5,
           "components": [
@@ -1115,29 +1092,6 @@
             },
             {
               "component": "fueltank.mk1"
-            }
-          ]
-        },
-        "west": {
-          "cells": 9,
-          "armor": 5,
-          "components": [
-            {
-              "component": "deflector.mk1",
-              "count": 3
-            },
-            {
-              "component": "launcher.mk1"
-            },
-            {
-              "component": "satcannon.mk1"
-            },
-            {
-              "component": "jammer.mk1",
-              "count": 3
-            },
-            {
-              "component": "sensors.mk1"
             }
           ]
         },
@@ -1177,7 +1131,7 @@
       "hull": "Station",
       "station": "Citadelle",
       "sectors": {
-        "north": {
+        "a": {
           "cells": 14,
           "armor": 5,
           "components": [
@@ -1204,7 +1158,7 @@
             }
           ]
         },
-        "east": {
+        "b": {
           "cells": 12,
           "armor": 5,
           "components": [
@@ -1232,7 +1186,7 @@
             }
           ]
         },
-        "south": {
+        "c": {
           "cells": 14,
           "armor": 5,
           "components": [
@@ -1259,30 +1213,6 @@
             },
             {
               "component": "fueltank.mk1"
-            }
-          ]
-        },
-        "west": {
-          "cells": 12,
-          "armor": 5,
-          "components": [
-            {
-              "component": "deflector.mk1",
-              "count": 2
-            },
-            {
-              "component": "launcher.mk1",
-              "count": 4
-            },
-            {
-              "component": "satcannon.mk1"
-            },
-            {
-              "component": "jammer.mk1",
-              "count": 4
-            },
-            {
-              "component": "sensors.mk1"
             }
           ]
         },

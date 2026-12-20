@@ -8,7 +8,7 @@ using SpaceOpera.Core.Journal;
 /// Rotation des stations (n° 756, 758). Une station tourne par sixièmes de tour, d'une face à la suivante (n° 1361), grâce au moteur de son cœur ;
 /// le pivot libre reste réservé aux vaisseaux. Un sixième de tour dure masse ÷ puissance des moteurs vivants, arrondi au
 /// impulse supérieur. Pendant la rotation, le moteur consomme son énergie (il n'avance que s'il est servi), les tirs de la
-/// station ont un malus et le côté exposé perd son déflecteur, qui ne reprend qu'à la fin de la rotation.
+/// station ont un malus et le flanc exposé perd son déflecteur, qui ne reprend qu'à la fin de la rotation.
 /// Sans moteur vivant, la station ne peut plus tourner. Valeurs Retenu CODE, à équilibrer.
 /// </summary>
 public static class StationRotation
@@ -16,7 +16,7 @@ public static class StationRotation
     /// <summary>Malus de tir pendant la rotation, en points de pourcentage.</summary>
     public const int FirePenaltyPercent = 50;
     /// <summary>
-    /// Part du stock de déflecteur utilisable sur le côté exposé pendant la rotation : aucune. Recalage des sièges sur le
+    /// Part du stock de déflecteur utilisable sur le flanc exposé pendant la rotation : aucune. Recalage des sièges sur le
     /// repère des 3 contre 1 (n° 711, 749) : le déflecteur ne reprend qu'à la fin du sixième de tour.
     /// </summary>
     public const int ShieldSharePercent = 0;
@@ -67,8 +67,8 @@ public static class StationRotation
     }
 
     /// <summary>
-    /// Décision de l'officier (n° 758) : quand le côté exposé à la menace passe à l'orange (prudent) ou au rouge
-    /// (audacieux), tourner d'un sixième de tour vers le côté voisin le plus sain, s'il l'est davantage. 0 sinon.
+    /// Décision de l'officier (n° 758) : quand le flanc exposé à la menace passe à l'orange (prudent) ou au rouge
+    /// (audacieux), tourner d'un sixième de tour vers le flanc voisin le plus sain, s'il l'est davantage. 0 sinon.
     /// </summary>
     public static int Advice(ShipState ship, Vec2 threat, Temperament temperament, SectorConditionRule? rule = null)
     {
@@ -78,16 +78,21 @@ public static class StationRotation
         var from = Hex.FromPlane(threat);
         double Share(int facing)
         {
-            var side = HexArcs.ExposedSector(ship.Hex, facing, from);
+            var side = Stations.ExposedFlank(ship.Hex, facing, from);
             int cells = ship.Design.Sectors.TryGetValue(side, out var layout) ? layout.Cells : 0;
             return cells == 0 ? 1 : (double)ship.DestroyedCells.GetValueOrDefault(side) / cells;
         }
-        var exposed = HexArcs.ExposedSector(ship.Hex, ship.Facing, from);
+        var exposed = Stations.ExposedFlank(ship.Hex, ship.Facing, from);
         int total = ship.Design.Sectors.TryGetValue(exposed, out var l) ? l.Cells : 0;
         if (rule.Of(ship.DestroyedCells.GetValueOrDefault(exposed), total) < trigger) return 0;
         double now = Share(ship.Facing);
-        double plus = Share(ship.Facing + 1), minus = Share(ship.Facing - 1);
+        // Un flanc tient deux faces (n° 1367) : selon la face menacée, il faut un ou deux sixièmes de tour pour
+        // présenter le flanc voisin. On compare donc l'état du flanc présenté au bout de deux sixièmes, dans chaque sens.
+        double plus = Math.Min(Share(ship.Facing + 1), Share(ship.Facing + 2));
+        double minus = Math.Min(Share(ship.Facing - 1), Share(ship.Facing - 2));
         if (Math.Min(plus, minus) >= now) return 0;
-        return plus <= minus ? 1 : -1;
+        if (plus != minus) return plus < minus ? 1 : -1;
+        // À état égal, le sens le plus court.
+        return Share(ship.Facing + 1) <= Share(ship.Facing - 1) ? 1 : -1;
     }
 }

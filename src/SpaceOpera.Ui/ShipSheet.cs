@@ -41,14 +41,14 @@ public sealed class SectorDiagram : Control
         // Formes rectangulaires (JB, 8/12), hauteur × largeur en unités : proue et poupe 2 × 2, flancs 4 × 2,
         // cœur 4 × 3 ; tout est centré sur le cœur. Les coins restent libres pour l'écu et l'insigne.
         double u = Unit;
-        // Station (n° 707) : nord et sud 2 × 3, cœur 3 × 3, ouest et est 3 × 2, centrés sur le cœur.
+        // Station (n° 1367) : trois flancs autour du cœur. Retenu (CODE), provisoire en attendant la planche ART :
+        // flanc A en haut, B à droite, C à gauche, cœur 3 × 3 au centre.
         var cells = Ship.Design.IsStation ? new (Sector Sector, Rect Rect, string Label)[]
         {
-            (Sector.Bow, new Rect(2 * u, 0.5 * u, 3 * u, 2 * u), "NORD"),
-            (Sector.Port, new Rect(0, 2.5 * u, 2 * u, 3 * u), "OUEST"),
+            (Sector.Bow, new Rect(u, 0.5 * u, 5 * u, 2 * u), "FLANC A"),
+            (Sector.Port, new Rect(0, 2.5 * u, 2 * u, 4 * u), "C"),
             (Sector.Core, new Rect(2 * u, 2.5 * u, 3 * u, 3 * u), "CŒUR"),
-            (Sector.Starboard, new Rect(5 * u, 2.5 * u, 2 * u, 3 * u), "EST"),
-            (Sector.Stern, new Rect(2 * u, 5.5 * u, 3 * u, 2 * u), "SUD"),
+            (Sector.Starboard, new Rect(5 * u, 2.5 * u, 2 * u, 4 * u), "B"),
         } : new (Sector Sector, Rect Rect, string Label)[]
         {
             (Sector.Bow, new Rect(2.5 * u, 0, 2 * u, 2 * u), "PROUE"),
@@ -88,9 +88,9 @@ public static class ShipSheetText
         [Sector.Starboard] = "Tribord", [Sector.Stern] = "Poupe",
     };
 
-    /// <summary>Nom d'un secteur : cardinal pour une station (n° 687), selon son cap après rotation (n° 758), de vaisseau sinon.</summary>
+    /// <summary>Nom d'un secteur : flanc A, B, C ou cœur pour une station (n° 1367), de vaisseau sinon.</summary>
     public static string SectorName(ShipState ship, Sector sector) =>
-        ship.Design.IsStation ? Stations.CardinalName(sector) : Names[sector];
+        ship.Design.IsStation ? Stations.FlankName(sector) : Names[sector];
 
     public static string Of(ShipState ship, SquadronState? squadron = null)
     {
@@ -113,7 +113,7 @@ public static class ShipSheetText
         var sides = ship.Design.IsStation ? ShipState.ShieldSides : [Sector.Port, Sector.Starboard];
         sb.AppendLine("Boucliers : " + string.Join(", ", sides.Select(side =>
             string.Create(CultureInfo.InvariantCulture, $"{SectorName(ship, side).ToLowerInvariant()} {ship.ShieldOf(side)}/{ship.ShieldCapacity(side)}"))));
-        string served = ship.Design.IsStation ? "tous les côtés servis" : "flanc engagé " + Names[ship.EngagedFlank].ToLowerInvariant();
+        string served = ship.Design.IsStation ? "tous les flancs servis" : "flanc engagé " + Names[ship.EngagedFlank].ToLowerInvariant();
         sb.AppendLine(CultureInfo.InvariantCulture, $"Énergie : {ship.EnergySpent} dépensée / {ship.EnergyProduced} produite ; {served}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"Équipage : {CommandPenalty.CrewAboard(ship)} pour {CommandPenalty.CrewCapacity(ship)} au pont ; malus de commandement {CommandPenalty.PercentOf(ship)} %");
         foreach (var group in ship.Components.GroupBy(m => m.Sector).OrderBy(g => g.Key))
