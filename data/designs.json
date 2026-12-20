@@ -597,10 +597,9 @@
     {
       "id": "carrier.ref2",
       "hangar": {
-        "fighter.mk1": 6,
-        "bomber.mk1": 4,
-        "recon.mk1": 2,
-        "shuttle.mk1": 1
+        "fighter.mk1": 4,
+        "bomber.mk1": 6,
+        "recon.mk1": 2
       },
       "hull": "Carrier",
       "sectors": {
