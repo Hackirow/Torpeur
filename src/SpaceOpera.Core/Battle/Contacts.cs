@@ -13,8 +13,12 @@ public sealed class Contact
     public ContactLevel Level { get; set; }
     /// <summary>Meilleur niveau jamais atteint : ce qui est appris (catégorie, modèle) reste acquis.</summary>
     public ContactLevel BestLevel { get; set; }
-    public Vec2 LastPosition { get; set; }
-    public Vec2 LastVelocity { get; set; }
+    /// <summary>Dernier hexagone et dernier vecteur vus (n° 1356, 1361).</summary>
+    public Hex LastHex { get; set; }
+    public Hex LastSpeed { get; set; }
+    /// <summary>Vues du plan, transitoires, pour l'IA et l'IHM.</summary>
+    public Vec2 LastPosition => LastHex.ToPlane();
+    public Vec2 LastVelocity => LastSpeed.ToPlane();
     public int LastSeenImpulse { get; set; }
     public double? EstimatedMass { get; set; }
     public HullCategory? Hull { get; set; }

@@ -48,7 +48,7 @@ public static class Damage
 
     private static void Resolve(BattleState state, ShipState target, PendingHit hit, ref RngStream rng, BattleJournal journal)
     {
-        var from = Hex.FromPlane(hit.From);
+        var from = hit.From;
         var sector = HexArcs.ExposedSector(target.Hex, target.Facing, from);
         // Déflecteur selon la face d'arrivée (n° 1360) : un vaisseau n'en porte qu'aux flancs, chacun sur ses 2 faces,
         // proue et poupe nues ; une station garde celui du côté touché.

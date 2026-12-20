@@ -61,7 +61,7 @@ public class InfiltrationTests
     [Fact]
     public void Lower_emission_lowers_the_signature()
     {
-        double Ratio(Emission emission) => Detection.Ratio(new Vec2(500, 0), 10, Stepped(emission));
+        double Ratio(Emission emission) => Detection.Ratio(new Hex(500, 0), 10, Stepped(emission));
         double normal = Ratio(Emission.Normal), reduced = Ratio(Emission.Reduced), silent = Ratio(Emission.Silent);
         Assert.True(reduced < normal, $"{reduced} < {normal}");
         Assert.True(silent < reduced, $"{silent} < {reduced}");
@@ -114,11 +114,11 @@ public class FireNoiseTests
     {
         var ship = ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "cruiser.ref1", Vec2.Zero, 0);
         ship.Emission = Emission.Silent;
-        double quiet = Detection.Ratio(new Vec2(500, 0), 10, ship);
+        double quiet = Detection.Ratio(new Hex(500, 0), 10, ship);
         ship.FireNoise = Detection.FireNoise(WeaponFamily.Cannon);
-        double cannon = Detection.Ratio(new Vec2(500, 0), 10, ship);
+        double cannon = Detection.Ratio(new Hex(500, 0), 10, ship);
         ship.FireNoise = Detection.FireNoise(WeaponFamily.Launcher);
-        double launcher = Detection.Ratio(new Vec2(500, 0), 10, ship);
+        double launcher = Detection.Ratio(new Hex(500, 0), 10, ship);
         Assert.True(quiet < cannon && cannon < launcher);
     }
 

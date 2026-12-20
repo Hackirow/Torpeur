@@ -78,12 +78,33 @@ public readonly record struct Hex(int Q, int R)
     /// <summary>Hexagone qui contient un point du plan (arrondi cubique) ; inverse de <see cref="ToPlane"/>.</summary>
     public static Hex FromPlane(Vec2 point)
     {
-        double r = point.Y / (Math.Sqrt(3) / 2), q = point.X - r / 2, s = -q - r;
+        double r = point.Y / (Math.Sqrt(3) / 2), q = point.X - r / 2;
+        return Round(q, r);
+    }
+
+    /// <summary>Hexagone le plus proche de coordonnées axiales fractionnaires (arrondi cubique).</summary>
+    private static Hex Round(double q, double r)
+    {
+        double s = -q - r;
         double rq = Math.Round(q), rr = Math.Round(r), rs = Math.Round(s);
         double dq = Math.Abs(rq - q), dr = Math.Abs(rr - r), ds = Math.Abs(rs - s);
         if (dq > dr && dq > ds) rq = -rr - rs;
         else if (dr > ds) rr = -rq - rs;
         return new Hex((int)rq, (int)rr);
+    }
+
+    /// <summary>
+    /// Hexagone atteint en avançant de <paramref name="steps"/> hexagones sur la droite qui mène à
+    /// <paramref name="target"/> ; la cible elle-même si elle est à cette distance ou plus près. Le point rendu est
+    /// exactement à <paramref name="steps"/> hexagones du départ. Un léger décalage fixe départage les demi-pas.
+    /// </summary>
+    public Hex StepToward(Hex target, int steps)
+    {
+        int distance = DistanceTo(target);
+        if (steps >= distance) return target;
+        if (steps <= 0) return this;
+        double t = (double)steps / distance;
+        return Round(Q + (target.Q - Q) * t + 1e-6, R + (target.R - R) * t + 1e-6);
     }
 
     /// <summary>Angle d'une face dans le plan, en radians : 0 pour l'est (face 1), sens horaire à l'écran.</summary>

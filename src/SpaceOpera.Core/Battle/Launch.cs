@@ -59,15 +59,15 @@ public static class Launch
 
             var targetShip = target.Value.Ship;
             bool guided = state.Swarms.Count(s => s.GuidedBy == ship.Id) < GuidanceCapacity(ship);
-            var direction = targetShip.Position - ship.Position;
             var swarm = new SwarmState
             {
                 Id = new SwarmId(state.NextSwarmId++), Side = ship.Side, Missile = missile,
-                Count = 1, LeadHitPoints = missile.HitPoints, Position = ship.Position,
-                Velocity = direction.Length > 0 ? direction * (missile.Speed / direction.Length) : Vec2.Zero,
+                Count = 1, LeadHitPoints = missile.HitPoints, Hex = ship.Hex, CameFrom = ship.Hex,
                 ImpulsesLeft = missile.EnduranceImpulses, Target = targetShip.Id, Carrier = ship.Id,
                 GuidedBy = guided ? ship.Id : null,
             };
+            // Route de départ : droit vers la cible ; une salve non guidée la garde ensuite.
+            swarm.Speed = ship.Hex.StepToward(targetShip.Hex, swarm.Pace) - ship.Hex;
             state.Swarms.Add(swarm);
             launcher.Cooldown = w.ImpulsesBetweenSalvos;
             ship.EnergySpent += launcher.Def.EnergyDemand;
@@ -117,9 +117,9 @@ public static class Launch
             var swarm = new SwarmState
             {
                 Id = new SwarmId(state.NextSwarmId++), Side = ship.Side, Parasite = def, Weapons = entry.Weapons,
-                Count = count, LeadHitPoints = def.HitPoints, Position = ship.Position, Velocity = Vec2.Zero,
+                Count = count, LeadHitPoints = def.HitPoints, Hex = ship.Hex, CameFrom = ship.Hex,
                 ImpulsesLeft = def.EnduranceImpulses, Target = target, Carrier = ship.Id, ShotsLeft = def.ShotsPerSortie,
-                Mission = order.Mission, TrackId = order.Mission == ParasiteMission.Strike ? null : order.TrackId, Area = order.Area,
+                Mission = order.Mission, TrackId = order.Mission == ParasiteMission.Strike ? null : order.TrackId, Area = order.Area is { } area ? Hex.FromPlane(area) : null,
                 Echelon = (state.SquadronOf(ship)?.ParasiteEchelons ?? ParasiteEchelons.Default).Of(count),
             };
             state.Swarms.Add(swarm);

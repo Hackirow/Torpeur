@@ -23,8 +23,17 @@ public sealed class SwarmState
     public NavalEchelon? Echelon { get; init; }
     /// <summary>Points de résistance de l'unité de tête ; les autres sont intactes.</summary>
     public int LeadHitPoints { get; set; }
-    public Vec2 Position { get; set; }
-    public Vec2 Velocity { get; set; }
+    /// <summary>Hexagone du pion : salves et escadrilles sont des pions à part, hors du stack des vaisseaux (n° 1368).</summary>
+    public Hex Hex { get; set; }
+    /// <summary>Déplacement du dernier impulse, en hexagones.</summary>
+    public Hex Speed { get; set; }
+    /// <summary>Hexagone d'où le pion est arrivé : il donne la face d'arrivée d'une frappe.</summary>
+    public Hex CameFrom { get; set; }
+    /// <summary>Vues du plan, transitoires, pour l'IA et l'IHM.</summary>
+    public Vec2 Position => Hex.ToPlane();
+    public Vec2 Velocity => Speed.ToPlane();
+    /// <summary>Hexagones parcourus par impulse (au moins 1).</summary>
+    public int Pace => Math.Max(1, (int)Math.Round(Missile?.Speed ?? Parasite!.Speed, MidpointRounding.AwayFromZero));
     public int ImpulsesLeft { get; set; }
     /// <summary>Vaisseau visé par une frappe ; null pour les autres missions.</summary>
     public ShipId? Target { get; set; }
@@ -33,7 +42,7 @@ public sealed class SwarmState
     /// <summary>Piste suivie par la supériorité ou la reconnaissance : position lue dans la table de contacts du camp.</summary>
     public int? TrackId { get; init; }
     /// <summary>Point à tenir (protection) ou à éclairer (reconnaissance).</summary>
-    public Vec2? Area { get; init; }
+    public Hex? Area { get; init; }
     public ShipId? Carrier { get; init; }
     public ShipId? GuidedBy { get; set; }
     public bool Returning { get; set; }
