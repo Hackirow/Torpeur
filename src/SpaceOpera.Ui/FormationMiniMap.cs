@@ -10,7 +10,7 @@ using SpaceOpera.Core.Battle;
 /// Mini-carte de formation (n° 1385, planche 26 d'ART, n° 1425 et 1443) : la rosette de 7 hexagones, 3 de diamètre,
 /// tournée au cap commun du stack. Une icône par vaisseau, à la place que lui donne <see cref="Stacks.MiniMap"/> ;
 /// plusieurs vaisseaux de même classe dans une case forment une pile bordée ; gris = hors de combat (épave restée sur
-/// l'hexagone) ; point blanc sur fond sombre, noir sur fond clair = pavillon d'une formation (n° 545). Les cases du front portent un trait plein sur leur bord
+/// l'hexagone) ; point blanc sur fond sombre, noir sur fond clair = pavillon d'une formation (n° 545) ; deux formations sur le même hexagone partagent la mini-carte, celle du vaisseau choisi soulignée (n° 1444). Les cases du front portent un trait plein sur leur bord
 /// extérieur, celles des flancs un trait tireté, le dos rien ; la flèche donne le cap. Purement visuelle : aucune portée
 /// ne change.
 /// </summary>
@@ -26,6 +26,7 @@ public sealed class FormationMiniMap : Control
     private int _facing = 1;
     private Color _color;
     private HashSet<int> _flagships = [];
+    private int? _chosenSquadron;
 
     public FormationMiniMap()
     {
@@ -50,6 +51,8 @@ public sealed class FormationMiniMap : Control
             .OrderBy(s => s.Squadron.Value).ThenBy(s => s.Id.Value);
         foreach (var w in wrecks) _places.Add((w, Stacks.CellOf(_places.Count), true));
         _facing = ship.Facing;
+        // Deux formations ou plus sur l'hexagone : une seule mini-carte, la formation du vaisseau choisi soulignée (n° 1444).
+        _chosenSquadron = stack.Select(s => s.Squadron.Value).Distinct().Count() > 1 ? ship.Squadron.Value : null;
         _color = Palette.OfSide(ship.Side);
         _flagships = [.. state.Squadrons.Where(q => q.Flagship is not null).Select(q => q.Flagship!.Value.Value)];
         IsVisible = true;
@@ -112,13 +115,14 @@ public sealed class FormationMiniMap : Control
         // Icônes : par case, les vaisseaux de même classe (et même état) en pile, décalés de 4,5 pixels.
         foreach (var cell in _places.GroupBy(p => p.Cell))
         {
-            var groups = cell.GroupBy(p => p.Ship.Design.Id).ToList();
+            var groups = cell.GroupBy(p => (p.Ship.Design.Id, p.Ship.Squadron.Value)).ToList();
             double gap = Cell * 0.2;
             for (int i = 0; i < groups.Count; i++)
             {
                 var c = CellCenter(cell.Key);
                 var at = groups.Count == 1 ? c : new Point(c.X + (i - (groups.Count - 1) / 2.0) * 2 * gap, c.Y);
-                var pile = groups[i].OrderBy(p => p.Wreck).ToList();
+                // Hors de combat derrière la pile (n° 1444), le pavillon devant.
+                var pile = groups[i].OrderBy(p => p.Wreck).ThenBy(p => _flagships.Contains(p.Ship.Id.Value) ? 0 : 1).ToList();
                 int m = pile.Count - 1;
                 for (int j = m; j >= 0; j--)
                 {
@@ -128,6 +132,11 @@ public sealed class FormationMiniMap : Control
                     if (j == 0 && !p.Wreck && _flagships.Contains(p.Ship.Id.Value))
                         context.DrawEllipse(Palette.Brush(Palette.Ink), new Pen(Palette.Brush(Palette.Background), 0.8),
                             new Point(pos.X - 2.4 * IconUnit * Math.Cos(Angle(_facing)), pos.Y - 2.4 * IconUnit * Math.Sin(Angle(_facing))), 2.4, 2.4);
+                }
+                if (_chosenSquadron == groups[i].Key.Value)
+                {
+                    double y = at.Y + 2 * IconUnit + m * 1.5;
+                    context.DrawLine(new Pen(Palette.Brush(Palette.Chartreuse), 1.6), new Point(at.X - 11, y), new Point(at.X + 11, y));
                 }
             }
         }
