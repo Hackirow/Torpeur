@@ -55,7 +55,10 @@ public static class Stacks
     /// les positions : elle ne change aucune portée.
     /// </summary>
     public static IReadOnlyList<(ShipState Ship, int? Cell)> MiniMap(IEnumerable<ShipState> stack) =>
-        [.. stack.OrderBy(s => s.Squadron.Value).ThenBy(s => s.Id.Value).Select((s, i) => (s, FillOrder[i % FillOrder.Length]))];
+        [.. stack.OrderBy(s => s.Squadron.Value).ThenBy(s => s.Id.Value).Select((s, i) => (s, CellOf(i)))];
+
+    /// <summary>Case de la mini-carte du rang-ième vaisseau dans l'ordre de remplissage (null = centre).</summary>
+    public static int? CellOf(int rank) => FillOrder[rank % FillOrder.Length];
 
     /// <summary>
     /// Vaisseau placé du côté du tireur sur la mini-carte (n° 1412) : sa case de bord regarde une des faces tournées vers

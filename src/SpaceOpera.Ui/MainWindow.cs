@@ -26,6 +26,7 @@ public sealed class MainWindow : Window
     private readonly SideId?[] _viewpoints;
     private readonly TacticalMap _map = new();
     private readonly SectorDiagram _diagram = new();
+    private readonly FormationMiniMap _miniMap = new();
     private readonly TextBlock _sheet = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ListBox _journal = new();
     private readonly Slider _slider = new() { Minimum = 0, IsSnapToTickEnabled = true, TickFrequency = 1, SmallChange = 1, LargeChange = 5 };
@@ -79,6 +80,7 @@ public sealed class MainWindow : Window
 
         var sheetPanel = new StackPanel { Spacing = 8, Margin = new Thickness(8) };
         sheetPanel.Children.Add(_diagram);
+        sheetPanel.Children.Add(_miniMap);
         sheetPanel.Children.Add(_sheet);
         var tabItems = new List<TabItem>
         {
@@ -162,6 +164,7 @@ public sealed class MainWindow : Window
             var contact = state.ContactsOf(v).Find(ship.Id.Value);
             _diagram.Ship = null;
             _diagram.Squadron = null;
+            _miniMap.Show(null, null);
             _sheet.Text = contact is null ? "Aucun contact." : ShipSheetText.Of(contact, state.Impulse);
             SetHullTip(contact?.Hull);
         }
@@ -169,10 +172,12 @@ public sealed class MainWindow : Window
         {
             _diagram.Ship = ship;
             _diagram.Squadron = ship is null ? null : state.SquadronOf(ship);
+            _miniMap.Show(state, ship);
             _sheet.Text = ship is null ? "Cliquer sur un vaisseau pour ouvrir sa fiche." : ShipSheetText.Of(ship, state.SquadronOf(ship));
             SetHullTip(ship?.Design.Hull);
         }
         _diagram.InvalidateVisual();
+        _miniMap.InvalidateVisual();
     }
 
     /// <summary>Chronique des intentions de l'IA (n° 735), invisible au joueur hors mode MJ (n° 739, 852).</summary>
