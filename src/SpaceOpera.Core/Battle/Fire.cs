@@ -47,9 +47,24 @@ public static class Fire
         _ => weapon.Sector,
     };
 
-    /// <summary>Arc en faces d'hexagone (n° 1360) : 1 face en chasse ou en retraite, les 2 faces du flanc sinon.</summary>
-    public static bool InArc(ShipState shooter, ComponentState weapon, Hex target) =>
-        HexArcs.ExposedSector(shooter.Hex, shooter.Facing, target) == ArcOf(weapon);
+    /// <summary>
+    /// Arc en faces d'hexagone (n° 1360). Canons et rayons : 1 face en chasse ou en retraite, les 2 faces du flanc
+    /// sinon. Lanceurs : 3 faces, centrées sur la proue en chasse et sur la poupe en retraite ; Retenu (CODE),
+    /// provisoire : un lanceur de flanc couvre les 2 faces de son flanc et la proue. Une cible sur la limite de la
+    /// face ajoutée est dans l'arc. Les stations gardent l'arc de leur côté jusqu'aux trois flancs du n° 1367.
+    /// </summary>
+    public static bool InArc(ShipState shooter, ComponentState weapon, Hex target)
+    {
+        var arc = ArcOf(weapon);
+        if (HexArcs.ExposedSector(shooter.Hex, shooter.Facing, target) == arc) return true;
+        if (weapon.Weapon?.Family != WeaponFamily.Launcher || shooter.Design.IsStation) return false;
+        return arc switch
+        {
+            Sector.Bow => HexArcs.InArc(shooter.Hex, shooter.Facing, 3, target),
+            Sector.Stern => HexArcs.InArc(shooter.Hex, shooter.Facing + 3, 3, target),
+            _ => HexArcs.InArc(shooter.Hex, shooter.Facing, 1, target),
+        };
+    }
 
 
     /// <summary>Facteur de piste au tir (n° 897) : détectée 0,5, classée 1, identifiée 1,5.</summary>

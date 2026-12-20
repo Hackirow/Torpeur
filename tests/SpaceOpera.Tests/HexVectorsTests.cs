@@ -74,6 +74,29 @@ public class HexVectorsTests
     }
 
     [Fact]
+    public void A_launcher_covers_three_faces_and_a_cannon_keeps_its_own()
+    {
+        // n° 1360 : lanceurs sur 3 faces. Retenu (CODE), provisoire : un lanceur de flanc ajoute la proue à ses 2 faces.
+        var ship = Ship(0, "cruiser.ref1", 0, Hex.Zero, facing: 1);
+        var launcher = ship.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher && m.Mount == Mount.Flank);
+        int[] flank = launcher.Sector == Sector.Starboard ? [2, 3] : [5, 0];
+        int[] other = launcher.Sector == Sector.Starboard ? [5, 0] : [2, 3];
+        Assert.All(flank, f => Assert.True(Fire.InArc(ship, launcher, Hex.Directions[f] * 30)));
+        Assert.True(Fire.InArc(ship, launcher, Hex.Directions[1] * 30));
+        Assert.False(Fire.InArc(ship, launcher, Hex.Directions[4] * 30));
+        Assert.False(Fire.InArc(ship, launcher, Hex.Directions[other[0]] * 30 + Hex.Directions[other[1]] * 30));
+
+        var gun = ship.Components.FirstOrDefault(m => m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank);
+        if (gun is not null) Assert.False(Fire.InArc(ship, gun, Hex.Directions[1] * 30));
+
+        // Une station garde l'arc de son côté.
+        var fort = Ship(1, "fort.ref1", 0, Hex.Zero);
+        var battery = fort.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher);
+        int faces = Enumerable.Range(0, Hex.Faces).Count(f => Fire.InArc(fort, battery, Hex.Directions[f] * 30));
+        Assert.InRange(faces, 1, 2);
+    }
+
+    [Fact]
     public void A_salvo_is_its_own_pawn_and_strikes_in_the_hex_of_its_target()
     {
         var a = Ship(0, "patrol.ref2", 0, Hex.Zero);

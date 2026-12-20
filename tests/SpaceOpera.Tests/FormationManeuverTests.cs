@@ -95,19 +95,19 @@ public class FormationManeuverTests
     [Fact]
     public void Chosen_engagement_range_is_held_in_parallel()
     {
-        static int Closest(BattleReplay replay)
+        static double Settled(BattleReplay replay)
         {
             var d = replay.Snapshots
                 .Where(s => s.Ships.All(x => x.Status == ShipStatus.Active))
                 .Select(s => s.Ships[0].Hex.DistanceTo(s.Ships[1].Hex)).ToList();
-            Assert.NotEmpty(d);
-            return d.Min();
+            Assert.True(d.Count >= 8);
+            return d.TakeLast(8).Average();
         }
         // Deux cuirassés : par défaut ils ferment vers la distance du canon (64) ; à 150 demandés, ils restent plus loin.
-        // On compare la plus courte distance atteinte, en hexagones, tant que les deux sont en ligne.
-        var near = Closest(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1"), 1));
-        var far = Closest(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1", 150), 1));
-        Assert.True(far > near + 25, $"{near} contre {far}");
+        // On compare la distance tenue sur les 8 derniers impulses où les deux sont en ligne, en hexagones.
+        var near = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1"), 1));
+        var far = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1", 150), 1));
+        Assert.True(far > near + 25, $"{near:0} contre {far:0}");
     }
 
     [Fact]
