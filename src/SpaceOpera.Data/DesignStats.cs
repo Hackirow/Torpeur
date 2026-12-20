@@ -29,6 +29,13 @@ public sealed record DesignStats(
     /// <summary>L'armure pèse et coûte armure × cases du secteur ÷ 5.</summary>
     public const double ArmorDivisor = 5.0;
 
+    /// <summary>
+    /// Valeur d'un porteur (n° 1459) : son groupe embarqué compte à un coût théorique moyen par place de hangar, et non
+    /// selon la composition exacte du hangar. 6 points par place, le taux du chasseur et du bombardier (rapport TEST
+    /// n° 12, addendum 2) : valeur de départ, à équilibrer.
+    /// </summary>
+    public const int EmbarkedPointsPerPlace = 6;
+
     public static DesignStats Compute(ShipDesign design, Catalog catalog)
     {
         double mass = 0, points = 0;
@@ -61,6 +68,8 @@ public sealed record DesignStats(
             // Les points de valeur ne passent pas en base 100 (étalons économiques, n° 1175, 1238).
             points += armor / BaseScale.Factor;
         }
+
+        points += bays * EmbarkedPointsPerPlace;
 
         return new DesignStats(
             design.Id, design.Cells, mass, thrust / mass, produced, demand,
