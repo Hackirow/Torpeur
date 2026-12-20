@@ -22,9 +22,16 @@ public static class ScenarioBuilder
         int next = 0;
         foreach (var sq in scenario.Squadrons)
         {
+            // Une escadre est un pion (n° 1362, 1385) : ses vaisseaux partent dans l'hexagone et au cap du premier.
+            // Retenu (CODE) : les stations, fixes et hors stack, gardent chacune leur position.
+            var lead = sq.Ships[0];
             foreach (var ship in sq.Ships)
-                ships.Add(ShipBuilder.Create(catalog, next++, sq.Side, sq.Id, ship.Design, ship.Position,
-                    ship.HeadingDegrees * Math.PI / 180));
+            {
+                bool station = catalog.Designs[ship.Design].IsStation;
+                var at = station ? ship : lead;
+                ships.Add(ShipBuilder.Create(catalog, next++, sq.Side, sq.Id, ship.Design, at.Position,
+                    at.HeadingDegrees * Math.PI / 180));
+            }
             var state = new SquadronState
             {
                 Id = new SquadronId(sq.Id), Side = new SideId(sq.Side), Mission = sq.Mission, Waypoints = [.. sq.Waypoints],

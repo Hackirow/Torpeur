@@ -100,6 +100,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             var reach = new SquadronReach(
                 sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange),
                 ships.Max(OuterRange));
+            int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
                 var ship = ships[i];
@@ -110,8 +111,34 @@ public sealed class SideAi(SideId side) : IBattleAi
                 commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats, reach));
                 if (!sq.Broken) commands.AddRange(ParasiteOrders(view, sq, ship, target));
             }
+            MoveAsOnePawn(commands, first, ships);
         }
         return commands;
+    }
+
+    /// <summary>
+    /// Une escadre est un pion (n° 1362, 1385) : les vaisseaux qui partagent l'hexagone et le vecteur de leur chef de
+    /// file suivent son ordre de poussée, à l'accélération du plus lent, pour garder un vecteur commun. Retenu (CODE) :
+    /// le chef de file est le premier vaisseau non détaché ; un vaisseau détaché, sans propulsion ou déjà séparé suit ses
+    /// propres ordres. L'accélération commune est arrondie au centième d'hexagone, le pas du crédit de poussée.
+    /// </summary>
+    public static void MoveAsOnePawn(List<ICommand> commands, int first, IReadOnlyList<ShipState> ships)
+    {
+        var lead = ships.FirstOrDefault(s => !s.Detached && !s.Design.IsStation);
+        if (lead is null) return;
+        var pawn = ships.Where(s => !s.Detached && !s.Design.IsStation && s.Hex == lead.Hex && s.Speed == lead.Speed
+            && s.Mass > 0 && s.Thrust > 0).ToList();
+        if (pawn.Count < 2 || !pawn.Contains(lead)) return;
+        int index = commands.FindIndex(first, c => c is SetThrust t && t.Target == lead.Id);
+        if (index < 0) return;
+        var order = (SetThrust)commands[index];
+        double common = Math.Floor(order.Throttle * pawn.Min(s => s.Thrust / s.Mass) * BattleRules.ThrustCreditPerHex) / BattleRules.ThrustCreditPerHex;
+        foreach (var ship in pawn)
+        {
+            int at = commands.FindIndex(first, c => c is SetThrust t && t.Target == ship.Id);
+            var mine = order with { Target = ship.Id, Throttle = Math.Min(1, common * ship.Mass / ship.Thrust) };
+            if (at >= 0) commands[at] = mine; else commands.Add(mine);
+        }
     }
 
     /// <summary>
