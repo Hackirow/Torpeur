@@ -9,24 +9,36 @@ using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Definitions;
 
 /// <summary>
-/// Schéma d'un vaisseau en cinq secteurs, proue en haut (n° 549) : proue, bâbord, cœur, tribord, poupe ; d'une station
-/// en trois flancs autour du cœur (n° 1402). Chaque secteur est
-/// coloré selon l'état lu sur les cases (n° 551) : vert, orange, rouge, noir.
+/// Synoptique d'un vaisseau : la maquette de sa coque, d'un seul contour, cap à droite, découpée en proue, poupe,
+/// bâbord en haut, tribord en bas et cœur (n° 1422, remplace la rosette) ; d'une station en trois flancs autour du
+/// cœur (n° 1402). Chaque secteur est coloré selon l'état lu sur les cases (n° 551) : vert, orange, rouge, noir.
 /// </summary>
 public sealed class SectorDiagram : Control
 {
-    public ShipState? Ship { get; set; }
+    private ShipState? _ship;
+    public ShipState? Ship
+    {
+        get => _ship;
+        set
+        {
+            _ship = value;
+            // Station : 7 × 8 unités ; vaisseau : 8 × 6, la coque sous la bande des coins.
+            bool station = value?.Design.IsStation == true;
+            Width = (station ? 7 : 8) * Unit;
+            Height = (station ? 8 : 6) * Unit;
+        }
+    }
     /// <summary>Formation du vaisseau : son écu dans le coin haut droit, et l'insigne du commandant à bord du pavillon.</summary>
     public SquadronState? Squadron { get; set; }
     private static readonly SectorConditionRule Rule = new();
-    /// <summary>Unité du schéma en pixels : 7 de large, 8 de haut.</summary>
+    /// <summary>Unité du schéma en pixels.</summary>
     private const double Unit = 26;
     private static readonly Typeface Face = new(FontFamily.Default, FontStyle.Normal, FontWeight.Bold);
 
     public SectorDiagram()
     {
-        Width = 7 * Unit;
-        Height = 8 * Unit;
+        Width = 8 * Unit;
+        Height = 6 * Unit;
     }
 
     public static SectorCondition ConditionOf(ShipState ship, Sector sector)
@@ -39,32 +51,73 @@ public sealed class SectorDiagram : Control
     public override void Render(DrawingContext context)
     {
         if (Ship is null) return;
-        // Formes rectangulaires (JB, 8/12), hauteur × largeur en unités : proue et poupe 2 × 2, flancs 4 × 2,
-        // cœur 4 × 3 ; tout est centré sur le cœur. Les coins restent libres pour l'écu et l'insigne.
-        double u = Unit;
         if (Ship.Design.IsStation)
-        {
             DrawStation(context, Ship);
-            DrawCorners(context);
-            return;
-        }
-        var cells = new (Sector Sector, Rect Rect, string Label)[]
-        {
-            (Sector.Bow, new Rect(2.5 * u, 0, 2 * u, 2 * u), "PROUE"),
-            (Sector.Port, new Rect(0, 2 * u, 2 * u, 4 * u), "BÂB."),
-            (Sector.Core, new Rect(2 * u, 2 * u, 3 * u, 4 * u), "CŒUR"),
-            (Sector.Starboard, new Rect(5 * u, 2 * u, 2 * u, 4 * u), "TRIB."),
-            (Sector.Stern, new Rect(2.5 * u, 6 * u, 2 * u, 2 * u), "POUPE"),
-        };
-        var border = new Pen(Palette.Brush(Palette.FauxBlanc), 1);
-        foreach (var (sector, rect, label) in cells)
-        {
-            var color = Palette.Of(ConditionOf(Ship, sector));
-            context.DrawRectangle(Palette.Brush(color), border, rect.Deflate(2));
-            var text = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.FauxBlanc));
-            context.DrawText(text, new Point(rect.Center.X - text.Width / 2, rect.Center.Y - text.Height / 2));
-        }
+        else
+            DrawHull(context, Ship, new Rect(0.3 * Unit, 1.9 * Unit, 7.4 * Unit, 3.9 * Unit));
         DrawCorners(context);
+    }
+
+    private static int CellsOf(ShipState ship, Sector sector) =>
+        ship.Design.Sectors.TryGetValue(sector, out var layout) ? layout.Cells : 0;
+
+    /// <summary>
+    /// Maquette de coque (planche 21, style anguleux du militaire) : l'aire de chaque secteur suit son budget de cases ;
+    /// le cœur et les flancs forment un corps de longueur K × √total, la proue en pointe, la poupe en trapèze.
+    /// Mêmes proportions que la planche ART (U = 60, K = 9), mises à l'échelle de la boîte.
+    /// </summary>
+    private static IReadOnlyList<(Sector Sector, StreamGeometry Shape, Point Label)> HullShapes(ShipState ship, Rect box)
+    {
+        const double U = 60, K = 9;
+        double p = CellsOf(ship, Sector.Bow), a = CellsOf(ship, Sector.Stern), b = CellsOf(ship, Sector.Port),
+            t = CellsOf(ship, Sector.Starboard), c = CellsOf(ship, Sector.Core);
+        double total = Math.Max(1, p + a + b + t + c);
+        double length = K * Math.Sqrt(total);
+        double wc = Math.Max(1, c) * U / length, wb = Math.Max(1, b) * U / length, wt = Math.Max(1, t) * U / length;
+        double width = wc + wb + wt;
+        double lp = 2 * Math.Max(1, p) * U / width, la = Math.Max(1, a) * U / (0.9 * width);
+        double x0 = -length / 2, x1 = length / 2, yT = -width / 2, yB = width / 2, yb = yT + wb, yc = yb + wc;
+        double ch = Math.Min(wb, wt) * 0.7;
+        double k = Math.Min(box.Width / (length + lp + la), box.Height / width);
+        double ox = box.Center.X - k * (lp - la) / 2, oy = box.Center.Y;
+        Point P(double x, double y) => new(ox + k * x, oy + k * y);
+        StreamGeometry Shape(params (double X, double Y)[] points)
+        {
+            var g = new StreamGeometry();
+            using var ctx = g.Open();
+            ctx.BeginFigure(P(points[0].X, points[0].Y), true);
+            foreach (var (x, y) in points.Skip(1)) ctx.LineTo(P(x, y));
+            ctx.EndFigure(true);
+            return g;
+        }
+        return
+        [
+            (Sector.Port, Shape((x0 + ch, yT), (x1 - ch * 0.4, yT), (x1, yT + ch * 0.4), (x1, yb), (x0, yb), (x0, yT + ch)), P(0, (yT + yb) / 2)),
+            (Sector.Core, Shape((x0, yb), (x1, yb), (x1, yc), (x0, yc)), P(0, (yb + yc) / 2)),
+            (Sector.Starboard, Shape((x0, yc), (x1, yc), (x1, yB - ch * 0.4), (x1 - ch * 0.4, yB), (x0 + ch, yB), (x0, yB - ch)), P(0, (yc + yB) / 2)),
+            (Sector.Bow, Shape((x1, yT + ch * 0.4), (x1 + lp, 0), (x1, yB - ch * 0.4)), P(x1 + lp * 0.3, 0)),
+            (Sector.Stern, Shape((x0, yT + width * 0.12), (x0 - la, yT + width * 0.2), (x0 - la, yB - width * 0.2), (x0, yB - width * 0.12)), P(x0 - la * 0.52, 0)),
+        ];
+    }
+
+    private static void DrawHull(DrawingContext context, ShipState ship, Rect box)
+    {
+        // Contour faux-blanc sur la fiche sombre : un secteur noir (détruit) reste lisible.
+        var border = new Pen(Palette.Brush(Palette.FauxBlanc), 1.5) { LineJoin = PenLineJoin.Round };
+        string[] labels = ["Proue", "Bâbord", "Cœur", "Tribord", "Poupe"];
+        foreach (var (sector, shape, label) in HullShapes(ship, box))
+        {
+            var condition = ConditionOf(ship, sector);
+            context.DrawGeometry(Palette.Brush(Palette.Of(condition)), border, shape);
+            string name = sector switch
+            {
+                Sector.Bow => labels[0], Sector.Port => labels[1], Sector.Core => labels[2],
+                Sector.Starboard => labels[3], _ => labels[4],
+            };
+            var ink = condition == SectorCondition.Damaged ? Palette.FauxNoir : Palette.FauxBlanc;
+            var text = new FormattedText(name, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 9, Palette.Brush(ink));
+            context.DrawText(text, new Point(label.X - text.Width / 2, label.Y - text.Height / 2));
+        }
     }
 
     /// <summary>
@@ -119,7 +172,7 @@ public sealed class SectorDiagram : Control
         {
             var color = Palette.OfSide(sq.Side);
             if (Symbols.HasShield(sq.Echelon))
-                Symbols.DrawNavalFormation(context, new Point(5.9 * u, 1.1 * u), color, Palette.FauxNoir,
+                Symbols.DrawNavalFormation(context, new Point(Width - 1.1 * u, 1.1 * u), color, Palette.FauxNoir,
                     (sq.Id.Value + 1).ToString(CultureInfo.InvariantCulture), sq.Echelon, mobile: !Ship.Design.IsStation, scale: 1.0);
             // Coin haut gauche : le commandant de la formation sur le pavillon, sinon le commandant du vaisseau (n° 699).
             var rank = sq.Flagship == Ship.Id ? sq.CommanderRank : Ranks.CaptainOf(Ship.Design);
