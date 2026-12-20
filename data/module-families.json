@@ -24,7 +24,7 @@
         { "id": "storage", "label": "Stockage", "unit": "charges", "perSlot": 60, "field": "Accumulation" },
         { "id": "consumption", "label": "Consommation", "unit": "condensat/step", "perSlot": 5, "field": "Génération", "note": "À pleine puissance, au prorata de la puissance produite ; le croiseur vise 10 cycles d'autonomie (n° 1227, à la bascule des classes). Échelle CODE + TEST du 17/12, rapport TEST n° 11" },
         { "id": "signature", "label": "Signature", "sameAs": "power", "factor": 0.1, "field": "Brouillage", "note": "Production ÷ 10 (n° 964)" },
-        { "id": "explosion", "label": "Risque d'explosion", "unit": "indice", "perSlot": 100, "aggregate": "Rate", "field": "Accumulation", "note": "Croît avec l'énergie stockée (n° 793)" },
+        { "id": "explosion", "label": "Risque d'explosion", "unit": "indice", "perSlot": 100, "aggregate": "Rate", "field": "Déflexion", "note": "Croît avec l'énergie stockée (n° 793)" },
         { "id": "mass", "label": "Masse", "perSlot": 20, "field": "Alliage" }
       ],
       "scale": [ { "properties": ["power"], "kind": "Flat", "from": 2, "step": 10, "cap": 40 } ],
