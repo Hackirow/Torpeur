@@ -104,7 +104,9 @@ public sealed class SideAi(SideId side) : IBattleAi
                     commands.AddRange(spent.Select(s => (ICommand)new DetachShip(sq.Id, s.Id)));
             }
             // Harceler (n° 1546) : la règle du porteur étendue, à la portée des plus longues armes de l'escadre.
-            double? standoff = carrierRange ?? (order == DefenseOrder.Harass ? ships.Max(OuterRange) * PreferredRangeShare : null);
+            // Une station ne tient pas de distance : elle tient sa position (Retenu IA).
+            double? standoff = carrierRange ?? (order == DefenseOrder.Harass && !ships.Any(x => x.Design.IsStation)
+                ? ships.Max(OuterRange) * PreferredRangeShare : null);
             if (standoff is { } hold && target is not null && !sq.Broken
                 && (target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament))
                 _withdrawn.Add(sq.Id);

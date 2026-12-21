@@ -50,7 +50,9 @@ public sealed record RiskLayers(int Nation, int Culture, int Person)
 }
 
 /// <summary>Nature d'un plan type, lue sur ses briques : c'est elle que la note juge, pas son nom.</summary>
-public enum PlanNature { Assault, SearchThenAssault, Hold, Ambush, Other }
+public enum PlanNature { Assault, SearchThenAssault, Hold, Ambush, Other,
+    /// <summary>Consignes de défense (n° 1546) : tenir à tout prix, harceler.</summary>
+    HoldAtAllCosts, Harass }
 
 /// <summary>Événement qui déclenche une évaluation (n° 732) : jamais « un impulse de plus ».</summary>
 public enum EvaluationCause { Start, PlanEnded, NewContact, ContactRefined, ContactLost, ShipLost }
@@ -251,6 +253,8 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             StepBrick.Attack => PlanNature.Assault,
             StepBrick.Search when thenAttacks => PlanNature.SearchThenAssault,
             StepBrick.Hold or StepBrick.Wait when first.Emission is Emission.Silent or Emission.Reduced && thenAttacks => PlanNature.Ambush,
+            StepBrick.Hold when first.Order == DefenseOrder.HoldAtAllCosts => PlanNature.HoldAtAllCosts,
+            StepBrick.Hold when first.Order == DefenseOrder.Harass => PlanNature.Harass,
             StepBrick.Hold or StepBrick.Wait => PlanNature.Hold,
             _ => PlanNature.Other,
         };
@@ -264,7 +268,7 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     public static int MissionFit(Mission order, PlanNature nature)
     {
         bool attacks = nature is PlanNature.Assault or PlanNature.SearchThenAssault;
-        bool holds = nature is PlanNature.Hold or PlanNature.Ambush;
+        bool holds = nature is PlanNature.Hold or PlanNature.Ambush or PlanNature.HoldAtAllCosts or PlanNature.Harass;
         return order switch
         {
             Mission.Engage or Mission.Pursue => attacks ? 100 : 0,
@@ -290,6 +294,10 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             PlanNature.Assault => contact ? attack : attack - BlindAssaultPenalty,
             PlanNature.SearchThenAssault => contact ? attack - LateSearchPenalty : attack,
             PlanNature.Hold => hold,
+            // Consignes de défense (n° 1625, Retenu IA) : tenir à tout prix vaut mieux quand on est le plus fort,
+            // harceler quand on est le plus faible ; à forces égales, la défense ferme garde la préférence de la doctrine.
+            PlanNature.HoldAtAllCosts => hold + 2 * (advantage - 50),
+            PlanNature.Harass => hold + 2 * (50 - advantage),
             PlanNature.Ambush => contact ? hold - AmbushSpottedPenalty : hold + AmbushBonus,
             _ => 0,
         };
