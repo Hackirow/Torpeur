@@ -553,42 +553,42 @@
     {
       "id": "resource.office",
       "term": "Office",
-      "definition": "Groupe des activités intellectuelles : gestion, service, savoir."
+      "definition": "Groupe des activités intellectuelles : gestion, service, savoir. Argot : la plume."
     },
     {
       "id": "resource.duty",
       "term": "Devoir",
-      "definition": "Groupe des activités au service de l'État : armée, marine, civique."
+      "definition": "Groupe des activités au service de l'État : armée, marine, civique. Argot : le drapeau."
     },
     {
       "id": "resource.extraction",
       "term": "Extraction",
-      "definition": "Activité du Labeur : tirer une ressource d'un gisement, avec un édifice et une équipe."
+      "definition": "Activité du Labeur : tirer une ressource d'un gisement, avec un édifice et une équipe. Argot : la pioche."
     },
     {
       "id": "resource.transformation",
       "term": "Transformation",
-      "definition": "Activité du Labeur : capacité de production des usines et ateliers, consommée sur une file d'attente."
+      "definition": "Activité du Labeur : capacité de production des usines et ateliers, consommée sur une file d'attente. Argot : la chaîne."
     },
     {
       "id": "resource.construction",
       "term": "Construction",
-      "definition": "Activité du Labeur : assembler les modules et les édifices, au chantier naval comme au chantier d'édifice."
+      "definition": "Activité du Labeur : assembler les modules et les édifices, au chantier naval comme au chantier d'édifice. Argot : le rivet."
     },
     {
       "id": "resource.army",
       "term": "Armée",
-      "definition": "Activité et qualification du Devoir : servir dans les troupes au sol."
+      "definition": "Activité et qualification du Devoir : servir dans les troupes au sol. Argot : la biffe."
     },
     {
       "id": "resource.navy",
       "term": "Marine",
-      "definition": "Activité et qualification du Devoir : servir à bord, dans la marine marchande ou militaire."
+      "definition": "Activité et qualification du Devoir : servir à bord, dans la marine marchande ou militaire. Argot : la baille."
     },
     {
       "id": "resource.civic",
       "term": "Civique",
-      "definition": "Activité du Devoir : la politique au-dedans, la diplomatie au-dehors."
+      "definition": "Activité du Devoir : la politique au-dedans, la diplomatie au-dehors. Argot : la tribune."
     },
     {
       "id": "building.yard",
