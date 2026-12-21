@@ -1,5 +1,6 @@
 namespace SpaceOpera.Core.Battle;
 
+using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 
@@ -210,10 +211,15 @@ public sealed class BattleRules
         Squadrons.CheckExits(state, ships, journal);
     }
 
+    /// <summary>Durée sans coup porté (bouclier ou case) qui fait d'une fin à la limite d'impulses un point mort : un step.</summary>
+    public const int StalemateImpulses = UniversalClock.ImpulsesPerStep;
+
     /// <summary>
     /// Fin (n° 71, 122, P15). Avec un défenseur : l'attaquant gagne quand plus aucun vaisseau armé du défenseur
     /// n'est en ligne ; le défenseur gagne quand l'attaquant n'a plus de vaisseau en ligne, ou à la limite d'impulses.
     /// Sans défenseur désigné : le dernier camp en ligne gagne ; à la limite, pas de vainqueur.
+    /// Point mort (n° 1687) : à la limite d'impulses, si plus aucun coup n'a porté depuis plus d'un step,
+    /// la bataille n'est une victoire pour personne, même avec un défenseur (raison « Stalemate »).
     /// </summary>
     private static BattleOutcome? CheckEnd(BattleState state, BattleJournal journal)
     {
@@ -225,7 +231,8 @@ public sealed class BattleRules
             bool attackerPresent = active.Any(s => s.Side != defender);
             if (!attackerPresent) outcome = new BattleOutcome(defender, "AttackerRepelled");
             else if (!defenderArmed) outcome = new BattleOutcome(active.First(s => s.Side != defender).Side, "DefenderEliminated");
-            else if (state.Impulse >= state.MaxImpulses) outcome = new BattleOutcome(defender, "ImpulseLimit");
+            else if (state.Impulse >= state.MaxImpulses)
+                outcome = IsStalemate(state, journal) ? new BattleOutcome(null, "Stalemate") : new BattleOutcome(defender, "ImpulseLimit");
         }
         else
         {
@@ -233,11 +240,21 @@ public sealed class BattleRules
             if (sides.Count == 1 && state.Ships.Select(s => s.Side).Distinct().Count() > 1)
                 outcome = new BattleOutcome(sides[0], "LastSideStanding");
             else if (sides.Count == 0) outcome = new BattleOutcome(null, "MutualDestruction");
-            else if (state.Impulse >= state.MaxImpulses) outcome = new BattleOutcome(null, "ImpulseLimit");
+            else if (state.Impulse >= state.MaxImpulses)
+                outcome = new BattleOutcome(null, IsStalemate(state, journal) ? "Stalemate" : "ImpulseLimit");
         }
         if (outcome is not null)
             journal.Add(state.Impulse, "End", "BattleEnded", outcome.Winner?.Value ?? -1, -1, null);
         return outcome;
+    }
+
+    /// <summary>Plus aucun coup (bouclier touché ou case détruite) depuis plus de <see cref="StalemateImpulses"/> impulses.</summary>
+    private static bool IsStalemate(BattleState state, BattleJournal journal)
+    {
+        int lastBlow = 0;
+        foreach (var e in journal.Events)
+            if (e.Type is "ShieldHit" or "CellDestroyed" && e.Impulse > lastBlow) lastBlow = e.Impulse;
+        return state.Impulse - lastBlow > StalemateImpulses;
     }
 
     /// <summary>Armé : au moins une arme vivante, ou une baie vivante avec des parasites à bord.</summary>

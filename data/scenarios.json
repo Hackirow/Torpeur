@@ -175,7 +175,7 @@
     },
     {
       "id": "siege.fortification",
-      "description": "Un cuirassé et deux croiseurs attaquent une fortification : une Citadelle et deux Bastions qui se couvrent (n° 657, 671, 687) ; la défense doit l'emporter nettement.",
+      "description": "Un cuirassé et cinq croiseurs (2,5 fois la valeur, rapport TEST 15) attaquent une fortification : une Citadelle et deux Bastions qui se couvrent (n° 657, 671, 687) ; la défense doit l'emporter nettement.",
       "durationCycles": 1, "seeds": 1000, "defender": 1, "budget": null,
       "map": { "exitPoints": [[-50, 0]], "exitRadius": 20 },
       "emergence": { "side": 0, "center": [0, 0], "radius": 30 },
@@ -185,7 +185,10 @@
           "mission": "Engage", "waypoints": [],
           "ships": [ { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
                      { "design": "cruiser.ref1", "position": [0, 15], "heading": 0 },
-                     { "design": "cruiser.ref1", "position": [0, -15], "heading": 0 } ] },
+                     { "design": "cruiser.ref1", "position": [0, -15], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 30], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, -30], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 45], "heading": 0 } ] },
         { "id": 1, "side": 1, "echelon": "Escadre", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
           "mission": "Defend", "waypoints": [[300, 0]],
@@ -355,7 +358,7 @@
     },
     {
       "id": "role.raid",
-      "description": "Raid (n° 1656 ; l'Emden à Penang, 1914) : deux croiseurs surgissent sur quatre patrouilleurs qui gardent le terrain, frappent puis ressortent. Critère : pertes infligées en valeur au camp 1 avant la sortie. Le camp 0 est mesuré.",
+      "description": "Raid (n° 1656 ; l'Emden à Penang, 1914) : deux croiseurs surgissent sur cinq patrouilleurs (rapport TEST 15) qui gardent le terrain, frappent puis ressortent. Critère : pertes infligées en valeur au camp 1 avant la sortie. Le camp 0 est mesuré.",
       "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
       "map": { "exitPoints": [[-300, 0]], "exitRadius": 20 },
       "squadrons": [
@@ -367,10 +370,11 @@
         { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
           "mission": "Defend", "waypoints": [[300, 0]],
-          "ships": [ { "design": "patrol.ref2", "position": [300, -30], "heading": 180 },
-                     { "design": "patrol.ref2", "position": [300, -10], "heading": 180 },
-                     { "design": "patrol.ref2", "position": [300, 10], "heading": 180 },
-                     { "design": "patrol.ref2", "position": [300, 30], "heading": 180 } ] }
+          "ships": [ { "design": "patrol.ref2", "position": [300, -40], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, -20], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 0], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 20], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 40], "heading": 180 } ] }
       ]
     }
   ]

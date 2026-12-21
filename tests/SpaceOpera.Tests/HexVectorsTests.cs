@@ -74,26 +74,29 @@ public class HexVectorsTests
     }
 
     [Fact]
-    public void A_launcher_covers_three_faces_and_a_cannon_keeps_its_own()
+    public void A_flank_launcher_covers_its_two_faces_and_an_axis_launcher_three()
     {
-        // N° 1405 : arc de départ du lanceur, 3 faces ; sur un flanc, ses 2 faces puis la proue (l'arc s'ouvre vers l'avant).
+        // N° 1692 : un lanceur de flanc ne couvre que les 2 faces de son flanc ; dans l'axe, il en couvre 3 (n° 1405).
         var ship = Ship(0, "cruiser.ref1", 0, Hex.Zero, facing: 1);
         var launcher = ship.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher && m.Mount == Mount.Flank);
         int[] flank = launcher.Sector == Sector.Starboard ? [2, 3] : [5, 0];
         int[] other = launcher.Sector == Sector.Starboard ? [5, 0] : [2, 3];
         Assert.All(flank, f => Assert.True(Fire.InArc(ship, launcher, Hex.Directions[f] * 30)));
-        Assert.True(Fire.InArc(ship, launcher, Hex.Directions[1] * 30));
+        Assert.False(Fire.InArc(ship, launcher, Hex.Directions[1] * 30));
         Assert.False(Fire.InArc(ship, launcher, Hex.Directions[4] * 30));
+        var chase = ship.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher && m.Mount == Mount.Chase);
+        var ahead = Enumerable.Range(0, Hex.Faces).Where(f => Fire.InArc(ship, chase, Hex.Directions[f] * 30)).ToList();
+        Assert.Equal([0, 1, 2], ahead);
         Assert.False(Fire.InArc(ship, launcher, Hex.Directions[other[0]] * 30 + Hex.Directions[other[1]] * 30));
 
         var gun = ship.Components.FirstOrDefault(m => m.Weapon is { IsDirect: true } && m.Mount == Mount.Flank);
         if (gun is not null) Assert.False(Fire.InArc(ship, gun, Hex.Directions[1] * 30));
 
-        // Station : le lanceur couvre les 2 faces de son flanc et la face suivante (n° 1367, 1405).
+        // Station : le lanceur couvre les 2 faces de son flanc (n° 1367, 1692).
         var fort = Ship(1, "fort.ref1", 0, Hex.Zero);
         var battery = fort.Components.First(m => m.Weapon?.Family == WeaponFamily.Launcher && m.Sector == Sector.Bow);
         var covered = Enumerable.Range(0, Hex.Faces).Where(f => Fire.InArc(fort, battery, Hex.Directions[f] * 30)).ToList();
-        Assert.Equal([0, 4, 5], covered);
+        Assert.Equal([0, 5], covered);
     }
 
     [Fact]

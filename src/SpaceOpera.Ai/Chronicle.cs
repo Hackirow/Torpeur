@@ -124,6 +124,7 @@ public static class Chronicle
         "AttackerRepelled" => "l'attaquant est repoussé",
         "DefenderEliminated" => "le défenseur est éliminé",
         "ImpulseLimit" => "limite de durée atteinte",
+        "Stalemate" => "point mort, victoire pour personne",
         "LastSideStanding" => "dernier camp en ligne",
         "MutualDestruction" => "destruction mutuelle",
         _ => reason,

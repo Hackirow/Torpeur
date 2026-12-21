@@ -28,15 +28,17 @@ public sealed record WeaponMount(string WeaponId, int Energy, int Links = 0, Arc
 
 /// <summary>
 /// Arcs de départ (n° 1405, valeurs reprises du n° 1360, à équilibrer) : canon et rayon 1 face dans l'axe, 2 sur un
-/// flanc ; lanceur et senseur 3 faces partout.
+/// flanc ; senseur 3 faces partout. Lanceur (n° 1692) : 3 faces dans l'axe, mais un lanceur de flanc ne couvre que
+/// les 2 faces de son flanc, pour que la barre en T prive aussi l'adversaire de ses salves de flanc.
 /// </summary>
 public static class ArcSizes
 {
     public static readonly ArcSize Direct = new(1, 2);
     public static readonly ArcSize Wide = new(3, 3);
+    public static readonly ArcSize Launcher = new(3, 2);
     public static readonly ArcSize Sensor = Wide;
 
-    public static ArcSize Of(WeaponFamily family) => family == WeaponFamily.Launcher ? Wide : Direct;
+    public static ArcSize Of(WeaponFamily family) => family == WeaponFamily.Launcher ? Launcher : Direct;
 }
 /// <summary>
 /// Baie ou hangar (n° 987, synonymes) : <see cref="Slots"/> places de parasite, <see cref="Throughput"/> places traitées
