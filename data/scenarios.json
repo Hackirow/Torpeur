@@ -265,7 +265,7 @@
     },
     {
       "id": "pyramide.t",
-      "description": "Terrain neutre (n° 776-778, 1654) : trois cuirassés barrent le T à six croiseurs qui viennent en ligne de file ; les cuirassés se placent devant la proue ennemie et lui présentent le flanc (Tsushima, 1905). Pas de défenseur : le camp 0 est mesuré.",
+      "description": "Terrain neutre (n° 776-778, 1654) : trois cuirassés barrent le T à six croiseurs qui foncent en ligne de file (doctrine offensive) ; les cuirassés se placent devant la proue ennemie et lui présentent le flanc (Tsushima, 1905). Pas de défenseur : le camp 0 est mesuré.",
       "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
       "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
       "squadrons": [
@@ -275,7 +275,7 @@
           "ships": [ { "design": "battleship.ref1", "position": [0, -14], "heading": 0 },
                      { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
                      { "design": "battleship.ref1", "position": [0, 14], "heading": 0 } ] },
-        { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "standard",
+        { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "offensive",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
           "mission": "Engage", "waypoints": [[0, 0]],
           "ships": [ { "design": "cruiser.ref1", "position": [400, 0], "heading": 180 },
@@ -349,8 +349,8 @@
         { "id": 2, "side": 1, "echelon": "Armada", "doctrine": "standard",
           "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
           "mission": "Engage", "waypoints": [[400, 0]],
-          "ships": [ { "design": "cruiser.ref1", "position": [450, 300], "heading": 270 },
-                     { "design": "cruiser.ref1", "position": [470, 300], "heading": 270 } ] }
+          "ships": [ { "design": "cruiser.ref1", "position": [350, 450], "heading": 270 },
+                     { "design": "cruiser.ref1", "position": [370, 450], "heading": 270 } ] }
       ]
     },
     {

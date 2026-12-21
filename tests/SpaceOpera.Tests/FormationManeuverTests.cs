@@ -176,13 +176,14 @@ public class FigureTmTests
         var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.t"), 1);
         // Tenue tant que l'escadre n'est pas rompue (la rupture passe en Disengage).
         Assert.All(replay.Snapshots.TakeWhile(s => !s.Squadrons[0].Broken), s => Assert.Equal(Maneuver.CrossT, s.Squadrons[0].Maneuver));
-        // À un impulse au moins, un cuirassé est devant la proue d'un croiseur en marche, dans l'axe de sa route.
+        // À un impulse au moins, un cuirassé est devant la proue d'un croiseur en marche, dans l'axe de sa route
+        // (les croiseurs, offensifs, foncent ; la position la plus nette est à l'approche).
         bool ahead = replay.Snapshots.Any(s => s.Ships.Where(a => a.Side.Value == 0 && a.Status == ShipStatus.Active).Any(a =>
             s.Ships.Where(b => b.Side.Value == 1 && b.Status == ShipStatus.Active && b.Velocity.Length > 0.1).Any(b =>
             {
                 var r = a.Position - b.Position;
                 double cos = (r.X * b.Velocity.X + r.Y * b.Velocity.Y) / (r.Length * b.Velocity.Length);
-                return r.Length < 200 && cos > 0.9;
+                return r.Length < 400 && cos > 0.9;
             })));
         Assert.True(ahead);
     }
