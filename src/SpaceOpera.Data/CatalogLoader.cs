@@ -171,7 +171,8 @@ public static class CatalogLoader
                 Fallback: Text(s, "fallback"),
                 OnSuccess: Text(s, "onSuccess"),
                 OnSetback: Text(s, "onSetback"),
-                Emission: s.TryGetProperty("emission", out var em) ? Enum.Parse<Emission>(em.GetString()!) : null)).ToList();
+                Emission: s.TryGetProperty("emission", out var em) ? Enum.Parse<Emission>(em.GetString()!) : null,
+                Order: s.TryGetProperty("order", out var or) ? Enum.Parse<Core.Plans.DefenseOrder>(or.GetString()!) : null)).ToList();
             var def = new Core.Plans.PlanDef(p.GetProperty("id").GetString()!, steps);
             var errors = def.Validate().ToList();
             if (!result.TryAdd(def.Id, def)) errors.Add($"Plan en double : {def.Id}");

@@ -1,0 +1,139 @@
+namespace SpaceOpera.Tests;
+
+using SpaceOpera.Ai;
+using SpaceOpera.Core.Battle;
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Geometry;
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Core.Plans;
+using SpaceOpera.Data;
+
+/// <summary>
+/// Porteur à sec selon le tempérament (n° 1544), groupe en vol (n° 1545), consignes du défenseur (n° 1546) et goût du
+/// risque en trois couches (n° 1547).
+/// </summary>
+public class CarrierAndDefenseOrderTests
+{
+    private static readonly SideId Us = new(0);
+
+    private static ShipState Ship(int id, int side, Vec2 pos, string design) =>
+        ShipBuilder.Create(TestData.Catalog, id, side, side, design, pos, 0);
+
+    private static void EmptyStores(ShipState ship, StockKind kind)
+    {
+        foreach (var m in ship.Components.Where(m => m.Def.EffectsOf<Storage>().Any(e => e.Kind == kind))) m.Stock = 0;
+    }
+
+    /// <summary>Une escadre (le premier modèle en tête) et un croiseur ennemi vu à <paramref name="distance"/>.</summary>
+    private static (BattleState State, SquadronState Squadron) Situation(Mission mission, double distance, Temperament temperament,
+        params string[] designs)
+    {
+        var ships = designs.Select((d, i) => Ship(i, 0, new Vec2(0, i), d)).ToList();
+        ships.Add(Ship(9, 1, new Vec2(distance, 0), "cruiser.ref1"));
+        var sq = new SquadronState { Id = new SquadronId(0), Side = Us, Mission = mission, Commander = new Commander(Temperament: temperament) };
+        var state = new BattleState { Seed = 1, Ships = ships, Squadrons = [sq], ExitPoints = [new Vec2(-500, 0)] };
+        new BattleRules().Step(state, [], new BattleJournal());
+        return (state, sq);
+    }
+
+    private static IReadOnlyList<ICommand> Decide(BattleState state) => new SideAi(Us).Decide(SideView.Of(state, Us));
+
+    private static void Order(BattleState state, DefenseOrder order) =>
+        state.Plans[new SquadronId(0)] = new PlanProgress { Plan = new PlanDef("consigne", [new StepDef("s", StepBrick.Hold, [], Order: order)]), Step = 0 };
+
+    [Fact]
+    public void A_bold_spent_carrier_with_guns_closes_in_and_a_prudent_one_withdraws()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        var (bold, _) = Situation(Mission.Engage, range, Temperament.Bold, "carrier.ref2");
+        EmptyStores(bold.Ships[0], StockKind.Ordnance);
+        Assert.True(SideAi.HasDirectFire(bold.Ships[0]));
+        Assert.Equal(Maneuver.Close, Assert.Single(Decide(bold).OfType<SetManeuver>()).Maneuver);
+
+        var (prudent, _) = Situation(Mission.Engage, range, Temperament.Prudent, "carrier.ref2");
+        EmptyStores(prudent.Ships[0], StockKind.Ordnance);
+        Assert.Equal(Maneuver.Disengage, Assert.Single(Decide(prudent).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void A_bold_spent_carrier_without_usable_guns_withdraws()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        var (state, _) = Situation(Mission.Engage, range, Temperament.Bold, "carrier.ref2");
+        EmptyStores(state.Ships[0], StockKind.Ordnance);
+        EmptyStores(state.Ships[0], StockKind.Ammo);
+        Assert.False(SideAi.HasDirectFire(state.Ships[0]));
+        Assert.Equal(Maneuver.Disengage, Assert.Single(Decide(state).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void A_carrier_with_a_group_in_flight_is_neither_detached_nor_spent()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        var (state, _) = Situation(Mission.Engage, range, Temperament.Prudent, "carrier.ref2", "escort.ref1", "escort.ref1");
+        var carrier = state.Ships[0];
+        EmptyStores(carrier, StockKind.Ordnance);
+        var fighters = carrier.Hangar.First(h => h.Def.Role == ParasiteRole.Fighter);
+        state.Swarms.Add(new SwarmState { Id = new SwarmId(1), Side = Us, Parasite = fighters.Def, Count = 2, Carrier = carrier.Id });
+        Assert.False(SideAi.IsStrikeSpent(carrier, state.Swarms));
+        Assert.Empty(Decide(state).OfType<DetachShip>());
+    }
+
+    [Fact]
+    public void An_outpost_flees_as_soon_as_it_sees_the_enemy()
+    {
+        var (state, _) = Situation(Mission.Defend, 300, Temperament.Bold, "escort.ref1", "escort.ref1");
+        Order(state, DefenseOrder.Outpost);
+        Assert.Equal(Maneuver.Disengage, Assert.Single(Decide(state).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void A_harassing_squadron_holds_its_range_then_breaks_off_when_the_enemy_closes()
+    {
+        double reach = SideAi.OuterRange(Ship(0, 0, Vec2.Zero, "cruiser.ref1")) * SideAi.PreferredRangeShare;
+        var (far, _) = Situation(Mission.Defend, reach, Temperament.Prudent, "cruiser.ref1");
+        Order(far, DefenseOrder.Harass);
+        Assert.Equal(Maneuver.HoldRange, Assert.Single(Decide(far).OfType<SetManeuver>()).Maneuver);
+
+        var (near, _) = Situation(Mission.Defend, reach * 0.3, Temperament.Prudent, "cruiser.ref1");
+        Order(near, DefenseOrder.Harass);
+        Assert.Equal(Maneuver.Disengage, Assert.Single(Decide(near).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void Holding_at_all_costs_a_broken_squadron_stays_until_it_routs()
+    {
+        var (state, sq) = Situation(Mission.Defend, 300, Temperament.Prudent, "cruiser.ref1", "cruiser.ref1");
+        Order(state, DefenseOrder.HoldAtAllCosts);
+        sq.Broken = true;
+        sq.Maneuver = Maneuver.Disengage;
+        Assert.Equal(Maneuver.HoldRange, Assert.Single(Decide(state).OfType<SetManeuver>()).Maneuver);
+
+        sq.CohesionCost = 100; // Cohésion 0 : débandade
+        Assert.DoesNotContain(Decide(state).OfType<SetManeuver>(), m => m.Maneuver != Maneuver.Disengage);
+    }
+
+    [Fact]
+    public void Defense_orders_are_loaded_as_plan_types()
+    {
+        var plans = TestData.Catalog.Plans;
+        Assert.Equal(DefenseOrder.HoldAtAllCosts, plans["tenir-a-tout-prix"].Steps[0].Order);
+        Assert.Equal(DefenseOrder.Harass, plans["harcelement"].Steps[0].Order);
+        Assert.Equal(DefenseOrder.Outpost, plans["poste-avance"].Steps[0].Order);
+        Assert.Equal(PlanNature.Hold, NationAi.NatureOf(plans["poste-avance"]));
+    }
+
+    [Fact]
+    public void Risk_appetite_adds_the_nation_the_culture_and_the_person_and_the_posture_reads_the_total()
+    {
+        var standard = OpponentProfile.From(TestData.Catalog.Doctrines["standard"]);
+        Assert.Equal(new RiskLayers(55, 0, 10), standard.LayersFor(Temperament.Bold));
+        Assert.Equal(Posture.Aggressive, standard.For(Temperament.Bold).Posture);
+        Assert.Equal(Posture.Balanced, standard.For(Temperament.Prudent).Posture);
+        Assert.Equal(55, standard.For(Temperament.Prudent).LossWeight);
+
+        var cautiousCulture = standard with { CultureOffset = -20 };
+        Assert.Equal(Posture.Cautious, cautiousCulture.For(Temperament.Prudent).Posture);
+        Assert.Equal(25, cautiousCulture.LayersFor(Temperament.Prudent).Total);
+    }
+}

@@ -20,7 +20,10 @@ public class ChronicleTests
     public void It_tells_the_plan_kept_its_rival_and_the_cause_of_each_evaluation()
     {
         var (lines, _) = Told(3, nation: true);
-        Assert.Contains(lines, l => l.StartsWith("Impulse 0, camp 0, escadre 0 : début de la bataille, avantage perçu 50 sur 100. Plan retenu : « recherche-puis-assaut »"));
+        Assert.Contains(lines, l => l.StartsWith("Impulse 0, camp 0, escadre 0 : début de la bataille, avantage perçu 50 sur 100. Goût du risque ")
+            && l.Contains("Plan retenu : « recherche-puis-assaut »"));
+        // Les trois couches du goût du risque (n° 1547) : la chronique dit d'où vient la posture.
+        Assert.Contains(lines, l => l.Contains(", culture 0, personne aux commandes "));
         Assert.Contains(lines, l => l.Contains("devant « assaut »"));
         Assert.Contains(lines, l => l.Contains("nouveau contact"));
         Assert.Contains(lines, l => l.Contains("commence l'étape 1, chercher"));
