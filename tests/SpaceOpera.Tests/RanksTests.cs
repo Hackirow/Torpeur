@@ -51,7 +51,7 @@ public class RanksTests
     }
 
     [Fact]
-    public void Empire_can_rename_common_terms()
+    public void Nation_can_rename_common_terms()
     {
         Assert.Empty(MilitaryTerms.Common.Validate());
         var custom = MilitaryTerms.Common with { NavalEchelons = ["aile", "essaim", "flottille", "escadre", "division", "flotte", "grande flotte"] };

@@ -434,8 +434,8 @@ public sealed class Blueprint : Control
         ["civil"] = (Color.Parse("#F39C34"), "Ressources civiles", "bie"),
     };
 
-    /// <summary>Couleur de l'empire du concepteur (Hollmark par défaut, comme la planche).</summary>
-    public Color Empire { get; set; } = Palette.Empires[1];
+    /// <summary>Couleur de la nation du concepteur (Hollmark par défaut, comme la planche).</summary>
+    public Color Nation { get; set; } = Palette.Nations[1];
 
     private static readonly Dictionary<string, string> GroupLabels = new(StringComparer.Ordinal)
     {
@@ -503,7 +503,7 @@ public sealed class Blueprint : Control
         c.DrawLine(dash, new Point(r.Center.X, r.Top + 14), new Point(r.Center.X, r.Bottom - 14));
         c.DrawLine(dash, new Point(r.Left + 14, r.Center.Y), new Point(r.Right - 14, r.Center.Y));
         if (Pictos.FamilyIcon.TryGetValue(s.Family.Id, out var icon))
-            Pictos.DrawModule(c, icon, r.Center, cell * 0.4, Empire, 1);
+            Pictos.DrawModule(c, icon, r.Center, cell * 0.4, Nation, 1);
         double corner = Math.Max(14, cell * 0.28);
         var cornerBox = new Rect(r.Right - corner, r.Top, corner, corner);
         c.DrawRectangle(Palette.Brush(Palette.FauxNoir), new Pen(Palette.Brush(Palette.FauxBlanc), 1), cornerBox);
