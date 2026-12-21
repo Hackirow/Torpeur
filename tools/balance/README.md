@@ -23,3 +23,4 @@ dotnet run -c Release --project src/SpaceOpera.Runner -- doctrines duel.porteur-
 ```
 
 Option `--doctrines a,b,c` pour restreindre la liste (défaut : toutes celles de doctrines.json).
+- Commande Runner `figures` (n° 1654-1656) : matrice figure × échelle × tempéraments en CSV. Options `--scales escadre,groupe,force`, `--figures X,Xd,V,T,M`, `--n`, `--layouts` (3 par défaut), `--spread`, `--no-roles`. Groupe = 3 copies de chaque escadre, force = 6 (2 groupes), espacées de 60 cases. Colonnes : victoires et taux du camp 0, pertes et fuites en valeur de chaque camp, `lead_kept_pct` = part gardée de l'escadre 0 (critère de `role.escorte` : le convoi). Critère de `role.raid` : `side1_lost_pct`.

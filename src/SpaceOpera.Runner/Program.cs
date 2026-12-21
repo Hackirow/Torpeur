@@ -409,6 +409,72 @@ switch (command)
         }
         return 0;
     }
+    case "figures":
+    {
+        // Banc des figures (n° 1654-1656, besoin du fil TEST) : pour chaque échelle, figure et couple de tempéraments
+        // (n° 1649), victoires du camp 0 moyennées sur les mises en place (n° 1497), pertes et fuites en valeur de chaque
+        // camp, et part gardée de l'escadre 0 (critère de l'escorte : le convoi). Critère du raid : pertes du camp 1.
+        // Les scénarios de rôle sont joués à l'échelle de l'escadre. Une ligne CSV par cas.
+        var catalog = CatalogLoader.LoadFromDirectory(Option(args, "--data") ?? "data");
+        var scales = (Option(args, "--scales") ?? "escadre,groupe,force").Split(',')
+            .Select(x => Enum.Parse<BenchScale>(x, ignoreCase: true)).ToList();
+        var tags = Option(args, "--figures")?.Split(',') ?? [.. FigureBench.Figures.Select(f => f.Tag)];
+        bool roles = !args.Contains("--no-roles");
+        int? nOption = Option(args, "--n") is { } nText ? int.Parse(nText, CultureInfo.InvariantCulture) : null;
+        int layouts = Option(args, "--layouts") is { } lText ? int.Parse(lText, CultureInfo.InvariantCulture) : 3;
+        double spread = Option(args, "--spread") is { } sText ? double.Parse(sText, CultureInfo.InvariantCulture) : ScenarioLayouts.DefaultSpread;
+        var cases = new List<(string Scale, string Figure, ScenarioDef Scenario)>();
+        foreach (var scale in scales)
+            foreach (var tag in tags)
+            {
+                var figure = FigureBench.Figures.FirstOrDefault(f => f.Tag == tag);
+                if (figure.Scenario is null) throw new ArgumentException($"figure inconnue : {tag}");
+                cases.Add((scale.ToString().ToLowerInvariant(), tag, FigureBench.Scaled(WithDuration(catalog.Scenario(figure.Scenario), args), scale)));
+            }
+        if (roles)
+            foreach (var role in FigureBench.Roles)
+                cases.Add(("escadre", role, WithDuration(catalog.Scenario(role), args)));
+        Console.WriteLine("scale,figure,temp0,temp1,n,side0_wins,side0_pct,side0_lost_pct,side1_lost_pct,side0_escaped_pct,side1_escaped_pct,lead_kept_pct");
+        foreach (var (scaleName, figureName, baseScenario) in cases)
+            foreach (var (t0, t1) in FigureBench.TemperamentPairs)
+            {
+                var tempered = FigureBench.WithTemperaments(baseScenario, t0, t1);
+                int n = nOption ?? tempered.Seeds;
+                var rows = new List<(bool Won, int Lost0, int Lost1, int Esc0, int Esc1, int Kept)>();
+                foreach (double offset in ScenarioLayouts.Offsets(layouts, spread))
+                {
+                    var scenario = ScenarioLayouts.Shifted(catalog, tempered, offset);
+                    var batch = new (bool, int, int, int, int, int)[n];
+                    Parallel.For(0, n, i =>
+                    {
+                        var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(i + 1));
+                        var replay = BattleRunner.Play(state, keepSnapshots: false);
+                        int Pct(int side, Func<ShipState, int> value)
+                        {
+                            var ships = state.Ships.Where(sh => sh.Side.Value == side).ToList();
+                            int total = ships.Sum(sh => sh.Points);
+                            return total == 0 ? 0 : 100 * ships.Sum(value) / total;
+                        }
+                        static int Escaped(ShipState sh) => sh.Status == ShipStatus.Escaped ? sh.Points : 0;
+                        batch[i] = (replay.Outcome.Winner?.Value == 0, Pct(0, sh => sh.LostPoints), Pct(1, sh => sh.LostPoints), Pct(0, Escaped), Pct(1, Escaped), Kept());
+                        // Escadre de tête du camp 0 (le convoi de l'escorte) : part de sa valeur qui n'est pas perdue.
+                        int Kept()
+                        {
+                            var lead = state.Ships.Where(sh => sh.Squadron.Value == 0).ToList();
+                            int total = lead.Sum(sh => sh.Points);
+                            return total == 0 ? 0 : 100 * (total - lead.Sum(sh => sh.LostPoints)) / total;
+                        }
+                    });
+                    rows.AddRange(batch);
+                }
+                static string Avg(IEnumerable<int> values) => values.Any() ? values.Average().ToString("0.0", CultureInfo.InvariantCulture) : "";
+                int wins = rows.Count(r => r.Won);
+                Console.WriteLine(string.Join(",", scaleName, figureName, t0, t1, rows.Count.ToString(CultureInfo.InvariantCulture),
+                    wins.ToString(CultureInfo.InvariantCulture), (100.0 * wins / rows.Count).ToString("0.0", CultureInfo.InvariantCulture),
+                    Avg(rows.Select(r => r.Lost0)), Avg(rows.Select(r => r.Lost1)), Avg(rows.Select(r => r.Esc0)), Avg(rows.Select(r => r.Esc1)), Avg(rows.Select(r => r.Kept))));
+            }
+        return 0;
+    }
     default:
         Console.Error.WriteLine($"Commande inconnue : {command}");
         return 1;
@@ -446,7 +512,7 @@ static string JournalLine(SpaceOpera.Core.Journal.BattleEvent e)
 /// <summary>Arguments hors options, après la commande.</summary>
 static List<string> Positional(string[] args)
 {
-    string[] withValue = ["--data", "--n", "--doctrine", "--doctrines", "--db", "--cycles", "--impulses", "--nation", "--camp", "--layouts", "--spread"];
+    string[] withValue = ["--scales", "--figures", "--data", "--n", "--doctrine", "--doctrines", "--db", "--cycles", "--impulses", "--nation", "--camp", "--layouts", "--spread"];
     var result = new List<string>();
     for (int i = 1; i < args.Length; i++)
     {
