@@ -171,6 +171,24 @@ public class FormationManeuverTests
 public class FigureTmTests
 {
     [Fact]
+    public void In_the_T_the_battleships_hold_their_broadside_at_the_reach_of_their_flank_battery()
+    {
+        // Batterie de flanc du cuirassé : lanceurs à 200 cases (n° 1694, IA-P14).
+        Assert.Equal(200, SideAi.FlankReach(ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "battleship.ref1", Vec2.Zero, 0)), 6);
+        // IA-P13 : à portée de ses armes de flanc, un cuirassé présente le flanc au plus proche croiseur.
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.t"), 1);
+        bool broadside = replay.Snapshots.Any(s => s.Ships.Where(a => a.Side.Value == 0 && a.Status == ShipStatus.Active).Any(a =>
+        {
+            var enemy = s.Ships.Where(b => b.Side.Value == 1 && b.Status == ShipStatus.Active).OrderBy(b => (b.Position - a.Position).Length).FirstOrDefault();
+            if (enemy is null || (enemy.Position - a.Position).Length > 200) return false;
+            var r = enemy.Position - a.Position;
+            double rel = Math.Abs(Math.IEEERemainder(a.Heading - Math.Atan2(r.Y, r.X), 2 * Math.PI));
+            return rel > Math.PI / 3 && rel < 2 * Math.PI / 3;
+        }));
+        Assert.True(broadside);
+    }
+
+    [Fact]
     public void T_figure_is_held_and_takes_station_ahead_of_the_enemy_bow()
     {
         var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.t"), 1);

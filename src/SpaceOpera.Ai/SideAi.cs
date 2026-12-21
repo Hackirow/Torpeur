@@ -187,7 +187,10 @@ public sealed class SideAi(SideId side) : IBattleAi
             // courte des distances de prédilection de ses vaisseaux, pour que tous portent leurs armes (n° 777, 778).
             var reach = new SquadronReach(
                 standoff ?? (sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange)),
-                ships.Max(OuterRange), standoff, sq.PivotPercent, sq.Figure == Maneuver.CrossT);
+                ships.Max(OuterRange), standoff, sq.PivotPercent, sq.Figure == Maneuver.CrossT,
+                // Barre en T (n° 1694, IA-P14) : poste tenu à la portée de la batterie de flanc, la plus courte des
+                // escadres pour que tous ses vaisseaux portent ; sans arme de flanc, la distance d'engagement.
+                ships.Select(FlankReach).Where(r => r > 0).DefaultIfEmpty(0).Min() is var f && f > 0 ? f * PreferredRangeShare : null);
             int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
@@ -370,7 +373,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// <summary>Distances de l'escadre : de combat (route parallèle) et la plus longue portée de ses armes (passe).</summary>
     /// <summary><see cref="Standoff"/> : distance tenue par une escadre de porteur, quelle que soit sa manœuvre (n° 1461).</summary>
     /// <summary><see cref="PivotPercent"/> : instant du pivot de la passe en X (n° 1618), venu de la doctrine.</summary>
-    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null, int PivotPercent = 50, bool TFigure = false);
+    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null, int PivotPercent = 50, bool TFigure = false, double? Flank = null);
 
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats, SquadronReach reach)
@@ -460,7 +463,9 @@ public sealed class SideAi(SideId side) : IBattleAi
         double heading = ship.Heading, throttle = 0;
         if (held is { } h)
             (heading, throttle) = h;
-        else if (accel > 0 && dv.Length > 0.25 * accel)
+        // Figure tenue (n° 1694, IA-P13) : à portée de ses armes de flanc, le vaisseau garde le flanc présenté et ne
+        // corrige sa vitesse que pour un gros écart de poste (Retenu IA : la moitié de sa vitesse de croisière).
+        else if (accel > 0 && dv.Length > (BroadsideHeld(ship, maneuver, target) ? 0.5 * vmax : 0.25 * accel))
         {
             heading = Math.Atan2(dv.Y, dv.X);
             throttle = Math.Clamp(dv.Length / accel, 0, 1);
@@ -569,7 +574,7 @@ public sealed class SideAi(SideId side) : IBattleAi
         if (course.Length < 0.1) course = ship.Position - predicted;
         double c = course.Length;
         var u = c > 1e-9 ? course * (1 / c) : new Vec2(1, 0);
-        var station = predicted + u * reach.Engagement;
+        var station = predicted + u * (reach.Flank ?? reach.Engagement);
         var desired = target.LastVelocity + (station - ship.Position) * (1.0 / 3);
         return desired.Length > vmax ? desired * (vmax / desired.Length) : desired;
     }
@@ -640,6 +645,16 @@ public sealed class SideAi(SideId side) : IBattleAi
         bool portBest = BestFlank(ship) == Sector.Port;
         return portBest ? bearing + Math.PI / 2 : bearing - Math.PI / 2;
     }
+
+    /// <summary>Plus longue portée des armes de flanc en état (n° 1692), torpilles exclues ; 0 sans arme de flanc.</summary>
+    public static double FlankReach(ShipState ship) =>
+        ship.Components.Where(m => m.Functional && m.Mount == Mount.Flank && m.Weapon is { IsShortRange: false })
+            .Select(m => m.Weapon!.Range).DefaultIfEmpty(0).Max();
+
+    /// <summary>En barre en T ou en V, l'ennemi est à portée des armes de flanc du vaisseau (n° 1694).</summary>
+    private static bool BroadsideHeld(ShipState ship, Maneuver maneuver, Contact? target) =>
+        maneuver is Maneuver.CrossT or Maneuver.Parallel && target is not null
+        && FlankReach(ship) is var r && r > 0 && (target.LastPosition - ship.Position).Length <= r;
 
     private static Sector BestFlank(ShipState ship)
     {
