@@ -46,16 +46,18 @@ public static class Detection
             .Where(s => Geometry.HexArcs.Covers(ship.Hex, Geometry.HexArcs.CoveredFaces(ship.Facing, m.Sector, null, ship.Design.IsStation, s.Arc ?? ArcSizes.Sensor), target))
             .Sum(s => s.Strength) * m.EfficiencyPercent / 100.0);
 
-    public static double Ratio(ShipState searcher, ShipState target) => Ratio(searcher.Hex, SensorStrength(searcher, target.Hex), target);
+    public static double Ratio(ShipState searcher, ShipState target, int clutterPercent = 0) =>
+        Ratio(searcher.Hex, SensorStrength(searcher, target.Hex), target, clutterPercent);
 
-    public static double Ratio(Geometry.Hex from, double sensors, ShipState target)
+    public static double Ratio(Geometry.Hex from, double sensors, ShipState target, int clutterPercent = 0)
     {
         int distance = from.DistanceTo(target.Hex);
         double signal = sensors * (Math.Max(Infiltration.RestingEnergy(target.Emission), target.EnergySpent) + target.FireNoise);
         if (signal <= 0) return 0;
         // Senseurs et énergie sont tous deux en base 100 (n° 1436) : le signal est cent fois plus fort, le bruit aussi,
         // pour garder les mêmes seuils de contact.
-        double noise = (1 + JammerCount(target)) * distance / 100.0 * BaseScale.Factor * BaseScale.Factor;
+        // Brouillage ambiant de la carte (n° 1655) : il s'ajoute au bruit, en proportion.
+        double noise = (1 + JammerCount(target)) * distance / 100.0 * BaseScale.Factor * BaseScale.Factor * (1 + clutterPercent / 100.0);
         return noise <= 0 ? double.PositiveInfinity : signal / noise;
     }
 
@@ -82,12 +84,12 @@ public static class Detection
                 int by = -1;
                 foreach (var ship in own)
                 {
-                    var level = LevelOf(Ratio(ship, target));
+                    var level = LevelOf(Ratio(ship, target, state.ClutterPercent));
                     if (level > best) { best = level; by = ship.Id.Value; }
                 }
                 foreach (var searcher in searchers)
                 {
-                    var level = LevelOf(Ratio(searcher.Hex, searcher.Sensors, target));
+                    var level = LevelOf(Ratio(searcher.Hex, searcher.Sensors, target, state.ClutterPercent));
                     if (level > best) { best = level; by = searcher.Id; }
                 }
 

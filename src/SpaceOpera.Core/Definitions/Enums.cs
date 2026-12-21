@@ -44,9 +44,10 @@ public enum StockKind { Ammo, Fuel, Rations, Kits, Ordnance }
 /// X = <see cref="XPass"/>, croisement en trois temps (n° 1618) ; X direct = <see cref="Pass"/>, croisement sans
 /// freinage réservé au téméraire (on fonce, on se croise, on s'éloigne jusqu'à la portée la plus longue puis on revient) ;
 /// V = <see cref="Parallel"/>, la poursuite sur route parallèle, à la distance choisie par l'escadre (n° 777) ;
-/// T = <see cref="CrossT"/>, la barre en T.
+/// T = <see cref="CrossT"/>, la barre en T : la ligne se place devant la proue ennemie, à sa distance de combat, et lui
+/// présente le flanc (Tsushima) ; M = <see cref="Melee"/>, la mêlée : chaque escadre referme jusqu'au contact (n° 1655).
 /// </summary>
-public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage, Pass, Parallel, XPass }
+public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage, Pass, Parallel, XPass, Melee }
 
 /// <summary>Missions de recherche et de combat (n° 371) ; la poursuite est un ordre et une mission (n° 642).</summary>
 public enum Mission { Screen, Patrol, Scout, Engage, Defend, Pursue }
