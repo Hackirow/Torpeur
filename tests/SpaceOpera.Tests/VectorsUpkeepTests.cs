@@ -195,6 +195,33 @@ public class VectorsUpkeepTests
     }
 
     [Fact]
+    public void A_stalemate_at_the_impulse_limit_is_a_victory_for_nobody()
+    {
+        // n° 1687 : plus aucun coup depuis plus d'un step à la limite = point mort, même avec un défenseur.
+        BattleOutcome Play(bool lateBlow)
+        {
+            var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
+            var d = Ship(1, "patrol.ref2", 1, new Vec2(1_000_000, 0));
+            var state = new BattleState { Seed = 1, Ships = [a, d], Defender = d.Side, MaxImpulses = 150 };
+            var rules = new BattleRules();
+            var journal = new BattleJournal();
+            BattleOutcome? outcome = null;
+            while (outcome is null)
+            {
+                if (lateBlow && state.Impulse == 100) journal.Add(state.Impulse, "Fire", "ShieldHit", a.Id.Value, d.Id.Value, null);
+                outcome = rules.Step(state, [], journal);
+            }
+            return outcome;
+        }
+        var stalemate = Play(lateBlow: false);
+        Assert.Null(stalemate.Winner);
+        Assert.Equal("Stalemate", stalemate.Reason);
+        var fought = Play(lateBlow: true);
+        Assert.Equal(new SideId(1), fought.Winner);
+        Assert.Equal("ImpulseLimit", fought.Reason);
+    }
+
+    [Fact]
     public void Defender_wins_when_attackers_are_gone()
     {
         var a = Ship(0, "patrol.ref2", 0, Vec2.Zero);
