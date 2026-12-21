@@ -116,15 +116,16 @@ public class CarrierAndDefenseOrderTests
     }
 
     [Fact]
-    public void Out_of_reach_a_prudent_carrier_breaks_off_at_contact_and_a_bold_one_accepts()
+    public void Within_its_strike_radius_a_carrier_of_either_temperament_holds_beyond_the_enemy_reach()
     {
-        // Rayon du bombardier 200 cases, lanceurs du croiseur 200 : impossible de se tenir à 220 (n° 1658).
+        // N° 1659 : rayon du bombardier 400 cases, lanceurs du croiseur 200 ; le porteur peut se tenir à 220 (n° 1658),
+        // la prudente ne rompt donc pas au contact (la rupture hors d'atteinte ne joue plus au même niveau technologique).
         double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
         var (prudent, _) = Situation(Mission.Engage, range, Temperament.Prudent, "carrier.ref2");
         var ai = new SideAi(Us) { Intel = IntelSheet.From(prudent.Ships) };
         var known = prudent.ContactsOf(Us).Tracks.Single();
         Assert.Equal(200, ai.Intel.ReachOf(known));
-        Assert.Equal(Maneuver.Disengage, Assert.Single(ai.Decide(SideView.Of(prudent, Us)).OfType<SetManeuver>()).Maneuver);
+        Assert.Equal(Maneuver.HoldRange, Assert.Single(ai.Decide(SideView.Of(prudent, Us)).OfType<SetManeuver>()).Maneuver);
 
         var (bold, _) = Situation(Mission.Engage, range, Temperament.Bold, "carrier.ref2");
         var boldAi = new SideAi(Us) { Intel = IntelSheet.From(bold.Ships) };
