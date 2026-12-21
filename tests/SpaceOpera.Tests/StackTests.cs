@@ -163,6 +163,11 @@ public class StackTargetTests
         Assert.True(Stacks.FacesShooter(0, 1, target.Hex.FacesToward(shooter.Hex)));
         Assert.False(Stacks.FacesShooter(4, 1, target.Hex.FacesToward(shooter.Hex)));
         Assert.False(Stacks.FacesShooter(null, 1, target.Hex.FacesToward(shooter.Hex)));
+        // Poids de rosace (n° 1619) : face au tireur ×2, centre ×½, autre case ×1.
+        var faces = target.Hex.FacesToward(shooter.Hex);
+        Assert.Equal(2, Stacks.RosaceWeight(0, 1, faces));
+        Assert.Equal(1, Stacks.RosaceWeight(4, 1, faces));
+        Assert.Equal(0.5, Stacks.RosaceWeight(null, 1, faces));
         var tally = Tally(state, shooter, target, table, 6000);
         Assert.InRange((double)tally[11] / (tally[11] + tally[12]), 0.62, 0.72);
         // Venu de l'ouest, face au dos vide, aucun des deux ne pèse double.
