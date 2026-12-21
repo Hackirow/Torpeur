@@ -166,12 +166,13 @@ switch (command)
             var (w, count) = Batch(ScenarioLayouts.Shifted(catalog, scenario, offset));
             rates.Add((offset, w, count));
         }
-        if (layouts > 1)
+        if (layouts > 1 && rates.Any(r => r.N > 0))
         {
+            // Taux sur les combats décidés de chaque mise en place (n° 1687 : les points morts n'en font pas partie).
             int total = rates.Sum(r => r.N), totalWins = rates.Sum(r => r.Wins);
             var pooled = SpaceOpera.Core.Statistics.WinRate.Wilson(totalWins, total);
             Console.WriteLine($"moyenne sur {layouts} mises en place (décalages {string.Join(" ; ", rates.Select(r => r.Offset.ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture)))} cases) : "
-                + $"{rates.Average(r => 100.0 * r.Wins / r.N):0.0} % [{100 * pooled.Low:0.0} ; {100 * pooled.High:0.0}] ({totalWins}/{total})");
+                + $"{rates.Where(r => r.N > 0).Average(r => 100.0 * r.Wins / r.N):0.0} % [{100 * pooled.Low:0.0} ; {100 * pooled.High:0.0}] ({totalWins}/{total})");
         }
         if (dbPath is not null) Console.WriteLine($"export : {dbPath}");
         return 0;
@@ -199,11 +200,9 @@ switch (command)
             static int LostPoints(ShipState sh) => sh.LostPoints;
             var lossWhenWin = new Dictionary<int, long>();
             var lossWhenLose = new Dictionary<int, long>();
-            // Combats au point mort (fil TEST) : bataille close à la limite d'impulses alors que plus aucun coup n'a porté
-            // (bouclier ou case) depuis plus d'un step (100 impulses), les deux camps ayant perdu le contact sans le rechercher.
-            // Ils sont comptés à part pour ne pas gonfler le taux du défenseur, qui gagne à la limite d'impulses.
-            int stallImpulses = UniversalClock.ImpulsesPerStep;
-            int phantoms = 0, phantomWins = 0;
+            // Points morts (n° 1687) : le moteur les clôt sans vainqueur (raison « Stalemate »). Ils sortent du taux de victoire,
+            // calculé sur les seuls combats décidés, et se comptent à part (objectif : moins de 10 % des combats).
+            int phantoms = 0;
             bool full = export is not null && args.Contains("--full");
             // Les duels sont indépendants et déterministes par graine : on les joue en parallèle par paquets,
             // puis on les compte et on les exporte dans l'ordre des graines (engagements de 2 000 à 6 000 impulses, n° 1223).
@@ -226,14 +225,11 @@ switch (command)
                     var (state, replay, perImpulse) = results[i];
                     bool won = replay.Outcome.Winner == focus;
                     if (won) wins++;
-                    int lastBlow = replay.Journal.Events.Where(e => e.Type is "ShieldHit" or "CellDestroyed").Select(e => e.Impulse).DefaultIfEmpty(0).Max();
-                    if (replay.Outcome.Reason == "ImpulseLimit" && state.Impulse - lastBlow > stallImpulses)
-                    {
-                        phantoms++;
-                        if (won) phantomWins++;
-                    }
+                    bool stalemate = replay.Outcome.Reason == "Stalemate";
+                    if (stalemate) phantoms++;
                     foreach (var g in state.Ships.GroupBy(sh => sh.Side.Value))
                     {
+                        if (stalemate) break;
                         int total = g.Sum(sh => sh.Points), lost = g.Sum(LostPoints);
                         var bucket = won ? lossWhenWin : lossWhenLose;
                         bucket[g.Key] = bucket.GetValueOrDefault(g.Key) + (total == 0 ? 0 : 100L * lost / total);
@@ -247,23 +243,23 @@ switch (command)
                     }
                 }
             }
-            var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, n);
+            int decided = n - phantoms;
             Console.WriteLine($"{scenario.Id} : {n} duels ({batch})");
-            Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : {wins}/{n} = {100.0 * wins / n:0.0} % [{100 * ci.Low:0.0} ; {100 * ci.High:0.0}]");
+            if (decided == 0)
+                // Tous au point mort (par exemple deux camps silencieux, n° 752) : aucun taux de victoire à calculer.
+                Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : aucun combat décidé");
+            else
+            {
+                var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, decided);
+                Console.WriteLine($"camp {focus.Value}{(scenario.Defender is null ? "" : " (défenseur)")} : {wins}/{decided} combats décidés = {100.0 * wins / decided:0.0} % [{100 * ci.Low:0.0} ; {100 * ci.High:0.0}]");
+            }
+            Console.WriteLine($"points morts (plus un coup depuis plus d'un step à la limite, n° 1687) : {phantoms}/{n} = {100.0 * phantoms / n:0.0} %{(100 * phantoms >= 10 * n ? " (au-dessus de l'objectif de 10 %)" : "")}");
             Console.WriteLine($"durée moyenne : {(double)impulses / n:0.0} impulses ({(double)impulses / n / UniversalClock.ImpulsesPerStep:0.0} steps sur {(double)scenario.MaxImpulses / UniversalClock.ImpulsesPerStep:0.#})");
             foreach (var (reason, count) in reasons) Console.WriteLine($"  {reason,-20} {count}");
-            if (phantoms == n)
-                // Tous au point mort (par exemple deux camps silencieux, n° 752) : pas de taux hors point mort à calculer.
-                Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; aucun combat hors point mort");
-            else if (phantoms > 0)
-            {
-                var real = SpaceOpera.Core.Statistics.WinRate.Wilson(wins - phantomWins, n - phantoms);
-                Console.WriteLine($"combats au point mort (plus un coup depuis plus d'un step à la limite) : {phantoms} ; hors point mort, camp {focus.Value} : {wins - phantomWins}/{n - phantoms} = {100.0 * (wins - phantomWins) / (n - phantoms):0.0} % [{100 * real.Low:0.0} ; {100 * real.High:0.0}]");
-            }
             string Losses(Dictionary<int, long> bucket, int battles) => battles == 0 ? "-" :
                 string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
-            Console.WriteLine($"pertes en valeur quand le camp {focus.Value} gagne : {Losses(lossWhenWin, wins)} ; quand il perd : {Losses(lossWhenLose, n - wins)}");
-            return (wins, n);
+            Console.WriteLine($"pertes en valeur quand le camp {focus.Value} gagne : {Losses(lossWhenWin, wins)} ; quand il perd : {Losses(lossWhenLose, decided - wins)}");
+            return (wins, decided);
         }
     }
     case "chronicle":
@@ -319,7 +315,8 @@ switch (command)
         var ids = positional.Count > 0 ? positional : [.. catalog.Scenarios.Keys.OrderBy(x => x, StringComparer.Ordinal)];
         var doctrines = Doctrines(args);
         var book = ProfileBook.From(catalog);
-        Console.WriteLine("scenario,nation,n,side,wins,win_pct,win_low,win_high,loss_pct_0,loss_pct_1,mean_impulses");
+        // Taux sur les combats décidés ; les points morts (n° 1687) sont comptés à part, en dernière colonne.
+        Console.WriteLine("scenario,nation,n,side,wins,win_pct,win_low,win_high,loss_pct_0,loss_pct_1,mean_impulses,stalemate_pct");
         foreach (string id in ids)
         {
             var scenario = WithDuration(catalog.Scenario(id), args);
@@ -331,7 +328,7 @@ switch (command)
             if (sideIds.Count > 1) configs.Add([.. sideIds]);
             foreach (int[] config in configs)
             {
-                var results = new (bool Won, int Impulses, double Loss0, double Loss1)[n];
+                var results = new (bool Won, bool Stalemate, int Impulses, double Loss0, double Loss1)[n];
                 Parallel.For(0, n, i =>
                 {
                     var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(i + 1), doctrines);
@@ -344,16 +341,17 @@ switch (command)
                         int total = ships.Sum(sh => sh.Points);
                         return total == 0 ? 0 : 100.0 * ships.Sum(sh => sh.LostPoints) / total;
                     }
-                    results[i] = (replay.Outcome.Winner == focus, state.Impulse, Loss(sideIds[0]), Loss(sideIds[^1]));
+                    results[i] = (replay.Outcome.Winner == focus, replay.Outcome.Reason == "Stalemate", state.Impulse, Loss(sideIds[0]), Loss(sideIds[^1]));
                 });
-                int wins = results.Count(r => r.Won);
-                var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, n);
+                int wins = results.Count(r => r.Won), decided = results.Count(r => !r.Stalemate);
+                var ci = SpaceOpera.Core.Statistics.WinRate.Wilson(wins, Math.Max(decided, 1));
                 Console.WriteLine(string.Join(",", id, config.Length == 0 ? "reference" : string.Join("+", config), n, focus.Value, wins,
-                    (100.0 * wins / n).ToString("0.0", CultureInfo.InvariantCulture),
+                    (decided == 0 ? 0 : 100.0 * wins / decided).ToString("0.0", CultureInfo.InvariantCulture),
                     (100 * ci.Low).ToString("0.0", CultureInfo.InvariantCulture), (100 * ci.High).ToString("0.0", CultureInfo.InvariantCulture),
                     results.Average(r => r.Loss0).ToString("0.0", CultureInfo.InvariantCulture),
                     results.Average(r => r.Loss1).ToString("0.0", CultureInfo.InvariantCulture),
-                    results.Average(r => r.Impulses).ToString("0.0", CultureInfo.InvariantCulture)));
+                    results.Average(r => r.Impulses).ToString("0.0", CultureInfo.InvariantCulture),
+                    (100.0 * (n - decided) / n).ToString("0.0", CultureInfo.InvariantCulture)));
             }
         }
         return 0;
@@ -369,7 +367,7 @@ switch (command)
             : catalog.Scenarios.Values.Where(sc => sc.Defender is not null).Select(sc => sc.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
         var names = Option(args, "--doctrines")?.Split(',') ?? [.. catalog.Doctrines.Keys.OrderBy(x => x, StringComparer.Ordinal)];
         Console.WriteLine("scenario,attacker,defender,n,defender_wins,defender_pct,att_lost_pct,def_lost_pct,"
-            + "def_win_att_lost,def_win_def_lost,def_lose_att_lost,def_lose_def_lost,att_escaped_pct,def_escaped_pct");
+            + "def_win_att_lost,def_win_def_lost,def_lose_att_lost,def_lose_def_lost,att_escaped_pct,def_escaped_pct,stalemate_pct");
         foreach (var id in ids)
         {
             var scenario = WithDuration(catalog.Scenario(id), args);
@@ -381,7 +379,7 @@ switch (command)
                 {
                     var doctrines = attackers.ToDictionary(sd => sd, _ => att);
                     doctrines[defender] = def;
-                    var rows = new (bool Won, int AttLost, int DefLost, int AttEsc, int DefEsc)[n];
+                    var rows = new (bool Won, bool Stalemate, int AttLost, int DefLost, int AttEsc, int DefEsc)[n];
                     Parallel.For(0, n, i =>
                     {
                         var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(i + 1), doctrines);
@@ -393,18 +391,21 @@ switch (command)
                             return total == 0 ? 0 : 100 * ships.Sum(value) / total;
                         }
                         static int Escaped(ShipState sh) => sh.Status == ShipStatus.Escaped ? sh.Points : 0;
-                        rows[i] = (replay.Outcome.Winner?.Value == defender,
+                        rows[i] = (replay.Outcome.Winner?.Value == defender, replay.Outcome.Reason == "Stalemate",
                             Pct(false, sh => sh.LostPoints), Pct(true, sh => sh.LostPoints), Pct(false, Escaped), Pct(true, Escaped));
                     });
+                    // Points morts (n° 1687) : ni victoire ni défaite, hors du taux, comptés en dernière colonne.
                     var won = rows.Where(r => r.Won).ToList();
-                    var lost = rows.Where(r => !r.Won).ToList();
+                    var lost = rows.Where(r => !r.Won && !r.Stalemate).ToList();
+                    int decided = won.Count + lost.Count;
                     static string Avg(IEnumerable<int> values) => values.Any() ? values.Average().ToString("0.0", CultureInfo.InvariantCulture) : "";
                     Console.WriteLine(string.Join(",", scenario.Id, att, def, n.ToString(CultureInfo.InvariantCulture),
-                        won.Count.ToString(CultureInfo.InvariantCulture), (100.0 * won.Count / n).ToString("0.0", CultureInfo.InvariantCulture),
+                        won.Count.ToString(CultureInfo.InvariantCulture), (decided == 0 ? 0 : 100.0 * won.Count / decided).ToString("0.0", CultureInfo.InvariantCulture),
                         Avg(rows.Select(r => r.AttLost)), Avg(rows.Select(r => r.DefLost)),
                         Avg(won.Select(r => r.AttLost)), Avg(won.Select(r => r.DefLost)),
                         Avg(lost.Select(r => r.AttLost)), Avg(lost.Select(r => r.DefLost)),
-                        Avg(rows.Select(r => r.AttEsc)), Avg(rows.Select(r => r.DefEsc))));
+                        Avg(rows.Select(r => r.AttEsc)), Avg(rows.Select(r => r.DefEsc)),
+                        (100.0 * (n - decided) / n).ToString("0.0", CultureInfo.InvariantCulture)));
                 }
         }
         return 0;
@@ -434,17 +435,17 @@ switch (command)
         if (roles)
             foreach (var role in FigureBench.Roles)
                 cases.Add(("escadre", role, WithDuration(catalog.Scenario(role), args)));
-        Console.WriteLine("scale,figure,temp0,temp1,n,side0_wins,side0_pct,side0_lost_pct,side1_lost_pct,side0_escaped_pct,side1_escaped_pct,lead_kept_pct");
+        Console.WriteLine("scale,figure,temp0,temp1,n,side0_wins,side0_pct,side0_lost_pct,side1_lost_pct,side0_escaped_pct,side1_escaped_pct,lead_kept_pct,stalemate_pct");
         foreach (var (scaleName, figureName, baseScenario) in cases)
             foreach (var (t0, t1) in FigureBench.TemperamentPairs)
             {
                 var tempered = FigureBench.WithTemperaments(baseScenario, t0, t1);
                 int n = nOption ?? tempered.Seeds;
-                var rows = new List<(bool Won, int Lost0, int Lost1, int Esc0, int Esc1, int Kept)>();
+                var rows = new List<(bool Won, bool Stalemate, int Lost0, int Lost1, int Esc0, int Esc1, int Kept)>();
                 foreach (double offset in ScenarioLayouts.Offsets(layouts, spread))
                 {
                     var scenario = ScenarioLayouts.Shifted(catalog, tempered, offset);
-                    var batch = new (bool, int, int, int, int, int)[n];
+                    var batch = new (bool, bool, int, int, int, int, int)[n];
                     Parallel.For(0, n, i =>
                     {
                         var state = ScenarioBuilder.Build(catalog, scenario, (ulong)(i + 1));
@@ -456,7 +457,7 @@ switch (command)
                             return total == 0 ? 0 : 100 * ships.Sum(value) / total;
                         }
                         static int Escaped(ShipState sh) => sh.Status == ShipStatus.Escaped ? sh.Points : 0;
-                        batch[i] = (replay.Outcome.Winner?.Value == 0, Pct(0, sh => sh.LostPoints), Pct(1, sh => sh.LostPoints), Pct(0, Escaped), Pct(1, Escaped), Kept());
+                        batch[i] = (replay.Outcome.Winner?.Value == 0, replay.Outcome.Reason == "Stalemate", Pct(0, sh => sh.LostPoints), Pct(1, sh => sh.LostPoints), Pct(0, Escaped), Pct(1, Escaped), Kept());
                         // Escadre de tête du camp 0 (le convoi de l'escorte) : part de sa valeur qui n'est pas perdue.
                         int Kept()
                         {
@@ -468,10 +469,12 @@ switch (command)
                     rows.AddRange(batch);
                 }
                 static string Avg(IEnumerable<int> values) => values.Any() ? values.Average().ToString("0.0", CultureInfo.InvariantCulture) : "";
-                int wins = rows.Count(r => r.Won);
+                // Taux du camp 0 sur les combats décidés ; points morts (n° 1687) en dernière colonne.
+                int wins = rows.Count(r => r.Won), decided = rows.Count(r => !r.Stalemate);
                 Console.WriteLine(string.Join(",", scaleName, figureName, t0, t1, rows.Count.ToString(CultureInfo.InvariantCulture),
-                    wins.ToString(CultureInfo.InvariantCulture), (100.0 * wins / rows.Count).ToString("0.0", CultureInfo.InvariantCulture),
-                    Avg(rows.Select(r => r.Lost0)), Avg(rows.Select(r => r.Lost1)), Avg(rows.Select(r => r.Esc0)), Avg(rows.Select(r => r.Esc1)), Avg(rows.Select(r => r.Kept))));
+                    wins.ToString(CultureInfo.InvariantCulture), (decided == 0 ? 0 : 100.0 * wins / decided).ToString("0.0", CultureInfo.InvariantCulture),
+                    Avg(rows.Select(r => r.Lost0)), Avg(rows.Select(r => r.Lost1)), Avg(rows.Select(r => r.Esc0)), Avg(rows.Select(r => r.Esc1)), Avg(rows.Select(r => r.Kept)),
+                    (100.0 * (rows.Count - decided) / rows.Count).ToString("0.0", CultureInfo.InvariantCulture)));
             }
         return 0;
     }
