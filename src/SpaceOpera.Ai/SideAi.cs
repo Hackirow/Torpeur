@@ -117,7 +117,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                 : target is null ? sq.Maneuver
                 : sq.Mission == Mission.Pursue || closesIn ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
                 : standoff is not null || standsBroken ? Maneuver.HoldRange
-                : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel ? sq.Maneuver // manœuvre de formation tenue (n° 777)
+                : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel or Maneuver.XPass ? sq.Maneuver // manœuvre de formation tenue (n° 777, 1618)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
@@ -142,7 +142,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             // courte des distances de prédilection de ses vaisseaux, pour que tous portent leurs armes (n° 777, 778).
             var reach = new SquadronReach(
                 standoff ?? (sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange)),
-                ships.Max(OuterRange), standoff);
+                ships.Max(OuterRange), standoff, sq.PivotPercent);
             int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
@@ -322,7 +322,8 @@ public sealed class SideAi(SideId side) : IBattleAi
 
     /// <summary>Distances de l'escadre : de combat (route parallèle) et la plus longue portée de ses armes (passe).</summary>
     /// <summary><see cref="Standoff"/> : distance tenue par une escadre de porteur, quelle que soit sa manœuvre (n° 1461).</summary>
-    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null);
+    /// <summary><see cref="PivotPercent"/> : instant du pivot de la passe en X (n° 1618), venu de la doctrine.</summary>
+    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null, int PivotPercent = 50);
 
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats, SquadronReach reach)
@@ -344,12 +345,19 @@ public sealed class SideAi(SideId side) : IBattleAi
         double vmax = accel * CruiseImpulses;
         Vec2 desired = Vec2.Zero; // arrêt par défaut
         Vec2? aim = null;
+        (double Heading, double Throttle)? held = null; // cap et poussée imposés par la passe en X
 
         if (maneuver == Maneuver.Disengage)
         {
             Vec2? exit = view.ExitPoints.OrderBy(p => (p - ship.Position).Length).Select(p => (Vec2?)p).FirstOrDefault();
             if (exit is { } e) desired = Toward(e - ship.Position, vmax);
             else if (target is not null) desired = Toward(ship.Position - target.LastPosition, vmax);
+        }
+        else if (target is not null && maneuver == Maneuver.XPass)
+        {
+            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Impulse - target.LastSeenImpulse + 1);
+            held = XPass(ship, target, predicted, reach, vmax, accel);
+            aim = predicted;
         }
         else if (target is not null && maneuver is Maneuver.Pass or Maneuver.Parallel)
         {
@@ -389,7 +397,9 @@ public sealed class SideAi(SideId side) : IBattleAi
         // Couche vaisseau : corriger la vitesse, sinon présenter les armes.
         var dv = desired - ship.Velocity;
         double heading = ship.Heading, throttle = 0;
-        if (accel > 0 && dv.Length > 0.25 * accel)
+        if (held is { } h)
+            (heading, throttle) = h;
+        else if (accel > 0 && dv.Length > 0.25 * accel)
         {
             heading = Math.Atan2(dv.Y, dv.X);
             throttle = Math.Clamp(dv.Length / accel, 0, 1);
@@ -415,6 +425,57 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// pour se croiser flanc contre flanc ; une fois croisé, on garde la route et on s'éloigne jusqu'à sortir de
     /// portée, puis on fait demi-tour. Chaque passe enchaîne lanceurs, armes directes, puis lanceurs.
     /// </summary>
+    /// <summary>Temps de la passe en X (n° 1618), pour les tests et la chronique.</summary>
+    public enum XPassPhase { Approach, Brake, Pivot, Away }
+
+    /// <summary>
+    /// Temps de la passe en X (n° 1618) selon la distance <paramref name="distance"/>, le rapprochement et l'instant du
+    /// pivot : au-delà de la plus longue portée, on approche proue en avant ; à portée, on freine poupe vers l'ennemi ;
+    /// sous l'instant du pivot, on présente le flanc ; une fois croisé et au-delà du pivot, on s'éloigne proue vers
+    /// l'ennemi, puis on refait l'approche hors de portée.
+    /// </summary>
+    public static XPassPhase XPassPhaseOf(double distance, bool closing, double outer, int pivotPercent)
+    {
+        double pivot = outer * pivotPercent / 100.0;
+        if (distance <= pivot) return XPassPhase.Pivot;
+        if (distance > outer) return XPassPhase.Approach;
+        return closing ? XPassPhase.Brake : XPassPhase.Away;
+    }
+
+    /// <summary>
+    /// Passe en X en trois temps (n° 1618, précise 786, 787 et 1052). Approche poupe vers l'ennemi pour freiner : seuls
+    /// les lanceurs et les armes de poupe portent. Pivot de flanc au croisement : bordée sur deux faces, déflecteur de
+    /// flanc levé, sans poussée. Éloignement proue vers l'ennemi, sans poussée : armes de chasse. Le freinage ramène la
+    /// vitesse de rapprochement à la moitié de la vitesse de croisière (Retenu CODE). Rend le cap et la poussée.
+    /// </summary>
+    private static (double Heading, double Throttle) XPass(ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax, double accel)
+    {
+        var r = predicted - ship.Position;
+        double d = r.Length;
+        var unit = d > 1e-9 ? r * (1 / d) : new Vec2(1, 0);
+        double bearing = Math.Atan2(unit.Y, unit.X);
+        var relative = ship.Velocity - target.LastVelocity;
+        double closing = relative.X * unit.X + relative.Y * unit.Y;
+        switch (XPassPhaseOf(d, closing > 0 || relative.Length <= accel, reach.Outer, reach.PivotPercent))
+        {
+            case XPassPhase.Brake:
+                return (bearing + Math.PI, accel > 0 ? Math.Clamp((closing - vmax * 0.5) / accel, 0, 1) : 0);
+            case XPassPhase.Pivot:
+                return (BestFlank(ship) == Sector.Port ? bearing + Math.PI / 2 : bearing - Math.PI / 2, 0);
+            case XPassPhase.Away:
+                return (bearing, 0);
+            default:
+            {
+                // Approche, décalée comme la passe en V pour croiser flanc contre flanc.
+                var desired = PassVelocity(ship, target, predicted, reach, vmax, accel);
+                var dv = desired - ship.Velocity;
+                return accel > 0 && dv.Length > 0.25 * accel
+                    ? (Math.Atan2(dv.Y, dv.X), Math.Clamp(dv.Length / accel, 0, 1))
+                    : (bearing, 0);
+            }
+        }
+    }
+
     private static Vec2 PassVelocity(ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax, double accel)
     {
         var r = predicted - ship.Position;
