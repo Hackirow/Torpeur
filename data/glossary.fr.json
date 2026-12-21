@@ -463,7 +463,7 @@
     {
       "id": "building.barracks",
       "term": "Caserne",
-      "definition": "Édifice des troupes de l'Armée. Argot : la chambrée."
+      "definition": "Édifice de l'armée : construit pour les troupes et loge les soldats. Argot : la chambrée."
     },
     {
       "id": "building.spaceport",
@@ -473,7 +473,7 @@
     {
       "id": "building.arsenal",
       "term": "Arsenal",
-      "definition": "Édifice de la Marine, qui donne sa capacité en équipages et en vaisseaux. Argot : la darse, le bassin."
+      "definition": "Édifice de la marine : construit les vaisseaux et loge les marins. Argot : la darse."
     },
     {
       "id": "building.warehouse",
@@ -589,6 +589,21 @@
       "id": "resource.civic",
       "term": "Civique",
       "definition": "Activité du Devoir : la politique au-dedans, la diplomatie au-dehors."
+    },
+    {
+      "id": "building.yard",
+      "term": "Chantier",
+      "definition": "Édifice de génie civil : construit les édifices et les stations de la planète."
+    },
+    {
+      "id": "building.capital",
+      "term": "Capitale",
+      "definition": "Édifice du pouvoir, planétaire, régional ou national, où siègent les postes Civique. Argot : le siège."
+    },
+    {
+      "id": "building.embassy",
+      "term": "Ambassade",
+      "definition": "Édifice des relations avec une autre puissance, aux postes Civique. Argot : la légation."
     }
   ]
 }
