@@ -214,7 +214,7 @@
               "component": "jammer.mk1"
             },
             {
-              "component": "satcannon.mk1",
+              "component": "ray.mk1",
               "mount": "Chase"
             },
             {
@@ -232,6 +232,10 @@
             },
             {
               "component": "satcannon.mk1",
+              "mount": "Retreat"
+            },
+            {
+              "component": "launcher.mk1",
               "mount": "Retreat"
             },
             {
@@ -334,7 +338,11 @@
               "component": "jammer.mk1"
             },
             {
-              "component": "heavycannon.mk1",
+              "component": "ray.mk1",
+              "mount": "Chase"
+            },
+            {
+              "component": "launcher.mk1",
               "mount": "Chase"
             }
           ]
@@ -350,6 +358,10 @@
             {
               "component": "satcannon.mk1",
               "count": 2,
+              "mount": "Retreat"
+            },
+            {
+              "component": "launcher.mk1",
               "mount": "Retreat"
             },
             {
@@ -373,12 +385,11 @@
             },
             {
               "component": "ray.mk1",
-              "count": 2,
               "mount": "Flank"
             },
             {
               "component": "launcher.mk1",
-              "count": 3,
+              "count": 5,
               "mount": "Flank"
             },
             {
@@ -398,12 +409,11 @@
             },
             {
               "component": "ray.mk1",
-              "count": 2,
               "mount": "Flank"
             },
             {
               "component": "launcher.mk1",
-              "count": 3,
+              "count": 5,
               "mount": "Flank"
             },
             {
@@ -761,6 +771,11 @@
               "component": "heavycannon.mk1",
               "count": 2,
               "mount": "Chase"
+            },
+            {
+              "component": "launcher.mk1",
+              "count": 2,
+              "mount": "Chase"
             }
           ]
         },
@@ -798,7 +813,7 @@
             },
             {
               "component": "heavycannon.mk1",
-              "count": 4,
+              "count": 3,
               "mount": "Flank"
             },
             {
@@ -808,12 +823,12 @@
             },
             {
               "component": "launcher.mk1",
-              "count": 4,
+              "count": 5,
               "mount": "Flank"
             },
             {
               "component": "satcannon.mk1",
-              "count": 4,
+              "count": 3,
               "mount": "Flank"
             }
           ]
@@ -828,7 +843,7 @@
             },
             {
               "component": "heavycannon.mk1",
-              "count": 4,
+              "count": 3,
               "mount": "Flank"
             },
             {
@@ -838,12 +853,12 @@
             },
             {
               "component": "launcher.mk1",
-              "count": 4,
+              "count": 5,
               "mount": "Flank"
             },
             {
               "component": "satcannon.mk1",
-              "count": 4,
+              "count": 3,
               "mount": "Flank"
             }
           ]

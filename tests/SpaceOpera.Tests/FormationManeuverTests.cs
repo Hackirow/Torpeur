@@ -103,10 +103,11 @@ public class FormationManeuverTests
             Assert.True(d.Count >= 8);
             return d.TakeLast(8).Average();
         }
-        // Deux cuirassés : par défaut ils ferment vers la distance du canon (64) ; à 150 demandés, ils restent plus loin.
+        // Deux cuirassés : par défaut ils ferment vers la distance du canon (64) ; à 200 demandés, ils restent plus loin.
+        // Avec les plans du n° 1617 (lanceurs au quart), le duel se décide vite sous 150 : on demande la portée des lanceurs.
         // On compare la distance tenue sur les 8 derniers impulses où les deux sont en ligne, en hexagones.
         var near = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1"), 1));
-        var far = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1", 150), 1));
+        var far = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1", 200), 1));
         Assert.True(far > near + 25, $"{near:0} contre {far:0}");
     }
 
