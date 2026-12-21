@@ -43,9 +43,9 @@ public sealed class SideAi(SideId side) : IBattleAi
     public const double CarrierStandoffShare = 0.65;
     /// <summary>
     /// Porteur (n° 1461) : il rompt quand l'ennemi a refermé sous cette part de sa distance d'engagement ; le prudent
-    /// à la moitié, le téméraire, qui accepte le contact plus tôt, au quart (Retenu IA).
+    /// plus tôt (n° 1650), aux trois quarts, le téméraire, qui accepte le contact plus tôt, au quart (Retenu IA).
     /// </summary>
-    public const double CarrierBreakSharePrudent = 0.5, CarrierBreakShareBold = 0.25;
+    public const double CarrierBreakSharePrudent = 0.75, CarrierBreakShareBold = 0.25;
 
     /// <summary>Missions et briques qui cherchent un contact perdu ; les autres reprennent leur mission.</summary>
     private static bool Hunts(Mission mission) => mission is Mission.Engage or Mission.Pursue or Mission.Scout;
@@ -56,6 +56,22 @@ public sealed class SideAi(SideId side) : IBattleAi
     private readonly Dictionary<SquadronId, int> _patrolLeg = [];
     /// <summary>Mémoire propre de l'IA : point de passage courant de l'étape « se déplacer », par étape commencée.</summary>
     private readonly Dictionary<SquadronId, (int Step, int StartImpulse, int Leg)> _moveLeg = [];
+
+    /// <summary>Portées connues par la fiche de renseignement (n° 769, 1658) ; sans fiche, le porteur tient sa distance nominale.</summary>
+    public IntelSheet? Intel { get; set; }
+
+    /// <summary>Porteur (n° 1658) : il se tient 10 % au-delà de la plus longue portée ennemie connue.</summary>
+    public const double EnemyReachMargin = 1.1;
+
+    /// <summary>Escadres de porteurs prudents hors d'atteinte de l'ennemi : elles rompent dès le contact (n° 1658).</summary>
+    private readonly HashSet<SquadronId> _breakAtContact = [];
+
+    /// <summary>Plus longue portée ennemie connue parmi les menaces, selon la fiche ; null si aucune n'est connue.</summary>
+    private double? KnownEnemyReach(List<Contact> threats) =>
+        Intel is null ? null : threats.Select(Intel.ReachOf).Where(r => r is > 0).Max();
+
+    /// <summary>Escadres de porteurs prudents qui attendent le retour de leurs parasites avant de rompre (n° 1650).</summary>
+    private readonly HashSet<SquadronId> _recalling = [];
 
     /// <summary>Escadres que la couche nation retire de la rencontre (n° 746) : elles gagnent la sortie comme une escadre rompue.</summary>
     private readonly HashSet<SquadronId> _withdrawn = [];
@@ -87,6 +103,15 @@ public sealed class SideAi(SideId side) : IBattleAi
             // Porteur (n° 1461) : sa distance d'engagement est le rayon d'action de ses parasites. Il l'ouvre et la
             // tient, puis rompt devant une approche qu'il ne peut pas tenir ; la rupture ne se reprend pas.
             double? carrierRange = sq.Mission == Mission.Pursue ? null : CarrierRange(ships);
+            // Distance tenue hors de la portée ennemie connue, + 10 %, dans la limite du rayon des parasites (n° 1658).
+            // Hors d'atteinte, la prudente rompt dès le contact ; la téméraire accepte d'entrer à portée.
+            if (carrierRange is { } nominal && KnownEnemyReach(threats) is { } enemyReach)
+            {
+                double beyond = enemyReach * EnemyReachMargin;
+                if (beyond <= StrikeRadius(ships)!.Value) carrierRange = Math.Max(nominal, beyond);
+                else if (sq.Commander.Temperament == Temperament.Prudent && sq.Mission != Mission.Pursue && !sq.Broken
+                    && !ships.Any(s => IsStrikeSpent(s, view.OwnSwarms))) _breakAtContact.Add(sq.Id);
+            }
             // Porteur attaquant aux soutes de frappe vides (n° 1536) : il se retire au lieu de tenir sa distance jusqu'à
             // la limite de temps. Seul dans son escadre (ou avec des vaisseaux sans arme), toute l'escadre se retire ;
             // avec des vaisseaux armés, il est détaché vers la sortie et l'escadre continue (comme au n° 765).
@@ -107,19 +132,37 @@ public sealed class SideAi(SideId side) : IBattleAi
             // Une station ne tient pas de distance : elle tient sa position (Retenu IA).
             double? standoff = carrierRange ?? (order == DefenseOrder.Harass && !ships.Any(x => x.Design.IsStation)
                 ? ships.Max(OuterRange) * PreferredRangeShare : null);
-            if (standoff is { } hold && target is not null && !sq.Broken
-                && (target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament))
-                _withdrawn.Add(sq.Id);
+            bool approached = standoff is { } hold && target is not null && !sq.Broken
+                && ((target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament)
+                    || carrierRange is not null && _breakAtContact.Contains(sq.Id));
+            if ((approached || _recalling.Contains(sq.Id)) && !sq.Broken && !_withdrawn.Contains(sq.Id))
+            {
+                // Porteur prudent (n° 1650) : il rappelle ses parasites en vol et ne rompt qu'une fois tous rentrés.
+                var flying = carrierRange is not null && sq.Commander.Temperament == Temperament.Prudent
+                    ? ships.Where(s => view.OwnSwarms.Any(w => w.Carrier == s.Id && w.Count > 0)).ToList() : [];
+                if (flying.Count > 0)
+                {
+                    _recalling.Add(sq.Id);
+                    commands.AddRange(flying.Select(s => (ICommand)new RecallParasites(s.Id)));
+                }
+                else
+                {
+                    _recalling.Remove(sq.Id);
+                    _withdrawn.Add(sq.Id);
+                }
+            }
             // Poste avancé (n° 1546) : le contact est signalé au camp par le partage des pistes (n° 305), puis on fuit.
             if (order == DefenseOrder.Outpost && target is not null) _withdrawn.Add(sq.Id);
             // Tenir à tout prix (n° 1546) : une escadre rompue reste au combat tant qu'elle n'est pas en débandade.
             bool standsBroken = sq.Broken && order == DefenseOrder.HoldAtAllCosts && sq.Cohesion >= CohesionThresholds.Rout;
-            bool flees = (sq.Broken && !standsBroken) || _withdrawn.Contains(sq.Id);
+            // Convoi (n° 1656) : la figure Disengage file vers la sortie, contact ou non.
+            bool flees = (sq.Broken && !standsBroken) || _withdrawn.Contains(sq.Id) || sq.Figure == Maneuver.Disengage;
             Maneuver maneuver = flees ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
                 : sq.Mission == Mission.Pursue || closesIn ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
                 : standoff is not null || standsBroken ? Maneuver.HoldRange
                 : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel or Maneuver.XPass ? sq.Maneuver // manœuvre de formation tenue (n° 777, 1618)
+                : sq.Figure is Maneuver.CrossT or Maneuver.Melee or Maneuver.Disengage ? sq.Figure.Value // figure tenue (n° 1654-1656)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
@@ -144,7 +187,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             // courte des distances de prédilection de ses vaisseaux, pour que tous portent leurs armes (n° 777, 778).
             var reach = new SquadronReach(
                 standoff ?? (sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange)),
-                ships.Max(OuterRange), standoff, sq.PivotPercent);
+                ships.Max(OuterRange), standoff, sq.PivotPercent, sq.Figure == Maneuver.CrossT);
             int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
@@ -154,7 +197,9 @@ public sealed class SideAi(SideId side) : IBattleAi
                 var shipGoal = lost is { } l ? SearchGoal(view, sq, l, i, ships.Count) : goal;
                 // Un vaisseau détaché (ordre accepté) gagne la sortie pendant que l'escadre continue.
                 commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats, reach));
-                if (!sq.Broken) commands.AddRange(ParasiteOrders(view, sq, ship, target));
+                // Pendant un rappel, et après la rupture d'une prudente, aucune nouvelle sortie (n° 1650).
+                bool grounded = _recalling.Contains(sq.Id) || _withdrawn.Contains(sq.Id) && sq.Commander.Temperament == Temperament.Prudent;
+                if (!sq.Broken && !grounded) commands.AddRange(ParasiteOrders(view, sq, ship, target));
             }
             MoveAsOnePawn(commands, first, ships);
         }
@@ -325,7 +370,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// <summary>Distances de l'escadre : de combat (route parallèle) et la plus longue portée de ses armes (passe).</summary>
     /// <summary><see cref="Standoff"/> : distance tenue par une escadre de porteur, quelle que soit sa manœuvre (n° 1461).</summary>
     /// <summary><see cref="PivotPercent"/> : instant du pivot de la passe en X (n° 1618), venu de la doctrine.</summary>
-    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null, int PivotPercent = 50);
+    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null, int PivotPercent = 50, bool TFigure = false);
 
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats, SquadronReach reach)
@@ -352,13 +397,25 @@ public sealed class SideAi(SideId side) : IBattleAi
         if (maneuver == Maneuver.Disengage)
         {
             Vec2? exit = view.ExitPoints.OrderBy(p => (p - ship.Position).Length).Select(p => (Vec2?)p).FirstOrDefault();
-            if (exit is { } e) desired = Toward(e - ship.Position, vmax);
+            // On ne rompt pas à travers l'ennemi (Retenu IA, n° 1651) : si la menace la plus proche barre le chemin
+            // de la sortie (plus près de la sortie que nous, du même côté), on s'éloigne d'abord de cette menace.
+            var barring = exit is { } x ? threats.Where(c => (x - c.LastPosition).Length < (x - ship.Position).Length
+                    && Dot(c.LastPosition - ship.Position, x - ship.Position) > 0)
+                .OrderBy(c => (c.LastPosition - ship.Position).Length).ThenBy(c => c.TrackId).FirstOrDefault() : null;
+            if (barring is not null) desired = Toward(ship.Position - barring.LastPosition, vmax);
+            else if (exit is { } e) desired = Toward(e - ship.Position, vmax);
             else if (target is not null) desired = Toward(ship.Position - target.LastPosition, vmax);
         }
         else if (target is not null && maneuver == Maneuver.XPass)
         {
             var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Impulse - target.LastSeenImpulse + 1);
             held = XPass(ship, target, predicted, reach, vmax, accel);
+            aim = predicted;
+        }
+        else if (target is not null && maneuver == Maneuver.CrossT && reach.TFigure)
+        {
+            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Impulse - target.LastSeenImpulse + 1);
+            desired = CrossTVelocity(ship, target, predicted, reach, vmax);
             aim = predicted;
         }
         else if (target is not null && maneuver is Maneuver.Pass or Maneuver.Parallel)
@@ -378,12 +435,14 @@ public sealed class SideAi(SideId side) : IBattleAi
             double standoff = reach.Standoff ?? maneuver switch
             {
                 Maneuver.Close => range * 0.5,
+                Maneuver.Melee => 0, // mêlée : jusqu'au contact (portée 0, n° 1368, 1655)
                 Maneuver.Open => range * 1.5,
                 _ => range,
             };
             var unit = d > 1e-9 ? r * (1 / d) : new Vec2(1, 0);
             double radial = Math.Clamp((d - standoff) / 3, -vmax, vmax);
             desired = target.LastVelocity + unit * radial;
+            // Barre en T choisie par la posture, sans figure : dérive latérale (comportement d'origine).
             if (maneuver == Maneuver.CrossT) desired += new Vec2(-unit.Y, unit.X) * (vmax * 0.5);
             // Plafond de vitesse : sans lui, deux escadres qui recopient chacune la vitesse de l'autre
             // s'emballent (rétroaction) et sortent de la carte sans jamais se battre.
@@ -468,7 +527,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                 return (bearing, 0);
             default:
             {
-                // Approche, décalée comme la passe en V pour croiser flanc contre flanc.
+                // Approche, décalée comme le X direct pour croiser flanc contre flanc.
                 var desired = PassVelocity(ship, target, predicted, reach, vmax, accel);
                 var dv = desired - ship.Velocity;
                 return accel > 0 && dv.Length > 0.25 * accel
@@ -499,13 +558,28 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// fixe pour que les deux formations partent dans le même sens. Chacun tire vers sa distance : le plus rapide
     /// l'impose.
     /// </summary>
+    /// <summary>
+    /// Barre en T (n° 1654) : la ligne se place devant la proue de l'ennemi, sur son cap, à sa distance de combat, et
+    /// garde ce poste en suivant sa vitesse ; le flanc est présenté par la couche vaisseau (<see cref="FacingFor"/>).
+    /// L'ennemi n'y oppose que sa proue. Un ennemi immobile est supposé venir vers nous (Retenu CODE).
+    /// </summary>
+    private static Vec2 CrossTVelocity(ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax)
+    {
+        var course = target.LastVelocity;
+        if (course.Length < 0.1) course = ship.Position - predicted;
+        double c = course.Length;
+        var u = c > 1e-9 ? course * (1 / c) : new Vec2(1, 0);
+        var station = predicted + u * reach.Engagement;
+        var desired = target.LastVelocity + (station - ship.Position) * (1.0 / 3);
+        return desired.Length > vmax ? desired * (vmax / desired.Length) : desired;
+    }
+
     private static Vec2 ParallelVelocity(SideView view, ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax)
     {
         var r = predicted - ship.Position;
         double d = r.Length;
         var unit = d > 1e-9 ? r * (1 / d) : new Vec2(1, 0);
         var perp = new Vec2(-unit.Y, unit.X);
-        static double Dot(Vec2 a, Vec2 b) => a.X * b.X + a.Y * b.Y;
         double along = Dot(target.LastVelocity, perp), own = Dot(ship.Velocity, perp);
         double sign = Math.Abs(along) >= 0.1 ? Math.Sign(along)
             : Math.Abs(own) >= 0.1 ? Math.Sign(own)
@@ -578,7 +652,10 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// de ses porteurs (bombardiers, à défaut chasseurs ; aller et retour dans l'autonomie), × 0,65. Null sans porteur.
     /// Le groupe compte qu'il soit au hangar, en vol ou au réarmement : la distance ne saute pas à chaque sortie.
     /// </summary>
-    public static double? CarrierRange(IReadOnlyList<ShipState> ships)
+    public static double? CarrierRange(IReadOnlyList<ShipState> ships) => StrikeRadius(ships) * CarrierStandoffShare;
+
+    /// <summary>Plus court rayon d'action (aller et retour) des groupes de frappe des porteurs de l'escadre ; null sans porteur.</summary>
+    public static double? StrikeRadius(IReadOnlyList<ShipState> ships)
     {
         double? shortest = null;
         foreach (var ship in ships.Where(s => s.Design.Hull == HullCategory.Carrier && !s.Detached))
@@ -589,7 +666,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             double radius = strike.Min(h => h.Def.StrikeRadius);
             shortest = shortest is { } known ? Math.Min(known, radius) : radius;
         }
-        return shortest * CarrierStandoffShare;
+        return shortest;
     }
 
     /// <summary>
@@ -670,6 +747,8 @@ public sealed class SideAi(SideId side) : IBattleAi
 
     private static Vec2 Centroid(List<ShipState> ships) =>
         ships.Aggregate(Vec2.Zero, (acc, s) => acc + s.Position) * (1.0 / ships.Count);
+
+    private static double Dot(Vec2 a, Vec2 b) => a.X * b.X + a.Y * b.Y;
 
     private static Vec2 Toward(Vec2 r, double speed)
     {

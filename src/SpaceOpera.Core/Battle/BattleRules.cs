@@ -80,6 +80,14 @@ public sealed class BattleRules
                 case LaunchParasites l when l.Count > 0:
                     ship.LaunchOrders.Add(l);
                     break;
+                case RecallParasites:
+                    // Rappel (n° 1650) : chaque essaim du porteur encore en mission rentre ; journalisé avec sa cause.
+                    foreach (var swarm in state.Swarms.Where(w => w.Carrier == ship.Id && w.Count > 0 && !w.Returning))
+                    {
+                        swarm.Returning = true;
+                        journal.Add(state.Impulse, "Commands", "ParasitesRecalled", swarm.Side.Value, swarm.Id.Value, null, swarm.Count, ship.Id.Value);
+                    }
+                    break;
                 case FireAt f:
                     ship.TargetTrack = f.TrackId;
                     break;

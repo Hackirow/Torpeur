@@ -167,6 +167,8 @@ public sealed class BattleState
     /// <summary>Points de sortie (n° 122) et rayon dans lequel un vaisseau en Disengage quitte le combat.</summary>
     public List<Vec2> ExitPoints { get; init; } = [];
     public double ExitRadius { get; init; } = 20;
+    /// <summary>Brouillage ambiant de la carte, en pourcentage du bruit de détection (n° 1655, <see cref="Definitions.ScenarioDef.ClutterPercent"/>).</summary>
+    public int ClutterPercent { get; init; }
     /// <summary>Zone d'émersion de l'arrivant : le défenseur en voit le centre et la masse dès le départ (n° 67, 372).</summary>
     public EmergenceZone? Emergence { get; init; }
     /// <summary>Le move « Émerger » a été lancé (avant le premier impulse).</summary>
@@ -199,6 +201,7 @@ public sealed class BattleState
         Squadrons = [.. Squadrons.Select(s => s.Clone())],
         ExitPoints = [.. ExitPoints],
         ExitRadius = ExitRadius,
+        ClutterPercent = ClutterPercent,
         Emergence = Emergence,
         EmergenceResolved = EmergenceResolved,
         Plans = Plans.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),

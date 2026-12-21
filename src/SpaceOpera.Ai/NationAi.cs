@@ -105,6 +105,9 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     public const int ChangeMargin = 10;
 
     private readonly SideAi _formations = new(side);
+
+    /// <summary>Fiche de renseignement transmise aux formations (n° 1658).</summary>
+    public IntelSheet? Intel { get => _formations.Intel; set => _formations.Intel = value; }
     private readonly Dictionary<SquadronId, Mission> _orders = [];
     private readonly Dictionary<SquadronId, (int Tracks, int Levels, int Ships, bool Planned)> _seen = [];
     private readonly Dictionary<SquadronId, HashSet<string>> _ended = [];

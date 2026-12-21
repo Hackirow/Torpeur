@@ -138,7 +138,12 @@ public static class CatalogLoader
                 ExitPoints: map.TryGetProperty("exitPoints", out var ex) ? ex.EnumerateArray().Select(Point).ToList() : [],
                 ExitRadius: map.TryGetProperty("exitRadius", out var r) ? r.GetDouble() : 20,
                 Emergence: emergence,
-                Squadrons: squadrons) { ImpulseLimit = OptInt(s, "impulseLimit") };
+                Squadrons: squadrons)
+            {
+                ImpulseLimit = OptInt(s, "impulseLimit"),
+                ClutterPercent = OptInt(map, "clutterPercent") ?? 0,
+            };
+            if (def.ClutterPercent < 0) throw new CatalogException([$"Scénario {def.Id} : clutterPercent négatif"]);
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Scénario en double : {def.Id}"]);
         }
         return result;

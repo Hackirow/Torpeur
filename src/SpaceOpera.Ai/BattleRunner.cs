@@ -15,6 +15,11 @@ public static class BattleRunner
     {
         var ais = state.Ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value)
             .Select(side => aiFor?.Invoke(side) ?? new SideAi(side)).ToList();
+        // Fiche de renseignement (n° 769, 1658) : les portées des modèles engagés, lues selon le niveau de chaque contact.
+        var intel = IntelSheet.From(state.Ships);
+        foreach (var ai in ais)
+            if (ai is SideAi s) s.Intel ??= intel;
+            else if (ai is NationAi n) n.Intel ??= intel;
         var rules = new BattleRules();
         var journal = new BattleJournal();
         var snapshots = new List<BattleState>();

@@ -26,6 +26,12 @@ public sealed record ScenarioDef(
     /// <summary>Limite imposée en impulses, pour les tests et les essais courts ; sinon déduite de la durée.</summary>
     public int? ImpulseLimit { get; init; }
 
+    /// <summary>
+    /// Brouillage ambiant de la carte, en pourcentage du bruit de détection (n° 1655, mêlée ; nébuleuse n° 1377) :
+    /// 100 double le bruit, donc divise par deux le rapport signal sur bruit. 0 par défaut (Retenu CODE).
+    /// </summary>
+    public int ClutterPercent { get; init; }
+
     /// <summary>Nombre d'impulses de l'engagement : 2 000 par cycle, sauf limite imposée.</summary>
     public int MaxImpulses => ImpulseLimit ?? DurationCycles * UniversalClock.ImpulsesPerCycle;
 }

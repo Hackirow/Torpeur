@@ -7,7 +7,7 @@ using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 using SpaceOpera.Data;
 
-/// <summary>Terrain neutre (n° 776-778) : passe de croisement en V, route parallèle, armes de prédilection.</summary>
+/// <summary>Terrain neutre (n° 776-778) : figures X, X direct et V (n° 1654), armes de prédilection.</summary>
 public class FormationManeuverTests
 {
     private static ShipState Ship(int id, string design, int side, Vec2 pos, double heading = 0)
@@ -40,7 +40,7 @@ public class FormationManeuverTests
     [Fact]
     public void Formation_maneuver_comes_from_the_scenario_and_is_kept_by_the_ai()
     {
-        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.passe"), 1);
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.x-direct"), 1);
         Assert.Equal(Maneuver.Pass, replay.Snapshots[0].Squadrons[0].Maneuver);
         foreach (var state in replay.Snapshots)
             foreach (var sq in state.Squadrons.Where(s => !s.Broken))
@@ -54,7 +54,7 @@ public class FormationManeuverTests
     /// </summary>
     private static SetThrust ThrustAfterCrossing(double gap)
     {
-        var state = ScenarioBuilder.Build(TestData.Catalog, OneOnOne("pyramide.passe", "battleship.ref1", "battleship.ref1"), 1);
+        var state = ScenarioBuilder.Build(TestData.Catalog, OneOnOne("pyramide.x-direct", "battleship.ref1", "battleship.ref1"), 1);
         var rules = new BattleRules();
         var journal = new BattleJournal();
         var ais = new IBattleAi[] { new SideAi(new SideId(0)), new SideAi(new SideId(1)) };
@@ -109,7 +109,7 @@ public class FormationManeuverTests
     [Fact]
     public void X_pass_brakes_stern_first_inside_the_longest_range()
     {
-        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.passe-x"), 1);
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.x"), 1);
         Assert.Equal(Maneuver.XPass, replay.Snapshots[0].Squadrons[0].Maneuver);
         // Un cuirassé du camp 0 qui se rapproche à portée regarde à l'opposé de l'ennemi à au moins un impulse.
         bool sternFirst = replay.Snapshots.Any(s =>
@@ -128,7 +128,7 @@ public class FormationManeuverTests
     [Fact]
     public void Parallel_formations_run_the_same_way()
     {
-        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.parallele"), 1);
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.v"), 1);
         var state = replay.Snapshots[20];
         double Vy(int side) => state.Ships.Where(s => s.Side.Value == side && s.Status == ShipStatus.Active).Average(s => s.Velocity.Y);
         Assert.True(Vy(0) > 0.5 && Vy(1) > 0.5, $"{Vy(0):0.00} / {Vy(1):0.00}");
@@ -148,8 +148,8 @@ public class FormationManeuverTests
         // Deux cuirassés : par défaut ils ferment vers la distance du canon (64) ; à 200 demandés, ils restent plus loin.
         // Avec les plans du n° 1617 (lanceurs au quart), le duel se décide vite sous 150 : on demande la portée des lanceurs.
         // On compare la distance tenue sur les 8 derniers impulses où les deux sont en ligne, en hexagones.
-        var near = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1"), 1));
-        var far = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.parallele", "battleship.ref1", "battleship.ref1", 200), 1));
+        var near = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.v", "battleship.ref1", "battleship.ref1"), 1));
+        var far = Settled(BattleRunner.Play(TestData.Catalog, OneOnOne("pyramide.v", "battleship.ref1", "battleship.ref1", 200), 1));
         Assert.True(far > near + 25, $"{near:0} contre {far:0}");
     }
 
@@ -164,5 +164,53 @@ public class FormationManeuverTests
         Assert.Equal(120, sq.EngagementRange);
         Assert.DoesNotContain(journal.Events, e => e.Type == "CommandMove");
         Assert.Single(journal.Events, e => e.Type == "EngagementRangeSet");
+    }
+}
+
+/// <summary>Figures T et M (n° 1654, 1655) et brouillage ambiant de la carte.</summary>
+public class FigureTmTests
+{
+    [Fact]
+    public void T_figure_is_held_and_takes_station_ahead_of_the_enemy_bow()
+    {
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.t"), 1);
+        // Tenue tant que l'escadre n'est pas rompue (la rupture passe en Disengage).
+        Assert.All(replay.Snapshots.TakeWhile(s => !s.Squadrons[0].Broken), s => Assert.Equal(Maneuver.CrossT, s.Squadrons[0].Maneuver));
+        // À un impulse au moins, un cuirassé est devant la proue d'un croiseur en marche, dans l'axe de sa route.
+        bool ahead = replay.Snapshots.Any(s => s.Ships.Where(a => a.Side.Value == 0 && a.Status == ShipStatus.Active).Any(a =>
+            s.Ships.Where(b => b.Side.Value == 1 && b.Status == ShipStatus.Active && b.Velocity.Length > 0.1).Any(b =>
+            {
+                var r = a.Position - b.Position;
+                double cos = (r.X * b.Velocity.X + r.Y * b.Velocity.Y) / (r.Length * b.Velocity.Length);
+                return r.Length < 200 && cos > 0.9;
+            })));
+        Assert.True(ahead);
+    }
+
+    [Fact]
+    public void Melee_closes_to_contact_under_clutter()
+    {
+        var def = TestData.Catalog.Scenario("pyramide.m");
+        Assert.Equal(100, def.ClutterPercent);
+        Assert.All(def.Squadrons, q => Assert.Single(q.Ships)); // ordre dispersé : un vaisseau par escadre
+        // Un cuirassé contre un cuirassé : chacun referme jusqu'au contact (l'inertie peut le faire dépasser).
+        var duel = def with { Squadrons = [
+            def.Squadrons[0] with { Ships = [new ScenarioShip("battleship.ref1", new Vec2(0, 0), 0)] },
+            def.Squadrons[3] with { Ships = [new ScenarioShip("battleship.ref1", new Vec2(60, 30), 180)] }] };
+        var replay = BattleRunner.Play(TestData.Catalog, duel, 1);
+        Assert.Equal(Maneuver.Melee, replay.Snapshots[0].Squadrons[0].Maneuver);
+        bool contact = replay.Snapshots.Any(s => s.Ships.Where(a => a.Side.Value == 0 && a.Status == ShipStatus.Active).Any(a =>
+            s.Ships.Any(b => b.Side.Value == 1 && b.Status == ShipStatus.Active && a.Hex.DistanceTo(b.Hex) <= 3)));
+        Assert.True(contact);
+    }
+
+    [Fact]
+    public void Clutter_adds_to_detection_noise()
+    {
+        var a = ShipBuilder.Create(TestData.Catalog, 0, 0, 0, "cruiser.ref1", Vec2.Zero, 0);
+        var b = ShipBuilder.Create(TestData.Catalog, 1, 1, 1, "cruiser.ref1", new Vec2(100, 0), 180);
+        double clear = Detection.Ratio(a.Hex, 100, b), cluttered = Detection.Ratio(a.Hex, 100, b, 100);
+        Assert.True(clear > 0);
+        Assert.Equal(clear / 2, cluttered, 9);
     }
 }
