@@ -36,6 +36,8 @@ public class CarrierAndDefenseOrderTests
         return (state, sq);
     }
 
+    private const string StationDesign = "bastion.ref1";
+
     private static IReadOnlyList<ICommand> Decide(BattleState state) => new SideAi(Us).Decide(SideView.Of(state, Us));
 
     private static void Order(BattleState state, DefenseOrder order) =>
@@ -101,6 +103,14 @@ public class CarrierAndDefenseOrderTests
     }
 
     [Fact]
+    public void A_harassing_station_keeps_its_position_instead_of_breaking_off()
+    {
+        var (state, _) = Situation(Mission.Defend, 30, Temperament.Prudent, StationDesign);
+        Order(state, DefenseOrder.Harass);
+        Assert.DoesNotContain(Decide(state).OfType<SetManeuver>(), m => m.Maneuver == Maneuver.Disengage);
+    }
+
+    [Fact]
     public void Holding_at_all_costs_a_broken_squadron_stays_until_it_routs()
     {
         var (state, sq) = Situation(Mission.Defend, 300, Temperament.Prudent, "cruiser.ref1", "cruiser.ref1");
@@ -120,7 +130,7 @@ public class CarrierAndDefenseOrderTests
         Assert.Equal(DefenseOrder.HoldAtAllCosts, plans["tenir-a-tout-prix"].Steps[0].Order);
         Assert.Equal(DefenseOrder.Harass, plans["harcelement"].Steps[0].Order);
         Assert.Equal(DefenseOrder.Outpost, plans["poste-avance"].Steps[0].Order);
-        Assert.Equal(PlanNature.Hold, NationAi.NatureOf(plans["poste-avance"]));
+        Assert.Equal(PlanNature.Hold, NationAi.NatureOf(plans["poste-avance"])); // le poste avancé n'est pas une consigne de choix
     }
 
     [Fact]
@@ -135,5 +145,33 @@ public class CarrierAndDefenseOrderTests
         var cautiousCulture = standard with { CultureOffset = -20 };
         Assert.Equal(Posture.Cautious, cautiousCulture.For(Temperament.Prudent).Posture);
         Assert.Equal(25, cautiousCulture.LayersFor(Temperament.Prudent).Total);
+    }
+}
+
+/// <summary>Consignes de défense dans les doctrines (n° 1625) : la couche nation les choisit selon l'avantage perçu.</summary>
+public class DefenseOrderChoiceTests
+{
+    private static NationAi Nation(string doctrine) => NationAi.For(TestData.Catalog, new SideId(0), doctrine);
+
+    [Fact]
+    public void The_prudente_harasses_when_much_weaker_and_holds_firm_at_even_odds()
+    {
+        Assert.Equal("harcelement", Nation("prudente").Rank(Mission.Defend, 20, contact: true)[0].PlanId);
+        Assert.Equal("defense-ferme", Nation("prudente").Rank(Mission.Defend, 50, contact: true)[0].PlanId);
+    }
+
+    [Fact]
+    public void The_standard_holds_at_all_costs_when_much_stronger_and_holds_firm_at_even_odds()
+    {
+        Assert.Equal("tenir-a-tout-prix", Nation("standard").Rank(Mission.Defend, 80, contact: true)[0].PlanId);
+        Assert.Equal("defense-ferme", Nation("standard").Rank(Mission.Defend, 50, contact: true)[0].PlanId);
+    }
+
+    [Fact]
+    public void Defense_orders_have_their_own_nature()
+    {
+        var plans = TestData.Catalog.Plans;
+        Assert.Equal(PlanNature.Harass, NationAi.NatureOf(plans["harcelement"]));
+        Assert.Equal(PlanNature.HoldAtAllCosts, NationAi.NatureOf(plans["tenir-a-tout-prix"]));
     }
 }

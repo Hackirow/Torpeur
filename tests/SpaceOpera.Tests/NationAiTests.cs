@@ -51,8 +51,9 @@ public class NationAiTests
     [Fact]
     public void A_squadron_ordered_to_defend_holds_even_when_it_is_the_stronger()
     {
+        // Nettement plus forte, la doctrine standard tient à tout prix (n° 1625).
         var plan = Assigned(Nation(), Seen(3, 1, Mission.Defend));
-        Assert.Equal("defense-ferme", plan!.Plan.Id);
+        Assert.Equal("tenir-a-tout-prix", plan!.Plan.Id);
     }
 
     [Fact]
@@ -119,7 +120,8 @@ public class NationAiTests
     {
         Assert.Null(Assigned(Nation("offensive"), Seen(3, 1, Mission.Defend)));
         Assert.Null(Assigned(Nation(), Seen(2, 2, Mission.Pursue)));
-        Assert.All(Nation().Rank(Mission.Defend, 90, contact: true), c => Assert.Equal(PlanNature.Hold, c.Nature));
+        Assert.All(Nation().Rank(Mission.Defend, 90, contact: true),
+            c => Assert.Contains(c.Nature, new[] { PlanNature.Hold, PlanNature.HoldAtAllCosts }));
         // Une mission de patrouille laisse le choix : la doctrine standard va au contact à 70 d'avantage, la prudente tient.
         Assert.Equal(PlanNature.SearchThenAssault, Nation().Rank(Mission.Patrol, 70, contact: true)[0].Nature);
         Assert.Equal(PlanNature.Hold, Nation("prudente").Rank(Mission.Patrol, 70, contact: true)[0].Nature);
