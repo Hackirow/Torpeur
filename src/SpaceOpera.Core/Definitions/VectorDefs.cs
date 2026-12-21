@@ -40,4 +40,7 @@ public sealed record ParasiteDef(
 {
     /// <summary>Vitesse de croisière par impulse : accélération × 10 (Retenu CODE).</summary>
     public double Speed => Acceleration * 10;
+
+    /// <summary>Rayon de frappe : la moitié de la distance que l'endurance permet, pour l'aller et le retour (n° 655).</summary>
+    public double StrikeRadius => Speed * EnduranceImpulses / 2;
 }

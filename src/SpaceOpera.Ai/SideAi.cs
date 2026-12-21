@@ -600,7 +600,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     {
         foreach (var entry in ship.Hangar.Where(h => h.Ready > 0))
         {
-            double reach = entry.Def.Speed * entry.Def.EnduranceImpulses / 2;
+            double reach = entry.Def.StrikeRadius;
             double? distance = target is null ? null : (target.LastPosition - ship.Position).Length;
             switch (entry.Def.Role)
             {
@@ -663,7 +663,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             var strike = ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Bomber).ToList();
             if (strike.Count == 0) strike = [.. ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Fighter)];
             if (strike.Count == 0) continue;
-            double radius = strike.Min(h => h.Def.Speed * h.Def.EnduranceImpulses / 2);
+            double radius = strike.Min(h => h.Def.StrikeRadius);
             shortest = shortest is { } known ? Math.Min(known, radius) : radius;
         }
         return shortest;
