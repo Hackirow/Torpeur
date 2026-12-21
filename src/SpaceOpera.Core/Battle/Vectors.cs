@@ -49,7 +49,8 @@ public static class Vectors
     private static void Move(BattleState state, SwarmState swarm, Dictionary<ShipId, ShipState> ships)
     {
         swarm.ImpulsesLeft--;
-        swarm.CameFrom = swarm.Hex;
+        // N° 1693 : une salve garde pour origine son point de lancement (CameFrom, posé au lancement) ; elle frappe la
+        // face tournée vers lui et ne choisit pas de point faible.
         int pace = swarm.Pace;
         if (swarm.IsMissile)
         {
@@ -72,7 +73,7 @@ public static class Vectors
         else switch (swarm.Mission)
         {
             case ParasiteMission.Strike when Alive(ships, swarm.Target, out var t):
-                destination = Standoff(swarm.Hex, t.Hex, range / 2);
+                destination = AttackPosition(swarm.Hex, t, range / 2);
                 break;
             case ParasiteMission.Protect:
                 destination = swarm.Area ?? (carrierAlive ? carrier.Hex : null);
@@ -96,6 +97,21 @@ public static class Vectors
             swarm.Hex = next;
         }
         else swarm.Speed = Hex.Zero;
+    }
+
+    /// <summary>
+    /// Poste de frappe d'un parasite (n° 1693) : il ajuste son approche pour frapper une face sans déflecteur (n° 1360),
+    /// à la distance voulue devant la proue ou derrière la poupe de sa cible. Retenu (CODE) : le plus proche des deux
+    /// postes, et au moins à 1 case pour rester hors de l'hexagone de la cible. Une station a un déflecteur sur chaque
+    /// flanc (n° 1367) : le parasite l'attaque par le plus court chemin, comme avant.
+    /// </summary>
+    private static Hex AttackPosition(Hex from, ShipState target, int standoff)
+    {
+        if (target.Design.IsStation) return Standoff(from, target.Hex, standoff);
+        int reach = Math.Max(1, standoff);
+        var bow = target.Hex + Hex.Directions[Hex.NormalizeFace(target.Facing)] * reach;
+        var stern = target.Hex + Hex.Directions[Hex.NormalizeFace(target.Facing + 3)] * reach;
+        return from.DistanceTo(stern) < from.DistanceTo(bow) ? stern : bow;
     }
 
     /// <summary>Hexagone à la distance voulue de la cible, sur la droite qui vient de l'origine.</summary>

@@ -109,11 +109,15 @@ public class HexVectorsTests
         var rules = new BattleRules();
         var journal = new BattleJournal();
         var seen = new Dictionary<int, Hex>();
+        var origins = new Dictionary<int, Hex>();
         for (int i = 0; i < 12; i++)
         {
             rules.Step(state, [], journal);
             foreach (var salvo in state.Swarms.Where(s => s.IsMissile))
             {
+                // N° 1693 : la salve garde pour origine son point de lancement, d'où elle frappe la face tournée vers lui.
+                if (!origins.TryAdd(salvo.Id.Value, salvo.CameFrom)) Assert.Equal(origins[salvo.Id.Value], salvo.CameFrom);
+                Assert.Equal(salvo.Side == a.Side ? a.Hex : b.Hex, salvo.CameFrom);
                 // Chaque salve avance de sa vitesse en hexagones, droit vers sa cible.
                 if (seen.TryGetValue(salvo.Id.Value, out var before))
                     Assert.Equal(Math.Min(salvo.Pace, before.DistanceTo(b.Hex)), before.DistanceTo(salvo.Hex));
@@ -126,6 +130,32 @@ public class HexVectorsTests
         // 150 hexagones à 40 par impulse, le premier pas étant fait dès l'impulse du lancement : contact au quatrième.
         var launched = journal.Events.First(e => e.Type == "MissileLaunched");
         Assert.Equal(launched.Impulse + 3, strikes[0].Impulse);
+    }
+
+    [Fact]
+    public void Strike_parasites_attack_the_bow_or_the_stern_of_their_target()
+    {
+        // N° 1693 : le parasite choisit sa face d'attaque, proue ou poupe, sans déflecteur (n° 1360). La cible présente
+        // son flanc au porteur : une frappe en ligne droite toucherait un flanc.
+        var carrier = Ship(0, "carrier.ref2", 0, Hex.Zero);
+        var prey = Ship(1, "patrol.ref2", 1, new Hex(60, 0), facing: 2);
+        var state = new BattleState { Seed = 2, Ships = [carrier, prey] };
+        var rules = new BattleRules();
+        var journal = new BattleJournal();
+        rules.Step(state, [new LaunchParasites(carrier.Id, "bomber.mk1", 2, ParasiteMission.Strike, prey.Id.Value)], journal);
+        var sectors = new List<Sector>();
+        for (int i = 0; i < 40 && prey.Status == ShipStatus.Active; i++)
+        {
+            int before = journal.Events.Count;
+            rules.Step(state, [], journal);
+            foreach (var e in journal.Events.Skip(before).Where(e => e.Type == "ParasiteHit"))
+            {
+                var swarm = state.Swarms.First(s => s.Id.Value == (int)e.Values[0]);
+                sectors.Add(HexArcs.ExposedSector(prey.Hex, prey.Facing, swarm.Hex));
+            }
+        }
+        Assert.NotEmpty(sectors);
+        Assert.All(sectors, s => Assert.True(s is Sector.Bow or Sector.Stern, $"secteur touché : {s}"));
     }
 
     [Fact]
