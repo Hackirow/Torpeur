@@ -262,6 +262,73 @@
                      { "design": "cruiser.ref1", "position": [400, 21], "heading": 180 },
                      { "design": "cruiser.ref1", "position": [400, 35], "heading": 180 } ] }
       ]
+    },
+    {
+      "id": "pyramide.t",
+      "description": "Terrain neutre (n° 776-778, 1654) : trois cuirassés barrent le T à six croiseurs qui viennent en ligne de file ; les cuirassés se placent devant la proue ennemie et lui présentent le flanc (Tsushima, 1905). Pas de défenseur : le camp 0 est mesuré.",
+      "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
+      "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "CrossT",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[400, 0]],
+          "ships": [ { "design": "battleship.ref1", "position": [0, -14], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 14], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [400, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [414, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [428, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [442, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [456, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [470, 0], "heading": 180 } ] }
+      ]
+    },
+    {
+      "id": "pyramide.m",
+      "description": "Mêlée (n° 1655) : trois cuirassés contre six croiseurs émergent à courte portée, en ordre dispersé (un vaisseau par escadre), sous un brouillage ambiant qui double le bruit de détection ; chacun referme jusqu'au contact (Guadalcanal, 13 novembre 1942). Pas de défenseur : le camp 0 est mesuré.",
+      "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
+      "map": { "exitPoints": [[-300, 0], [400, 0]], "exitRadius": 20, "clutterPercent": 100 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[80, 0]],
+          "ships": [ { "design": "battleship.ref1", "position": [0, -40], "heading": 0 } ] },
+        { "id": 1, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[80, 0]],
+          "ships": [ { "design": "battleship.ref1", "position": [20, 0], "heading": 0 } ] },
+        { "id": 2, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[80, 0]],
+          "ships": [ { "design": "battleship.ref1", "position": [0, 40], "heading": 0 } ] },
+        { "id": 3, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [70, -50], "heading": 180 } ] },
+        { "id": 4, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [90, -20], "heading": 180 } ] },
+        { "id": 5, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [70, 10], "heading": 180 } ] },
+        { "id": 6, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [90, 40], "heading": 180 } ] },
+        { "id": 7, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [60, 60], "heading": 180 } ] },
+        { "id": 8, "side": 1, "echelon": "Armada", "doctrine": "standard", "maneuver": "Melee",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [80, -70], "heading": 180 } ] }
+      ]
     }
   ]
 }

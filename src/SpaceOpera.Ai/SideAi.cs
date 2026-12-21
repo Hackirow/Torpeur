@@ -161,6 +161,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                 : sq.Mission == Mission.Pursue || closesIn ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
                 : standoff is not null || standsBroken ? Maneuver.HoldRange
                 : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel or Maneuver.XPass ? sq.Maneuver // manœuvre de formation tenue (n° 777, 1618)
+                : sq.Figure is Maneuver.CrossT or Maneuver.Melee ? sq.Figure.Value // figure tenue (n° 1654, 1655)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));
@@ -185,7 +186,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             // courte des distances de prédilection de ses vaisseaux, pour que tous portent leurs armes (n° 777, 778).
             var reach = new SquadronReach(
                 standoff ?? (sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange)),
-                ships.Max(OuterRange), standoff, sq.PivotPercent);
+                ships.Max(OuterRange), standoff, sq.PivotPercent, sq.Figure == Maneuver.CrossT);
             int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
@@ -368,7 +369,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// <summary>Distances de l'escadre : de combat (route parallèle) et la plus longue portée de ses armes (passe).</summary>
     /// <summary><see cref="Standoff"/> : distance tenue par une escadre de porteur, quelle que soit sa manœuvre (n° 1461).</summary>
     /// <summary><see cref="PivotPercent"/> : instant du pivot de la passe en X (n° 1618), venu de la doctrine.</summary>
-    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null, int PivotPercent = 50);
+    private readonly record struct SquadronReach(double Engagement, double Outer, double? Standoff = null, int PivotPercent = 50, bool TFigure = false);
 
     private static IEnumerable<ICommand> ShipOrders(SideView view, ShipState ship, Maneuver maneuver,
         Contact? target, Vec2? goal, List<Contact> threats, SquadronReach reach)
@@ -410,6 +411,12 @@ public sealed class SideAi(SideId side) : IBattleAi
             held = XPass(ship, target, predicted, reach, vmax, accel);
             aim = predicted;
         }
+        else if (target is not null && maneuver == Maneuver.CrossT && reach.TFigure)
+        {
+            var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Impulse - target.LastSeenImpulse + 1);
+            desired = CrossTVelocity(ship, target, predicted, reach, vmax);
+            aim = predicted;
+        }
         else if (target is not null && maneuver is Maneuver.Pass or Maneuver.Parallel)
         {
             var predicted = target.LastPosition + target.LastVelocity * Math.Max(1, view.Impulse - target.LastSeenImpulse + 1);
@@ -427,12 +434,14 @@ public sealed class SideAi(SideId side) : IBattleAi
             double standoff = reach.Standoff ?? maneuver switch
             {
                 Maneuver.Close => range * 0.5,
+                Maneuver.Melee => 0, // mêlée : jusqu'au contact (portée 0, n° 1368, 1655)
                 Maneuver.Open => range * 1.5,
                 _ => range,
             };
             var unit = d > 1e-9 ? r * (1 / d) : new Vec2(1, 0);
             double radial = Math.Clamp((d - standoff) / 3, -vmax, vmax);
             desired = target.LastVelocity + unit * radial;
+            // Barre en T choisie par la posture, sans figure : dérive latérale (comportement d'origine).
             if (maneuver == Maneuver.CrossT) desired += new Vec2(-unit.Y, unit.X) * (vmax * 0.5);
             // Plafond de vitesse : sans lui, deux escadres qui recopient chacune la vitesse de l'autre
             // s'emballent (rétroaction) et sortent de la carte sans jamais se battre.
@@ -548,6 +557,22 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// fixe pour que les deux formations partent dans le même sens. Chacun tire vers sa distance : le plus rapide
     /// l'impose.
     /// </summary>
+    /// <summary>
+    /// Barre en T (n° 1654) : la ligne se place devant la proue de l'ennemi, sur son cap, à sa distance de combat, et
+    /// garde ce poste en suivant sa vitesse ; le flanc est présenté par la couche vaisseau (<see cref="FacingFor"/>).
+    /// L'ennemi n'y oppose que sa proue. Un ennemi immobile est supposé venir vers nous (Retenu CODE).
+    /// </summary>
+    private static Vec2 CrossTVelocity(ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax)
+    {
+        var course = target.LastVelocity;
+        if (course.Length < 0.1) course = ship.Position - predicted;
+        double c = course.Length;
+        var u = c > 1e-9 ? course * (1 / c) : new Vec2(1, 0);
+        var station = predicted + u * reach.Engagement;
+        var desired = target.LastVelocity + (station - ship.Position) * (1.0 / 3);
+        return desired.Length > vmax ? desired * (vmax / desired.Length) : desired;
+    }
+
     private static Vec2 ParallelVelocity(SideView view, ShipState ship, Contact target, Vec2 predicted, SquadronReach reach, double vmax)
     {
         var r = predicted - ship.Position;

@@ -32,6 +32,11 @@ public sealed class SquadronState
 
     /// <summary>Instant du pivot de la passe en X, en % de la plus longue portée (n° 1618), venu de la doctrine.</summary>
     public int PivotPercent { get; set; } = 50;
+    /// <summary>
+    /// Figure tactique imposée par le scénario ou le plan (n° 1654) : tenue tant qu'un contact est visé. Sans figure,
+    /// la manœuvre suit la posture ; la barre en T choisie par la posture reste une dérive latérale (Retenu CODE).
+    /// </summary>
+    public Maneuver? Figure { get; set; }
     public int RiskAcceptedPercent { get; set; } = Doctrine.Standard.RiskAcceptedPercent;
     public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
     public int PointsCommitted { get; set; }
