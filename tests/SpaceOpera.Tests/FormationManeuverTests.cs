@@ -83,6 +83,48 @@ public class FormationManeuverTests
         Assert.True(thrust.Throttle > 0 && Math.Cos(thrust.Heading) < 0, $"poussée {thrust.Throttle:0.00} cap {thrust.Heading:0.00}");
     }
 
+    [Theory]
+    [InlineData(300, true, SideAi.XPassPhase.Approach)]
+    [InlineData(150, true, SideAi.XPassPhase.Brake)]
+    [InlineData(80, true, SideAi.XPassPhase.Pivot)]
+    [InlineData(80, false, SideAi.XPassPhase.Pivot)]
+    [InlineData(150, false, SideAi.XPassPhase.Away)]
+    [InlineData(300, false, SideAi.XPassPhase.Approach)]
+    public void X_pass_runs_in_three_times(double distance, bool closing, SideAi.XPassPhase expected)
+    {
+        // Plus longue portée 200, pivot à 50 % : 100 cases (n° 1618).
+        Assert.Equal(expected, SideAi.XPassPhaseOf(distance, closing, 200, 50));
+    }
+
+    [Fact]
+    public void Doctrine_sets_the_pivot_late_for_the_bold_and_early_for_the_prudent()
+    {
+        int Pivot(string id) => TestData.Catalog.Doctrine(id).PivotPercent;
+        Assert.True(Pivot("offensive") < Pivot("standard") && Pivot("standard") < Pivot("prudente"));
+        // À 60 % de portée, le prudent a déjà pivoté, pas le téméraire.
+        Assert.Equal(SideAi.XPassPhase.Pivot, SideAi.XPassPhaseOf(120, true, 200, Pivot("prudente")));
+        Assert.Equal(SideAi.XPassPhase.Brake, SideAi.XPassPhaseOf(120, true, 200, Pivot("offensive")));
+    }
+
+    [Fact]
+    public void X_pass_brakes_stern_first_inside_the_longest_range()
+    {
+        var replay = BattleRunner.Play(TestData.Catalog, TestData.Catalog.Scenario("pyramide.passe-x"), 1);
+        Assert.Equal(Maneuver.XPass, replay.Snapshots[0].Squadrons[0].Maneuver);
+        // Un cuirassé du camp 0 qui se rapproche à portée regarde à l'opposé de l'ennemi à au moins un impulse.
+        bool sternFirst = replay.Snapshots.Any(s =>
+        {
+            var a = s.Ships.FirstOrDefault(x => x.Side.Value == 0 && x.Status == ShipStatus.Active);
+            var b = s.Ships.Where(x => x.Side.Value == 1 && x.Status == ShipStatus.Active).OrderBy(x => (x.Position - (a?.Position ?? default)).Length).FirstOrDefault();
+            if (a is null || b is null) return false;
+            var r = b.Position - a.Position;
+            double d = r.Length;
+            return d < SideAi.OuterRange(a) && d > SideAi.OuterRange(a) * 0.5
+                && Math.Cos(a.Heading - Math.Atan2(r.Y, r.X)) < -0.5;
+        });
+        Assert.True(sternFirst);
+    }
+
     [Fact]
     public void Parallel_formations_run_the_same_way()
     {

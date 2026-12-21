@@ -29,6 +29,9 @@ public sealed class SquadronState
     public int InterceptSharePercent { get; set; } = Doctrine.Standard.InterceptSharePercent;
     /// <summary>Rythme de tir des rayons à charge (n° 929), tiré de la doctrine.</summary>
     public int RayFirePercent { get; set; } = 100;
+
+    /// <summary>Instant du pivot de la passe en X, en % de la plus longue portée (n° 1618), venu de la doctrine.</summary>
+    public int PivotPercent { get; set; } = 50;
     public int RiskAcceptedPercent { get; set; } = Doctrine.Standard.RiskAcceptedPercent;
     public IReadOnlyList<EnergyUse> EnergyPriority { get; set; } = Doctrine.DefaultEnergyPriority;
     public int PointsCommitted { get; set; }
@@ -84,6 +87,7 @@ public sealed class SquadronState
         ParasiteEchelons = doctrine.ParasiteEchelons ?? ParasiteEchelons.Default;
         InterceptSharePercent = doctrine.InterceptSharePercent;
         RayFirePercent = doctrine.RayFirePercent;
+        PivotPercent = doctrine.PivotPercent;
         RiskAcceptedPercent = doctrine.RiskAcceptedPercent;
         EnergyPriority = doctrine.EnergyPriority;
         Posture = doctrine.Posture;
