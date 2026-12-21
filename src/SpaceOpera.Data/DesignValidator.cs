@@ -136,6 +136,26 @@ public static class DesignValidator
             foreach (var weapon in p.WeaponIds)
                 if (!catalog.Weapons.ContainsKey(weapon))
                     yield return $"{p.Id} : arme inconnue {weapon}";
+        foreach (var error in ValidateStrikeRadius(catalog)) yield return error;
+    }
+
+    /// <summary>Rapport minimal entre le rayon de frappe d'un bombardier et la plus longue portée de bord (n° 1659).</summary>
+    public const double BomberReachFactor = 2;
+
+    /// <summary>
+    /// N° 1659 : à niveau technologique égal, le rayon de frappe d'un bombardier vaut au moins deux fois la plus longue
+    /// portée d'une arme de bord. Les armes de bord sont celles qu'aucun parasite n'emporte, hors torpilles (courte portée).
+    /// Tant que le catalogue n'a qu'un niveau, la règle porte sur tout le catalogue.
+    /// </summary>
+    public static IEnumerable<string> ValidateStrikeRadius(Catalog catalog)
+    {
+        var carried = catalog.Parasites.Values.SelectMany(p => p.WeaponIds).ToHashSet(StringComparer.Ordinal);
+        var shipboard = catalog.Weapons.Values.Where(w => !w.IsShortRange && !carried.Contains(w.Id)).ToList();
+        if (shipboard.Count == 0) yield break;
+        double longest = shipboard.Max(w => w.Range);
+        foreach (var p in catalog.Parasites.Values.Where(p => p.Role == ParasiteRole.Bomber).OrderBy(p => p.Id, StringComparer.Ordinal))
+            if (p.StrikeRadius < BomberReachFactor * longest)
+                yield return $"{p.Id} : rayon de frappe {p.StrikeRadius:0} cases, il faut au moins {BomberReachFactor * longest:0} (deux fois la portée de bord la plus longue, n° 1659)";
     }
 
     /// <summary>Chasse en proue, retraite en poupe, flanc sur un flanc. Pas d'arme au cœur.</summary>
