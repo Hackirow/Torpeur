@@ -114,13 +114,14 @@ public sealed class SideAi(SideId side) : IBattleAi
             if (order == DefenseOrder.Outpost && target is not null) _withdrawn.Add(sq.Id);
             // Tenir à tout prix (n° 1546) : une escadre rompue reste au combat tant qu'elle n'est pas en débandade.
             bool standsBroken = sq.Broken && order == DefenseOrder.HoldAtAllCosts && sq.Cohesion >= CohesionThresholds.Rout;
-            bool flees = (sq.Broken && !standsBroken) || _withdrawn.Contains(sq.Id);
+            // Convoi (n° 1656) : la figure Disengage file vers la sortie, contact ou non.
+            bool flees = (sq.Broken && !standsBroken) || _withdrawn.Contains(sq.Id) || sq.Figure == Maneuver.Disengage;
             Maneuver maneuver = flees ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
                 : sq.Mission == Mission.Pursue || closesIn ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
                 : standoff is not null || standsBroken ? Maneuver.HoldRange
                 : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel or Maneuver.XPass ? sq.Maneuver // manœuvre de formation tenue (n° 777, 1618)
-                : sq.Figure is Maneuver.CrossT or Maneuver.Melee ? sq.Figure.Value // figure tenue (n° 1654, 1655)
+                : sq.Figure is Maneuver.CrossT or Maneuver.Melee or Maneuver.Disengage ? sq.Figure.Value // figure tenue (n° 1654-1656)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
                 commands.Add(new SetManeuver(sq.Id, maneuver, target?.TrackId));

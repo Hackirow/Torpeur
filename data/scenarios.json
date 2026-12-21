@@ -329,6 +329,49 @@
           "mission": "Engage", "waypoints": [[0, 0]],
           "ships": [ { "design": "cruiser.ref1", "position": [80, -70], "heading": 180 } ] }
       ]
+    },
+    {
+      "id": "role.escorte",
+      "description": "Écran et escorte (n° 1656 ; mer de Barents, 1942) : un porteur (le convoi) file vers la sortie est, sous l'écran de trois escorteurs ; deux croiseurs l'interceptent depuis le nord. Critère : part de la valeur du convoi qui s'échappe (camp 0). Le camp 0 est mesuré.",
+      "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
+      "map": { "exitPoints": [[700, 0], [-200, 0]], "exitRadius": 20 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "Disengage",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Defend", "waypoints": [[700, 0]],
+          "ships": [ { "design": "carrier.ref2", "position": [300, 0], "heading": 0 } ] },
+        { "id": 1, "side": 0, "echelon": "Armada", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Screen", "waypoints": [[700, 0]],
+          "ships": [ { "design": "escort.ref1", "position": [320, 40], "heading": 0 },
+                     { "design": "escort.ref1", "position": [340, 0], "heading": 0 },
+                     { "design": "escort.ref1", "position": [320, -40], "heading": 0 } ] },
+        { "id": 2, "side": 1, "echelon": "Armada", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[400, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [450, 300], "heading": 270 },
+                     { "design": "cruiser.ref1", "position": [470, 300], "heading": 270 } ] }
+      ]
+    },
+    {
+      "id": "role.raid",
+      "description": "Raid (n° 1656 ; l'Emden à Penang, 1914) : deux croiseurs surgissent sur quatre patrouilleurs qui gardent le terrain, frappent puis ressortent. Critère : pertes infligées en valeur au camp 1 avant la sortie. Le camp 0 est mesuré.",
+      "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
+      "map": { "exitPoints": [[-300, 0]], "exitRadius": 20 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[300, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [0, -14], "heading": 0 },
+                     { "design": "cruiser.ref1", "position": [0, 14], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Defend", "waypoints": [[300, 0]],
+          "ships": [ { "design": "patrol.ref2", "position": [300, -30], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, -10], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 10], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 30], "heading": 180 } ] }
+      ]
     }
   ]
 }
