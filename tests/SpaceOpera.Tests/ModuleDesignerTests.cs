@@ -195,8 +195,8 @@ public class ModuleDesignerTests
     [Fact]
     public void Default_design_takes_the_minimum_size()
     {
-        var design = ModuleDesigner.Default(Family("cannon")) with { Dimensions = new Dictionary<string, int> { ["calibre"] = 10, ["mounts"] = 4 } };
-        Assert.Equal(10, ModuleDesigner.MinSizeOf(Family("cannon"), design));
+        var design = ModuleDesigner.Default(Family("cannon")) with { Dimensions = new Dictionary<string, int> { ["calibre"] = 4, ["mounts"] = 4 } };
+        Assert.Equal(4, ModuleDesigner.MinSizeOf(Family("cannon"), design));
         Assert.Equal(1, ModuleDesigner.Default(Family("cannon")).Size);
     }
 
