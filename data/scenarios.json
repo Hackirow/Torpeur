@@ -195,8 +195,8 @@
       ]
     },
     {
-      "id": "pyramide.passe",
-      "description": "Terrain neutre (n° 776-778) : trois cuirassés contre six croiseurs en passe de croisement en V (on fonce, on se croise, on s'éloigne, on revient). Pas de défenseur : le camp 0 est mesuré. Courbe complète : tools/balance/pyramid_scenarios.py.",
+      "id": "pyramide.x-direct",
+      "description": "Terrain neutre (n° 776-778, 1654) : trois cuirassés contre six croiseurs en X direct, croisement sans freinage réservé au téméraire (on fonce, on se croise, on s'éloigne, on revient). Pas de défenseur : le camp 0 est mesuré. Courbe complète : tools/balance/pyramid_scenarios.py.",
       "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
       "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
       "squadrons": [
@@ -218,8 +218,8 @@
       ]
     },
     {
-      "id": "pyramide.passe-x",
-      "description": "Terrain neutre (n° 776-778, 1618) : trois cuirassés contre six croiseurs en passe en X (approche poupe vers l'ennemi pour freiner, pivot de flanc au croisement, éloignement proue vers l'ennemi). Pas de défenseur : le camp 0 est mesuré.",
+      "id": "pyramide.x",
+      "description": "Terrain neutre (n° 776-778, 1618, 1654) : trois cuirassés contre six croiseurs en X, croisement en trois temps (approche poupe vers l'ennemi pour freiner, pivot de flanc au croisement, éloignement proue vers l'ennemi). Pas de défenseur : le camp 0 est mesuré.",
       "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
       "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
       "squadrons": [
@@ -241,8 +241,8 @@
       ]
     },
     {
-      "id": "pyramide.parallele",
-      "description": "Terrain neutre (n° 776-778) : trois cuirassés contre six croiseurs sur routes parallèles, chaque escadre tirant vers la distance de ses armes de prédilection (canon pour le cuirassé, lanceur pour le croiseur). Pas de défenseur : le camp 0 est mesuré.",
+      "id": "pyramide.v",
+      "description": "Terrain neutre (n° 776-778, 1654) : trois cuirassés contre six croiseurs en V, la poursuite sur routes parallèles, chaque escadre tirant vers la distance de ses armes de prédilection (canon pour le cuirassé, lanceur pour le croiseur). Pas de défenseur : le camp 0 est mesuré.",
       "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
       "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
       "squadrons": [

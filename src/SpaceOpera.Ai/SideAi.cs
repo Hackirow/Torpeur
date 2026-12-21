@@ -517,7 +517,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                 return (bearing, 0);
             default:
             {
-                // Approche, décalée comme la passe en V pour croiser flanc contre flanc.
+                // Approche, décalée comme le X direct pour croiser flanc contre flanc.
                 var desired = PassVelocity(ship, target, predicted, reach, vmax, accel);
                 var dv = desired - ship.Velocity;
                 return accel > 0 && dv.Length > 0.25 * accel
