@@ -85,3 +85,25 @@ public class SystemBoardTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new SystemBoard(0));
     }
 }
+
+/// <summary>Unité universelle de distance (n° 1679, 1680).</summary>
+public class UniversalDistanceTests
+{
+    [Fact]
+    public void A_board_cell_is_500_battle_cells()
+    {
+        Assert.Equal(500, SpaceOpera.Core.Geometry.SystemBoard.BattleCellsPerCell);
+        var a = new SpaceOpera.Core.Geometry.Hex(0, 0);
+        Assert.Equal(1500, SpaceOpera.Core.Geometry.SystemBoard.BattleDistance(a, new SpaceOpera.Core.Geometry.Hex(3, 0)));
+    }
+
+    [Fact]
+    public void Default_board_diameter_is_measured_in_battle_cells()
+    {
+        // Le plateau par défaut (A = 7,5) a des rangées de 15 et 16 cases, mais 20 cases d'un coin à l'autre en
+        // distance hexagonale : 10 000 cases de bataille de coin à coin (le n° 1680 compte 17 cases, soit 8 500).
+        var board = new SpaceOpera.Core.Geometry.SystemBoard();
+        Assert.Equal(20, board.Diameter);
+        Assert.Equal(10_000, board.Diameter * SpaceOpera.Core.Geometry.SystemBoard.BattleCellsPerCell);
+    }
+}
