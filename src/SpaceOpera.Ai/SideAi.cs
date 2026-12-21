@@ -88,6 +88,18 @@ public sealed class SideAi(SideId side) : IBattleAi
             if (carrierRange is { } hold && target is not null && !sq.Broken
                 && (target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament))
                 _withdrawn.Add(sq.Id);
+            // Porteur attaquant aux soutes de frappe vides (n° 1536) : il se retire au lieu de tenir sa distance jusqu'à
+            // la limite de temps. Seul dans son escadre (ou avec des vaisseaux sans arme), toute l'escadre se retire ;
+            // avec des vaisseaux armés, il est détaché vers la sortie et l'escadre continue (comme au n° 765).
+            var spent = carrierRange is not null && sq.Mission != Mission.Defend && !sq.Broken
+                ? ships.Where(s => !s.Detached && IsStrikeSpent(s, view.OwnSwarms)).ToList() : [];
+            if (spent.Count > 0)
+            {
+                bool othersFight = ships.Any(s => !s.Detached && !spent.Contains(s) && s.Components.Any(m => m.Functional && m.Weapon is not null));
+                if (!othersFight) _withdrawn.Add(sq.Id);
+                else if (view.ExitPoints.Count > 0)
+                    commands.AddRange(spent.Select(s => (ICommand)new DetachShip(sq.Id, s.Id)));
+            }
             Maneuver maneuver = sq.Broken || _withdrawn.Contains(sq.Id) ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
                 : sq.Mission == Mission.Pursue ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
@@ -497,6 +509,28 @@ public sealed class SideAi(SideId side) : IBattleAi
             shortest = shortest is { } known ? Math.Min(known, radius) : radius;
         }
         return shortest * CarrierStandoffShare;
+    }
+
+    /// <summary>
+    /// Porteur dont le groupe de frappe ne peut plus sortir (n° 1536) : aucune unité de frappe (bombardiers, à défaut
+    /// chasseurs) au hangar ou au réarmement qui trouve en soute le carburant et l'armement d'une sortie, et aucune
+    /// sortie de frappe encore en vol (on attend son retour). Faux pour un vaisseau qui n'est pas un porteur à groupe de frappe.
+    /// </summary>
+    public static bool IsStrikeSpent(ShipState ship, IReadOnlyList<SwarmState> ownSwarms)
+    {
+        if (ship.Design.Hull != HullCategory.Carrier) return false;
+        var strike = ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Bomber).ToList();
+        if (strike.Count == 0) strike = [.. ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Fighter)];
+        if (strike.Count == 0) return false;
+        if (ownSwarms.Any(w => w.Carrier == ship.Id && w.Count > 0 && w.Parasite is { } p && strike.Any(h => h.Def.Id == p.Id)))
+            return false;
+        int Stock(StockKind kind) => ship.Components.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(e => e.Kind == kind)).Sum(m => m.Stock);
+        return !strike.Any(h =>
+        {
+            if (h.Ready + h.Rearming.Count == 0) return false;
+            var armament = h.Weapons.Any(w => w.Family is WeaponFamily.Launcher or WeaponFamily.Torpedo) ? StockKind.Ordnance : StockKind.Ammo;
+            return Stock(StockKind.Fuel) >= h.Def.FuelPerSortie * h.Def.BaySlots && Stock(armament) >= h.Def.AmmoPerSortie * h.Def.BaySlots;
+        });
     }
 
     public static double CarrierBreakShare(Temperament temperament) =>

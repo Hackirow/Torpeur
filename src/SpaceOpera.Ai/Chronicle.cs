@@ -61,7 +61,7 @@ public static class Chronicle
                 + (V(2) < 0 ? ", c'était la dernière." : $", passe à l'étape {V(2) + 1}."),
             "StepAbandoned" => $"camp {e.Target}, escadre {e.Source} : abandonne l'étape {V(0) + 1} (pertes {V(1)} %, Cohésion {V(2)})"
                 + (V(3) < 0 ? ", sans repli prévu." : $", se replie sur l'étape {V(3) + 1}."),
-            "PlanAbandoned" => $"camp {e.Target}, escadre {e.Source} : plan abandonné, le commandant décide seul de la suite.",
+            "PlanAbandoned" => $"camp {e.Target}, escadre {e.Source} : plan abandonné, la suite revient au commandement.",
             "PlanCompleted" => $"camp {e.Target}, escadre {e.Source} : plan accompli.",
             "EmissionSet" => $"camp {e.Target}, escadre {e.Source} : passe en émission {Emission((Emission)V(1))}.",
             "ShipDetached" => $"escadre {e.Target} : le vaisseau {e.Source} n'apporte plus rien au combat, il est détaché vers la sortie.",
