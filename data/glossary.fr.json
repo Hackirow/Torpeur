@@ -173,7 +173,7 @@
     {
       "id": "ship.sector",
       "term": "Secteur",
-      "definition": "Partie d'un vaisseau (proue, poupe, bâbord, tribord, cœur) ou d'une station (nord, sud, est, ouest, cœur)."
+      "definition": "Partie d'un vaisseau (proue, poupe, bâbord, tribord, cœur) ou d'une station (flancs A, B et C, cœur)."
     },
     {
       "id": "time.impulse",
@@ -303,17 +303,17 @@
     {
       "id": "resource.labor",
       "term": "Labeur",
-      "definition": "Activité manuelle fournie par les postes. Argot : turbin, sueur."
+      "definition": "Groupe des activités manuelles : extraction, transformation, construction. Argot : turbin, sueur."
     },
     {
       "id": "resource.knowledge",
       "term": "Savoir",
-      "definition": "Activité intellectuelle fournie par les postes. Argot : méninges, grimoire."
+      "definition": "Activité intellectuelle du groupe Office : recherche, conception, éducation. Argot : méninges, grimoire."
     },
     {
       "id": "resource.service",
       "term": "Service",
-      "definition": "Activité de santé et de loisirs fournie par les postes. Argot : soin, accueil."
+      "definition": "Activité du groupe Office : santé et loisirs. Argot : soin, accueil."
     },
     {
       "id": "resource.money",
@@ -353,7 +353,7 @@
     {
       "id": "resource.management",
       "term": "Gestion",
-      "definition": "Activité de direction et d'administration fournie par les postes. Argot : paperasse, galons."
+      "definition": "Activité de direction et d'administration, du groupe Office. Argot : paperasse, galons."
     },
     {
       "id": "weapon.mount",
@@ -529,6 +529,66 @@
       "id": "travel.jump",
       "term": "Saut",
       "definition": "Passage d'une constellation à une autre par un tunnel, avec le distorpeur. Gratuit mais lent, il se fait en torpeur."
+    },
+    {
+      "id": "map.abyss",
+      "term": "Abysse",
+      "definition": "Vide de l'hyperespace entre les constellations, où toute bulle s'effondre. Seuls les tunnels le franchissent."
+    },
+    {
+      "id": "population.junior",
+      "term": "Junior",
+      "definition": "Phase de vie des études. Les juniors forment environ un quart de la population."
+    },
+    {
+      "id": "population.adult",
+      "term": "Adulte",
+      "definition": "Phase de vie de l'activité. Les adultes forment environ la moitié de la population."
+    },
+    {
+      "id": "population.senior",
+      "term": "Senior",
+      "definition": "Phase de vie de la retraite. Les seniors forment environ un quart de la population."
+    },
+    {
+      "id": "resource.office",
+      "term": "Office",
+      "definition": "Groupe des activités intellectuelles : gestion, service, savoir."
+    },
+    {
+      "id": "resource.duty",
+      "term": "Devoir",
+      "definition": "Groupe des activités au service de l'État : armée, marine, civique."
+    },
+    {
+      "id": "resource.extraction",
+      "term": "Extraction",
+      "definition": "Activité du Labeur : tirer une ressource d'un gisement, avec un édifice et une équipe."
+    },
+    {
+      "id": "resource.transformation",
+      "term": "Transformation",
+      "definition": "Activité du Labeur : capacité de production des usines et ateliers, consommée sur une file d'attente."
+    },
+    {
+      "id": "resource.construction",
+      "term": "Construction",
+      "definition": "Activité du Labeur : assembler les modules et les édifices, au chantier naval comme au chantier d'édifice."
+    },
+    {
+      "id": "resource.army",
+      "term": "Armée",
+      "definition": "Activité et qualification du Devoir : servir dans les troupes au sol."
+    },
+    {
+      "id": "resource.navy",
+      "term": "Marine",
+      "definition": "Activité et qualification du Devoir : servir à bord, dans la marine marchande ou militaire."
+    },
+    {
+      "id": "resource.civic",
+      "term": "Civique",
+      "definition": "Activité du Devoir : la politique au-dedans, la diplomatie au-dehors."
     }
   ]
 }
