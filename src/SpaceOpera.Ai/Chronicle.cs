@@ -69,6 +69,7 @@ public static class Chronicle
             "PlanAbandoned" => $"camp {e.Target}, escadre {e.Source} : plan abandonné, la suite revient au commandement.",
             "PlanCompleted" => $"camp {e.Target}, escadre {e.Source} : plan accompli.",
             "EmissionSet" => $"camp {e.Target}, escadre {e.Source} : passe en émission {Emission((Emission)V(1))}.",
+            "ParasitesRecalled" => $"le vaisseau {V(1)} rappelle ses parasites ({V(0)}) avant de rompre.",
             "ShipDetached" => $"escadre {e.Target} : le vaisseau {e.Source} n'apporte plus rien au combat, il est détaché vers la sortie.",
             "ShipEscaped" => $"le vaisseau {e.Source} quitte le combat par le point de sortie.",
             "SquadronBroken" => $"escadre {e.Source} : rompue (pertes {V(0)} % pour {V(1)} % acceptés, Cohésion {V(2)}), elle se désengage.",

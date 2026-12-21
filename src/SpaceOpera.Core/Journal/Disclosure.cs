@@ -83,7 +83,7 @@ public sealed class Disclosure
         Add(Ref.Ship, Ref.Squadron, "CommandRejected", "ShipDetached");
         Add(Ref.Squadron, Ref.Ship, "PursuitContest");
         // Table de contacts et vecteurs : le camp qui détecte, lance ou perd ; le vaisseau visé.
-        Add(Ref.Side, Ref.None, "ContactLevel", "ContactLost", "ParasitesDocked", "ParasitesLost", "ParasitesReturning", "SalvoLost");
+        Add(Ref.Side, Ref.None, "ContactLevel", "ContactLost", "ParasitesDocked", "ParasitesLost", "ParasitesReturning", "ParasitesRecalled", "SalvoLost");
         Add(Ref.Side, Ref.Ship, "MissileHit", "MissileMiss", "ParasiteHit", "ParasiteMiss");
         Add(Ref.ShipOrSwarm, Ref.Swarm, "Intercepted");
         Everyone("ShipDestroyed", "ShipWrecked", "BattleEnded");

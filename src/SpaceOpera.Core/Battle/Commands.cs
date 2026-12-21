@@ -34,6 +34,15 @@ public sealed record LaunchParasites(ShipId Target, string ParasiteId, int Count
     public ShipId? Ship => Target;
 }
 
+/// <summary>
+/// Rappelle les parasites en vol d'un porteur (n° 1650) : chaque essaim encore dehors rentre au porteur, sans attendre
+/// la fin de sa mission. Il n'y a pas de jet : c'est un ordre de bord, comme une sortie.
+/// </summary>
+public sealed record RecallParasites(ShipId Target) : ICommand
+{
+    public ShipId? Ship => Target;
+}
+
 /// <summary>Commande d'escadre (couches mission et escadre) : elle ne vise pas un vaisseau.</summary>
 public interface ISquadronCommand : ICommand
 {

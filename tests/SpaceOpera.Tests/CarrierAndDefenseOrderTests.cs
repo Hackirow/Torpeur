@@ -82,6 +82,76 @@ public class CarrierAndDefenseOrderTests
     }
 
     [Fact]
+    public void A_prudent_carrier_recalls_its_group_before_breaking_off()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        // L'ennemi a refermé sous les trois quarts de la distance : la prudente rompt (n° 1650).
+        var (state, _) = Situation(Mission.Engage, range * 0.6, Temperament.Prudent, "carrier.ref2");
+        var carrier = state.Ships[0];
+        var fighters = carrier.Hangar.First(h => h.Def.Role == ParasiteRole.Fighter);
+        state.Swarms.Add(new SwarmState { Id = new SwarmId(7), Side = Us, Parasite = fighters.Def, Count = 2, Carrier = carrier.Id });
+        var ai = new SideAi(Us);
+        var first = ai.Decide(SideView.Of(state, Us));
+        Assert.Equal(carrier.Id, Assert.Single(first.OfType<RecallParasites>()).Target);
+        Assert.DoesNotContain(first.OfType<SetManeuver>(), m => m.Maneuver == Maneuver.Disengage);
+        Assert.Empty(first.OfType<LaunchParasites>());
+
+        // Le rappel passe par les règles et se journalise ; l'essaim rentré, la prudente rompt.
+        var journal = new BattleJournal();
+        new BattleRules().Step(state, first, journal);
+        Assert.Contains(journal.Events, e => e.Type == "ParasitesRecalled");
+        Assert.DoesNotContain(state.Swarms, w => w.Id == new SwarmId(7) && !w.Returning); // rentré, ou déjà apponté
+        state.Swarms.Clear();
+        Assert.Equal(Maneuver.Disengage, Assert.Single(ai.Decide(SideView.Of(state, Us)).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void A_bold_carrier_holds_where_a_prudent_one_breaks_off()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        var (bold, _) = Situation(Mission.Engage, range * 0.6, Temperament.Bold, "carrier.ref2");
+        Assert.Equal(Maneuver.HoldRange, Assert.Single(Decide(bold).OfType<SetManeuver>()).Maneuver);
+        var (prudent, _) = Situation(Mission.Engage, range * 0.6, Temperament.Prudent, "carrier.ref2");
+        Assert.Equal(Maneuver.Disengage, Assert.Single(Decide(prudent).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void Out_of_reach_a_prudent_carrier_breaks_off_at_contact_and_a_bold_one_accepts()
+    {
+        // Rayon du bombardier 200 cases, lanceurs du croiseur 200 : impossible de se tenir à 220 (n° 1658).
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        var (prudent, _) = Situation(Mission.Engage, range, Temperament.Prudent, "carrier.ref2");
+        var ai = new SideAi(Us) { Intel = IntelSheet.From(prudent.Ships) };
+        var known = prudent.ContactsOf(Us).Tracks.Single();
+        Assert.Equal(200, ai.Intel.ReachOf(known));
+        Assert.Equal(Maneuver.Disengage, Assert.Single(ai.Decide(SideView.Of(prudent, Us)).OfType<SetManeuver>()).Maneuver);
+
+        var (bold, _) = Situation(Mission.Engage, range, Temperament.Bold, "carrier.ref2");
+        var boldAi = new SideAi(Us) { Intel = IntelSheet.From(bold.Ships) };
+        Assert.Equal(Maneuver.HoldRange, Assert.Single(boldAi.Decide(SideView.Of(bold, Us)).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void Against_a_short_reach_enemy_the_carrier_keeps_its_nominal_distance()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        var ships = new List<ShipState> { Ship(0, 0, Vec2.Zero, "carrier.ref2"), Ship(9, 1, new Vec2(range, 0), "carrier.ref2") };
+        var sq = new SquadronState { Id = new SquadronId(0), Side = Us, Mission = Mission.Engage };
+        var state = new BattleState { Seed = 1, Ships = ships, Squadrons = [sq], ExitPoints = [new Vec2(-500, 0)] };
+        new BattleRules().Step(state, [], new BattleJournal());
+        var ai = new SideAi(Us) { Intel = IntelSheet.From(state.Ships) };
+        Assert.Equal(Maneuver.HoldRange, Assert.Single(ai.Decide(SideView.Of(state, Us)).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void A_contact_only_detected_tells_nothing_about_its_reach()
+    {
+        var sheet = IntelSheet.From([Ship(9, 1, Vec2.Zero, "cruiser.ref1")]);
+        Assert.Null(sheet.ReachOf(new Contact { TrackId = 9, BestLevel = ContactLevel.Detected, DesignId = "cruiser.ref1" }));
+        Assert.Equal(200, sheet.ReachOf(new Contact { TrackId = 9, BestLevel = ContactLevel.Classified, Hull = HullCategory.Cruiser }));
+    }
+
+    [Fact]
     public void An_outpost_flees_as_soon_as_it_sees_the_enemy()
     {
         var (state, _) = Situation(Mission.Defend, 300, Temperament.Bold, "escort.ref1", "escort.ref1");
