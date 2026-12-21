@@ -82,6 +82,40 @@ public class CarrierAndDefenseOrderTests
     }
 
     [Fact]
+    public void A_prudent_carrier_recalls_its_group_before_breaking_off()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        // L'ennemi a refermé sous les trois quarts de la distance : la prudente rompt (n° 1650).
+        var (state, _) = Situation(Mission.Engage, range * 0.6, Temperament.Prudent, "carrier.ref2");
+        var carrier = state.Ships[0];
+        var fighters = carrier.Hangar.First(h => h.Def.Role == ParasiteRole.Fighter);
+        state.Swarms.Add(new SwarmState { Id = new SwarmId(7), Side = Us, Parasite = fighters.Def, Count = 2, Carrier = carrier.Id });
+        var ai = new SideAi(Us);
+        var first = ai.Decide(SideView.Of(state, Us));
+        Assert.Equal(carrier.Id, Assert.Single(first.OfType<RecallParasites>()).Target);
+        Assert.DoesNotContain(first.OfType<SetManeuver>(), m => m.Maneuver == Maneuver.Disengage);
+        Assert.Empty(first.OfType<LaunchParasites>());
+
+        // Le rappel passe par les règles et se journalise ; l'essaim rentré, la prudente rompt.
+        var journal = new BattleJournal();
+        new BattleRules().Step(state, first, journal);
+        Assert.Contains(journal.Events, e => e.Type == "ParasitesRecalled");
+        Assert.DoesNotContain(state.Swarms, w => w.Id == new SwarmId(7) && !w.Returning); // rentré, ou déjà apponté
+        state.Swarms.Clear();
+        Assert.Equal(Maneuver.Disengage, Assert.Single(ai.Decide(SideView.Of(state, Us)).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void A_bold_carrier_holds_where_a_prudent_one_breaks_off()
+    {
+        double range = SideAi.CarrierRange([Ship(0, 0, Vec2.Zero, "carrier.ref2")])!.Value;
+        var (bold, _) = Situation(Mission.Engage, range * 0.6, Temperament.Bold, "carrier.ref2");
+        Assert.Equal(Maneuver.HoldRange, Assert.Single(Decide(bold).OfType<SetManeuver>()).Maneuver);
+        var (prudent, _) = Situation(Mission.Engage, range * 0.6, Temperament.Prudent, "carrier.ref2");
+        Assert.Equal(Maneuver.Disengage, Assert.Single(Decide(prudent).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
     public void An_outpost_flees_as_soon_as_it_sees_the_enemy()
     {
         var (state, _) = Situation(Mission.Defend, 300, Temperament.Bold, "escort.ref1", "escort.ref1");

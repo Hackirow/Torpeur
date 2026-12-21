@@ -43,9 +43,9 @@ public sealed class SideAi(SideId side) : IBattleAi
     public const double CarrierStandoffShare = 0.65;
     /// <summary>
     /// Porteur (n° 1461) : il rompt quand l'ennemi a refermé sous cette part de sa distance d'engagement ; le prudent
-    /// à la moitié, le téméraire, qui accepte le contact plus tôt, au quart (Retenu IA).
+    /// plus tôt (n° 1650), aux trois quarts, le téméraire, qui accepte le contact plus tôt, au quart (Retenu IA).
     /// </summary>
-    public const double CarrierBreakSharePrudent = 0.5, CarrierBreakShareBold = 0.25;
+    public const double CarrierBreakSharePrudent = 0.75, CarrierBreakShareBold = 0.25;
 
     /// <summary>Missions et briques qui cherchent un contact perdu ; les autres reprennent leur mission.</summary>
     private static bool Hunts(Mission mission) => mission is Mission.Engage or Mission.Pursue or Mission.Scout;
@@ -56,6 +56,9 @@ public sealed class SideAi(SideId side) : IBattleAi
     private readonly Dictionary<SquadronId, int> _patrolLeg = [];
     /// <summary>Mémoire propre de l'IA : point de passage courant de l'étape « se déplacer », par étape commencée.</summary>
     private readonly Dictionary<SquadronId, (int Step, int StartImpulse, int Leg)> _moveLeg = [];
+
+    /// <summary>Escadres de porteurs prudents qui attendent le retour de leurs parasites avant de rompre (n° 1650).</summary>
+    private readonly HashSet<SquadronId> _recalling = [];
 
     /// <summary>Escadres que la couche nation retire de la rencontre (n° 746) : elles gagnent la sortie comme une escadre rompue.</summary>
     private readonly HashSet<SquadronId> _withdrawn = [];
@@ -107,9 +110,24 @@ public sealed class SideAi(SideId side) : IBattleAi
             // Une station ne tient pas de distance : elle tient sa position (Retenu IA).
             double? standoff = carrierRange ?? (order == DefenseOrder.Harass && !ships.Any(x => x.Design.IsStation)
                 ? ships.Max(OuterRange) * PreferredRangeShare : null);
-            if (standoff is { } hold && target is not null && !sq.Broken
-                && (target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament))
-                _withdrawn.Add(sq.Id);
+            bool approached = standoff is { } hold && target is not null && !sq.Broken
+                && (target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament);
+            if ((approached || _recalling.Contains(sq.Id)) && !sq.Broken && !_withdrawn.Contains(sq.Id))
+            {
+                // Porteur prudent (n° 1650) : il rappelle ses parasites en vol et ne rompt qu'une fois tous rentrés.
+                var flying = carrierRange is not null && sq.Commander.Temperament == Temperament.Prudent
+                    ? ships.Where(s => view.OwnSwarms.Any(w => w.Carrier == s.Id && w.Count > 0)).ToList() : [];
+                if (flying.Count > 0)
+                {
+                    _recalling.Add(sq.Id);
+                    commands.AddRange(flying.Select(s => (ICommand)new RecallParasites(s.Id)));
+                }
+                else
+                {
+                    _recalling.Remove(sq.Id);
+                    _withdrawn.Add(sq.Id);
+                }
+            }
             // Poste avancé (n° 1546) : le contact est signalé au camp par le partage des pistes (n° 305), puis on fuit.
             if (order == DefenseOrder.Outpost && target is not null) _withdrawn.Add(sq.Id);
             // Tenir à tout prix (n° 1546) : une escadre rompue reste au combat tant qu'elle n'est pas en débandade.
@@ -154,7 +172,9 @@ public sealed class SideAi(SideId side) : IBattleAi
                 var shipGoal = lost is { } l ? SearchGoal(view, sq, l, i, ships.Count) : goal;
                 // Un vaisseau détaché (ordre accepté) gagne la sortie pendant que l'escadre continue.
                 commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats, reach));
-                if (!sq.Broken) commands.AddRange(ParasiteOrders(view, sq, ship, target));
+                // Pendant un rappel, et après la rupture d'une prudente, aucune nouvelle sortie (n° 1650).
+                bool grounded = _recalling.Contains(sq.Id) || _withdrawn.Contains(sq.Id) && sq.Commander.Temperament == Temperament.Prudent;
+                if (!sq.Broken && !grounded) commands.AddRange(ParasiteOrders(view, sq, ship, target));
             }
             MoveAsOnePawn(commands, first, ships);
         }
