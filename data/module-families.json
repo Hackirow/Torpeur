@@ -185,7 +185,7 @@
       "id": "cannon", "label": "Canon", "group": "weapons", "arc": 90, "sectors": ["Proue", "Flancs", "Poupe"],
       "sailors": 1, "specialists": 0, "decisions": "n° 880-896, 967, 980", "glossaryKey": "weapon.cannon",
       "dimensions": [
-        { "id": "calibre", "label": "Calibre", "min": 1, "max": 10, "default": 2, "note": "Dégâts et portée (n° 883, 890) ; valeur par défaut Retenu (CODE)" },
+        { "id": "calibre", "label": "Calibre", "min": 1, "max": 4, "default": 2, "note": "Dégâts et portée (n° 883, 890) ; maximum 4 au niveau 0 (n° 1503, 1524) ; valeur par défaut Retenu (CODE)" },
         { "id": "mounts", "label": "Affûts", "min": 1, "max": 4, "default": 2, "note": "Cadence (n° 889, 890) ; valeur par défaut Retenu (CODE)" }
       ],
       "minSize": "ceil(calibre * mounts / 4)",
