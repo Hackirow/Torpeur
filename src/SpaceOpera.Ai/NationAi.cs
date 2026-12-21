@@ -12,8 +12,41 @@ using SpaceOpera.Data;
 /// </summary>
 public sealed record OpponentProfile(string DoctrineId, int RiskAppetite, int LossWeight, Posture Posture, IReadOnlyList<string> PreferredPlans)
 {
+    /// <summary>Écart de la culture au goût du risque (n° 1547) : 0 tant que le lore ne l'a pas chiffré.</summary>
+    public int CultureOffset { get; init; }
+
     public static OpponentProfile From(Doctrine doctrine) =>
         new(doctrine.Id, doctrine.RiskAcceptedPercent, 100 - doctrine.RiskAcceptedPercent, doctrine.Posture, doctrine.PlanTypes);
+
+    /// <summary>Les trois couches du goût du risque pour une personne aux commandes (n° 1547).</summary>
+    public RiskLayers LayersFor(Temperament temperament) => new(RiskAppetite, CultureOffset,
+        temperament == Temperament.Bold ? RiskLayers.PersonMargin : -RiskLayers.PersonMargin);
+
+    /// <summary>
+    /// Profil de la personne aux commandes (n° 1547) : le goût du risque est le total des trois couches, la valeur des
+    /// pertes son complément à 100 (n° 1535), la posture se lit sur ce total.
+    /// </summary>
+    public OpponentProfile For(Temperament temperament)
+    {
+        var layers = LayersFor(temperament);
+        return this with { RiskAppetite = layers.Total, LossWeight = 100 - layers.Total, Posture = RiskLayers.PostureOf(layers.Total) };
+    }
+}
+
+/// <summary>
+/// Goût du risque en trois couches additives sur 100 (n° 1547) : la base de la nation (risque accepté de sa doctrine),
+/// l'écart de la culture et celui de la personne aux commandes (tempérament, ±10 comme au n° 729).
+/// </summary>
+public sealed record RiskLayers(int Nation, int Culture, int Person)
+{
+    public const int PersonMargin = 10;
+    /// <summary>Lecture de la posture sur le total (Retenu IA) : prudente sous 35, équilibrée sous 65, agressive au-delà.</summary>
+    public const int CautiousBelow = 35, AggressiveFrom = 65;
+
+    public int Total => Math.Clamp(Nation + Culture + Person, 0, 100);
+
+    public static Posture PostureOf(int risk) =>
+        risk < CautiousBelow ? Posture.Cautious : risk < AggressiveFrom ? Posture.Balanced : Posture.Aggressive;
 }
 
 /// <summary>Nature d'un plan type, lue sur ses briques : c'est elle que la note juge, pas son nom.</summary>
@@ -31,7 +64,11 @@ public sealed record Candidate(string PlanId, PlanNature Nature, Posture Posture
 
 /// <summary>Une évaluation de la couche nation : sa cause, l'avantage perçu et les candidats du meilleur au pire.</summary>
 public sealed record Evaluation(int Impulse, SquadronId Squadron, EvaluationCause Cause, int Advantage,
-    IReadOnlyList<Candidate> Ranked, bool Assigned, bool Refused = false);
+    IReadOnlyList<Candidate> Ranked, bool Assigned, bool Refused = false)
+{
+    /// <summary>Les trois couches du goût du risque qui ont pesé la note (n° 1547), pour que la chronique dise d'où vient la décision.</summary>
+    public RiskLayers? Risk { get; init; }
+}
 
 /// <summary>
 /// Couche nation (n° 727, 732) : en tranche 1, le camp d'une bataille. Elle génère des candidats (plan type de la
@@ -109,6 +146,8 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             if (planned && current!.Scores.Count == 0) continue;
 
             int advantage = Advantage(view, sq.Commander.Temperament, known);
+            var risk = profile.LayersFor(sq.Commander.Temperament);
+            var who = profile.For(sq.Commander.Temperament);
             // Refus de la rencontre (n° 746) : si attaquer est suicidaire sur ce que le camp perçoit, l'escadre gagne
             // la sortie au lieu de s'y briser. Une escadre qui défend tient (seuil du défenseur en attente, P64).
             // Le refus se décide avant le combat : une fois des pertes subies, la rupture et l'abandon du plan
@@ -118,15 +157,15 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             if (refuses && _refused.Add(sq.Id)) _formations.Withdraw(sq.Id);
             if (refuses)
             {
-                _evaluations.Add(new Evaluation(view.Impulse, sq.Id, cause.Value, advantage, [], Assigned: false, Refused: true));
+                _evaluations.Add(new Evaluation(view.Impulse, sq.Id, cause.Value, advantage, [], Assigned: false, Refused: true) { Risk = risk });
                 continue;
             }
-            var ranked = Rank(order, advantage, known.Count > 0, _ended.GetValueOrDefault(sq.Id));
+            var ranked = Rank(order, advantage, known.Count > 0, _ended.GetValueOrDefault(sq.Id), who);
             // Le plan retenu et ses deux rivaux (n° 735) : le meilleur candidat de chaque plan type.
             var podium = ranked.GroupBy(c => c.PlanId).Select(g => g.First()).Take(3).ToList();
             bool assign = podium.Count > 0 && (!planned || podium[0].PlanId != current!.Plan.Id
                 && podium[0].Score >= (ranked.FirstOrDefault(c => c.PlanId == current.Plan.Id)?.Score ?? 0) + ChangeMargin);
-            _evaluations.Add(new Evaluation(view.Impulse, sq.Id, cause.Value, advantage, ranked, assign));
+            _evaluations.Add(new Evaluation(view.Impulse, sq.Id, cause.Value, advantage, ranked, assign) { Risk = risk });
             if (!assign) continue;
             var best = podium[0];
             var plan = plans[best.PlanId];
@@ -182,20 +221,22 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     };
 
     /// <summary>Candidats notés, du meilleur au pire ; à note égale, l'ordre de la doctrine puis de la posture.</summary>
-    public IReadOnlyList<Candidate> Rank(Mission order, int advantage, bool contact, IReadOnlySet<string>? excluded = null)
+    public IReadOnlyList<Candidate> Rank(Mission order, int advantage, bool contact, IReadOnlySet<string>? excluded = null,
+        OpponentProfile? who = null)
     {
+        var mine = who ?? profile;
         var candidates = new List<(Candidate Candidate, int Rank)>();
-        for (int i = 0; i < profile.PreferredPlans.Count; i++)
+        for (int i = 0; i < mine.PreferredPlans.Count; i++)
         {
-            string id = profile.PreferredPlans[i];
+            string id = mine.PreferredPlans[i];
             if (excluded?.Contains(id) == true || !plans.TryGetValue(id, out var plan)) continue;
             var nature = NatureOf(plan);
             int preference = Math.Max(0, 100 - 40 * i);
             int fit = MissionFit(order, nature);
             if (fit == 0) continue;
             foreach (var posture in new[] { Posture.Cautious, Posture.Balanced, Posture.Aggressive })
-                candidates.Add((new Candidate(id, nature, posture, fit, Odds(nature, advantage, contact),
-                    PostureFit(posture, advantage), preference), i));
+                candidates.Add((new Candidate(id, nature, posture, fit, Odds(nature, advantage, contact, mine),
+                    PostureFit(posture, advantage, mine), preference), i));
         }
         return [.. candidates.OrderByDescending(c => c.Candidate.Score).ThenBy(c => c.Rank).ThenBy(c => c.Candidate.Posture)
             .Select(c => c.Candidate)];
@@ -239,10 +280,11 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     /// éclairage, écran) : on préfère alors attaquer à partir d'un avantage d'environ 54 pour une doctrine offensive,
     /// 65 pour la standard, 81 pour la prudente.
     /// </summary>
-    public int Odds(PlanNature nature, int advantage, bool contact)
+    public int Odds(PlanNature nature, int advantage, bool contact, OpponentProfile? who = null)
     {
-        int attack = advantage - (100 - advantage) * profile.LossWeight / 100;
-        int hold = 50 + (profile.LossWeight - 50) / 2;
+        var mine = who ?? profile;
+        int attack = advantage - (100 - advantage) * mine.LossWeight / 100;
+        int hold = 50 + (mine.LossWeight - 50) / 2;
         int odds = nature switch
         {
             PlanNature.Assault => contact ? attack : attack - BlindAssaultPenalty,
@@ -259,10 +301,11 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     /// perçu (trois contre un), un cran plus prudente jusqu'à 35 (un contre deux). La posture visée vaut 100,
     /// sa voisine 50, l'opposée 0.
     /// </summary>
-    public int PostureFit(Posture posture, int advantage)
+    public int PostureFit(Posture posture, int advantage, OpponentProfile? who = null)
     {
+        var mine = who ?? profile;
         int shift = advantage >= StrongAdvantage ? 1 : advantage <= WeakAdvantage ? -1 : 0;
-        int aimed = Math.Clamp((int)profile.Posture + shift, (int)Posture.Cautious, (int)Posture.Aggressive);
+        int aimed = Math.Clamp((int)mine.Posture + shift, (int)Posture.Cautious, (int)Posture.Aggressive);
         return Math.Max(0, 100 - 50 * Math.Abs((int)posture - aimed));
     }
 }

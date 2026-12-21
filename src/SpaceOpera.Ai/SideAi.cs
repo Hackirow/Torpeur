@@ -82,16 +82,41 @@ public sealed class SideAi(SideId side) : IBattleAi
 
             // Couche mission : manœuvre et piste.
             var target = PickTarget(sq, threats, centroid);
+            // Consigne de défense (n° 1546), portée par l'étape en cours du plan d'une escadre qui défend.
+            var order = sq.Mission == Mission.Defend && view.Plans.TryGetValue(sq.Id, out var orders) ? orders.Current?.Order : null;
             // Porteur (n° 1461) : sa distance d'engagement est le rayon d'action de ses parasites. Il l'ouvre et la
             // tient, puis rompt devant une approche qu'il ne peut pas tenir ; la rupture ne se reprend pas.
             double? carrierRange = sq.Mission == Mission.Pursue ? null : CarrierRange(ships);
-            if (carrierRange is { } hold && target is not null && !sq.Broken
+            // Porteur attaquant aux soutes de frappe vides (n° 1536) : il se retire au lieu de tenir sa distance jusqu'à
+            // la limite de temps. Seul dans son escadre (ou avec des vaisseaux sans arme), toute l'escadre se retire ;
+            // avec des vaisseaux armés, il est détaché vers la sortie et l'escadre continue (comme au n° 765).
+            // La téméraire dont les porteurs à sec ont encore des armes directes se rapproche pour les employer (n° 1544) :
+            // l'escadre perd sa distance de porteur et referme.
+            var spent = carrierRange is not null && sq.Mission != Mission.Defend && !sq.Broken
+                ? ships.Where(s => !s.Detached && IsStrikeSpent(s, view.OwnSwarms)).ToList() : [];
+            bool closesIn = spent.Count > 0 && sq.Commander.Temperament == Temperament.Bold && spent.All(HasDirectFire);
+            if (closesIn) carrierRange = null;
+            else if (spent.Count > 0)
+            {
+                bool othersFight = ships.Any(s => !s.Detached && !spent.Contains(s) && s.Components.Any(m => m.Functional && m.Weapon is not null));
+                if (!othersFight) _withdrawn.Add(sq.Id);
+                else if (view.ExitPoints.Count > 0)
+                    commands.AddRange(spent.Select(s => (ICommand)new DetachShip(sq.Id, s.Id)));
+            }
+            // Harceler (n° 1546) : la règle du porteur étendue, à la portée des plus longues armes de l'escadre.
+            double? standoff = carrierRange ?? (order == DefenseOrder.Harass ? ships.Max(OuterRange) * PreferredRangeShare : null);
+            if (standoff is { } hold && target is not null && !sq.Broken
                 && (target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament))
                 _withdrawn.Add(sq.Id);
-            Maneuver maneuver = sq.Broken || _withdrawn.Contains(sq.Id) ? Maneuver.Disengage
+            // Poste avancé (n° 1546) : le contact est signalé au camp par le partage des pistes (n° 305), puis on fuit.
+            if (order == DefenseOrder.Outpost && target is not null) _withdrawn.Add(sq.Id);
+            // Tenir à tout prix (n° 1546) : une escadre rompue reste au combat tant qu'elle n'est pas en débandade.
+            bool standsBroken = sq.Broken && order == DefenseOrder.HoldAtAllCosts && sq.Cohesion >= CohesionThresholds.Rout;
+            bool flees = (sq.Broken && !standsBroken) || _withdrawn.Contains(sq.Id);
+            Maneuver maneuver = flees ? Maneuver.Disengage
                 : target is null ? sq.Maneuver
-                : sq.Mission == Mission.Pursue ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
-                : carrierRange is not null ? Maneuver.HoldRange
+                : sq.Mission == Mission.Pursue || closesIn ? Maneuver.Close // poursuite : on referme, quelle que soit la posture (n° 642)
+                : standoff is not null || standsBroken ? Maneuver.HoldRange
                 : sq.Maneuver is Maneuver.Pass or Maneuver.Parallel ? sq.Maneuver // manœuvre de formation tenue (n° 777)
                 : ManeuverFor(sq.Posture, ships, target, centroid);
             if (maneuver != sq.Maneuver || target?.TrackId != sq.TargetTrack)
@@ -104,7 +129,7 @@ public sealed class SideAi(SideId side) : IBattleAi
             // Les vaisseaux exécutent l'ordre accepté par l'escadre, pas celui qui vient d'être donné : un ordre
             // passe après le jet de commandement (n° 645, 646), et un échec le retarde d'un impulse.
             // Une formation rompue qui ne peut plus manœuvrer (jauge sous 25) ne rompt pas le contact : elle tient (n° 767).
-            bool cornered = sq.Broken && ReadinessRules.Of(ships, view.OwnSwarms).Maneuver < ReadinessRules.Weak;
+            bool cornered = sq.Broken && (standsBroken || ReadinessRules.Of(ships, view.OwnSwarms).Maneuver < ReadinessRules.Weak);
             var acceptedManeuver = cornered ? Maneuver.HoldRange : sq.Broken ? Maneuver.Disengage : sq.Maneuver;
             var acceptedTarget = sq.TargetTrack is { } t ? threats.FirstOrDefault(c => c.TrackId == t) : null;
             maneuver = acceptedManeuver;
@@ -116,13 +141,13 @@ public sealed class SideAi(SideId side) : IBattleAi
             // Couches escadre et vaisseau. Distance de combat de l'escadre : celle qu'elle a choisie, sinon la plus
             // courte des distances de prédilection de ses vaisseaux, pour que tous portent leurs armes (n° 777, 778).
             var reach = new SquadronReach(
-                carrierRange ?? (sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange)),
-                ships.Max(OuterRange), carrierRange);
+                standoff ?? (sq.EngagementRange > 0 ? sq.EngagementRange : ships.Min(EngagementRange)),
+                ships.Max(OuterRange), standoff);
             int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
                 var ship = ships[i];
-                if (!sq.Broken && !ship.Detached && view.ExitPoints.Count > 0 && Withdraws(sq, ship, ships, view.OwnSwarms))
+                if (!sq.Broken && !ship.Detached && view.ExitPoints.Count > 0 && Withdraws(sq, ship, ships, view.OwnSwarms, order))
                     commands.Add(new DetachShip(sq.Id, ship.Id));
                 var shipGoal = lost is { } l ? SearchGoal(view, sq, l, i, ships.Count) : goal;
                 // Un vaisseau détaché (ordre accepté) gagne la sortie pendant que l'escadre continue.
@@ -180,10 +205,15 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// téméraire le garde, sauf une pièce à préserver (Retenu IA) : un vaisseau qui vaut plus que la moyenne de
     /// l'escadre, ou exposé (jauge défensive sous 25). Un vaisseau sans arme par construction n'est pas jugé ainsi.
     /// </summary>
-    private static bool Withdraws(SquadronState sq, ShipState ship, List<ShipState> ships, IReadOnlyList<SwarmState> swarms)
+    private static bool Withdraws(SquadronState sq, ShipState ship, List<ShipState> ships, IReadOnlyList<SwarmState> swarms,
+        DefenseOrder? order = null)
     {
         if (ship.Design.IsStation || (!ship.Components.Any(m => m.Weapon is not null) && ship.Hangar.Count == 0)) return false;
+        // Un porteur n'est jamais détaché tant qu'un groupe de ses parasites est en vol : il doit le récupérer (n° 1545).
+        if (swarms.Any(w => w.Carrier == ship.Id && w.Count > 0)) return false;
         var state = ReadinessRules.Of(ship, swarms);
+        // Tenir à tout prix (n° 1546) : seul un vaisseau épuisé (jauge offensive sous 5) quitte la ligne.
+        if (order == DefenseOrder.HoldAtAllCosts) return state.Offense < ReadinessRules.Spent;
         if (state.Offense >= ReadinessRules.Steady) return false;
         if (state.Offense < ReadinessRules.Weak || sq.Commander.Temperament == Temperament.Prudent) return true;
         return ship.Points > ships.Average(s => s.Points) || state.Defense < ReadinessRules.Weak;
@@ -497,6 +527,38 @@ public sealed class SideAi(SideId side) : IBattleAi
             shortest = shortest is { } known ? Math.Min(known, radius) : radius;
         }
         return shortest * CarrierStandoffShare;
+    }
+
+    /// <summary>
+    /// Porteur dont le groupe de frappe ne peut plus sortir (n° 1536) : aucune unité de frappe (bombardiers, à défaut
+    /// chasseurs) au hangar ou au réarmement qui trouve en soute le carburant et l'armement d'une sortie, et aucun
+    /// groupe encore en vol (on attend son retour, n° 1545). Faux pour un vaisseau qui n'est pas un porteur à groupe de frappe.
+    /// </summary>
+    public static bool IsStrikeSpent(ShipState ship, IReadOnlyList<SwarmState> ownSwarms)
+    {
+        if (ship.Design.Hull != HullCategory.Carrier) return false;
+        var strike = ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Bomber).ToList();
+        if (strike.Count == 0) strike = [.. ship.Hangar.Where(h => h.Def.Role == ParasiteRole.Fighter)];
+        if (strike.Count == 0) return false;
+        // Un groupe encore en vol, de frappe ou non, est attendu : le porteur doit le récupérer (n° 1545).
+        if (ownSwarms.Any(w => w.Carrier == ship.Id && w.Count > 0)) return false;
+        int Stock(StockKind kind) => ship.Components.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(e => e.Kind == kind)).Sum(m => m.Stock);
+        return !strike.Any(h =>
+        {
+            if (h.Ready + h.Rearming.Count == 0) return false;
+            var armament = h.Weapons.Any(w => w.Family is WeaponFamily.Launcher or WeaponFamily.Torpedo) ? StockKind.Ordnance : StockKind.Ammo;
+            return Stock(StockKind.Fuel) >= h.Def.FuelPerSortie * h.Def.BaySlots && Stock(armament) >= h.Def.AmmoPerSortie * h.Def.BaySlots;
+        });
+    }
+
+    /// <summary>
+    /// Arme directe encore utilisable (n° 1544) : un canon ou un rayon en état, dont la soute de munitions n'est pas
+    /// vide quand il en consomme.
+    /// </summary>
+    public static bool HasDirectFire(ShipState ship)
+    {
+        int ammo = ship.Components.Where(m => m.Functional && m.Def.EffectsOf<Storage>().Any(e => e.Kind == StockKind.Ammo)).Sum(m => m.Stock);
+        return ship.Components.Any(m => m.Functional && m.Weapon is { IsDirect: true } w && (w.AmmoPerShot == 0 || ammo >= w.AmmoPerShot));
     }
 
     public static double CarrierBreakShare(Temperament temperament) =>

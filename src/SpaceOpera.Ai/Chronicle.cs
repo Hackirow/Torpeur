@@ -37,6 +37,9 @@ public static class Chronicle
     private static string Evaluation(Evaluation e)
     {
         string head = $"{Cause(e.Cause)}, avantage perçu {e.Advantage} sur 100.";
+        // Goût du risque en trois couches (n° 1547) : d'où vient la posture.
+        if (e.Risk is { } r)
+            head += $" Goût du risque {r.Total} : nation {r.Nation}, culture {Signed(r.Culture)}, personne aux commandes {Signed(r.Person)}.";
         if (e.Refused) return $"{head} Attaquer serait suicidaire : l'escadre refuse la rencontre et gagne la sortie.";
         var podium = e.Ranked.GroupBy(c => c.PlanId).Select(g => g.First()).Take(3).ToList();
         if (podium.Count == 0) return $"{head} Aucun plan de la doctrine ne sert la mission : l'escadre la poursuit sans plan.";
@@ -45,6 +48,8 @@ public static class Chronicle
             ? $"{head} Plan retenu : {Scored(podium[0])}, en posture {Posture(podium[0].Posture)}, {rivals}."
             : $"{head} Le plan en cours est gardé ; meilleur candidat : {Scored(podium[0])}.";
     }
+
+    private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Note à la française (virgule décimale), sans dépendre des cultures installées sur la machine.</summary>
     private static string Scored(Candidate c) =>
@@ -61,7 +66,7 @@ public static class Chronicle
                 + (V(2) < 0 ? ", c'était la dernière." : $", passe à l'étape {V(2) + 1}."),
             "StepAbandoned" => $"camp {e.Target}, escadre {e.Source} : abandonne l'étape {V(0) + 1} (pertes {V(1)} %, Cohésion {V(2)})"
                 + (V(3) < 0 ? ", sans repli prévu." : $", se replie sur l'étape {V(3) + 1}."),
-            "PlanAbandoned" => $"camp {e.Target}, escadre {e.Source} : plan abandonné, le commandant décide seul de la suite.",
+            "PlanAbandoned" => $"camp {e.Target}, escadre {e.Source} : plan abandonné, la suite revient au commandement.",
             "PlanCompleted" => $"camp {e.Target}, escadre {e.Source} : plan accompli.",
             "EmissionSet" => $"camp {e.Target}, escadre {e.Source} : passe en émission {Emission((Emission)V(1))}.",
             "ShipDetached" => $"escadre {e.Target} : le vaisseau {e.Source} n'apporte plus rien au combat, il est détaché vers la sortie.",
