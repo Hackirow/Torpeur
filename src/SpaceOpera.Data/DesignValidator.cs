@@ -47,6 +47,7 @@ public static class DesignValidator
         }
 
         foreach (var issue in ValidateStation(design, catalog)) yield return issue;
+        foreach (var issue in ValidateFavored(design, catalog)) yield return issue;
 
         var stats = DesignStats.Compute(design, catalog);
         if (stats.Crew > stats.CommandCapacity)
@@ -59,6 +60,48 @@ public static class DesignValidator
     /// Station (n° 671, 756, 1367) : une classe Bastion, Fort ou Citadelle, un moteur de station au cœur, pas de propulsion ni de distorpeur,
     /// trois flancs A, B, C et un cœur. Inversement, seule une station a une classe de station.
     /// </summary>
+    /// <summary>Part minimale de l'arme de prédilection dans le volume des armes (n° 1617).</summary>
+    public const double FavoredMinShare = 0.5;
+
+    /// <summary>Part minimale de chacune des deux autres familles (n° 1617).</summary>
+    public const double OtherMinShare = 0.25;
+
+    /// <summary>Volume d'armes par famille ; les torpilles comptent avec les lanceurs (Retenu CODE).</summary>
+    public static IReadOnlyDictionary<WeaponFamily, int> WeaponVolumes(ShipDesign design, Catalog catalog)
+    {
+        var volumes = new Dictionary<WeaponFamily, int> { [WeaponFamily.Cannon] = 0, [WeaponFamily.Ray] = 0, [WeaponFamily.Launcher] = 0 };
+        foreach (var layout in design.Sectors.Values)
+            foreach (var p in layout.Components)
+            {
+                if (!catalog.Components.TryGetValue(p.ComponentId, out var m)) continue;
+                var mount = m.EffectsOf<WeaponMount>().FirstOrDefault();
+                if (mount is null || !catalog.Weapons.TryGetValue(mount.WeaponId, out var weapon)) continue;
+                var family = weapon.Family == WeaponFamily.Torpedo ? WeaponFamily.Launcher : weapon.Family;
+                volumes[family] += m.Volume * p.Count;
+            }
+        return volumes;
+    }
+
+    /// <summary>
+    /// Arme de prédilection (n° 1617, précise 778) : une classe qui la déclare lui donne au moins la moitié du volume de
+    /// ses armes, et au moins un quart à chacune des deux autres familles (50/25/25). Une doctrine de nation change la
+    /// famille de prédilection du plan (croiseurs canonniers…), pas la règle. Les plans sans prédilection déclarée
+    /// (patrouilleurs, porteurs, stations) ne sont pas contrôlés.
+    /// </summary>
+    public static IEnumerable<string> ValidateFavored(ShipDesign design, Catalog catalog)
+    {
+        if (design.Favored is not { } favored) yield break;
+        var volumes = WeaponVolumes(design, catalog);
+        int total = volumes.Values.Sum();
+        if (total == 0) { yield return $"{design.Id} : arme de prédilection {favored} sans aucune arme"; yield break; }
+        foreach (var (family, volume) in volumes.OrderBy(kv => kv.Key))
+        {
+            double min = family == favored ? FavoredMinShare : OtherMinShare;
+            if (volume < min * total)
+                yield return $"{design.Id} : {family} occupe {volume} sur {total} du volume des armes, moins que {min:P0} (n° 1617)";
+        }
+    }
+
     public static IEnumerable<string> ValidateStation(ShipDesign design, Catalog catalog)
     {
         if (!design.IsStation)

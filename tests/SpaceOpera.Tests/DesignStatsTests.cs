@@ -9,11 +9,11 @@ public class DesignStatsTests
     //          modèle            masse  accél  prod  dem  1 flanc  équip  capacité  points
     [InlineData("patrol.ref1", 420.0, 0.48, 480, 270, 220, 31, 40, 86)]
     [InlineData("patrol.ref2", 420.0, 0.48, 480, 280, 220, 28, 30, 87)]
-    [InlineData("escort.ref1", 562.0, 0.53, 480, 320, 260, 36, 70, 115)]
-    [InlineData("cruiser.ref1", 1190.0, 0.5, 720, 610, 480, 69, 80, 225)]
+    [InlineData("escort.ref1", 592.0, 0.51, 480, 360, 300, 39, 70, 122)]
+    [InlineData("cruiser.ref1", 1260.0, 0.48, 720, 620, 510, 76, 80, 237)]
     [InlineData("carrier.ref1", 1144.0, 0.7, 720, 640, 600, 86, 110, 246 + 24 * DesignStats.EmbarkedPointsPerPlace)]
     [InlineData("carrier.ref2", 1176.0, 0.68, 720, 570, 550, 77, 80, 234 + 20 * DesignStats.EmbarkedPointsPerPlace)]
-    [InlineData("battleship.ref1", 2522.0, 0.48, 1200, 1130, 890, 139, 160, 451)]
+    [InlineData("battleship.ref1", 2522.0, 0.48, 1200, 1130, 900, 139, 160, 449)]
     public void Reference_hulls_match_catalogue(string id, double mass, double accel, int prod, int demand,
         int oneFlank, int crew, int capacity, double points)
     {
