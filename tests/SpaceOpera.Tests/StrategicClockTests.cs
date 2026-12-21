@@ -67,7 +67,8 @@ public class StrategicClockTests
         var probe = new Probe("economy", famine, 0);
         var report = new StrategicClock([probe]).Advance(TurnStep.Shift);
         Assert.Equal(famine, Assert.Single(report.Interrupts).Kind);
-        Assert.Equal(8, InterruptKind.Decided.Count);
+        Assert.Equal(13, InterruptKind.Decided.Count);
+        Assert.Equal(13, InterruptKind.Decided.Select(k => k.Id).Distinct().Count());
     }
 
     [Fact]
