@@ -12,7 +12,7 @@ using SpaceOpera.Core.Journal;
 
 /// <summary>
 /// Carte tactique, vue des capteurs sur fond faux-noir (n° 389). Icônes de coques (n° 332, 334) : carré et triangle
-/// fusionnés dans un rectangle 2×1, pointe vers le cap, lettre du type au centre, couleur de l'empire (n° 390).
+/// fusionnés dans un rectangle 2×1, pointe vers le cap, lettre du type au centre, couleur de la nation (n° 390).
 /// Vue d'un camp : ses vaisseaux vrais, et l'ennemi tel que le voit sa table de contacts, plein si détecté cet impulse,
 /// creux si fantôme (n° 405). Vue « vérité » : tout l'état vrai, pour le débogage et le rejeu.
 /// </summary>
@@ -67,7 +67,7 @@ public sealed class TacticalMap : Control
         {
             if (Viewpoint is { } side && ship.Side != side) continue;
             if (ship.Status is ShipStatus.Destroyed or ShipStatus.Escaped) continue;
-            // Épave : couleur de l'empire éteinte, pour ne pas la confondre avec un fantôme (creux, n° 405).
+            // Épave : couleur de la nation éteinte, pour ne pas la confondre avec un fantôme (creux, n° 405).
             var color = Palette.OfSide(ship.Side);
             if (ship.Status == ShipStatus.Wreck) color = Color.FromArgb(110, color.R, color.G, color.B);
             if (ship.Design.IsStation)

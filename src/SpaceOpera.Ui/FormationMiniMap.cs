@@ -77,7 +77,7 @@ public sealed class FormationMiniMap : Control
             FlowDirection.LeftToRight, Face, 10, Palette.Brush(Palette.Ink));
         context.DrawText(title, new Point(0, 0));
 
-        // Cases : teinte de l'empire, plus forte au front qu'aux flancs, presque nulle au dos (planche 26).
+        // Cases : teinte de la nation, plus forte au front qu'aux flancs, presque nulle au dos (planche 26).
         foreach (int? rel in new int?[] { null, 0, 1, 2, 3, 4, 5 })
         {
             var c = CellCenter(rel);

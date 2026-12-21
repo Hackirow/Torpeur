@@ -2,7 +2,7 @@ namespace SpaceOpera.Core.Definitions;
 
 /// <summary>
 /// Les neuf rangs militaires, communs à la marine et à l'armée (n° 680, 693). Le premier est celui des figurants
-/// (n° 458). Le nom affiché dépend de la branche et des termes de l'empire (<see cref="MilitaryTerms"/>).
+/// (n° 458). Le nom affiché dépend de la branche et des termes de la nation (<see cref="MilitaryTerms"/>).
 /// </summary>
 public enum MilitaryRank
 {
@@ -29,7 +29,7 @@ public enum ArmyEchelon { Compagnie, Bataillon, Regiment, Brigade, Division, Cor
 public enum FormationKind { Group, Force }
 
 /// <summary>
-/// Termes militaires affichés (branches Marine et Armée, n° 705). <see cref="Common"/> est le glossaire de la culture commune ; chaque empire ou nation
+/// Termes militaires affichés (branches Marine et Armée, n° 705). <see cref="Common"/> est le glossaire de la culture commune ; chaque nation
 /// peut le personnaliser (JB, 8/12) en remplaçant une liste par <c>with</c>. Chaque liste suit l'ordre de son enum.
 /// </summary>
 public sealed record MilitaryTerms(
@@ -63,7 +63,7 @@ public sealed record MilitaryTerms(
 
     public string Echelon(ArmyEchelon echelon) => ArmyEchelons[(int)echelon];
 
-    /// <summary>Termes incomplets d'un empire : une liste qui n'a pas le nombre attendu de noms.</summary>
+    /// <summary>Termes incomplets d'une nation : une liste qui n'a pas le nombre attendu de noms.</summary>
     public IEnumerable<string> Validate()
     {
         if (NavalRanks.Count != 9) yield return "9 grades de marine attendus";

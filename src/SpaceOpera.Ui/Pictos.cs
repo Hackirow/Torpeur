@@ -8,14 +8,14 @@ using Avalonia.Media;
 
 /// <summary>
 /// Pictogrammes de la planche ART v101 (data/ui-pictos.json) : 38 icônes de modules (viewBox −14..14, carré plein à la
-/// couleur de l'empire, coin coupé si volatil, tracé faux-blanc) et 16 pictos de ressources (viewBox −10..10).
+/// couleur de la nation, coin coupé si volatil, tracé faux-blanc) et 16 pictos de ressources (viewBox −10..10).
 /// Petit lecteur SVG limité à ce que la planche exporte : path, rect, circle, ellipse, g avec transform
 /// (translate, rotate, scale), fill, stroke, stroke-width, stroke-dasharray, opacity. Les textes sont ignorés.
 /// </summary>
 public static class Pictos
 {
-    /// <summary>Couleur d'empire de l'export ART (Hollmark), remplacée au dessin.</summary>
-    private const string ExportEmpire = "#157A73";
+    /// <summary>Couleur de nation de l'export ART (Hollmark), remplacée au dessin.</summary>
+    private const string ExportNation = "#157A73";
     private static Dictionary<string, XElement> _modules = new(StringComparer.Ordinal);
     private static Dictionary<string, (Color Color, XElement Svg)> _resources = new(StringComparer.Ordinal);
 
@@ -55,13 +55,13 @@ public static class Pictos
     }
 
     /// <summary>Icône de module de côté <paramref name="size"/> centrée en <paramref name="center"/>.</summary>
-    public static bool DrawModule(DrawingContext c, string key, Point center, double size, Color empire, double opacity = 1)
+    public static bool DrawModule(DrawingContext c, string key, Point center, double size, Color nation, double opacity = 1)
     {
         if (!_modules.TryGetValue(key, out var svg) && !(Aliases.TryGetValue(key, out var alias) && _modules.TryGetValue(alias, out svg)))
             return false;
         using (c.PushOpacity(opacity))
         using (c.PushTransform(Matrix.CreateScale(size / 28, size / 28) * Matrix.CreateTranslation(center.X, center.Y)))
-            Draw(c, svg, col => col.Equals(ExportEmpire, StringComparison.OrdinalIgnoreCase) ? empire : Color.Parse(col));
+            Draw(c, svg, col => col.Equals(ExportNation, StringComparison.OrdinalIgnoreCase) ? nation : Color.Parse(col));
         return true;
     }
 

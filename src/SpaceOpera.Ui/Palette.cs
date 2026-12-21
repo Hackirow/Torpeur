@@ -6,7 +6,7 @@ using SpaceOpera.Core.Definitions;
 
 /// <summary>
 /// Couleurs de la direction artistique (n° 389, 390, 393) : vue des capteurs sur faux-noir, textes en faux-blanc,
-/// camps par la couleur de l'empire, alerte en rose vif, sélection en chartreuse.
+/// camps par la couleur de la nation, alerte en rose vif, sélection en chartreuse.
 /// </summary>
 public static class Palette
 {
@@ -15,8 +15,8 @@ public static class Palette
     public static readonly Color Chartreuse = Color.Parse("#A8D600");
     public static readonly Color Rose = Color.Parse("#FF3D7F");
 
-    /// <summary>Empires (n° 319) : Sévérane, Hollmark, Rudna, Sipéhr ; barbares au-delà.</summary>
-    public static readonly Color[] Empires =
+    /// <summary>Nations (n° 319, 1645) : Sévérane, Hollmark, Rudna, Sipéhr ; barbares au-delà.</summary>
+    public static readonly Color[] Nations =
     [
         Color.Parse("#7A1F3D"), Color.Parse("#157A73"), Color.Parse("#C2551C"), Color.Parse("#3A3A8F"),
     ];
@@ -29,12 +29,12 @@ public static class Palette
         Color.Parse("#0072B2"), Color.Parse("#D55E00"), Color.Parse("#CC79A7"),
     ];
 
-    /// <summary>Emplacement du pool des régimes (n° 1354) : six emplacements ; le camp en tient lieu dans les scénarios.</summary>
+    /// <summary>Emplacement du pool des nations (n° 1354, 1645) : six emplacements ; le camp en tient lieu dans les scénarios.</summary>
     public static int SlotOf(SideId side) => ((side.Value % Contrasted.Length) + Contrasted.Length) % Contrasted.Length;
 
     public static Color OfSide(SideId side) => DisplayOptions.Contrast
         ? Contrasted[SlotOf(side)]
-        : side.Value >= 0 && side.Value < Empires.Length ? Empires[side.Value] : Barbarians;
+        : side.Value >= 0 && side.Value < Nations.Length ? Nations[side.Value] : Barbarians;
 
     /// <summary>Fond de l'écran : faux-noir (capteurs, par défaut) ou faux-blanc (option clair).</summary>
     public static Color Background => DisplayOptions.Light ? FauxBlanc : FauxNoir;

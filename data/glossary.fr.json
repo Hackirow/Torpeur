@@ -213,17 +213,17 @@
     {
       "id": "rule.common",
       "term": "Règlement commun",
-      "definition": "Échelle de grades et de signes héritée de l'Âge des réseaux, partagée par tous les empires."
+      "definition": "Échelle de grades et de signes héritée de l'Âge des réseaux, partagée par toutes les nations."
     },
     {
       "id": "society.empire",
       "term": "Empire",
-      "definition": "État d'un joueur, humain ou IA."
+      "definition": "Nom de style qu'une nation peut porter ; le terme officiel est nation."
     },
     {
       "id": "society.region",
       "term": "Région",
-      "definition": "Échelon politique entre le système et l'empire."
+      "definition": "Échelon politique entre le système et la nation."
     },
     {
       "id": "society.district",
@@ -373,7 +373,7 @@
     {
       "id": "time.turn",
       "term": "Tour",
-      "definition": "Unité de jeu : le moment où le joueur joue. Il dure un shift par défaut, réglable."
+      "definition": "Unité de jeu : le moment où la joueuse joue. Il dure un shift par défaut, réglable."
     },
     {
       "id": "time.step",
@@ -498,7 +498,7 @@
     {
       "id": "map.constellation",
       "term": "Constellation",
-      "definition": "Groupe de systèmes voisins, domaine entre le système et la galaxie. Elle héberge au plus une région par empire."
+      "definition": "Groupe de systèmes voisins, domaine entre le système et la galaxie. Elle héberge au plus une région par nation."
     },
     {
       "id": "map.hex",
@@ -604,6 +604,106 @@
       "id": "building.embassy",
       "term": "Ambassade",
       "definition": "Édifice des relations avec une autre puissance, aux postes Civique. Argot : la légation."
+    },
+    {
+      "id": "lore.charge",
+      "term": "Charge",
+      "definition": "La fonction de dirigeante que la joueuse incarne ; des titulaires mortelles s'y succèdent selon les lois de la nation."
+    },
+    {
+      "id": "lore.registry",
+      "term": "Registre",
+      "definition": "Archive d'État héritée de l'Âge des réseaux : elle garde directives et plans d'une titulaire de la Charge à l'autre."
+    },
+    {
+      "id": "values.strategic",
+      "term": "Stratégique",
+      "definition": "Axe des valeurs qui va de la Gloire (martiale) à la Concorde (pacifique). Argot : faucon et colombe."
+    },
+    {
+      "id": "trait.franchise",
+      "term": "Franchise",
+      "definition": "Trait de culture attaché à la liberté, au sens ancien des libertés d'une ville. Miroir : Hiérarchie."
+    },
+    {
+      "id": "trait.hierarchy",
+      "term": "Hiérarchie",
+      "definition": "Trait de culture attaché à l'autorité et au rang. Miroir : Franchise."
+    },
+    {
+      "id": "trait.fortune",
+      "term": "Fortune",
+      "definition": "Trait de culture attaché au capital et à la richesse privée. Miroir : Mutualité."
+    },
+    {
+      "id": "trait.mutuality",
+      "term": "Mutualité",
+      "definition": "Trait de culture attaché au travail : ateliers et caisses mis en commun. Miroir : Fortune."
+    },
+    {
+      "id": "trait.hospitality",
+      "term": "Hospitalité",
+      "definition": "Trait de culture ouvert aux autres peuples et aux échanges. Miroir : Rempart."
+    },
+    {
+      "id": "trait.rampart",
+      "term": "Rempart",
+      "definition": "Trait de culture fermé, méfiant envers l'étranger. Miroir : Hospitalité."
+    },
+    {
+      "id": "trait.ambition",
+      "term": "Ambition",
+      "definition": "Trait de culture qui place l'individu et sa réussite au premier rang. Miroir : Entraide."
+    },
+    {
+      "id": "trait.mutual_aid",
+      "term": "Entraide",
+      "definition": "Trait de culture qui place la communauté au premier rang. Miroir : Ambition."
+    },
+    {
+      "id": "trait.custom",
+      "term": "Coutume",
+      "definition": "Trait de culture attaché à la tradition. Miroir : Progrès."
+    },
+    {
+      "id": "trait.progress",
+      "term": "Progrès",
+      "definition": "Trait de culture attaché à l'innovation. Miroir : Coutume."
+    },
+    {
+      "id": "trait.glory",
+      "term": "Gloire",
+      "definition": "Trait de culture martial : la guerre honore. Argot : faucon. Miroir : Concorde."
+    },
+    {
+      "id": "trait.concord",
+      "term": "Concorde",
+      "definition": "Trait de culture pacifique : la paix honore. Argot : colombe. Miroir : Gloire."
+    },
+    {
+      "id": "lore.usages",
+      "term": "Usages",
+      "definition": "Droit de la guerre hérité du Règlement commun : accepter une reddition, garder les captives en vie, les échanger. Chaque nation s'en écarte."
+    },
+    {
+      "id": "lore.surrender_signal",
+      "term": "Signal de reddition",
+      "definition": "Signal reconnu par tous les calculateurs hérités : le vaisseau coupe ses conduites de tir et ouvre son canal. Argot : hisser le blanc."
+    },
+    {
+      "id": "politics.nation",
+      "term": "Nation",
+      "definition": "État d'une joueuse ou d'une IA, au sens politique, jamais celui d'un peuple. « Empire » n'est qu'un nom de style."
+    },
+    {
+      "id": "politics.faction",
+      "term": "Faction",
+      "definition": "Groupe organisé dans une nation : grande famille, parti, corporation, ordre."
+    },
+    {
+      "id": "politics.culture",
+      "term": "Culture",
+      "definition": "Ce qui fait un peuple : traits, croyances, idéologies. Tout marqueur est culture ; il n'y a ni race ni religion."
     }
   ]
 }
