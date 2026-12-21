@@ -704,6 +704,11 @@
       "id": "politics.culture",
       "term": "Culture",
       "definition": "Ce qui fait un peuple : traits, croyances, idéologies. Tout marqueur est culture ; il n'y a ni race ni religion."
+    },
+    {
+      "id": "game.synthetics",
+      "term": "Synthétiques",
+      "definition": "Les nations jouées par l'ordinateur. Nom de jeu : dans l'univers, chacune a sa dirigeante humaine."
     }
   ]
 }

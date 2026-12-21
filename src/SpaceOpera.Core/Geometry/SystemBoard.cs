@@ -12,6 +12,19 @@ public sealed class SystemBoard
     /// <summary>Deux fois A, pour rester en entiers : A = 7,5 largeurs de case (n° 1390, valeur à équilibrer).</summary>
     public const int DefaultLimit = 15;
 
+    /// <summary>
+    /// Unité universelle de distance (n° 1679, 1680) : la case de bataille (1/60 de seconde-lumière, n° 1363). Une case du
+    /// plateau du système vaut 500 cases de bataille ; c'est la seule conversion (galaxie et constellation restent en
+    /// hexagones). Un système de 17 cases mesure 8 500 cases ; la zone de bataille, environ 1 500.
+    /// </summary>
+    public const int BattleCellsPerCell = 500;
+
+    /// <summary>Distance en cases de bataille entre deux cases du plateau.</summary>
+    public static int BattleDistance(Hex a, Hex b) => a.DistanceTo(b) * BattleCellsPerCell;
+
+    /// <summary>Plus grande distance entre deux cases du plateau, en cases du plateau.</summary>
+    public int Diameter => Cells.Max(a => Cells.Max(a.DistanceTo));
+
     private readonly IReadOnlyList<Hex>[] gates;
 
     public SystemBoard(int limit = DefaultLimit)
