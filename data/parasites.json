@@ -4,7 +4,7 @@
       "enduranceImpulses": 20, "evasion": 0.3, "weapons": [ "lightsat.w1" ], "crew": 1, "rearmImpulses": 2,
       "fuelPerSortie": 10, "ammoPerSortie": 1, "shotsPerSortie": 10, "points": 6 },
     { "id": "bomber.mk1", "role": "Bomber", "baySlots": 2, "hitPoints": 2, "acceleration": 2,
-      "enduranceImpulses": 20, "evasion": 0.15, "weapons": [ "torpedo.w1" ], "crew": 2, "rearmImpulses": 3,
+      "enduranceImpulses": 40, "evasion": 0.15, "weapons": [ "torpedo.w1" ], "crew": 2, "rearmImpulses": 3,
       "fuelPerSortie": 10, "ammoPerSortie": 1, "shotsPerSortie": 2, "points": 12 },
     { "id": "shuttle.mk1", "role": "Shuttle", "baySlots": 4, "hitPoints": 3, "acceleration": 1.5,
       "enduranceImpulses": 30, "evasion": 0.1, "weapons": [], "crew": 2, "rearmImpulses": 2,
