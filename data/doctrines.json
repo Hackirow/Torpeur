@@ -7,7 +7,7 @@
       "interceptSharePercent": 50, "riskAcceptedPercent": 20, "posture": "Cautious",
       "plans": ["defense-ferme", "harcelement", "recherche-puis-assaut", "embuscade"] },
     { "id": "offensive", "energyPriority": ["Weapons", "Thrust", "Shields", "Sensors", "Jammers", "Bays", "DamageControl"],
-      "interceptSharePercent": 22, "riskAcceptedPercent": 70, "posture": "Aggressive",
+      "interceptSharePercent": 22, "riskAcceptedPercent": 70, "posture": "Aggressive", "pivotPercent": 25,
       "plans": ["assaut", "recherche-puis-assaut"] }
   ]
 }

@@ -1,7 +1,7 @@
 namespace SpaceOpera.Core.Strategy;
 
 /// <summary>
-/// Type d'interruption du tour stratégique (n° 1550). La liste reste ouverte : un domaine (Économie…) déclare ses
+/// Type d'interruption du tour stratégique (n° 1550, 1551). La liste reste ouverte : un domaine (Économie…) déclare ses
 /// propres types par un identifiant stable, sans toucher au moteur.
 /// </summary>
 public readonly record struct InterruptKind(string Id)
@@ -20,8 +20,22 @@ public readonly record struct InterruptKind(string Id)
     /// <summary>Troubles ou révolte.</summary>
     public static readonly InterruptKind Unrest = new("unrest");
 
-    /// <summary>Les types du n° 1550, dans l'ordre de la décision.</summary>
-    public static IReadOnlyList<InterruptKind> Decided { get; } = [Contact, Battle, Arrival, Shortage, Progress, Character, Diplomacy, Unrest];
+    // Arrêts économiques (n° 1551) : inertes tant que les règles économiques ne sont pas branchées.
+
+    /// <summary>Mesure commerciale prise contre soi : embargo, blocus, douane, lettre de marque.</summary>
+    public static readonly InterruptKind TradeMeasure = new("trade-measure");
+    /// <summary>Dépendance au-delà de 50 sur une grandeur, si le renseignement la voit.</summary>
+    public static readonly InterruptKind Dependency = new("dependency");
+    /// <summary>Gisement épuisé.</summary>
+    public static readonly InterruptKind Depletion = new("depletion");
+    /// <summary>Budget de l'État dans le rouge, ou échéance de crédit entre États.</summary>
+    public static readonly InterruptKind Budget = new("budget");
+    /// <summary>Flambée des prix au-delà d'un seuil réglé par TEST.</summary>
+    public static readonly InterruptKind PriceSpike = new("price-spike");
+
+    /// <summary>Les types actés (n° 1550 puis 1551), dans l'ordre des décisions.</summary>
+    public static IReadOnlyList<InterruptKind> Decided { get; } =
+        [Contact, Battle, Arrival, Shortage, Progress, Character, Diplomacy, Unrest, TradeMeasure, Dependency, Depletion, Budget, PriceSpike];
 
     public override string ToString() => Id;
 }

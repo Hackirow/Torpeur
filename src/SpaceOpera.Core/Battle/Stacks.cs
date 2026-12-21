@@ -67,8 +67,15 @@ public static class Stacks
     public static bool FacesShooter(int? cell, int facing, IReadOnlyList<int> shooterFaces) =>
         cell is { } c && shooterFaces.Contains(Hex.NormalizeFace(facing + c));
 
-    /// <summary>Poids d'un vaisseau du côté du tireur dans le tirage (n° 1412, valeur de départ).</summary>
+    /// <summary>Poids d'un vaisseau du côté du tireur dans le tirage (n° 1412, 1619, valeur de départ).</summary>
     public const int ShooterSideWeight = 2;
+
+    /// <summary>Poids du vaisseau au centre de la mini-carte dans le tirage (n° 1619, valeur de départ).</summary>
+    public const double CentreWeight = 0.5;
+
+    /// <summary>Poids de rosace d'une case pour un tireur : face au tireur ×2, centre ×½, autre case ×1 (n° 1619).</summary>
+    public static double RosaceWeight(int? cell, int facing, IReadOnlyList<int> shooterFaces) =>
+        cell is null ? CentreWeight : FacesShooter(cell, facing, shooterFaces) ? ShooterSideWeight : 1;
 
     /// <summary>Chances sur 3 que le coup reste sur la cible désignée (n° 1412, valeur de départ).</summary>
     public const int KeepThirds = 2;
@@ -76,7 +83,7 @@ public static class Stacks
     /// <summary>
     /// Cible d'un coup tiré sur un stack (n° 1412) : la cible désignée avec 2 chances sur 3 ; sinon un autre vaisseau du
     /// stack, détecté par le camp du tireur, tiré au prorata de la masse ; un vaisseau placé du côté du tireur sur la
-    /// mini-carte pèse double. Un pion seul n'est jamais dévié, et une cible non détectée n'entre pas au tirage. Chaque
+    /// mini-carte pèse double, celui du centre pèse moitié (n° 1619). Un pion seul n'est jamais dévié, et une cible non détectée n'entre pas au tirage. Chaque
     /// déviation est journalisée (<c>StackDiverted</c>, valeur : cible désignée). Les leurres (n° 856) entreront au tirage
     /// quand ils seront codés.
     /// </summary>
@@ -89,7 +96,7 @@ public static class Stacks
         var others = MiniMap(stack)
             .Where(x => x.Ship.Id != target.Id)
             .Select(x => (x.Ship, Contact: table.Find(x.Ship.Id.Value),
-                Weight: x.Ship.Mass * (FacesShooter(x.Cell, target.Facing, shooterFaces) ? ShooterSideWeight : 1)))
+                Weight: x.Ship.Mass * RosaceWeight(x.Cell, target.Facing, shooterFaces)))
             .Where(x => x.Contact is { Level: > ContactLevel.None } c && !c.IsGhost(state.Impulse))
             .OrderBy(x => x.Ship.Id.Value)
             .ToList();

@@ -44,7 +44,8 @@ public enum StockKind { Ammo, Fuel, Rations, Kits, Ordnance }
 /// portée la plus longue puis on revient, n° 777). <see cref="Parallel"/> : route parallèle à l'ennemi, à la distance
 /// choisie par l'escadre (n° 777).
 /// </summary>
-public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage, Pass, Parallel }
+/// <summary><see cref="XPass"/> : passe en X en trois temps (n° 1618).</summary>
+public enum Maneuver { Close, HoldRange, Open, CrossT, Disengage, Pass, Parallel, XPass }
 
 /// <summary>Missions de recherche et de combat (n° 371) ; la poursuite est un ordre et une mission (n° 642).</summary>
 public enum Mission { Screen, Patrol, Scout, Engage, Defend, Pursue }

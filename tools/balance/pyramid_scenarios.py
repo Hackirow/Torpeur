@@ -12,7 +12,7 @@ if os.path.exists(dst): shutil.rmtree(dst)
 shutil.copytree(src, dst)
 E, C, B = "escort.ref1", "cruiser.ref1", "battleship.ref1"
 pairs = {"C-E": (C, E, range(3, 13)), "B-C": (B, C, range(3, 11))}
-maneuvers = {"V": "Pass", "P": "Parallel"}
+maneuvers = {"V": "Pass", "P": "Parallel", "X": "XPass"}
 GAP = 400  # au-delà de la portée des lanceurs (200) : chaque engagement commence par l'approche
 def cmd(): return {"charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold"}
 def ships(d, n, x, h): return [{"design": d, "position": [x, (i - (n - 1) / 2) * 14], "heading": h} for i in range(n)]
