@@ -165,7 +165,7 @@ public static class Vectors
         }
     }
 
-    private static SwarmState? Nearest(BattleState state, SideId side, Hex from, double range, Func<Hex, bool> inArc,
+    internal static SwarmState? Nearest(BattleState state, SideId side, Hex from, double range, Func<Hex, bool> inArc,
         bool parasitesOnly = false) =>
         state.Swarms.Where(s => s.Side != side && s.Count > 0 && from.DistanceTo(s.Hex) <= range && inArc(s.Hex)
                                 && (!parasitesOnly || !s.IsMissile))

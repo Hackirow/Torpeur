@@ -78,8 +78,17 @@ public static class Launch
 
     private static void LaunchParasites(BattleState state, ShipState ship, Dictionary<int, ShipState> byId, BattleJournal journal)
     {
+        ship.LaunchingPlaces = 0;
         if (ship.LaunchOrders.Count == 0) return;
         int places = BayThroughput(ship), operations = TowerOperations(ship);
+        // Porteur sous le feu (n° 1703) : un ennemi de la table de contacts l'a dans l'arc et à portée d'une arme directe ;
+        // les baies et les Tours tournent à mi-cadence, arrondie au-dessus (Retenu CODE).
+        if (ThreatOf(state, ship, byId) is { } threat)
+        {
+            places = (places + 1) / 2;
+            operations = (operations + 1) / 2;
+            journal.Add(state.Impulse, "Launch", "LaunchUnderFire", ship.Id.Value, threat.Id.Value, null, places, operations);
+        }
         foreach (var order in ship.LaunchOrders)
         {
             var entry = ship.Hangar.FirstOrDefault(h => h.Def.Id == order.ParasiteId);
@@ -112,6 +121,7 @@ public static class Launch
             Fire.TakeStock(ship, sortieStock, def.AmmoPerSortie * def.BaySlots * count);
             entry.Ready -= count;
             places -= count * def.BaySlots;
+            ship.LaunchingPlaces += count * def.BaySlots;
             operations -= count;
 
             var swarm = new SwarmState
@@ -126,6 +136,21 @@ public static class Launch
             journal.Add(state.Impulse, "Launch", "ParasitesLaunched", ship.Id.Value, target?.Value ?? order.TrackId ?? -1, null,
                 swarm.Id.Value, count, (int)order.Mission);
         }
+    }
+
+    /// <summary>Premier ennemi connu (piste non fantôme) qui tient le porteur à portée et dans l'arc d'une arme directe en état.</summary>
+    internal static ShipState? ThreatOf(BattleState state, ShipState carrier, Dictionary<int, ShipState> byId)
+    {
+        foreach (var contact in state.ContactsOf(carrier.Side).Tracks.OrderBy(c => c.TrackId))
+        {
+            if (contact.IsGhost(state.Impulse) || contact.Level == ContactLevel.None) continue;
+            if (!byId.TryGetValue(contact.TrackId, out var enemy) || enemy.Side == carrier.Side) continue;
+            int distance = enemy.Hex.DistanceTo(carrier.Hex);
+            if (enemy.Components.Any(m => m.Weapon is { IsDirect: true } w && m.Functional && distance <= w.Range
+                                          && Fire.InArc(enemy, m, carrier.Hex)))
+                return enemy;
+        }
+        return null;
     }
 
     private static bool HasStock(ShipState ship, StockKind kind, int amount) =>

@@ -432,6 +432,9 @@ switch (command)
                 if (figure.Scenario is null) throw new ArgumentException($"figure inconnue : {tag}");
                 cases.Add((scale.ToString().ToLowerInvariant(), tag, FigureBench.Scaled(WithDuration(catalog.Scenario(figure.Scenario), args), scale)));
             }
+        if (!args.Contains("--no-measures"))
+            foreach (var (scale, tag, id) in FigureBench.Measures)
+                cases.Add((scale, tag, WithDuration(catalog.Scenario(id), args)));
         if (roles)
             foreach (var role in FigureBench.Roles)
                 cases.Add(("escadre", role, WithDuration(catalog.Scenario(role), args)));

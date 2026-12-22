@@ -84,7 +84,7 @@ public static class ModuleCompiler
                 ShieldDisruption: I("disruption"), Penetration: I("penetration"), HullDestruction: I("destruction"),
                 Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
                 AmmoPerShot: shots > 0 ? I("ammo") / shots : 0, ShotsPerImpulse: shots, ImpulsesBetweenSalvos: 0,
-                CanIntercept: true);
+                CanIntercept: true, Calibre: size);
         }
         if (family.Id == "ray")
         {
@@ -94,7 +94,7 @@ public static class ModuleCompiler
                 ShieldDisruption: I("disruption"), Penetration: I("penetration"), HullDestruction: I("destruction"),
                 Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
                 AmmoPerShot: 0, ShotsPerImpulse: 1, ImpulsesBetweenSalvos: 0, CanIntercept: true,
-                Charge: new RayCharge(I("accumulation"), I("transformation")));
+                Charge: new RayCharge(I("accumulation"), I("transformation")), Calibre: size);
         }
         // Protection (n° 1058, 1065, 1066) : les cases ajoutées comptent dans le volume et les points, et sont la redondance.
         var module = new ComponentDef(model.Id, sheet.Cells, V("mass"), sheet.Crew,

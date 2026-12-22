@@ -12,6 +12,7 @@ public class FigureBenchTests
     public void Every_figure_and_role_has_its_scenario()
     {
         foreach (var (_, id) in FigureBench.Figures) Assert.NotNull(TestData.Catalog.Scenario(id));
+        foreach (var (_, _, id) in FigureBench.Measures) Assert.NotNull(TestData.Catalog.Scenario(id));
         foreach (var id in FigureBench.Roles) Assert.NotNull(TestData.Catalog.Scenario(id));
     }
 
