@@ -25,6 +25,8 @@
 //   doctrines [scénario...] [--n N] [--doctrines a,b,c]
 //                              matrice des doctrines (n° 720, outil du fil TEST) : chaque couple (attaquant,
 //                              défenseur) joué sur N graines ; CSV sur la sortie standard
+//   situation [id]             carte d'une situation de data/situations (défaut : tranche2), validée au chargement :
+//                              constellations, systèmes et propriétaires, tunnels, nations, régions, ligues
 // Option commune : --data dossier (défaut : data).
 using System.Globalization;
 using SpaceOpera.Ai;
@@ -105,6 +107,28 @@ switch (command)
             Console.WriteLine($"{sc.Id,-26} {sc.Seeds,5} graines  points {string.Join(" / ", points.Select(kv => $"camp {kv.Key} : {kv.Value}"))}");
             Console.WriteLine($"  {sc.Description}");
         }
+        return 0;
+    }
+    case "situation":
+    {
+        string id = Positional(args).FirstOrDefault() ?? "tranche2";
+        var world = SituationLoader.Load(Path.Combine(Option(args, "--data") ?? "data", "situations", id + ".json"));
+        Console.WriteLine($"{world.Id} : cycle {world.Cycle}, graine {world.Seed}");
+        foreach (var c in world.Constellations)
+        {
+            Console.WriteLine($"{c.Name} ({c.Id})");
+            foreach (var s in world.SystemsIn(c.Id))
+                Console.WriteLine($"  {s.Id,-4} {s.Name,-12} [{s.Hex.Q}, {s.Hex.R}]  {(s.Owner is null ? "sauvage" : world.Nation(s.Owner).Name)}");
+            foreach (var t in world.TunnelsFrom(c.Id))
+            {
+                var here = t.A.Constellation == c.Id ? t.A : t.B;
+                Console.WriteLine($"  tunnel [{here.Hex.Q}, {here.Hex.R}] vers {t.OtherEnd(c.Id)!.Value.Constellation}");
+            }
+        }
+        foreach (var n in world.Nations)
+            Console.WriteLine($"{n.Name} ({n.Kind}) : capitale {n.Capital}, régions {string.Join(", ", world.Regions.Where(r => r.Nation == n.Id).Select(r => $"{r.Constellation} ({r.Capital})"))}");
+        foreach (var l in world.Leagues)
+            Console.WriteLine($"{l.Name} : {string.Join(", ", l.Members.Select(m => world.Nation(m).Name))}");
         return 0;
     }
     case "run":

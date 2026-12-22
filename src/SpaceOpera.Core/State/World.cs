@@ -1,0 +1,35 @@
+namespace SpaceOpera.Core.State;
+
+/// <summary>
+/// État de partie unique (n° 1790) : tout ce qu'une partie en cours contient. Une situation et une sauvegarde ont le
+/// même format (n° 1789) : ce que <see cref="World"/> porte est exactement ce que le fichier porte. Les listes gardent
+/// l'ordre du fichier, qui sert d'ordre de parcours dans les règles (déterminisme).
+/// </summary>
+public sealed class World
+{
+    public required string Id { get; init; }
+    /// <summary>Graine de la partie : tout tirage passe par Rng.Draw avec elle.</summary>
+    public required ulong Seed { get; init; }
+    /// <summary>Prochain cycle à jouer.</summary>
+    public long Cycle { get; set; }
+
+    public required IReadOnlyList<Constellation> Constellations { get; init; }
+    public required IReadOnlyList<StarSystem> Systems { get; init; }
+    public required IReadOnlyList<Tunnel> Tunnels { get; init; }
+    public required IReadOnlyList<Nation> Nations { get; init; }
+    public required IReadOnlyList<Region> Regions { get; init; }
+    public IReadOnlyList<League> Leagues { get; init; } = [];
+
+    public StarSystem System(string id) => Systems.First(s => s.Id == id);
+
+    public Nation Nation(string id) => Nations.First(n => n.Id == id);
+
+    /// <summary>Systèmes d'une constellation, dans l'ordre du fichier.</summary>
+    public IEnumerable<StarSystem> SystemsIn(string constellation) => Systems.Where(s => s.Constellation == constellation);
+
+    /// <summary>Provinces d'une nation : les systèmes qu'elle tient.</summary>
+    public IEnumerable<StarSystem> ProvincesOf(string nation) => Systems.Where(s => s.Owner == nation);
+
+    /// <summary>Tunnels qui débouchent dans une constellation.</summary>
+    public IEnumerable<Tunnel> TunnelsFrom(string constellation) => Tunnels.Where(t => t.OtherEnd(constellation) is not null);
+}
