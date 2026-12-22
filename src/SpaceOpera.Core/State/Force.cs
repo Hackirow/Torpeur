@@ -1,0 +1,44 @@
+namespace SpaceOpera.Core.State;
+
+/// <summary>Sorte d'étape d'un trajet (n° 1397, 1830).</summary>
+public enum LegKind
+{
+    /// <summary>Plongée vers un système de la même constellation.</summary>
+    DiveToSystem,
+    /// <summary>Plongée vers l'embouchure d'un tunnel de la même constellation.</summary>
+    DiveToMouth,
+    /// <summary>Saut par un tunnel, vers l'autre constellation.</summary>
+    Jump,
+}
+
+/// <summary>
+/// Étape d'un trajet : sa sorte, sa cible (système pour une plongée vers un système, tunnel sinon) et sa durée en
+/// cycles.
+/// </summary>
+public sealed record Leg(LegKind Kind, string Target, int Cycles);
+
+/// <summary>
+/// Force : un groupe de vaisseaux d'une nation qui se déplace ensemble sur la carte stratégique. Elle est dans un
+/// système, ou en route ; en route, elle ne peut être ni jointe ni redirigée (n° 179).
+/// </summary>
+public sealed class Force
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public required string Nation { get; init; }
+    /// <summary>Vaisseaux de la force, par identifiant.</summary>
+    public IReadOnlyList<int> Ships { get; init; } = [];
+    /// <summary>
+    /// Vitesse de plongée, en hexagones stellaires par cycle (n° 1830). Valeur de départ 1 : trois fois plus lente
+    /// que le tunnel, qui parcourt 3 hexagones de ligne par cycle de transit (n° 1399). Le distorpeur l'augmentera.
+    /// </summary>
+    public int DiveSpeed { get; init; } = 1;
+    /// <summary>Système où se trouve la force ; null quand elle est en route.</summary>
+    public string? Location { get; set; }
+    /// <summary>Étapes qui restent à parcourir, la première étant en cours.</summary>
+    public List<Leg> Route { get; init; } = [];
+    /// <summary>Cycles qui restent sur l'étape en cours.</summary>
+    public int CyclesLeft { get; set; }
+
+    public bool IsUnderway => Route.Count > 0;
+}

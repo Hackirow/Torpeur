@@ -1,0 +1,77 @@
+namespace SpaceOpera.Core.Movement;
+
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Core.State;
+using SpaceOpera.Core.Strategy;
+
+/// <summary>
+/// Déplacements, premier des sept systèmes de cycle (n° 1818). Un ordre de mouvement fixe le trajet d'une force ;
+/// chaque cycle, les forces en route avancent d'un cycle sur leur étape. Une force en route ne peut être ni jointe ni
+/// redirigée (n° 179). À l'arrivée, le système lève une interruption d'arrivée ; si des forces d'autres nations sont
+/// dans le même système, il lève un contact par force présente, que l'orchestrateur réunit en une scène (n° 1807).
+/// Dire si ce contact est une bataille revient à la diplomatie (n° 1826), pas à ce système.
+/// </summary>
+public sealed class MovementSystem(World world) : ICycleSystem
+{
+    public string Name => "Movement";
+
+    /// <summary>
+    /// Ordre de mouvement : la force quitte son système pour <paramref name="destination"/>. Rend false, sans rien
+    /// changer, si la force est déjà en route ou déjà sur place.
+    /// </summary>
+    public bool Order(string forceId, string destination, BattleJournal journal)
+    {
+        var force = world.Force(forceId);
+        if (force.IsUnderway || force.Location is null || force.Location == destination) return false;
+        var legs = RoutePlanner.Plan(world, force.Location, destination, force.DiveSpeed);
+        journal.Add(Cycle(world.Cycle), Name, "ForceDeparted", Index(force), SystemIndex(force.Location), null,
+            SystemIndex(destination), legs.Sum(l => l.Cycles));
+        force.Route.AddRange(legs);
+        force.CyclesLeft = legs[0].Cycles;
+        force.Location = null;
+        return true;
+    }
+
+    public void RunCycle(long cycle, BattleJournal journal, Action<Interrupt> raise)
+    {
+        var arrivals = new List<Force>();
+        foreach (var force in world.Forces.Where(f => f.IsUnderway))
+        {
+            if (--force.CyclesLeft > 0) continue;
+            var done = force.Route[0];
+            force.Route.RemoveAt(0);
+            if (force.Route.Count > 0)
+            {
+                force.CyclesLeft = force.Route[0].Cycles;
+                journal.Add(Cycle(cycle), Name, "LegCompleted:" + done.Kind, Index(force), -1, null, force.Route.Count);
+                continue;
+            }
+            force.Location = done.Target;
+            journal.Add(Cycle(cycle), Name, "ForceArrived", Index(force), SystemIndex(done.Target), null);
+            arrivals.Add(force);
+        }
+
+        foreach (var force in arrivals)
+            raise(new Interrupt(InterruptKind.Arrival, cycle, Index(force), force.Name, force.Location));
+
+        // Contact : un système où une force vient d'arriver et où plusieurs nations sont présentes.
+        foreach (var place in arrivals.Select(f => f.Location!).Distinct().OrderBy(SystemIndex))
+        {
+            var present = world.ForcesIn(place).ToList();
+            if (present.Select(f => f.Nation).Distinct().Count() < 2) continue;
+            foreach (var force in present)
+                raise(new Interrupt(InterruptKind.Contact, cycle, Index(force), force.Name, place));
+        }
+    }
+
+    private int Index(Force force) => world.Forces.IndexOf(force);
+
+    private int SystemIndex(string id)
+    {
+        for (int i = 0; i < world.Systems.Count; i++)
+            if (world.Systems[i].Id == id) return i;
+        return -1;
+    }
+
+    private static int Cycle(long cycle) => (int)Math.Min(int.MaxValue, cycle);
+}

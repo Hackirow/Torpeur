@@ -25,10 +25,17 @@ public readonly record struct TunnelMouth(string Constellation, Hex Hex);
 
 /// <summary>
 /// Tunnel (n° 1271, 1830) : lien entre deux embouchures de constellations différentes, seul passage à travers l'abysse
-/// (n° 1270). Sa durée est fixe, la même pour tout vaisseau (n° 1399) ; le moteur des déplacements la calcule.
+/// (n° 1270). <paramref name="Line"/> est la longueur de sa ligne en hexagones ; elle fixe la durée du saut, la même
+/// pour tout vaisseau et toute technologie (n° 1399, 1830).
 /// </summary>
-public sealed record Tunnel(string Id, TunnelMouth A, TunnelMouth B)
+public sealed record Tunnel(string Id, TunnelMouth A, TunnelMouth B, int Line)
 {
+    /// <summary>Hexagones de ligne parcourus par cycle de transit (n° 1399, valeur de départ).</summary>
+    public const int LinePerCycle = 3;
+
+    /// <summary>Durée du saut (n° 1399) : 1 cycle d'entrée, 1 de sortie, 1 de transit par tranche de 3 hexagones.</summary>
+    public int JumpCycles => 2 + (Line + LinePerCycle - 1) / LinePerCycle;
+
     /// <summary>L'autre bout du tunnel, vu depuis une constellation ; null si le tunnel n'y débouche pas.</summary>
     public TunnelMouth? OtherEnd(string constellation) =>
         A.Constellation == constellation ? B : B.Constellation == constellation ? A : null;

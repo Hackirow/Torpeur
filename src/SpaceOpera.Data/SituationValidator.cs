@@ -70,6 +70,16 @@ public static class SituationValidator
                 if (!nations.TryGetValue(m, out var member)) errors.Add($"{l.Id} : membre inconnu {m}");
                 else if (member.Kind != NationKind.Minor) errors.Add($"{l.Id} : {m} n'est pas une nation mineure (n° 1808)");
 
+        Unique(errors, "force", world.Forces.Select(f => f.Id));
+        foreach (var f in world.Forces)
+        {
+            if (!nations.ContainsKey(f.Nation)) errors.Add($"{f.Id} : nation inconnue {f.Nation}");
+            if (f.Location is not null && !systems.ContainsKey(f.Location)) errors.Add($"{f.Id} : système inconnu {f.Location}");
+            if (f.Location is null == (f.Route.Count == 0)) errors.Add($"{f.Id} : une force est dans un système ou en route, pas les deux");
+            if (f.DiveSpeed < 1) errors.Add($"{f.Id} : vitesse de plongée nulle");
+        }
+        foreach (var t in world.Tunnels.Where(t => t.Line < 1)) errors.Add($"{t.Id} : ligne de tunnel sans longueur");
+
         return errors;
     }
 
