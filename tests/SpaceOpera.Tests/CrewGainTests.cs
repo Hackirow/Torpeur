@@ -83,19 +83,22 @@ public class CrewGainTests
     }
 
     [Fact]
-    public void Training_gives_two_points_per_cycle_up_to_forty()
+    public void Training_gives_two_points_per_cycle_up_to_the_crew_cap()
     {
         var green = Durable(0);
-        var seasoned = Durable(35);
+        var seasoned = Durable(25);
+        var poorlyTrained = Durable(0);
+        poorlyTrained.Crew.TrainingCap = 10;
         var veteran = Durable(70);
         var sunk = Durable(0);
         sunk.Fate = ShipFate.Destroyed;
-        var clock = new StrategicClock([new CrewTraining(() => [veteran, seasoned, green, sunk])]);
+        var clock = new StrategicClock([new CrewTraining(() => [veteran, seasoned, green, poorlyTrained, sunk])]);
         clock.Advance(TurnStep.Shift);
         Assert.Equal(20, green.Crew.Experience);
-        Assert.Equal(CrewTraining.Cap, seasoned.Crew.Experience);
+        Assert.Equal(CrewTraining.DefaultCap, seasoned.Crew.Experience);
+        Assert.Equal(10, poorlyTrained.Crew.Experience);
         Assert.Equal(70, veteran.Crew.Experience);
         Assert.Equal(0, sunk.Crew.Experience);
-        Assert.Equal(10 + 3, clock.Journal.Events.Count(e => e.Type == "CrewTrained"));
+        Assert.Equal(10 + 3 + 5, clock.Journal.Events.Count(e => e.Type == "CrewTrained"));
     }
 }

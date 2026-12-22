@@ -11,6 +11,11 @@ public sealed class Crew
     public int Size { get; set; }
     public int Experience { get; set; } = CrewExperience.Default;
     public int Cohesion { get; set; } = 100;
+    /// <summary>
+    /// Plafond de l'entraînement de cet équipage, de 10 à 30 selon la qualité de la formation (n° 1819) ; ce qui fixe
+    /// la qualité reste à concevoir, d'où 30 par défaut, donné en entrée.
+    /// </summary>
+    public int TrainingCap { get; set; } = Fleet.CrewTraining.DefaultCap;
 }
 
 /// <summary>Ligne de carrière d'un vaisseau : le cycle, ce qui s'est passé, et sa valeur (points gagnés, etc.).</summary>
