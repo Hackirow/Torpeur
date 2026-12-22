@@ -13,6 +13,8 @@ public enum DrawPurpose : ushort
     Move = 8,
     Scenario = 9,
     StackTarget = 10,
+    /// <summary>Ordre d'application des scènes qui touchent un même objet (n° 1807).</summary>
+    SceneOrder = 11,
 }
 
 /// <summary>

@@ -20,9 +20,11 @@ public sealed record TurnReport(long FirstCycle, int CyclesPlayed, bool Interrup
 /// choisi (1 cycle, 1 shift ou 1 phase). Une interruption active arrête le pas à la fin du cycle où elle survient :
 /// le cycle se joue en entier, pour que tous les systèmes aient vu le même temps. Les systèmes passent dans l'ordre
 /// où on les a donnés, jamais dans un ordre de dictionnaire. Le pas, chaque interruption et la fin du pas vont au
-/// journal (le champ impulse y porte le cycle).
+/// journal (le champ impulse y porte le cycle). <paramref name="endOfCycle"/>, s'il est donné, est appelé à la fin de
+/// chaque cycle avec les interruptions de ce cycle, actives ou non : c'est là que l'orchestrateur joue les scènes.
 /// </summary>
-public sealed class StrategicClock(IReadOnlyList<ICycleSystem> systems, InterruptOptions? options = null)
+public sealed class StrategicClock(IReadOnlyList<ICycleSystem> systems, InterruptOptions? options = null,
+    Action<long, IReadOnlyList<Interrupt>>? endOfCycle = null)
 {
     public const string Phase = "Strategy";
 
@@ -30,6 +32,9 @@ public sealed class StrategicClock(IReadOnlyList<ICycleSystem> systems, Interrup
 
     /// <summary>Prochain cycle à jouer.</summary>
     public long Cycle { get; private set; }
+
+    /// <summary>Reprend une partie sauvegardée au cycle donné.</summary>
+    public void StartAt(long cycle) => Cycle = cycle;
 
     public BattleJournal Journal { get; } = new();
 
@@ -43,6 +48,7 @@ public sealed class StrategicClock(IReadOnlyList<ICycleSystem> systems, Interrup
         while (played < (int)step && !stop)
         {
             long cycle = Cycle;
+            int firstOfCycle = raised.Count;
             foreach (var system in systems)
                 system.RunCycle(cycle, Journal, i =>
                 {
@@ -51,6 +57,7 @@ public sealed class StrategicClock(IReadOnlyList<ICycleSystem> systems, Interrup
                     Journal.Add((int)cycle, system.Name, "Interrupt:" + i.Kind.Id, i.Subject, -1, start, stops ? 1 : 0);
                     stop |= stops;
                 });
+            endOfCycle?.Invoke(cycle, raised.GetRange(firstOfCycle, raised.Count - firstOfCycle));
             Cycle++;
             played++;
         }
