@@ -21,6 +21,7 @@ dotnet build Torpeur.slnx
 dotnet test Torpeur.slnx
 dotnet run --project src/SpaceOpera.Runner -- designs        # remplace calc.py
 dotnet run --project src/SpaceOpera.Runner -- run 42         # bataille de démonstration, graine 42
+dotnet run --project src/SpaceOpera.Runner -- situation tranche2   # carte de la tranche 2, validée au chargement
 ```
 
 ## Principes

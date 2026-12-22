@@ -1,0 +1,248 @@
+{
+  "id": "tranche2",
+  "seed": 20261222,
+  "cycle": 0,
+  "constellations": [
+    {
+      "id": "alpha",
+      "name": "Alpha"
+    },
+    {
+      "id": "centre",
+      "name": "Centre"
+    },
+    {
+      "id": "beta",
+      "name": "Bêta"
+    }
+  ],
+  "systems": [
+    {
+      "id": "a1",
+      "name": "Alpha 1",
+      "constellation": "alpha",
+      "hex": [0, 0],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a2",
+      "name": "Alpha 2",
+      "constellation": "alpha",
+      "hex": [2, 0],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a3",
+      "name": "Alpha 3",
+      "constellation": "alpha",
+      "hex": [4, -1],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a4",
+      "name": "Alpha 4",
+      "constellation": "alpha",
+      "hex": [1, 2],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a5",
+      "name": "Alpha 5",
+      "constellation": "alpha",
+      "hex": [3, 2],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a6",
+      "name": "Alpha 6",
+      "constellation": "alpha",
+      "hex": [5, 1]
+    },
+    {
+      "id": "c1",
+      "name": "Centre 1",
+      "constellation": "centre",
+      "hex": [0, 0],
+      "owner": "mineure-1"
+    },
+    {
+      "id": "c2",
+      "name": "Centre 2",
+      "constellation": "centre",
+      "hex": [2, 0],
+      "owner": "mineure-2"
+    },
+    {
+      "id": "c3",
+      "name": "Centre 3",
+      "constellation": "centre",
+      "hex": [4, -1],
+      "owner": "mineure-3"
+    },
+    {
+      "id": "c4",
+      "name": "Centre 4",
+      "constellation": "centre",
+      "hex": [1, 2],
+      "owner": "nation-a"
+    },
+    {
+      "id": "c5",
+      "name": "Centre 5",
+      "constellation": "centre",
+      "hex": [3, 2],
+      "owner": "nation-b"
+    },
+    {
+      "id": "c6",
+      "name": "Centre 6",
+      "constellation": "centre",
+      "hex": [5, 1]
+    },
+    {
+      "id": "b1",
+      "name": "Bêta 1",
+      "constellation": "beta",
+      "hex": [0, 0],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b2",
+      "name": "Bêta 2",
+      "constellation": "beta",
+      "hex": [2, 0],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b3",
+      "name": "Bêta 3",
+      "constellation": "beta",
+      "hex": [4, -1],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b4",
+      "name": "Bêta 4",
+      "constellation": "beta",
+      "hex": [1, 2],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b5",
+      "name": "Bêta 5",
+      "constellation": "beta",
+      "hex": [3, 2],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b6",
+      "name": "Bêta 6",
+      "constellation": "beta",
+      "hex": [5, 1]
+    }
+  ],
+  "tunnels": [
+    {
+      "id": "tunnel-alpha-centre",
+      "a": {
+        "constellation": "alpha",
+        "hex": [7, 0]
+      },
+      "b": {
+        "constellation": "centre",
+        "hex": [-2, 1]
+      }
+    },
+    {
+      "id": "tunnel-centre-beta",
+      "a": {
+        "constellation": "centre",
+        "hex": [7, 0]
+      },
+      "b": {
+        "constellation": "beta",
+        "hex": [-2, 1]
+      }
+    }
+  ],
+  "nations": [
+    {
+      "id": "nation-a",
+      "name": "Nation A",
+      "kind": "major",
+      "capital": "a1"
+    },
+    {
+      "id": "nation-b",
+      "name": "Nation B",
+      "kind": "major",
+      "capital": "b1"
+    },
+    {
+      "id": "mineure-1",
+      "name": "Mineure 1",
+      "kind": "minor",
+      "capital": "c1"
+    },
+    {
+      "id": "mineure-2",
+      "name": "Mineure 2",
+      "kind": "minor",
+      "capital": "c2"
+    },
+    {
+      "id": "mineure-3",
+      "name": "Mineure 3",
+      "kind": "minor",
+      "capital": "c3"
+    }
+  ],
+  "regions": [
+    {
+      "nation": "nation-a",
+      "constellation": "alpha",
+      "capital": "a1"
+    },
+    {
+      "nation": "nation-a",
+      "constellation": "centre",
+      "capital": "c4"
+    },
+    {
+      "nation": "nation-b",
+      "constellation": "beta",
+      "capital": "b1"
+    },
+    {
+      "nation": "nation-b",
+      "constellation": "centre",
+      "capital": "c5"
+    },
+    {
+      "nation": "mineure-1",
+      "constellation": "centre",
+      "capital": "c1"
+    },
+    {
+      "nation": "mineure-2",
+      "constellation": "centre",
+      "capital": "c2"
+    },
+    {
+      "nation": "mineure-3",
+      "constellation": "centre",
+      "capital": "c3"
+    }
+  ],
+  "leagues": [
+    {
+      "id": "ligue",
+      "name": "Ligue du Centre",
+      "members": [
+        "mineure-1",
+        "mineure-2",
+        "mineure-3"
+      ]
+    }
+  ]
+}

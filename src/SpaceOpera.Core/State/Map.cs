@@ -1,0 +1,35 @@
+namespace SpaceOpera.Core.State;
+
+using SpaceOpera.Core.Geometry;
+
+/// <summary>
+/// Constellation (n° 1674, 1831) : groupe d'étoiles à portée de plongée. Ses systèmes et ses embouchures de tunnel
+/// sont placés sur sa propre grille stellaire, un par hexagone (n° 1271).
+/// </summary>
+public sealed record Constellation(string Id, string Name);
+
+/// <summary>
+/// Système stellaire, placé sur la grille de sa constellation. Tenu par une nation, c'est une province (n° 1797) ;
+/// sans propriétaire, il est sauvage, à explorer et à coloniser (n° 1799, 1809).
+/// </summary>
+public sealed record StarSystem(string Id, string Name, string Constellation, Hex Hex)
+{
+    /// <summary>Nation qui tient le système, ou null s'il est sauvage. Change avec la colonisation.</summary>
+    public string? Owner { get; set; }
+
+    public bool IsWild => Owner is null;
+}
+
+/// <summary>Embouchure d'un tunnel : un hexagone stellaire d'une constellation, comme un système (n° 1271).</summary>
+public readonly record struct TunnelMouth(string Constellation, Hex Hex);
+
+/// <summary>
+/// Tunnel (n° 1271, 1830) : lien entre deux embouchures de constellations différentes, seul passage à travers l'abysse
+/// (n° 1270). Sa durée est fixe, la même pour tout vaisseau (n° 1399) ; le moteur des déplacements la calcule.
+/// </summary>
+public sealed record Tunnel(string Id, TunnelMouth A, TunnelMouth B)
+{
+    /// <summary>L'autre bout du tunnel, vu depuis une constellation ; null si le tunnel n'y débouche pas.</summary>
+    public TunnelMouth? OtherEnd(string constellation) =>
+        A.Constellation == constellation ? B : B.Constellation == constellation ? A : null;
+}

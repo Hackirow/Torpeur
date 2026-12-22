@@ -1,0 +1,96 @@
+namespace SpaceOpera.Data;
+
+using SpaceOpera.Core.State;
+
+/// <summary>
+/// Contrôles d'une situation : identifiants uniques, renvois connus, un objet par hexagone stellaire (n° 1271),
+/// aucune constellation isolée et galaxie connexe par les tunnels (n° 1280), capitales tenues par leur nation
+/// (n° 1797), ligue faite de nations mineures (n° 1808). Rend la liste des fautes, vide si tout va bien.
+/// </summary>
+public static class SituationValidator
+{
+    public static IReadOnlyList<string> Validate(World world)
+    {
+        var errors = new List<string>();
+        Unique(errors, "constellation", world.Constellations.Select(c => c.Id));
+        Unique(errors, "système", world.Systems.Select(s => s.Id));
+        Unique(errors, "tunnel", world.Tunnels.Select(t => t.Id));
+        Unique(errors, "nation", world.Nations.Select(n => n.Id));
+        Unique(errors, "ligue", world.Leagues.Select(l => l.Id));
+
+        var constellations = world.Constellations.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        var nations = world.Nations.ToDictionary(n => n.Id, StringComparer.Ordinal);
+        var systems = world.Systems.ToDictionary(s => s.Id, StringComparer.Ordinal);
+
+        foreach (var s in world.Systems)
+        {
+            if (!constellations.Contains(s.Constellation)) errors.Add($"{s.Id} : constellation inconnue {s.Constellation}");
+            if (s.Owner is not null && !nations.ContainsKey(s.Owner)) errors.Add($"{s.Id} : nation inconnue {s.Owner}");
+        }
+
+        foreach (var t in world.Tunnels)
+        {
+            foreach (var mouth in new[] { t.A, t.B })
+                if (!constellations.Contains(mouth.Constellation)) errors.Add($"{t.Id} : constellation inconnue {mouth.Constellation}");
+            if (t.A.Constellation == t.B.Constellation)
+                errors.Add($"{t.Id} : un tunnel relie deux constellations différentes (n° 1830)");
+        }
+
+        // Un seul objet par hexagone stellaire : système ou embouchure (n° 1271).
+        var places = world.Systems.Select(s => (s.Constellation, s.Hex, Name: s.Id))
+            .Concat(world.Tunnels.SelectMany(t => new[] { (t.A.Constellation, t.A.Hex, Name: t.Id), (t.B.Constellation, t.B.Hex, Name: t.Id) }));
+        foreach (var crowded in places.GroupBy(p => (p.Constellation, p.Hex)).Where(g => g.Count() > 1))
+            errors.Add($"{crowded.Key.Constellation} {crowded.Key.Hex} : plusieurs objets sur le même hexagone ({string.Join(", ", crowded.Select(p => p.Name))})");
+
+        foreach (var c in world.Constellations.Where(c => !world.TunnelsFrom(c.Id).Any()))
+            if (world.Constellations.Count > 1) errors.Add($"{c.Id} : constellation isolée, sans tunnel");
+        if (errors.Count == 0 && !Connected(world))
+            errors.Add("la galaxie n'est pas connexe : une constellation n'a aucun chemin vers les autres (n° 1280)");
+
+        foreach (var n in world.Nations)
+        {
+            if (!systems.TryGetValue(n.Capital, out var capital)) errors.Add($"{n.Id} : capitale inconnue {n.Capital}");
+            else if (capital.Owner != n.Id) errors.Add($"{n.Id} : sa capitale {n.Capital} ne lui appartient pas");
+        }
+
+        Unique(errors, "région", world.Regions.Select(r => r.Nation + "/" + r.Constellation));
+        foreach (var r in world.Regions)
+        {
+            if (!systems.TryGetValue(r.Capital, out var capital)) errors.Add($"région {r.Nation}/{r.Constellation} : capitale inconnue {r.Capital}");
+            else if (capital.Owner != r.Nation || capital.Constellation != r.Constellation)
+                errors.Add($"région {r.Nation}/{r.Constellation} : sa capitale {r.Capital} n'est pas une de ses provinces");
+        }
+        // Toute nation présente dans une constellation y a sa région (n° 1797).
+        foreach (var held in world.Systems.Where(s => s.Owner is not null).Select(s => (Nation: s.Owner!, s.Constellation)).Distinct())
+            if (!world.Regions.Any(r => r.Nation == held.Nation && r.Constellation == held.Constellation))
+                errors.Add($"{held.Nation} tient des systèmes dans {held.Constellation} sans y avoir de région");
+
+        foreach (var l in world.Leagues)
+            foreach (var m in l.Members)
+                if (!nations.TryGetValue(m, out var member)) errors.Add($"{l.Id} : membre inconnu {m}");
+                else if (member.Kind != NationKind.Minor) errors.Add($"{l.Id} : {m} n'est pas une nation mineure (n° 1808)");
+
+        return errors;
+    }
+
+    private static void Unique(List<string> errors, string what, IEnumerable<string> ids)
+    {
+        foreach (var dup in ids.GroupBy(id => id, StringComparer.Ordinal).Where(g => g.Count() > 1))
+            errors.Add($"{what} en double : {dup.Key}");
+    }
+
+    /// <summary>Parcours en largeur des constellations par les tunnels, dans l'ordre du fichier.</summary>
+    private static bool Connected(World world)
+    {
+        if (world.Constellations.Count == 0) return true;
+        var seen = new HashSet<string>(StringComparer.Ordinal) { world.Constellations[0].Id };
+        var queue = new Queue<string>(seen);
+        while (queue.Count > 0)
+        {
+            string current = queue.Dequeue();
+            foreach (var t in world.TunnelsFrom(current))
+                if (seen.Add(t.OtherEnd(current)!.Value.Constellation)) queue.Enqueue(t.OtherEnd(current)!.Value.Constellation);
+        }
+        return seen.Count == world.Constellations.Count;
+    }
+}
