@@ -290,6 +290,37 @@
       ]
     },
     {
+      "id": "pyramide.t.groupe",
+      "description": "Mesure de la barre en T (n° 1686, 1704) : à l'échelle du groupe, six cuirassés barrent le T à onze croiseurs en ligne de file (doctrine offensive), la composition la plus proche de la valeur égale (2 694 contre 2 607 points, rapport TEST n° 16). Pas de défenseur : le camp 0 est mesuré.",
+      "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,
+      "map": { "exitPoints": [[-300, 0], [700, 0]], "exitRadius": 20 },
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Armada", "doctrine": "standard", "maneuver": "CrossT",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[400, 0]],
+          "ships": [ { "design": "battleship.ref1", "position": [0, -35], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, -21], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, -7], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 7], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 21], "heading": 0 },
+                     { "design": "battleship.ref1", "position": [0, 35], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Armada", "doctrine": "offensive",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [[0, 0]],
+          "ships": [ { "design": "cruiser.ref1", "position": [400, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [414, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [428, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [442, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [456, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [470, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [484, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [498, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [512, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [526, 0], "heading": 180 },
+                     { "design": "cruiser.ref1", "position": [540, 0], "heading": 180 } ] }
+      ]
+    },
+    {
       "id": "pyramide.m",
       "description": "Mêlée (n° 1655) : trois cuirassés contre six croiseurs émergent à courte portée, en ordre dispersé (un vaisseau par escadre), sous un brouillage ambiant qui double le bruit de détection ; chacun referme jusqu'au contact (Guadalcanal, 13 novembre 1942). Pas de défenseur : le camp 0 est mesuré.",
       "durationCycles": 1, "seeds": 200, "defender": null, "budget": null,

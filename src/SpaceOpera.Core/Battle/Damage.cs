@@ -131,6 +131,7 @@ public static class Damage
 
         journal.Add(state.Impulse, "Damage", "ComponentDestroyed", -1, target.Id.Value, cellEvent, (int)sector, moduleIndex);
         if (module.Def.Volatile && chain < MaxChain) Explode(state, target, module, moduleIndex, ref rng, journal, cellEvent, chain);
+        if (module.Def.EffectsOf<Bay>().Any() && chain < MaxChain) BayBlast(state, target, module, moduleIndex, ref rng, journal, cellEvent, chain);
         CheckCore(state, target, sector, journal, cellEvent);
     }
 
@@ -147,6 +148,39 @@ public static class Damage
         var e = journal.Add(state.Impulse, "Damage", "Explosion", -1, target.Id.Value, cause, (int)module.Sector, moduleIndex, damage);
         for (int i = 0; i < damage && target.Status != ShipStatus.Destroyed; i++)
             DestroyCell(state, target, module.Sector, ref rng, journal, e, chain + 1);
+    }
+
+    /// <summary>
+    /// Baie volatile (n° 1703) : une baie détruite pendant un lancement ou un réarmement explose, 2 dégâts par place occupée
+    /// dans son secteur, sans bouclier ni armure ; les parasites qui s'y réarment sont perdus. Les places occupées (d'abord
+    /// celles des sorties de l'impulse, puis celles des réarmements) remplissent les baies non détruites dans l'ordre des
+    /// modules (Retenu CODE). Les parasites déjà sortis ne sont pas perdus.
+    /// </summary>
+    private static void BayBlast(BattleState state, ShipState target, ComponentState bay, int bayIndex, ref RngStream rng, BattleJournal journal, EventId cause, int chain)
+    {
+        int launching = target.LaunchingPlaces;
+        int total = launching + target.Hangar.Sum(h => h.Rearming.Count * h.Def.BaySlots);
+        int before = 0;
+        for (int i = 0; i < bayIndex; i++)
+            if (!target.Components[i].Destroyed) before += target.Components[i].Def.EffectsOf<Bay>().Sum(b => b.Slots);
+        int occupied = Math.Clamp(total - before, 0, bay.Def.EffectsOf<Bay>().Sum(b => b.Slots));
+        if (occupied == 0) return;
+        bay.Exploded = true;
+        // Places de réarmement de cette baie : intersection de [before, before + occupied) avec [launching, total).
+        int rearmPlaces = Math.Max(0, Math.Min(before + occupied, total) - Math.Max(before, launching));
+        int lost = 0;
+        foreach (var entry in target.Hangar.OrderBy(h => h.Def.Id, StringComparer.Ordinal))
+            while (rearmPlaces > 0 && entry.Rearming.Count > 0 && entry.Def.BaySlots > 0)
+            {
+                entry.Rearming.RemoveAt(entry.Rearming.Count - 1);
+                rearmPlaces -= entry.Def.BaySlots;
+                lost++;
+            }
+        int damage = 2 * occupied;
+        var e = journal.Add(state.Impulse, "Damage", "Explosion", -1, target.Id.Value, cause, (int)bay.Sector, bayIndex, damage);
+        if (lost > 0) journal.Add(state.Impulse, "Damage", "ParasitesDestroyed", -1, target.Id.Value, e, (int)bay.Sector, bayIndex, lost);
+        for (int i = 0; i < damage && target.Status != ShipStatus.Destroyed; i++)
+            DestroyCell(state, target, bay.Sector, ref rng, journal, e, chain + 1);
     }
 
     /// <summary>Plus de case au cœur : détruit. Plus de réacteur vivant : épave (n° 48).</summary>

@@ -21,8 +21,12 @@ public sealed record WeaponDef(
     int ImpulsesBetweenSalvos,
     bool CanIntercept,
     string? MissileId = null,
-    RayCharge? Charge = null)
+    RayCharge? Charge = null,
+    int Calibre = 0)
 {
+    /// <summary>Petit rayon (calibre 1, n° 779, 782, 1703) : il tire d'abord sur les salves et essaims à portée, puis sur
+    /// les vaisseaux. Le calibre vient de la taille du modèle (0 = inconnu, arme du catalogue).</summary>
+    public bool IsAntiThreatRay => IsCharged && Calibre == 1;
     /// <summary>Rayon à charge (n° 925-929) : il charge chaque impulse et vide sa charge en un tir.</summary>
     public bool IsCharged => Family == WeaponFamily.Ray && Charge is not null;
     public bool IsDirect => Family is WeaponFamily.Cannon or WeaponFamily.Ray;

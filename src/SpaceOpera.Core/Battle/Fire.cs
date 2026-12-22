@@ -227,6 +227,22 @@ public static class Fire
         var w = weapon.Weapon!;
         int threshold = Math.Max(1, (w.Charge!.Accumulation * shooter.RayFirePercent + 99) / 100);
         if (weapon.Charge < threshold) return null;
+        // Petit rayon (n° 779, 782, 1703) : d'abord la salve ou l'essaim le plus proche dans l'arc et à portée.
+        if (w.IsAntiThreatRay
+            && Vectors.Nearest(state, shooter.Side, shooter.Hex, w.Range, h => InArc(shooter, weapon, h)) is { } prey)
+        {
+            int load = weapon.Charge;
+            weapon.Charge = 0;
+            shooter.FireNoise += load;
+            int distance = shooter.Hex.DistanceTo(prey.Hex);
+            double chance = Math.Clamp(w.Accuracy * (1 - prey.Evasion), MinChance, MaxChance);
+            if (rng.Chance(chance))
+            {
+                int killed = prey.TakeHits(Discharge(w, load, distance).HullDestruction);
+                journal.Add(state.Impulse, "Vectors", "Intercepted", shooter.Id.Value, prey.Id.Value, null, killed, prey.Count);
+            }
+            return null;
+        }
         var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
         if (target is null) return null;
         var (ship, contact) = Stacks.DrawTarget(state, shooter, target.Value.Ship, target.Value.Contact, table, index * 64, journal);

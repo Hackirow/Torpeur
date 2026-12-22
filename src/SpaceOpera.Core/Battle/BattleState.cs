@@ -91,6 +91,8 @@ public sealed class ShipState
     public int RayFirePercent { get; set; } = 100;
     /// <summary>Parasites à bord.</summary>
     public List<HangarEntry> Hangar { get; init; } = [];
+    /// <summary>Places de baie occupées par les sorties de l'impulse (n° 1703), remises à zéro à la phase 6.</summary>
+    public int LaunchingPlaces { get; set; }
     /// <summary>Ordres de lancement de parasites reçus cet impulse (phase 1 vers phase 6).</summary>
     public List<LaunchParasites> LaunchOrders { get; init; } = [];
     /// <summary>Valeur en points du vaisseau, pour les pertes de l'escadre et la rupture.</summary>
@@ -143,7 +145,7 @@ public sealed class ShipState
             EnergyProduced = EnergyProduced, EnergySpent = EnergySpent, FuelBurn = FuelBurn, GeneratorDry = GeneratorDry,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
-            InterceptReservePercent = InterceptReservePercent, RayFirePercent = RayFirePercent, Hangar = [.. Hangar.Select(h => h.Clone())],
+            InterceptReservePercent = InterceptReservePercent, RayFirePercent = RayFirePercent, Hangar = [.. Hangar.Select(h => h.Clone())], LaunchingPlaces = LaunchingPlaces,
             RotationQuarters = RotationQuarters, RotationProgress = RotationProgress,
             LaunchOrders = [.. LaunchOrders], Points = Points, EnergyPriority = EnergyPriority, Emission = Emission, FireNoise = FireNoise, Detached = Detached,
             FireSolutions = new Dictionary<int, int>(FireSolutions),

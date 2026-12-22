@@ -24,6 +24,12 @@ public static class FigureBench
         ("X", "pyramide.x"), ("Xd", "pyramide.x-direct"), ("V", "pyramide.v"), ("T", "pyramide.t"), ("M", "pyramide.m"),
     ];
 
+    /// <summary>
+    /// Mesures à cible (n° 1704) : scénarios joués tels quels, déjà composés à leur échelle. La barre en T (n° 1686) se mesure
+    /// au groupe, 6 cuirassés contre 11 croiseurs ; la figure T du banc (3 contre 6) reste un repère sans cible.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Scale, string Tag, string Scenario)> Measures = [("groupe", "T6v11", "pyramide.t.groupe")];
+
     /// <summary>Scénarios de rôle (n° 1656) : écran et escorte, raid.</summary>
     public static readonly IReadOnlyList<string> Roles = ["role.escorte", "role.raid"];
 
