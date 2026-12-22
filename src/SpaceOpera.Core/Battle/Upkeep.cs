@@ -42,7 +42,7 @@ public static class Upkeep
 
             foreach (var dc in ship.Components.Where(m => m.Powered && m.Functional))
                 foreach (var effect in dc.Def.EffectsOf<DamageControl>())
-                    if (effect.ImpulsesPerRepair > 0 && state.Impulse % effect.ImpulsesPerRepair == 0)
+                    if (effect.ImpulsesPerRepair > 0 && state.Impulse % CrewExperience.RepairInterval(effect.ImpulsesPerRepair, ship.Experience) == 0)
                         Repair(state, ship, journal);
 
             for (int w = 0; w < ship.Components.Length; w++)
@@ -61,11 +61,12 @@ public static class Upkeep
     /// refaite coûte la consommation en kits, prélevée dans les magasins (centièmes reportés). Priorité : ordre des
     /// modules du plan, cœur compris (Retenu CODE, en attendant la liste de la doctrine, n° 1036). Réparation légère :
     /// cases d'un module qui en garde une ; lourde : aussi un module dont toutes les cases sont touchées, sauf s'il a
-    /// explosé (Retenu CODE, soumis à JB). Sans kits, l'atelier s'arrête et le journal le dit.
+    /// explosé (Retenu CODE, soumis à JB). Sans kits, l'atelier s'arrête et le journal le dit. La cadence suit le
+    /// rang de l'équipage (n° 1702), comme l'intervalle du PC avaries.
     /// </summary>
     private static void RunWorkshop(BattleState state, ShipState ship, ComponentState workshop, int index, Workshop effect, BattleJournal journal)
     {
-        workshop.RepairCarry += effect.CellsPercent * workshop.EfficiencyPercent / 100;
+        workshop.RepairCarry += effect.CellsPercent * workshop.EfficiencyPercent / 100 * CrewExperience.SpeedPercent(ship.Experience) / 100;
         while (workshop.RepairCarry >= 100)
         {
             int target = Array.FindIndex(ship.Components, m => !m.Exploded && m.CellsAlive < m.Def.Volume && (m.CellsAlive > 0 || effect.Heavy));

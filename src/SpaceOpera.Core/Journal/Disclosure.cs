@@ -77,7 +77,7 @@ public sealed class Disclosure
         // Dégâts subis : le vaisseau touché les connaît, pas le tireur (rapports partiels).
         Add(Ref.None, Ref.Ship, "CellDestroyed", "CorePenetration", "ComponentDamaged", "ComponentDestroyed", "Explosion", "ParasitesDestroyed");
         // Commandement, plans et cohésion de l'escadre : connus de son camp.
-        Add(Ref.Squadron, Ref.None, "CommandMove", "OrderDelayed", "Emerged", "EmissionSet", "EngagementRangeSet",
+        Add(Ref.Squadron, Ref.None, "CommandMove", "OrderDelayed", "Emerged", "CrewExperience", "EmissionSet", "EngagementRangeSet",
             "PlanAssigned", "StepStarted", "StepPassed", "StepAbandoned", "PlanCompleted", "PlanAbandoned",
             "SquadronBroken", "SquadronRouted");
         Add(Ref.Ship, Ref.Squadron, "CommandRejected", "ShipDetached");

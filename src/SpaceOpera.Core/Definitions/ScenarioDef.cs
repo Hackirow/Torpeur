@@ -51,7 +51,8 @@ public sealed record ScenarioSquadron(
     string? Plan = null,
     Emission Emission = Emission.Normal,
     Maneuver? Maneuver = null,
-    int EngagementRange = 0);
+    int EngagementRange = 0,
+    int Experience = Battle.CrewExperience.Default);
 
 /// <summary>Cap en degrés dans le fichier, 0 = proue vers +X.</summary>
 public sealed record ScenarioShip(string Design, Vec2 Position, double HeadingDegrees);

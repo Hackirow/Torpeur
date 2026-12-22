@@ -264,8 +264,10 @@ public static class Vectors
             var entry = carrier.Hangar.FirstOrDefault(h => h.Def.Id == parasite.Id);
             if (entry is not null)
             {
-                for (int i = 0; i < swarm.Count; i++) entry.Rearming.Add(parasite.RearmImpulses);
-                journal.Add(state.Impulse, "Vectors", "ParasitesDocked", swarm.Side.Value, swarm.Id.Value, null, swarm.Count);
+                // Réarmement au rythme de l'équipage du porteur (n° 1702).
+                int rearm = CrewExperience.RearmImpulses(parasite.RearmImpulses, carrier.Experience);
+                for (int i = 0; i < swarm.Count; i++) entry.Rearming.Add(rearm);
+                journal.Add(state.Impulse, "Vectors", "ParasitesDocked", swarm.Side.Value, swarm.Id.Value, null, swarm.Count, rearm);
                 swarm.Count = 0;
                 return;
             }

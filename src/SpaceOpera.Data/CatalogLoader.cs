@@ -127,7 +127,8 @@ public static class CatalogLoader
                 Plan: q.TryGetProperty("plan", out var plan) ? plan.GetString() : null,
                 Emission: q.TryGetProperty("emission", out var emission) ? Enum.Parse<Emission>(emission.GetString()!) : Emission.Normal,
                 Maneuver: q.TryGetProperty("maneuver", out var man) ? Enum.Parse<Maneuver>(man.GetString()!) : null,
-                EngagementRange: q.TryGetProperty("range", out var rng) ? rng.GetInt32() : 0)).ToList();
+                EngagementRange: q.TryGetProperty("range", out var rng) ? rng.GetInt32() : 0,
+                Experience: q.TryGetProperty("experience", out var xp) ? xp.GetInt32() : Core.Battle.CrewExperience.Default)).ToList();
             var def = new ScenarioDef(
                 Id: s.GetProperty("id").GetString()!,
                 Description: s.TryGetProperty("description", out var desc) ? desc.GetString() ?? "" : "",

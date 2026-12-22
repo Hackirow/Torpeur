@@ -19,7 +19,11 @@ public sealed class BattleRules
 
     public BattleOutcome? Step(BattleState state, IReadOnlyList<ICommand> commands, BattleJournal journal)
     {
-        if (state.Impulse == 0) Navigation.Emerge(state, journal);       // « Émerger » avant le premier impulse (n° 651)
+        if (state.Impulse == 0)
+        {
+            CrewExperience.Announce(state, journal);                  // rang des équipages non Rodés (n° 1702)
+            Navigation.Emerge(state, journal);                        // « Émerger » avant le premier impulse (n° 651)
+        }
         state.Impulse++;
         var ships = state.Ships.Where(s => s.Status == ShipStatus.Active).OrderBy(s => s.Id.Value).ToList();
         // Plans (n° 729) : affectations de l'impulse, puis avancement ; les ordres des étapes passent avant les autres.
