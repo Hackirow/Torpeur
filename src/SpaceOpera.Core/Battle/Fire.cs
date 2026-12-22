@@ -183,6 +183,16 @@ public static class Fire
                     shots -= weapon.ReservedShots;
                 }
 
+                // Petit canon (TST-P3, comme le petit rayon du n° 1703) : tant qu'une salve ou un essaim est à portée et
+                // dans l'arc, tous ses tirs vont à l'interception (phase des vecteurs) ; sinon il tire sur les vaisseaux.
+                if (w.IsAntiThreat && shots > 0
+                    && Vectors.Nearest(state, shooter.Side, shooter.Hex, w.Range, h => InArc(shooter, weapon, h)) is { } threat)
+                {
+                    weapon.ReservedShots += shots;
+                    journal.Add(state.Impulse, "Fire", "ThreatPriority", shooter.Id.Value, threat.Id.Value, null, index, shots);
+                    continue;
+                }
+
                 var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
                 if (target is null) continue;
                 var (designated, designatedContact) = target.Value;
@@ -229,7 +239,7 @@ public static class Fire
         int threshold = Math.Max(1, (w.Charge!.Accumulation * shooter.RayFirePercent + 99) / 100);
         if (weapon.Charge < threshold) return null;
         // Petit rayon (n° 779, 782, 1703) : d'abord la salve ou l'essaim le plus proche dans l'arc et à portée.
-        if (w.IsAntiThreatRay
+        if (w.IsAntiThreat
             && Vectors.Nearest(state, shooter.Side, shooter.Hex, w.Range, h => InArc(shooter, weapon, h)) is { } prey)
         {
             int load = weapon.Charge;

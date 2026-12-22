@@ -24,9 +24,12 @@ public sealed record WeaponDef(
     RayCharge? Charge = null,
     int Calibre = 0)
 {
-    /// <summary>Petit rayon (calibre 1, n° 779, 782, 1703) : il tire d'abord sur les salves et essaims à portée, puis sur
-    /// les vaisseaux. Le calibre vient de la taille du modèle (0 = inconnu, arme du catalogue).</summary>
-    public bool IsAntiThreatRay => IsCharged && Calibre == 1;
+    /// <summary>
+    /// Arme de petit calibre, ligne de défense contre parasites et missiles (n° 779, 782, 1703, TST-P3) : un rayon ou un
+    /// canon de calibre 1 tire d'abord sur les salves et essaims à portée et dans son arc, puis sur les vaisseaux.
+    /// Calibre : dimension du canon, taille du rayon (0 = inconnu, arme du catalogue sans champ « calibre »).
+    /// </summary>
+    public bool IsAntiThreat => Calibre == 1 && (IsCharged || Family == WeaponFamily.Cannon);
     /// <summary>Rayon à charge (n° 925-929) : il charge chaque impulse et vide sa charge en un tir.</summary>
     public bool IsCharged => Family == WeaponFamily.Ray && Charge is not null;
     public bool IsDirect => Family is WeaponFamily.Cannon or WeaponFamily.Ray;

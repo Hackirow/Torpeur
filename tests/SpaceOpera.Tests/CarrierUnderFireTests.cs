@@ -129,9 +129,9 @@ public class CarrierUnderFireTests
     {
         var reference = C.Weapon(ModuleCompiler.WeaponIdOf("ray.ref"));
         Assert.Equal(2, reference.Calibre);
-        Assert.False(reference.IsAntiThreatRay);
-        Assert.True((reference with { Calibre = 1 }).IsAntiThreatRay);
-        Assert.All(C.Weapons.Values.Where(w => !w.IsCharged), w => Assert.False(w.IsAntiThreatRay));
+        Assert.False(reference.IsAntiThreat);
+        Assert.True((reference with { Calibre = 1 }).IsAntiThreat);
+        Assert.True(C.Weapon(ModuleCompiler.WeaponIdOf("ray.light.ref")).IsAntiThreat);
     }
 
     [Theory]
