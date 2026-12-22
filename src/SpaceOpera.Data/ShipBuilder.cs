@@ -26,4 +26,26 @@ public static class ShipBuilder
         }
         return ship;
     }
+
+    /// <summary>
+    /// Fabrique l'état de bataille d'un vaisseau durable (n° 1815) : le modèle, puis l'expérience de l'équipage,
+    /// les cases perdues et les stocks gardés. Un composant sans case reste détruit.
+    /// </summary>
+    public static ShipState FromFleet(Catalog catalog, Core.Fleet.Ship durable, int id, int side, int squadron, Vec2 position, double heading)
+    {
+        var ship = Create(catalog, id, side, squadron, durable.Design, position, heading);
+        ship.Experience = durable.Crew.Experience;
+        for (int i = 0; i < ship.Components.Length; i++)
+        {
+            var c = ship.Components[i];
+            if (i < durable.CellsLost.Length && durable.CellsLost[i] > 0)
+            {
+                int lost = Math.Min(c.CellsAlive, durable.CellsLost[i]);
+                c.CellsAlive -= lost;
+                ship.DestroyedCells[c.Sector] = ship.DestroyedCells.GetValueOrDefault(c.Sector) + lost;
+            }
+            if (i < durable.Stocks.Length) c.Stock = durable.Stocks[i];
+        }
+        return ship;
+    }
 }
