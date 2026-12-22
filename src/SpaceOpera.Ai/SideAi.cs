@@ -72,6 +72,8 @@ public sealed class SideAi(SideId side) : IBattleAi
 
     /// <summary>Escadres de porteurs prudents qui attendent le retour de leurs parasites avant de rompre (n° 1650).</summary>
     private readonly HashSet<SquadronId> _recalling = [];
+    // Porteurs prudents qui rompent sans pouvoir tenir leur distance : leur groupe couvre la fuite (n° 1804).
+    private readonly HashSet<SquadronId> _covering = [];
 
     /// <summary>Escadres que la couche nation retire de la rencontre (n° 746) : elles gagnent la sortie comme une escadre rompue.</summary>
     private readonly HashSet<SquadronId> _withdrawn = [];
@@ -135,11 +137,19 @@ public sealed class SideAi(SideId side) : IBattleAi
             bool approached = standoff is { } hold && target is not null && !sq.Broken
                 && ((target.LastPosition - centroid).Length < hold * CarrierBreakShare(sq.Commander.Temperament)
                     || carrierRange is not null && _breakAtContact.Contains(sq.Id));
+            // Porteur prudent qui ne peut pas tenir sa distance (n° 1804) : l'ennemi est déjà à sa portée connue, ou
+            // la dépasse (rupture au contact, n° 1658). Il rompt en lançant tout son groupe en couverture, sans rappel :
+            // les parasites sont du consommable, le porteur vaut plus et sa perte condamne son groupe.
+            bool outranged = carrierRange is not null && sq.Commander.Temperament == Temperament.Prudent && target is not null
+                && (_breakAtContact.Contains(sq.Id)
+                    || KnownEnemyReach(threats) is { } reachNow && (target.LastPosition - centroid).Length <= reachNow);
             if ((approached || _recalling.Contains(sq.Id)) && !sq.Broken && !_withdrawn.Contains(sq.Id))
             {
-                // Porteur prudent (n° 1650) : il rappelle ses parasites en vol et ne rompt qu'une fois tous rentrés.
-                var flying = carrierRange is not null && sq.Commander.Temperament == Temperament.Prudent
+                // Porteur prudent (n° 1650) : s'il tient encore sa distance, il rappelle ses parasites en vol et ne rompt
+                // qu'une fois tous rentrés.
+                var flying = carrierRange is not null && sq.Commander.Temperament == Temperament.Prudent && !outranged
                     ? ships.Where(s => view.OwnSwarms.Any(w => w.Carrier == s.Id && w.Count > 0)).ToList() : [];
+                if (outranged) _covering.Add(sq.Id);
                 if (flying.Count > 0)
                 {
                     _recalling.Add(sq.Id);
@@ -200,9 +210,12 @@ public sealed class SideAi(SideId side) : IBattleAi
                 var shipGoal = lost is { } l ? SearchGoal(view, sq, l, i, ships.Count) : goal;
                 // Un vaisseau détaché (ordre accepté) gagne la sortie pendant que l'escadre continue.
                 commands.AddRange(ShipOrders(view, ship, ship.Detached ? Maneuver.Disengage : maneuver, target, shipGoal, threats, reach));
-                // Pendant un rappel, et après la rupture d'une prudente, aucune nouvelle sortie (n° 1650).
-                bool grounded = _recalling.Contains(sq.Id) || _withdrawn.Contains(sq.Id) && sq.Commander.Temperament == Temperament.Prudent;
-                if (!sq.Broken && !grounded) commands.AddRange(ParasiteOrders(view, sq, ship, target));
+                // Pendant un rappel, et après la rupture d'une prudente, aucune nouvelle sortie (n° 1650), sauf le groupe
+                // qui couvre la fuite d'un porteur qui n'a pas pu tenir sa distance (n° 1804).
+                bool covering = _covering.Contains(sq.Id);
+                bool grounded = _recalling.Contains(sq.Id)
+                    || _withdrawn.Contains(sq.Id) && sq.Commander.Temperament == Temperament.Prudent && !covering;
+                if ((!sq.Broken || covering) && !grounded) commands.AddRange(ParasiteOrders(view, sq, ship, target, covering));
             }
             MoveAsOnePawn(commands, first, ships);
         }
@@ -601,7 +614,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// toujours protection en posture prudente. Reconnaissance : une sortie à la fois, vers la piste visée tant
     /// qu'elle n'est pas identifiée, sinon vers la menace supposée (zone d'émersion, dernier contact).
     /// </summary>
-    private static IEnumerable<ICommand> ParasiteOrders(SideView view, SquadronState sq, ShipState ship, Contact? target)
+    private static IEnumerable<ICommand> ParasiteOrders(SideView view, SquadronState sq, ShipState ship, Contact? target, bool cover = false)
     {
         foreach (var entry in ship.Hangar.Where(h => h.Ready > 0))
         {
@@ -613,7 +626,8 @@ public sealed class SideAi(SideId side) : IBattleAi
                     yield return new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Strike, target!.TrackId);
                     break;
                 case ParasiteRole.Fighter when distance <= reach:
-                    bool superiority = sq.Posture != Posture.Cautious && target!.Hull == HullCategory.Carrier;
+                    // En couverture d'une fuite (n° 1804), les chasseurs protègent le porteur.
+                    bool superiority = !cover && sq.Posture != Posture.Cautious && target!.Hull == HullCategory.Carrier;
                     yield return superiority
                         ? new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Superiority, target!.TrackId)
                         : new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Protect);
