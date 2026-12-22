@@ -118,17 +118,18 @@ public static class Fire
     /// <summary>
     /// Move de tir de l'officier de tir (n° 905, 906, 908), joué une fois par cible engagée et gardé tant que la bataille
     /// dure : réussite × 5/4, compromis × 1, échec × 3/4. Faute de personnage à bord, l'officier est neutre
-    /// (Perception 50, Artillerie 50, difficulté 100, soit un jet à 50 %) : Retenu CODE.
+    /// (Perception 50, Artillerie 50, difficulté 100, soit un jet à 50 %) : Retenu CODE. L'expérience de l'équipage
+    /// donne le contexte (n° 1620, 1631) ; le journal garde le contexte total en dernière valeur.
     /// </summary>
     public static int FireSolution(BattleState state, ShipState shooter, ShipState target, BattleJournal journal)
     {
         if (shooter.FireSolutions.TryGetValue(target.Id.Value, out int known)) return known;
-        var check = new MoveCheck(FireMoveId, FireOfficerPerception, FireOfficerArtillery, FireDifficulty, []);
+        var check = new MoveCheck(FireMoveId, FireOfficerPerception, FireOfficerArtillery, FireDifficulty, [.. CrewExperience.Modifiers(shooter.Experience)]);
         var result = Moves.Roll(check, state.Seed, state.Impulse, 2_000_000 + shooter.Id.Value * 1000 + target.Id.Value);
         int percent = result.Outcome switch { MoveOutcome.Success => 125, MoveOutcome.Failure => 75, _ => 100 };
         shooter.FireSolutions[target.Id.Value] = percent;
         journal.Add(state.Impulse, "Fire", "FireSolution", shooter.Id.Value, target.Id.Value, null,
-            result.Roll, check.Target, (int)result.Outcome, result.Critical ? 1 : 0, percent);
+            result.Roll, check.Target, (int)result.Outcome, result.Critical ? 1 : 0, percent, check.ContextTotal);
         return percent;
     }
 

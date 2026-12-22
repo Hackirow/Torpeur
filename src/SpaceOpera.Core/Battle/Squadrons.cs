@@ -56,11 +56,13 @@ public sealed class SquadronState
     public Definitions.MilitaryRank CommanderRank => Commander.Rank ?? Definitions.Ranks.CommandOf(Echelon);
     /// <summary>Points de Cohésion payés par les compromis d'un chef audacieux (n° 646).</summary>
     public int CohesionCost { get; set; }
+    /// <summary>Expérience de l'équipage de l'escadre, 0 à 100 (n° 1621) : Rodée par défaut.</summary>
+    public int CrewExperience { get; set; } = Battle.CrewExperience.Default;
     /// <summary>
-    /// Cohésion d'escadre sur 100 (Retenu CODE) : 100 − pertes en % des points − coûts des compromis.
-    /// Seuils 50/25/5 (n° 562) : ébranlée, repli, débandade.
+    /// Cohésion d'escadre sur 100 (Retenu CODE) : 100 − (pertes en % des points + coûts des compromis), la chute
+    /// étant multipliée selon le rang de l'équipage (n° 1702). Seuils 50/25/5 (n° 562) : ébranlée, repli, débandade.
     /// </summary>
-    public int Cohesion => Math.Max(0, 100 - LossPercent - CohesionCost);
+    public int Cohesion => Math.Max(0, 100 - (LossPercent + CohesionCost) * Battle.CrewExperience.CohesionDropPercent(CrewExperience) / 100);
     /// <summary>Le premier jet d'engagement a eu lieu (n° 645).</summary>
     public bool Engaged { get; set; }
     /// <summary>Le jet de passage sous 50 de Cohésion a eu lieu.</summary>

@@ -54,6 +54,8 @@ public sealed class ShipState
     /// <summary>Générateur arrêté faute de condensat (n° 1232).</summary>
     public bool GeneratorDry { get; set; }
     public int EnergySpent { get; set; }
+    /// <summary>Expérience de l'équipage, 0 à 100 (n° 1621, 1702) : Rodée par défaut.</summary>
+    public int Experience { get; set; } = CrewExperience.Default;
     /// <summary>Sixième de tour en cours d'une station (n° 758, 1361) : +1 sens horaire, −1 sens inverse, 0 sans rotation.</summary>
     public int RotationQuarters { get; set; }
     /// <summary>Impulses de rotation déjà accomplis dans le sixième de tour en cours.</summary>
@@ -142,7 +144,7 @@ public sealed class ShipState
             Id = Id, Side = Side, Squadron = Squadron, Design = Design,
             Hex = Hex, Speed = Speed, Facing = Facing, ThrustCredit = ThrustCredit, Mass = Mass, Thrust = Thrust, Status = Status,
             Components = [.. Components.Select(m => m.Clone())], EngagedFlank = EngagedFlank,
-            EnergyProduced = EnergyProduced, EnergySpent = EnergySpent, FuelBurn = FuelBurn, GeneratorDry = GeneratorDry,
+            EnergyProduced = EnergyProduced, EnergySpent = EnergySpent, Experience = Experience, FuelBurn = FuelBurn, GeneratorDry = GeneratorDry,
             ShieldPort = ShieldPort, ShieldStarboard = ShieldStarboard, ShieldBow = ShieldBow,
             DestroyedCells = new Dictionary<Sector, int>(DestroyedCells), TargetTrack = TargetTrack,
             InterceptReservePercent = InterceptReservePercent, RayFirePercent = RayFirePercent, Hangar = [.. Hangar.Select(h => h.Clone())], LaunchingPlaces = LaunchingPlaces,

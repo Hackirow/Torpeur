@@ -29,13 +29,15 @@ public static class ScenarioBuilder
             {
                 bool station = catalog.Designs[ship.Design].IsStation;
                 var at = station ? ship : lead;
-                ships.Add(ShipBuilder.Create(catalog, next++, sq.Side, sq.Id, ship.Design, at.Position,
-                    at.HeadingDegrees * Math.PI / 180));
+                var built = ShipBuilder.Create(catalog, next++, sq.Side, sq.Id, ship.Design, at.Position,
+                    at.HeadingDegrees * Math.PI / 180);
+                built.Experience = sq.Experience; // le scénario donne l'expérience par escadre (Retenu CODE)
+                ships.Add(built);
             }
             var state = new SquadronState
             {
                 Id = new SquadronId(sq.Id), Side = new SideId(sq.Side), Mission = sq.Mission, Waypoints = [.. sq.Waypoints],
-                Commander = sq.Commander ?? new Commander(), Echelon = sq.Echelon, Emission = sq.Emission,
+                Commander = sq.Commander ?? new Commander(), Echelon = sq.Echelon, Emission = sq.Emission, CrewExperience = sq.Experience,
             };
             string doctrine = doctrineBySide is not null && doctrineBySide.TryGetValue(sq.Side, out var d) ? d : sq.Doctrine;
             state.ApplyDoctrine(catalog.Doctrine(doctrine));
@@ -88,6 +90,8 @@ public static class ScenarioBuilder
                 yield return $"{id} : escadre {sq.Id}, grade {(int)rank} hors de 1 à 9";
             if (sq.Commander is { } c && new[] { c.Charisma, c.Squadron, c.Perception, c.Astrogation }.Any(v => v is < 0 or > 100))
                 yield return $"{id} : commandant de l'escadre {sq.Id} hors de 0 à 100";
+            if (sq.Experience is < 0 or > CrewExperience.Max)
+                yield return $"{id} : expérience de l'escadre {sq.Id} hors de 0 à 100";
             if (sq.Plan is { } plan && !catalog.Plans.ContainsKey(plan))
                 yield return $"{id} : escadre {sq.Id}, plan inconnu {plan}";
             if (!catalog.Doctrines.ContainsKey(sq.Doctrine) && sq.Doctrine != Doctrine.Standard.Id)
