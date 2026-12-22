@@ -40,5 +40,8 @@ public readonly record struct InterruptKind(string Id)
     public override string ToString() => Id;
 }
 
-/// <summary>Une interruption levée pendant un cycle : son type, le cycle, et l'objet qu'elle concerne.</summary>
-public readonly record struct Interrupt(InterruptKind Kind, long Cycle, int Subject, string Detail = "");
+/// <summary>
+/// Une interruption levée pendant un cycle : son type, le cycle, l'objet qu'elle concerne et, si elle a lieu quelque
+/// part, le lieu (identifiant de système), qui sert à fusionner les scènes d'un même lieu (n° 1807).
+/// </summary>
+public readonly record struct Interrupt(InterruptKind Kind, long Cycle, int Subject, string Detail = "", string? Place = null);
