@@ -10,7 +10,7 @@ using SpaceOpera.Data;
 
 /// <summary>
 /// Porteur à sec selon le tempérament (n° 1544), groupe en vol (n° 1545), consignes du défenseur (n° 1546) et goût du
-/// risque en trois couches (n° 1547).
+/// risque en trois couches (n° 1547) ; porteur prudent surpris à portée (n° 1804).
 /// </summary>
 public class CarrierAndDefenseOrderTests
 {
@@ -103,6 +103,29 @@ public class CarrierAndDefenseOrderTests
         Assert.DoesNotContain(state.Swarms, w => w.Id == new SwarmId(7) && !w.Returning); // rentré, ou déjà apponté
         state.Swarms.Clear();
         Assert.Equal(Maneuver.Disengage, Assert.Single(ai.Decide(SideView.Of(state, Us)).OfType<SetManeuver>()).Maneuver);
+    }
+
+    [Fact]
+    public void A_prudent_carrier_caught_within_enemy_reach_launches_its_group_to_cover_its_flight()
+    {
+        // N° 1804 : le croiseur est à 100 cases, sous ses lanceurs (200) ; le porteur ne peut plus tenir sa distance.
+        // Pas de rappel : il rompt et lance tout son groupe, les chasseurs en couverture.
+        var (state, _) = Situation(Mission.Engage, 100, Temperament.Prudent, "carrier.ref2");
+        var carrier = state.Ships[0];
+        var fighters = carrier.Hangar.First(h => h.Def.Role == ParasiteRole.Fighter);
+        state.Swarms.Add(new SwarmState { Id = new SwarmId(7), Side = Us, Parasite = fighters.Def, Count = 2, Carrier = carrier.Id });
+        var ai = new SideAi(Us) { Intel = IntelSheet.From(state.Ships) };
+        var orders = ai.Decide(SideView.Of(state, Us));
+        Assert.Empty(orders.OfType<RecallParasites>());
+        Assert.Equal(Maneuver.Disengage, Assert.Single(orders.OfType<SetManeuver>()).Maneuver);
+        var launches = orders.OfType<LaunchParasites>().ToList();
+        Assert.NotEmpty(launches);
+        Assert.DoesNotContain(launches, l => l.Mission == ParasiteMission.Superiority);
+
+        // L'impulse suivant, la fuite continue et le reste du groupe peut encore sortir.
+        var later = ai.Decide(SideView.Of(state, Us));
+        Assert.Empty(later.OfType<RecallParasites>());
+        Assert.NotEmpty(later.OfType<LaunchParasites>());
     }
 
     [Fact]
