@@ -78,6 +78,14 @@ public static class SituationValidator
             if (f.Location is null == (f.Route.Count == 0)) errors.Add($"{f.Id} : une force est dans un système ou en route, pas les deux");
             if (f.DiveSpeed < 1) errors.Add($"{f.Id} : vitesse de plongée nulle");
         }
+        Unique(errors, "planète", world.Planets.Select(p => p.Id));
+        Unique(errors, "édifice", world.Planets.SelectMany(p => p.Buildings).Select(b => b.Id));
+        foreach (var p in world.Planets)
+        {
+            if (!systems.ContainsKey(p.System)) errors.Add($"{p.Id} : système inconnu {p.System}");
+            foreach (var stock in p.Stocks.Where(s => s.Value < 0)) errors.Add($"{p.Id} : stock négatif de {stock.Key}");
+            foreach (var b in p.Buildings.Where(b => b.Teams < 0)) errors.Add($"{b.Id} : nombre d'équipes négatif");
+        }
         foreach (var t in world.Tunnels.Where(t => t.Line < 1)) errors.Add($"{t.Id} : ligne de tunnel sans longueur");
 
         return errors;

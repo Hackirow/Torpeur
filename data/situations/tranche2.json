@@ -260,5 +260,149 @@
       "nation": "nation-b",
       "location": "b1"
     }
+  ],
+  "planets": [
+    {
+      "id": "a1-prime",
+      "name": "Alpha 1 Prime",
+      "system": "a1",
+      "stocks": {
+        "organic": 20000,
+        "mineral": 20000,
+        "gas": 5000,
+        "fluid": 2000
+      },
+      "buildings": [
+        {
+          "id": "a1-prime-plant",
+          "kind": "plant.renewable",
+          "teams": 10
+        },
+        {
+          "id": "a1-prime-farm",
+          "kind": "farm",
+          "teams": 13,
+          "fertility": 70
+        },
+        {
+          "id": "a1-prime-mine",
+          "kind": "mine",
+          "teams": 5,
+          "deposit": {
+            "stock": 2000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "a1-prime-extractor",
+          "kind": "extractor",
+          "teams": 5,
+          "deposit": {
+            "stock": 1000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "a1-prime-well",
+          "kind": "well",
+          "teams": 5,
+          "deposit": {
+            "stock": 500000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "a1-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 3
+        },
+        {
+          "id": "a1-prime-manufacture",
+          "kind": "manufacture.ammo",
+          "teams": 3
+        },
+        {
+          "id": "a1-prime-refinery",
+          "kind": "refinery",
+          "teams": 2
+        },
+        {
+          "id": "a1-prime-factory",
+          "kind": "factory.goods",
+          "teams": 4
+        }
+      ]
+    },
+    {
+      "id": "b1-prime",
+      "name": "Bêta 1 Prime",
+      "system": "b1",
+      "stocks": {
+        "organic": 20000,
+        "mineral": 20000,
+        "gas": 5000,
+        "fluid": 2000
+      },
+      "buildings": [
+        {
+          "id": "b1-prime-plant",
+          "kind": "plant.renewable",
+          "teams": 10
+        },
+        {
+          "id": "b1-prime-farm",
+          "kind": "farm",
+          "teams": 13,
+          "fertility": 70
+        },
+        {
+          "id": "b1-prime-mine",
+          "kind": "mine",
+          "teams": 5,
+          "deposit": {
+            "stock": 2000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "b1-prime-extractor",
+          "kind": "extractor",
+          "teams": 5,
+          "deposit": {
+            "stock": 1000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "b1-prime-well",
+          "kind": "well",
+          "teams": 5,
+          "deposit": {
+            "stock": 500000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "b1-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 3
+        },
+        {
+          "id": "b1-prime-manufacture",
+          "kind": "manufacture.ammo",
+          "teams": 3
+        },
+        {
+          "id": "b1-prime-refinery",
+          "kind": "refinery",
+          "teams": 2
+        },
+        {
+          "id": "b1-prime-factory",
+          "kind": "factory.goods",
+          "teams": 4
+        }
+      ]
+    }
   ]
 }
