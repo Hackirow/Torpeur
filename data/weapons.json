@@ -2,6 +2,7 @@
   "weapons": [
     {"id": "heavycannon.w1", "family": "Cannon", "shieldDisruption": 30, "penetration": 30, "hullDestruction": 4, "range": 80, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerImpulse": 1, "impulsesBetweenSalvos": 0, "canIntercept": false},
     {"id": "satcannon.w1", "family": "Cannon", "shieldDisruption": 20, "penetration": 0, "hullDestruction": 1, "range": 60, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerImpulse": 3, "impulsesBetweenSalvos": 0, "canIntercept": true},
+    {"id": "ciws.w1", "family": "Cannon", "shieldDisruption": 20, "penetration": 0, "hullDestruction": 1, "range": 60, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 1, "shotsPerImpulse": 3, "impulsesBetweenSalvos": 0, "canIntercept": true, "calibre": 1},
     {"id": "ray.w1", "family": "Ray", "shieldDisruption": 20, "penetration": 20, "hullDestruction": 3, "range": 100, "accuracy": 0.7, "falloff": 0.5, "ammoPerShot": 0, "shotsPerImpulse": 1, "impulsesBetweenSalvos": 0, "canIntercept": false},
     {"id": "launcher.w1", "family": "Launcher", "shieldDisruption": 40, "penetration": 20, "hullDestruction": 4, "range": 200, "accuracy": 0.7, "falloff": 0, "ammoPerShot": 1, "shotsPerImpulse": 1, "impulsesBetweenSalvos": 2, "canIntercept": false, "missile": "missile.mk1"},
     {"id": "lightsat.w1", "family": "Cannon", "shieldDisruption": 20, "penetration": 0, "hullDestruction": 1, "range": 20, "accuracy": 0.6, "falloff": 0.5, "ammoPerShot": 0, "shotsPerImpulse": 1, "impulsesBetweenSalvos": 0, "canIntercept": true},

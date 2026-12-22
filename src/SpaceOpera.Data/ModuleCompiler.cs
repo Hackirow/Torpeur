@@ -84,7 +84,7 @@ public static class ModuleCompiler
                 ShieldDisruption: I("disruption"), Penetration: I("penetration"), HullDestruction: I("destruction"),
                 Range: V("range"), Accuracy: V("precision") / 100.0, Falloff: 0.5,
                 AmmoPerShot: shots > 0 ? I("ammo") / shots : 0, ShotsPerImpulse: shots, ImpulsesBetweenSalvos: 0,
-                CanIntercept: true, Calibre: size);
+                CanIntercept: true, Calibre: ModuleDesigner.Dimension(family.Dimensions!.First(d => d.Id == "calibre"), sheet.Design));
         }
         if (family.Id == "ray")
         {

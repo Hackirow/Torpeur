@@ -217,7 +217,8 @@ public static class CatalogLoader
                 ShotsPerImpulse: w.GetProperty("shotsPerImpulse").GetInt32(),
                 ImpulsesBetweenSalvos: w.GetProperty("impulsesBetweenSalvos").GetInt32(),
                 CanIntercept: w.GetProperty("canIntercept").GetBoolean(),
-                MissileId: w.TryGetProperty("missile", out var m) ? m.GetString() : null);
+                MissileId: w.TryGetProperty("missile", out var m) ? m.GetString() : null,
+                Calibre: w.TryGetProperty("calibre", out var cal) ? cal.GetInt32() : 0);
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Arme en double : {def.Id}"]);
         }
         return result;
