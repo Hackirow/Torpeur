@@ -27,6 +27,8 @@
 //                              défenseur) joué sur N graines ; CSV sur la sortie standard
 //   situation [id]             carte d'une situation de data/situations (défaut : tranche2), validée au chargement :
 //                              constellations, systèmes et propriétaires, tunnels, nations, régions, ligues
+//   route <de> <vers> [--situation id] [--speed N]
+//                              trajet entre deux systèmes : étapes (plongée, saut) et durée en cycles (n° 1830)
 // Option commune : --data dossier (défaut : data).
 using System.Globalization;
 using SpaceOpera.Ai;
@@ -129,6 +131,20 @@ switch (command)
             Console.WriteLine($"{n.Name} ({n.Kind}) : capitale {n.Capital}, régions {string.Join(", ", world.Regions.Where(r => r.Nation == n.Id).Select(r => $"{r.Constellation} ({r.Capital})"))}");
         foreach (var l in world.Leagues)
             Console.WriteLine($"{l.Name} : {string.Join(", ", l.Members.Select(m => world.Nation(m).Name))}");
+        foreach (var f in world.Forces)
+            Console.WriteLine($"{f.Name} ({world.Nation(f.Nation).Name}) : {f.Location ?? $"en route vers {f.Route[^1].Target}"}");
+        return 0;
+    }
+    case "route":
+    {
+        var positional = Positional(args);
+        if (positional.Count < 2) { Console.Error.WriteLine("usage : route <de> <vers> [--situation id] [--speed N]"); return 1; }
+        var world = SituationLoader.Load(Path.Combine(Option(args, "--data") ?? "data", "situations", (Option(args, "--situation") ?? "tranche2") + ".json"));
+        int speed = int.Parse(Option(args, "--speed") ?? "1", CultureInfo.InvariantCulture);
+        var legs = SpaceOpera.Core.Movement.RoutePlanner.Plan(world, positional[0], positional[1], speed);
+        foreach (var leg in legs)
+            Console.WriteLine($"{leg.Kind,-13} {leg.Target,-22} {leg.Cycles,3} cycles");
+        Console.WriteLine($"total : {legs.Sum(l => l.Cycles)} cycles");
         return 0;
     }
     case "run":

@@ -121,6 +121,7 @@ public class OrchestratorTests
             {
                 Id = world.Id, Seed = seed, Constellations = world.Constellations, Systems = world.Systems,
                 Tunnels = world.Tunnels, Nations = world.Nations, Regions = world.Regions, Leagues = world.Leagues,
+                Forces = world.Forces,
             };
             var log = new List<string>();
             var orchestrator = new Orchestrator(world, [new Raiser(

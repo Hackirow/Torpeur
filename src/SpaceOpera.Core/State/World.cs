@@ -19,10 +19,18 @@ public sealed class World
     public required IReadOnlyList<Nation> Nations { get; init; }
     public required IReadOnlyList<Region> Regions { get; init; }
     public IReadOnlyList<League> Leagues { get; init; } = [];
+    public List<Force> Forces { get; init; } = [];
 
     public StarSystem System(string id) => Systems.First(s => s.Id == id);
 
     public Nation Nation(string id) => Nations.First(n => n.Id == id);
+
+    public Force Force(string id) => Forces.First(f => f.Id == id);
+
+    public Tunnel Tunnel(string id) => Tunnels.First(t => t.Id == id);
+
+    /// <summary>Forces présentes dans un système, dans l'ordre du fichier.</summary>
+    public IEnumerable<Force> ForcesIn(string system) => Forces.Where(f => f.Location == system);
 
     /// <summary>Systèmes d'une constellation, dans l'ordre du fichier.</summary>
     public IEnumerable<StarSystem> SystemsIn(string constellation) => Systems.Where(s => s.Constellation == constellation);

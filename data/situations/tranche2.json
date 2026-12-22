@@ -151,7 +151,8 @@
       "b": {
         "constellation": "centre",
         "hex": [-2, 1]
-      }
+      },
+      "line": 6
     },
     {
       "id": "tunnel-centre-beta",
@@ -162,7 +163,8 @@
       "b": {
         "constellation": "beta",
         "hex": [-2, 1]
-      }
+      },
+      "line": 6
     }
   ],
   "nations": [
@@ -243,6 +245,20 @@
         "mineure-2",
         "mineure-3"
       ]
+    }
+  ],
+  "forces": [
+    {
+      "id": "force-a",
+      "name": "Force A",
+      "nation": "nation-a",
+      "location": "a1"
+    },
+    {
+      "id": "force-b",
+      "name": "Force B",
+      "nation": "nation-b",
+      "location": "b1"
     }
   ]
 }
