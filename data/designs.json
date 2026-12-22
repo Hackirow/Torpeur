@@ -1258,6 +1258,292 @@
           ]
         }
       }
+    },
+    {
+      "id": "cruiser.bench1820",
+      "favored": "Launcher",
+      "hull": "Cruiser",
+      "sectors": {
+        "bow": {
+          "cells": 6,
+          "armor": 20,
+          "components": [
+            {
+              "component": "sensors.mk1",
+              "count": 2
+            },
+            {
+              "component": "jammer.mk1"
+            },
+            {
+              "component": "ray.mk1",
+              "mount": "Chase"
+            },
+            {
+              "component": "launcher.mk1",
+              "mount": "Chase"
+            }
+          ]
+        },
+        "stern": {
+          "cells": 14,
+          "armor": 20,
+          "components": [
+            {
+              "component": "thruster.mk1",
+              "count": 6
+            },
+            {
+              "component": "ciws.mk1",
+              "count": 2,
+              "mount": "Retreat"
+            },
+            {
+              "component": "launcher.mk1",
+              "mount": "Retreat"
+            },
+            {
+              "component": "reactor.mk1"
+            },
+            {
+              "component": "sensors.mk1"
+            },
+            {
+              "component": "bridge.mk1"
+            }
+          ]
+        },
+        "port": {
+          "cells": 11,
+          "armor": 20,
+          "components": [
+            {
+              "component": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "component": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "component": "launcher.mk1",
+              "count": 5,
+              "mount": "Flank"
+            },
+            {
+              "component": "ciws.mk1",
+              "count": 2,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 11,
+          "armor": 20,
+          "components": [
+            {
+              "component": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "component": "ray.mk1",
+              "mount": "Flank"
+            },
+            {
+              "component": "launcher.mk1",
+              "count": 5,
+              "mount": "Flank"
+            },
+            {
+              "component": "ciws.mk1",
+              "count": 2,
+              "mount": "Flank"
+            }
+          ]
+        },
+        "core": {
+          "cells": 23,
+          "armor": 20,
+          "components": [
+            {
+              "component": "bridge.mk1"
+            },
+            {
+              "component": "reactor.mk1",
+              "count": 2
+            },
+            {
+              "component": "hyperdrive.medium"
+            },
+            {
+              "component": "quarters.mk1",
+              "count": 4
+            },
+            {
+              "component": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "component": "magazine.mk1"
+            },
+            {
+              "component": "ordnance.mk1",
+              "count": 2
+            },
+            {
+              "component": "galley.mk1"
+            },
+            {
+              "component": "kitstore.mk1"
+            },
+            {
+              "component": "infirmary.mk1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "carrier.bench1820",
+      "hangar": { "fighter.mk1": 0, "bomber.mk1": 8, "recon.mk1": 2 },
+      "hull": "Carrier",
+      "sectors": {
+        "bow": {
+          "cells": 7,
+          "armor": 10,
+          "components": [
+            {
+              "component": "sensors.mk1",
+              "count": 2
+            },
+            {
+              "component": "jammer.mk1",
+              "count": 2
+            },
+            {
+              "component": "tower.mk1"
+            }
+          ]
+        },
+        "stern": {
+          "cells": 16,
+          "armor": 10,
+          "components": [
+            {
+              "component": "thruster.mk1",
+              "count": 8
+            },
+            {
+              "component": "satcannon.mk1",
+              "count": 2,
+              "mount": "Retreat"
+            },
+            {
+              "component": "reactor.mk1"
+            },
+            {
+              "component": "sensors.mk1"
+            },
+            {
+              "component": "bridge.mk1"
+            }
+          ]
+        },
+        "port": {
+          "cells": 18,
+          "armor": 10,
+          "components": [
+            {
+              "component": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "component": "bay.mk1",
+              "count": 5
+            },
+            {
+              "component": "satcannon.mk1",
+              "count": 2,
+              "mount": "Flank"
+            },
+            {
+              "component": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "component": "ordnance.mk1",
+              "count": 2
+            }
+          ]
+        },
+        "starboard": {
+          "cells": 18,
+          "armor": 10,
+          "components": [
+            {
+              "component": "deflector.mk1",
+              "count": 2
+            },
+            {
+              "component": "bay.mk1",
+              "count": 5
+            },
+            {
+              "component": "satcannon.mk1",
+              "count": 2,
+              "mount": "Flank"
+            },
+            {
+              "component": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "component": "magazine.mk1",
+              "count": 2
+            }
+          ]
+        },
+        "core": {
+          "cells": 24,
+          "armor": 10,
+          "components": [
+            {
+              "component": "bridge.mk1"
+            },
+            {
+              "component": "reactor.mk1",
+              "count": 2
+            },
+            {
+              "component": "hyperdrive.medium"
+            },
+            {
+              "component": "quarters.mk1",
+              "count": 5
+            },
+            {
+              "component": "fueltank.mk1",
+              "count": 2
+            },
+            {
+              "component": "magazine.mk1"
+            },
+            {
+              "component": "galley.mk1",
+              "count": 2
+            },
+            {
+              "component": "infirmary.mk1"
+            },
+            {
+              "component": "damagecontrol.mk1"
+            },
+            {
+              "component": "tower.mk1"
+            }
+          ]
+        }
+      }
     }
   ]
 }

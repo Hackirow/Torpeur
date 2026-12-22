@@ -62,4 +62,17 @@ public class SmallCalibreTests
             Assert.True(weapon.ReservedShots < shots);
         }
     }
+
+    [Fact]
+    public void The_ciws_is_in_the_catalogue_and_only_bench_designs_carry_it()
+    {
+        Assert.True(C.Weapon("ciws.w1").IsAntiThreat);
+        Assert.Equal(C.Weapon("satcannon.w1") with { Id = "ciws.w1", Calibre = 1 }, C.Weapon("ciws.w1"));
+        static bool Carries(Core.Definitions.ShipDesign d) =>
+            d.Sectors.Values.SelectMany(s => s.Components).Any(c => c.ComponentId == "ciws.mk1");
+        Assert.True(Carries(C.Designs["cruiser.bench1820"]));
+        Assert.False(Carries(C.Designs["cruiser.ref1"]));
+        Assert.Equal(8, C.Designs["carrier.bench1820"].Hangar!["bomber.mk1"]);
+        Assert.Equal(6, C.Designs["carrier.ref2"].Hangar!["fighter.mk1"]);
+    }
 }
