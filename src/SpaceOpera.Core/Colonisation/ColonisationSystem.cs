@@ -1,0 +1,85 @@
+namespace SpaceOpera.Core.Colonisation;
+
+using SpaceOpera.Core.Journal;
+using SpaceOpera.Core.State;
+using SpaceOpera.Core.Strategy;
+
+/// <summary>
+/// Colonisation, quatrième des sept systèmes de cycle (n° 1818), selon le n° 1851 :
+/// <list type="number">
+/// <item>une force qui porte un vaisseau colonial et stationne dans un système sauvage y fonde une colonie ; le
+/// vaisseau est consommé ;</item>
+/// <item>la colonie s'installe en 10 cycles ; une force étrangère présente suspend le décompte ;</item>
+/// <item>au bout du décompte, le système devient une province de la nation, et sa propre région si la nation n'en
+/// avait pas dans la constellation (n° 1797).</item>
+/// </list>
+/// La base coloniale et ses édifices (n° 1852) ne sont pas posés : leur fiche reste à concevoir. Une colonie fondée
+/// par une ligue (n° 1801) viendra avec la caisse de la ligue.
+/// </summary>
+public sealed class ColonisationSystem(World world) : ICycleSystem
+{
+    /// <summary>Cycles d'installation d'une colonie (n° 1851, valeur de départ).</summary>
+    public const int SettlingCycles = 10;
+
+    /// <summary>Interruption propre au domaine : une colonie est devenue une province.</summary>
+    public static readonly InterruptKind ProvinceFounded = new("province-founded");
+
+    public string Name => "Colonisation";
+
+    public void RunCycle(long cycle, BattleJournal journal, Action<Interrupt> raise)
+    {
+        // Les colonies déjà fondées avancent d'abord : une colonie fondée ce cycle commence son décompte au suivant.
+        foreach (var colony in world.Colonies.ToList())
+            Settle(colony, cycle, journal, raise);
+
+        foreach (var force in world.Forces)
+            Found(force, cycle, journal);
+    }
+
+    private void Settle(Colony colony, long cycle, BattleJournal journal, Action<Interrupt> raise)
+    {
+        int nation = NationIndex(colony.Nation), system = SystemIndex(colony.System);
+        bool contested = world.ForcesIn(colony.System).Any(f => f.Nation != colony.Nation);
+        if (contested != colony.Suspended)
+        {
+            colony.Suspended = contested;
+            journal.Add(Int(cycle), Name, contested ? "ColonySuspended" : "ColonyResumed", nation, system, null, colony.CyclesLeft);
+        }
+        if (contested || --colony.CyclesLeft > 0) return;
+
+        var site = world.System(colony.System);
+        site.Owner = colony.Nation;
+        world.Colonies.Remove(colony);
+        bool newRegion = !world.Regions.Any(r => r.Nation == colony.Nation && r.Constellation == site.Constellation);
+        if (newRegion) world.Regions.Add(new Region(colony.Nation, site.Constellation, site.Id));
+        journal.Add(Int(cycle), Name, "ProvinceFounded", nation, system, null, newRegion ? 1 : 0);
+        raise(new Interrupt(ProvinceFounded, cycle, nation, site.Name, site.Id));
+    }
+
+    private void Found(Force force, long cycle, BattleJournal journal)
+    {
+        if (force.ColonyShips <= 0 || force.Location is null) return;
+        if (!world.System(force.Location).IsWild || world.Colonies.Any(c => c.System == force.Location)) return;
+
+        force.ColonyShips--;
+        world.Colonies.Add(new Colony { System = force.Location, Nation = force.Nation, CyclesLeft = SettlingCycles });
+        journal.Add(Int(cycle), Name, "ColonyFounded", NationIndex(force.Nation), SystemIndex(force.Location), null,
+            world.Forces.IndexOf(force), SettlingCycles);
+    }
+
+    private int NationIndex(string id)
+    {
+        for (int i = 0; i < world.Nations.Count; i++)
+            if (world.Nations[i].Id == id) return i;
+        return -1;
+    }
+
+    private int SystemIndex(string id)
+    {
+        for (int i = 0; i < world.Systems.Count; i++)
+            if (world.Systems[i].Id == id) return i;
+        return -1;
+    }
+
+    private static int Int(long cycle) => (int)Math.Min(int.MaxValue, cycle);
+}

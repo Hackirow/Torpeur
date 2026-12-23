@@ -31,6 +31,9 @@
 //                              trajet entre deux systèmes : étapes (plongée, saut) et durée en cycles (n° 1830)
 //   diplomacy [--situation id]
 //                              score de chaque paire de nations, traités en vigueur et traités ouverts (n° 1744)
+//   colonise <force> <système> [--situation id]
+//                              envoie une force fonder une colonie dans un système sauvage, jusqu'à la province
+//                              (n° 1851)
 //   market [--situation id] [--shifts N]
 //                              production et marché sur N shifts (défaut 4) : prix par planète, échanges, trésors
 //                              (n° 1837 à 1840)
@@ -204,6 +207,27 @@ switch (command)
         foreach (var n in world.Nations.Where(n => n.Kind == SpaceOpera.Core.State.NationKind.Major))
             Console.WriteLine($"{n.Name} : trésor {n.Money}, export {n.ExportShare} %, import {n.ImportShare} %");
         Console.WriteLine($"cargaisons en route : {world.Shipments.Count}");
+        return 0;
+    }
+    case "colonise":
+    {
+        var positional = Positional(args);
+        if (positional.Count < 2) { Console.Error.WriteLine("usage : colonise <force> <système> [--situation id]"); return 1; }
+        var world = SituationLoader.Load(Path.Combine(Option(args, "--data") ?? "data", "situations", (Option(args, "--situation") ?? "tranche2") + ".json"));
+        var movement = new SpaceOpera.Core.Movement.MovementSystem(world);
+        var colonisation = new SpaceOpera.Core.Colonisation.ColonisationSystem(world);
+        var journal = new BattleJournal();
+        if (!movement.Order(positional[0], positional[1], journal)) { Console.Error.WriteLine("ordre refusé : force en route ou déjà sur place"); return 1; }
+        for (long cycle = 0; cycle < 500 && world.System(positional[1]).IsWild; cycle++)
+        {
+            movement.RunCycle(cycle, journal, _ => { });
+            colonisation.RunCycle(cycle, journal, _ => { });
+            world.Cycle = cycle + 1;
+        }
+        foreach (var e in journal.Events.Where(e => e.Type is "ForceDeparted" or "ForceArrived" or "ColonyFounded" or "ColonySuspended" or "ColonyResumed" or "ProvinceFounded"))
+            Console.WriteLine($"cycle {e.Impulse,3} : {e.Type}");
+        var site = world.System(positional[1]);
+        Console.WriteLine(site.IsWild ? $"{site.Name} est encore sauvage" : $"{site.Name} est une province de {world.Nation(site.Owner!).Name}, région {site.Constellation}");
         return 0;
     }
     case "route":

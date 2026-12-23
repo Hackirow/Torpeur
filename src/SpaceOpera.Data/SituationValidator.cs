@@ -74,6 +74,17 @@ public static class SituationValidator
             if (n.Position!.Count != Nation.Axes || n.Position.Any(v => v is < -2 or > 2))
                 errors.Add($"{n.Id} : une position compte six axes, de -2 à 2 (n° 1577, 1579)");
 
+        foreach (var f in world.Forces.Where(f => f.ColonyShips < 0))
+            errors.Add($"{f.Id} : nombre de vaisseaux coloniaux négatif");
+        Unique(errors, "colonie", world.Colonies.Select(c => c.System));
+        foreach (var c in world.Colonies)
+        {
+            if (!nations.ContainsKey(c.Nation)) errors.Add($"colonie de {c.System} : nation inconnue {c.Nation}");
+            if (!systems.TryGetValue(c.System, out var site)) errors.Add($"colonie : système inconnu {c.System}");
+            else if (!site.IsWild) errors.Add($"colonie de {c.System} : le système n'est pas sauvage (n° 1851)");
+            if (c.CyclesLeft <= 0) errors.Add($"colonie de {c.System} : décompte nul ou négatif");
+        }
+
         foreach (var n in world.Nations)
             if (n.ExportShare is < 0 or > 100 || n.ImportShare is < 0 or > 100)
                 errors.Add($"{n.Id} : une part d'export ou d'import va de 0 à 100 (n° 1838)");

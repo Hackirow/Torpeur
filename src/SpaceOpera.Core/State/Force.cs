@@ -40,5 +40,25 @@ public sealed class Force
     /// <summary>Cycles qui restent sur l'étape en cours.</summary>
     public int CyclesLeft { get; set; }
 
+    /// <summary>
+    /// Vaisseaux coloniaux que la force porte (n° 1851). Un simple nombre : le vaisseau colonial reste à concevoir,
+    /// avec les autres vaisseaux civils.
+    /// </summary>
+    public int ColonyShips { get; set; }
+
     public bool IsUnderway => Route.Count > 0;
+}
+
+/// <summary>
+/// Colonie en cours d'installation dans un système sauvage (n° 1851). Elle devient une province quand son décompte
+/// tombe à zéro ; une force étrangère présente le suspend.
+/// </summary>
+public sealed class Colony
+{
+    public required string System { get; init; }
+    public required string Nation { get; init; }
+    /// <summary>Cycles d'installation qui restent.</summary>
+    public int CyclesLeft { get; set; }
+    /// <summary>Vrai tant qu'une force étrangère est dans le système : sert à n'écrire au journal que le changement.</summary>
+    public bool Suspended { get; set; }
 }

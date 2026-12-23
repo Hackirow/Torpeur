@@ -264,14 +264,16 @@
       "name": "Force A",
       "nation": "nation-a",
       "location": "a1",
-      "ships": [1, 2, 3]
+      "ships": [1, 2, 3],
+      "colonyShips": 1
     },
     {
       "id": "force-b",
       "name": "Force B",
       "nation": "nation-b",
       "location": "b1",
-      "ships": [4, 5, 6]
+      "ships": [4, 5, 6],
+      "colonyShips": 1
     }
   ],
   "planets": [
