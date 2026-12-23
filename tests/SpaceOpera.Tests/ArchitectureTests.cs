@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 /// Frontières du code (n° 1793) : aucun moteur ne référence un autre moteur. Les moteurs naval (Battle), terrestre
 /// (Ground) et stratégique (Strategy) ne se connaissent pas entre eux ; l'état de partie (State) ne connaît aucun
 /// moteur ; seul l'orchestrateur (Scenes) les relie. Le test lit les sources, namespace par namespace.
+/// L'état de partie porte les vaisseaux durables (Fleet, n° 1815) : il a donc le droit de référencer Fleet.
 /// </summary>
 public class ArchitectureTests
 {
@@ -17,7 +18,7 @@ public class ArchitectureTests
         foreach (var engine in Engines)
             foreach (var other in Engines.Where(e => e != engine).Append("State").Append("Scenes").Append("Fleet"))
                 data.Add(engine, other);
-        foreach (var other in Engines.Append("Scenes").Append("Fleet"))
+        foreach (var other in Engines.Append("Scenes"))
             data.Add("State", other);
         return data;
     }

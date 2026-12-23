@@ -252,13 +252,15 @@
       "id": "force-a",
       "name": "Force A",
       "nation": "nation-a",
-      "location": "a1"
+      "location": "a1",
+      "ships": [1, 2, 3]
     },
     {
       "id": "force-b",
       "name": "Force B",
       "nation": "nation-b",
-      "location": "b1"
+      "location": "b1",
+      "ships": [4, 5, 6]
     }
   ],
   "planets": [
@@ -403,6 +405,74 @@
           "teams": 4
         }
       ]
+    }
+  ],
+  "ships": [
+    {
+      "id": 1,
+      "design": "cruiser.ref1",
+      "nation": 0,
+      "assignment": "force-a",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 2,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 3,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 4,
+      "design": "cruiser.ref1",
+      "nation": 1,
+      "assignment": "force-b",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 5,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 6,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
     }
   ]
 }

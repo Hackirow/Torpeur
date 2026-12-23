@@ -1,5 +1,7 @@
 namespace SpaceOpera.Core.State;
 
+using SpaceOpera.Core.Fleet;
+
 /// <summary>
 /// État de partie unique (n° 1790) : tout ce qu'une partie en cours contient. Une situation et une sauvegarde ont le
 /// même format (n° 1789) : ce que <see cref="World"/> porte est exactement ce que le fichier porte. Les listes gardent
@@ -21,12 +23,22 @@ public sealed class World
     public IReadOnlyList<League> Leagues { get; init; } = [];
     public List<Force> Forces { get; init; } = [];
     public IReadOnlyList<Planet> Planets { get; init; } = [];
+    /// <summary>
+    /// Vaisseaux durables (n° 1815). Leur nation est le rang de la nation dans <see cref="Nations"/>, leur affectation
+    /// l'identifiant de leur force, leur lieu le système où est cette force (null en route).
+    /// </summary>
+    public List<Ship> Ships { get; init; } = [];
 
     public StarSystem System(string id) => Systems.First(s => s.Id == id);
 
     public Nation Nation(string id) => Nations.First(n => n.Id == id);
 
     public Force Force(string id) => Forces.First(f => f.Id == id);
+
+    public Ship Ship(int id) => Ships.First(s => s.Id == id);
+
+    /// <summary>Vaisseaux d'une force, dans l'ordre de sa liste.</summary>
+    public IEnumerable<Ship> ShipsOf(Force force) => force.Ships.Select(Ship);
 
     public Planet Planet(string id) => Planets.First(p => p.Id == id);
 

@@ -136,6 +136,8 @@ switch (command)
             Console.WriteLine($"{l.Name} : {string.Join(", ", l.Members.Select(m => world.Nation(m).Name))}");
         foreach (var f in world.Forces)
             Console.WriteLine($"{f.Name} ({world.Nation(f.Nation).Name}) : {f.Location ?? $"en route vers {f.Route[^1].Target}"}");
+        foreach (var ship in world.Ships)
+            Console.WriteLine($"  vaisseau {ship.Id} {ship.Design,-14} {ship.Assignment,-8} expérience {ship.Crew.Experience}, plafond d'entraînement {ship.Crew.TrainingCap}");
         return 0;
     }
     case "economy":
