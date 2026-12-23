@@ -29,6 +29,8 @@
 //                              constellations, systèmes et propriétaires, tunnels, nations, régions, ligues
 //   route <de> <vers> [--situation id] [--speed N]
 //                              trajet entre deux systèmes : étapes (plongée, saut) et durée en cycles (n° 1830)
+//   diplomacy [--situation id]
+//                              score de chaque paire de nations, traités en vigueur et traités ouverts (n° 1744)
 //   economy [--situation id] [--shifts N]
 //                              production des édifices sur N shifts (défaut 4) : stocks de chaque planète avant
 //                              et après, pénuries et épuisements levés (n° 1528)
@@ -158,6 +160,20 @@ switch (command)
         }
         foreach (var i in raised)
             Console.WriteLine($"cycle {i.Cycle} : {i.Kind} ({i.Detail})");
+        return 0;
+    }
+    case "diplomacy":
+    {
+        var world = SituationLoader.Load(Path.Combine(Option(args, "--data") ?? "data", "situations", (Option(args, "--situation") ?? "tranche2") + ".json"));
+        for (int i = 0; i < world.Nations.Count; i++)
+            for (int j = i + 1; j < world.Nations.Count; j++)
+            {
+                var (a, b) = (world.Nations[i], world.Nations[j]);
+                var relation = world.RelationOf(a.Id, b.Id);
+                var open = Enum.GetValues<SpaceOpera.Core.State.TreatyKind>().Where(k => SpaceOpera.Core.Diplomacy.DiplomacyRules.IsOpen(world, a.Id, b.Id, k));
+                Console.WriteLine($"{a.Name,-10} {b.Name,-10} score {SpaceOpera.Core.Diplomacy.DiplomacyRules.Score(world, a.Id, b.Id),3} (départ {SpaceOpera.Core.Diplomacy.DiplomacyRules.BaseScore(a, b)}, mémoire {relation?.Memory.Sum(m => m.Value) ?? 0})"
+                    + $"  en vigueur : {(relation is { Treaties.Count: > 0 } ? string.Join(", ", relation.Treaties) : "aucun")}  ouverts : {string.Join(", ", open)}");
+            }
         return 0;
     }
     case "route":

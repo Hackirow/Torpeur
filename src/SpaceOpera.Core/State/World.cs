@@ -21,6 +21,8 @@ public sealed class World
     public required IReadOnlyList<Nation> Nations { get; init; }
     public required IReadOnlyList<Region> Regions { get; init; }
     public IReadOnlyList<League> Leagues { get; init; } = [];
+    /// <summary>Relations entre nations (n° 1744). Deux nations sans ligne n'ont ni mémoire ni traité.</summary>
+    public List<Relation> Relations { get; init; } = [];
     public List<Force> Forces { get; init; } = [];
     public IReadOnlyList<Planet> Planets { get; init; } = [];
     /// <summary>
@@ -32,6 +34,9 @@ public sealed class World
     public StarSystem System(string id) => Systems.First(s => s.Id == id);
 
     public Nation Nation(string id) => Nations.First(n => n.Id == id);
+
+    /// <summary>Relation entre deux nations, ou null si rien ne les lie encore.</summary>
+    public Relation? RelationOf(string a, string b) => Relations.FirstOrDefault(r => r.Links(a, b));
 
     public Force Force(string id) => Forces.First(f => f.Id == id);
 
