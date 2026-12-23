@@ -110,17 +110,17 @@ public class ProductionTests
     }
 
     [Fact]
-    public void The_planets_of_tranche2_feed_their_industry_for_a_phase_without_shortage()
+    public void The_first_planet_of_tranche2_feeds_its_industry_for_a_phase_and_the_second_runs_short_of_organic()
     {
+        // La planète de A se suffit ; celle de B manque de fermes et dépend du marché (n° 1838).
         var world = SituationLoader.Load(Path.Combine(AppContext.BaseDirectory, "data", "situations", "tranche2.json"));
         Assert.Equal(2, world.Planets.Count);
         var raised = Run(world, 40);
-        Assert.Empty(raised);
-        Assert.All(world.Planets, p =>
-        {
-            Assert.All(p.Stocks, s => Assert.True(s.Value >= 0, $"{p.Id} : {s.Key} négatif"));
-            Assert.True(p.Stock("meal") > 0 && p.Stock("ammo") > 0 && p.Stock("condensate") > 0 && p.Stock("goods") > 0);
-        });
+        Assert.NotEmpty(raised);
+        Assert.All(raised, i => Assert.Equal("b1", i.Place));
+        Assert.All(world.Planets, p => Assert.All(p.Stocks, s => Assert.True(s.Value >= 0, $"{p.Id} : {s.Key} négatif")));
+        var a = world.Planet("a1-prime");
+        Assert.True(a.Stock("meal") > 0 && a.Stock("ammo") > 0 && a.Stock("condensate") > 0 && a.Stock("goods") > 0);
     }
 
     [Fact]

@@ -173,14 +173,20 @@
       "name": "Nation A",
       "kind": "major",
       "capital": "a1",
-      "position": [1, -1, 0, 1, -1, -1]
+      "position": [1, -1, 0, 1, -1, -1],
+      "money": 10000,
+      "exportShare": 50,
+      "importShare": 50
     },
     {
       "id": "nation-b",
       "name": "Nation B",
       "kind": "major",
       "capital": "b1",
-      "position": [-1, 1, 0, -1, 1, -1]
+      "position": [-1, 1, 0, -1, 1, -1],
+      "money": 10000,
+      "exportShare": 50,
+      "importShare": 50
     },
     {
       "id": "mineure-1",
@@ -273,6 +279,7 @@
       "id": "a1-prime",
       "name": "Alpha 1 Prime",
       "system": "a1",
+      "inhabitants": 8000,
       "stocks": {
         "organic": 20000,
         "mineral": 20000,
@@ -337,6 +344,11 @@
           "id": "a1-prime-factory",
           "kind": "factory.goods",
           "teams": 4
+        },
+        {
+          "id": "a1-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 2
         }
       ]
     },
@@ -344,6 +356,7 @@
       "id": "b1-prime",
       "name": "Bêta 1 Prime",
       "system": "b1",
+      "inhabitants": 10000,
       "stocks": {
         "organic": 20000,
         "mineral": 20000,
@@ -359,7 +372,7 @@
         {
           "id": "b1-prime-farm",
           "kind": "farm",
-          "teams": 13,
+          "teams": 8,
           "fertility": 70
         },
         {
@@ -407,7 +420,12 @@
         {
           "id": "b1-prime-factory",
           "kind": "factory.goods",
-          "teams": 4
+          "teams": 6
+        },
+        {
+          "id": "b1-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 2
         }
       ]
     }

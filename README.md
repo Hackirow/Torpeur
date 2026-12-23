@@ -23,6 +23,7 @@ dotnet run --project src/SpaceOpera.Runner -- designs        # remplace calc.py
 dotnet run --project src/SpaceOpera.Runner -- run 42         # bataille de démonstration, graine 42
 dotnet run --project src/SpaceOpera.Runner -- situation tranche2   # carte de la tranche 2, validée au chargement
 dotnet run --project src/SpaceOpera.Runner -- diplomacy            # scores entre nations, traités en vigueur et ouverts
+dotnet run --project src/SpaceOpera.Runner -- market --shifts 6   # prix par planète, échanges et trésors
 ```
 
 ## Principes

@@ -74,6 +74,18 @@ public static class SituationValidator
             if (n.Position!.Count != Nation.Axes || n.Position.Any(v => v is < -2 or > 2))
                 errors.Add($"{n.Id} : une position compte six axes, de -2 à 2 (n° 1577, 1579)");
 
+        foreach (var n in world.Nations)
+            if (n.ExportShare is < 0 or > 100 || n.ImportShare is < 0 or > 100)
+                errors.Add($"{n.Id} : une part d'export ou d'import va de 0 à 100 (n° 1838)");
+        foreach (var p in world.Planets.Where(p => p.Inhabitants < 0))
+            errors.Add($"{p.Id} : nombre d'habitants négatif");
+        foreach (var s in world.Shipments)
+        {
+            foreach (var id in new[] { s.From, s.To }.Where(id => world.Planets.All(p => p.Id != id)))
+                errors.Add($"cargaison de {s.Resource} : planète inconnue {id}");
+            if (s.Quantity <= 0) errors.Add($"cargaison de {s.Resource} : quantité nulle ou négative");
+        }
+
         Unique(errors, "relation", world.Relations.Select(r => string.CompareOrdinal(r.A, r.B) < 0 ? r.A + "/" + r.B : r.B + "/" + r.A));
         foreach (var r in world.Relations)
         {
