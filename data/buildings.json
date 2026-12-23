@@ -1,18 +1,18 @@
 {
-  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Le spatioport déplace du fret au lieu de produire (n° 1342). Valeurs de départ, à équilibrer par TEST.",
+  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Énergie en base 100 (n° 1854) : une centrale renouvelable donne 1 000 énergie par équipe et par shift, un édifice en consomme 100, plus le champ « energy » de sa recette. Le spatioport déplace du fret au lieu de produire (n° 1342). Valeurs de départ, à équilibrer par TEST.",
   "buildings": [
     { "id": "farm", "name": "Ferme", "usesFertility": true, "outputs": { "organic": 2000 } },
     { "id": "mine", "name": "Mine", "usesDeposit": true, "outputs": { "mineral": 5000 } },
     { "id": "extractor", "name": "Extracteur", "usesDeposit": true, "outputs": { "gas": 2000 } },
     { "id": "well", "name": "Puits", "usesDeposit": true, "outputs": { "fluid": 1000 } },
-    { "id": "plant.renewable", "name": "Centrale renouvelable", "outputs": { "energy": 10 } },
-    { "id": "cantina.meal", "name": "Cantina (repas)", "inputs": { "organic": 5000 }, "outputs": { "meal": 4000 } },
-    { "id": "cantina.ration", "name": "Cantina (rations)", "inputs": { "organic": 4500, "mineral": 500 }, "outputs": { "ration": 4000 } },
-    { "id": "manufacture.ammo", "name": "Manufacture (munitions)", "inputs": { "mineral": 2000, "gas": 500 }, "outputs": { "ammo": 2000 } },
-    { "id": "manufacture.ordnance", "name": "Manufacture (ordonnances)", "inputs": { "fluid": 400, "gas": 600 }, "outputs": { "ordnance": 80 } },
-    { "id": "refinery", "name": "Raffinerie", "inputs": { "gas": 2000 }, "outputs": { "condensate": 1000 } },
-    { "id": "factory.goods", "name": "Fabrique (biens)", "inputs": { "fluid": 500, "mineral": 1500, "organic": 500 }, "outputs": { "goods": 2000 } },
-    { "id": "factory.kit", "name": "Fabrique (kits)", "inputs": { "mineral": 800, "fluid": 200 }, "outputs": { "kit": 800 } },
+    { "id": "plant.renewable", "name": "Centrale renouvelable", "outputs": { "energy": 1000 } },
+    { "id": "cantina.meal", "name": "Cantina (repas)", "energy": 20, "inputs": { "organic": 5000 }, "outputs": { "meal": 4000 } },
+    { "id": "cantina.ration", "name": "Cantina (rations)", "energy": 20, "inputs": { "organic": 4500, "mineral": 500 }, "outputs": { "ration": 4000 } },
+    { "id": "manufacture.ammo", "name": "Manufacture (munitions)", "energy": 50, "inputs": { "mineral": 2000, "gas": 500 }, "outputs": { "ammo": 2000 } },
+    { "id": "manufacture.ordnance", "name": "Manufacture (ordonnances)", "energy": 100, "inputs": { "fluid": 400, "gas": 600 }, "outputs": { "ordnance": 80 } },
+    { "id": "refinery", "name": "Raffinerie", "energy": 200, "inputs": { "gas": 2000 }, "outputs": { "condensate": 1000 } },
+    { "id": "factory.goods", "name": "Fabrique (biens)", "energy": 50, "inputs": { "fluid": 500, "mineral": 1500, "organic": 500 }, "outputs": { "goods": 2000 } },
+    { "id": "factory.kit", "name": "Fabrique (kits)", "energy": 50, "inputs": { "mineral": 800, "fluid": 200 }, "outputs": { "kit": 800 } },
     { "id": "spaceport", "name": "Spatioport", "freight": 10000 }
   ]
 }
