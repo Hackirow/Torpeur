@@ -29,6 +29,9 @@
 //                              constellations, systèmes et propriétaires, tunnels, nations, régions, ligues
 //   route <de> <vers> [--situation id] [--speed N]
 //                              trajet entre deux systèmes : étapes (plongée, saut) et durée en cycles (n° 1830)
+//   economy [--situation id] [--shifts N]
+//                              production des édifices sur N shifts (défaut 4) : stocks de chaque planète avant
+//                              et après, pénuries et épuisements levés (n° 1528)
 // Option commune : --data dossier (défaut : data).
 using System.Globalization;
 using SpaceOpera.Ai;
@@ -133,6 +136,26 @@ switch (command)
             Console.WriteLine($"{l.Name} : {string.Join(", ", l.Members.Select(m => world.Nation(m).Name))}");
         foreach (var f in world.Forces)
             Console.WriteLine($"{f.Name} ({world.Nation(f.Nation).Name}) : {f.Location ?? $"en route vers {f.Route[^1].Target}"}");
+        return 0;
+    }
+    case "economy":
+    {
+        string data = Option(args, "--data") ?? "data";
+        var world = SituationLoader.Load(Path.Combine(data, "situations", (Option(args, "--situation") ?? "tranche2") + ".json"));
+        var production = new SpaceOpera.Core.Economy.ProductionSystem(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")));
+        int shifts = int.Parse(Option(args, "--shifts") ?? "4", CultureInfo.InvariantCulture);
+        var before = world.Planets.ToDictionary(p => p.Id, p => new SortedDictionary<string, long>(p.Stocks, StringComparer.Ordinal));
+        var journal = new BattleJournal();
+        var raised = new List<SpaceOpera.Core.Strategy.Interrupt>();
+        for (int cycle = 0; cycle < shifts * UniversalClock.CyclesPerShift; cycle++) production.RunCycle(cycle, journal, raised.Add);
+        foreach (var planet in world.Planets)
+        {
+            Console.WriteLine($"{planet.Name} ({planet.System}), {shifts} shifts");
+            foreach (var (resource, quantity) in planet.Stocks)
+                Console.WriteLine($"  {resource,-11} {before[planet.Id].GetValueOrDefault(resource),10} -> {quantity,10}");
+        }
+        foreach (var i in raised)
+            Console.WriteLine($"cycle {i.Cycle} : {i.Kind} ({i.Detail})");
         return 0;
     }
     case "route":

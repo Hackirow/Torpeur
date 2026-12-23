@@ -20,12 +20,15 @@ public sealed class World
     public required IReadOnlyList<Region> Regions { get; init; }
     public IReadOnlyList<League> Leagues { get; init; } = [];
     public List<Force> Forces { get; init; } = [];
+    public IReadOnlyList<Planet> Planets { get; init; } = [];
 
     public StarSystem System(string id) => Systems.First(s => s.Id == id);
 
     public Nation Nation(string id) => Nations.First(n => n.Id == id);
 
     public Force Force(string id) => Forces.First(f => f.Id == id);
+
+    public Planet Planet(string id) => Planets.First(p => p.Id == id);
 
     public Tunnel Tunnel(string id) => Tunnels.First(t => t.Id == id);
 
