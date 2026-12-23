@@ -172,31 +172,36 @@
       "id": "nation-a",
       "name": "Nation A",
       "kind": "major",
-      "capital": "a1"
+      "capital": "a1",
+      "position": [1, -1, 0, 1, -1, -1]
     },
     {
       "id": "nation-b",
       "name": "Nation B",
       "kind": "major",
-      "capital": "b1"
+      "capital": "b1",
+      "position": [-1, 1, 0, -1, 1, -1]
     },
     {
       "id": "mineure-1",
       "name": "Mineure 1",
       "kind": "minor",
-      "capital": "c1"
+      "capital": "c1",
+      "position": [0, 0, 1, 0, 0, 1]
     },
     {
       "id": "mineure-2",
       "name": "Mineure 2",
       "kind": "minor",
-      "capital": "c2"
+      "capital": "c2",
+      "position": [1, 0, 1, 0, -1, 0]
     },
     {
       "id": "mineure-3",
       "name": "Mineure 3",
       "kind": "minor",
-      "capital": "c3"
+      "capital": "c3",
+      "position": [-1, 0, 1, 0, 1, 0]
     }
   ],
   "regions": [

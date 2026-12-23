@@ -70,6 +70,21 @@ public static class SituationValidator
                 if (!nations.TryGetValue(m, out var member)) errors.Add($"{l.Id} : membre inconnu {m}");
                 else if (member.Kind != NationKind.Minor) errors.Add($"{l.Id} : {m} n'est pas une nation mineure (n° 1808)");
 
+        foreach (var n in world.Nations.Where(n => n.Position is not null))
+            if (n.Position!.Count != Nation.Axes || n.Position.Any(v => v is < -2 or > 2))
+                errors.Add($"{n.Id} : une position compte six axes, de -2 à 2 (n° 1577, 1579)");
+
+        Unique(errors, "relation", world.Relations.Select(r => string.CompareOrdinal(r.A, r.B) < 0 ? r.A + "/" + r.B : r.B + "/" + r.A));
+        foreach (var r in world.Relations)
+        {
+            if (r.A == r.B) errors.Add($"relation {r.A}/{r.B} : une relation lie deux nations différentes");
+            foreach (var id in new[] { r.A, r.B }.Where(id => !nations.ContainsKey(id)))
+                errors.Add($"relation {r.A}/{r.B} : nation inconnue {id}");
+            if (r.Treaties.Distinct().Count() != r.Treaties.Count) errors.Add($"relation {r.A}/{r.B} : traité en double");
+            foreach (var act in r.Memory.Where(act => act.Value == 0 || Math.Abs(act.Value) > 20))
+                errors.Add($"relation {r.A}/{r.B} : l'acte {act.Kind} pèse {act.Value}, hors de ±1 à ±20 (n° 1744)");
+        }
+
         Unique(errors, "force", world.Forces.Select(f => f.Id));
         foreach (var f in world.Forces)
         {
