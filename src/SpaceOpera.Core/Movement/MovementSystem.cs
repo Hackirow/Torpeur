@@ -29,6 +29,7 @@ public sealed class MovementSystem(World world) : ICycleSystem
         force.Route.AddRange(legs);
         force.CyclesLeft = legs[0].Cycles;
         force.Location = null;
+        foreach (var ship in world.ShipsOf(force)) ship.Location = null;
         return true;
     }
 
@@ -47,6 +48,7 @@ public sealed class MovementSystem(World world) : ICycleSystem
                 continue;
             }
             force.Location = done.Target;
+            foreach (var ship in world.ShipsOf(force)) ship.Location = done.Target;
             journal.Add(Cycle(cycle), Name, "ForceArrived", Index(force), SystemIndex(done.Target), null);
             arrivals.Add(force);
         }

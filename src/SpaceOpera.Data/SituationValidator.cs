@@ -78,6 +78,21 @@ public static class SituationValidator
             if (f.Location is null == (f.Route.Count == 0)) errors.Add($"{f.Id} : une force est dans un système ou en route, pas les deux");
             if (f.DiveSpeed < 1) errors.Add($"{f.Id} : vitesse de plongée nulle");
         }
+        Unique(errors, "vaisseau", world.Ships.Select(s => s.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        foreach (var ship in world.Ships)
+        {
+            if (ship.Nation < 0 || ship.Nation >= world.Nations.Count) errors.Add($"vaisseau {ship.Id} : nation inconnue {ship.Nation}");
+            var owner = world.Forces.Where(f => f.Ships.Contains(ship.Id)).ToList();
+            if (owner.Count > 1) errors.Add($"vaisseau {ship.Id} : affecté à plusieurs forces");
+            if (owner.Count == 1 && (owner[0].Id != ship.Assignment || owner[0].Location != ship.Location))
+                errors.Add($"vaisseau {ship.Id} : affectation ou lieu différent de sa force {owner[0].Id}");
+            if (owner.Count == 1 && ship.Nation < world.Nations.Count && ship.Nation >= 0 && world.Nations[ship.Nation].Id != owner[0].Nation)
+                errors.Add($"vaisseau {ship.Id} : nation différente de celle de sa force {owner[0].Id}");
+        }
+        foreach (var f in world.Forces)
+            foreach (int id in f.Ships.Where(id => world.Ships.All(s => s.Id != id)))
+                errors.Add($"{f.Id} : vaisseau inconnu {id}");
+
         Unique(errors, "planète", world.Planets.Select(p => p.Id));
         Unique(errors, "édifice", world.Planets.SelectMany(p => p.Buildings).Select(b => b.Id));
         foreach (var p in world.Planets)
