@@ -20,7 +20,7 @@ public static class BuildingLoader
         foreach (var def in file.Buildings)
         {
             if (!defs.TryAdd(def.Id, def)) errors.Add($"édifice en double : {def.Id}");
-            if (def.Outputs.Count == 0) errors.Add($"{def.Id} : aucun produit");
+            if (def.Outputs.Count == 0 && def.Freight <= 0) errors.Add($"{def.Id} : ni produit ni fret");
             foreach (var (resource, quantity) in def.Inputs.Concat(def.Outputs))
                 if (quantity <= 0) errors.Add($"{def.Id} : quantité nulle ou négative pour {resource}");
         }

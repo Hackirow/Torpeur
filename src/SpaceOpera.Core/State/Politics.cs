@@ -11,6 +11,13 @@ public enum NationKind { Major, Minor }
 public sealed record Nation(string Id, string Name, NationKind Kind, string Capital, IReadOnlyList<int>? Position = null)
 {
     public const int Axes = 6;
+
+    /// <summary>Trésor de la nation, en argent. L'unité de départ est le travail d'une personne pendant un shift (n° 1839).</summary>
+    public long Money { get; set; }
+    /// <summary>Part de son excédent, sur 100, que la nation dédie à l'export. Avec la part d'import, elle fait office d'accord commercial (n° 1838).</summary>
+    public int ExportShare { get; set; }
+    /// <summary>Part de sa demande, sur 100, que la nation tolère de couvrir par l'import (n° 1838).</summary>
+    public int ImportShare { get; set; }
 }
 
 /// <summary>

@@ -31,6 +31,9 @@
 //                              trajet entre deux systèmes : étapes (plongée, saut) et durée en cycles (n° 1830)
 //   diplomacy [--situation id]
 //                              score de chaque paire de nations, traités en vigueur et traités ouverts (n° 1744)
+//   market [--situation id] [--shifts N]
+//                              production et marché sur N shifts (défaut 4) : prix par planète, échanges, trésors
+//                              (n° 1837 à 1840)
 //   economy [--situation id] [--shifts N]
 //                              production des édifices sur N shifts (défaut 4) : stocks de chaque planète avant
 //                              et après, pénuries et épuisements levés (n° 1528)
@@ -174,6 +177,33 @@ switch (command)
                 Console.WriteLine($"{a.Name,-10} {b.Name,-10} score {SpaceOpera.Core.Diplomacy.DiplomacyRules.Score(world, a.Id, b.Id),3} (départ {SpaceOpera.Core.Diplomacy.DiplomacyRules.BaseScore(a, b)}, mémoire {relation?.Memory.Sum(m => m.Value) ?? 0})"
                     + $"  en vigueur : {(relation is { Treaties.Count: > 0 } ? string.Join(", ", relation.Treaties) : "aucun")}  ouverts : {string.Join(", ", open)}");
             }
+        return 0;
+    }
+    case "market":
+    {
+        string data = Option(args, "--data") ?? "data";
+        var world = SituationLoader.Load(Path.Combine(data, "situations", (Option(args, "--situation") ?? "tranche2") + ".json"));
+        var defs = BuildingLoader.Load(Path.Combine(data, "buildings.json"));
+        var production = new SpaceOpera.Core.Economy.ProductionSystem(world, defs);
+        var market = new SpaceOpera.Core.Economy.MarketSystem(world, defs);
+        int shifts = int.Parse(Option(args, "--shifts") ?? "4", CultureInfo.InvariantCulture);
+        var journal = new BattleJournal();
+        for (int cycle = 0; cycle < shifts * UniversalClock.CyclesPerShift; cycle++)
+        {
+            production.RunCycle(cycle, journal, _ => { });
+            market.RunCycle(cycle, journal, _ => { });
+        }
+        foreach (var planet in world.Planets)
+        {
+            Console.WriteLine($"{planet.Name} ({planet.System}), {planet.Inhabitants} habitants, après {shifts} shifts");
+            foreach (var (resource, price) in planet.Prices)
+                Console.WriteLine($"  {resource,-11} prix {price,3}  stock {planet.Stock(resource),10}");
+        }
+        foreach (var e in journal.Events.Where(e => e.Type.StartsWith("TradeShipped:", StringComparison.Ordinal)))
+            Console.WriteLine($"cycle {e.Impulse,3} : {e.Type[13..],-10} {world.Planets[e.Source].Id} -> {world.Planets[e.Target].Id}  {e.Values[0],8} unités, prix {e.Values[1]} contre {e.Values[2]}, payé {e.Values[3]}, arrivée au cycle {e.Values[4]}");
+        foreach (var n in world.Nations.Where(n => n.Kind == SpaceOpera.Core.State.NationKind.Major))
+            Console.WriteLine($"{n.Name} : trésor {n.Money}, export {n.ExportShare} %, import {n.ImportShare} %");
+        Console.WriteLine($"cargaisons en route : {world.Shipments.Count}");
         return 0;
     }
     case "route":

@@ -25,6 +25,8 @@ public sealed class World
     public List<Relation> Relations { get; init; } = [];
     public List<Force> Forces { get; init; } = [];
     public IReadOnlyList<Planet> Planets { get; init; } = [];
+    /// <summary>Cargaisons en route (n° 1838), dans l'ordre de leur départ.</summary>
+    public List<Shipment> Shipments { get; init; } = [];
     /// <summary>
     /// Vaisseaux durables (n° 1815). Leur nation est le rang de la nation dans <see cref="Nations"/>, leur affectation
     /// l'identifiant de leur force, leur lieu le système où est cette force (null en route).

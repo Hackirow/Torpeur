@@ -109,7 +109,12 @@ public sealed class ProductionSystem : ICycleSystem
     {
         int modifier = Math.Clamp(building.Modifier, 0, 200);
         foreach (var (resource, perTeam) in def.Inputs)
-            planet.Add(resource, -(PerCycle((long)perTeam * building.Teams) * availability / 100));
+        {
+            // La demande du marché est le besoin entier de l'édifice, servi ou non (n° 1837).
+            long need = PerCycle((long)perTeam * building.Teams);
+            planet.AddDemand(resource, need);
+            planet.Add(resource, -(need * availability / 100));
+        }
 
         foreach (var (resource, perTeam) in def.Outputs)
         {
@@ -122,6 +127,7 @@ public sealed class ProductionSystem : ICycleSystem
                 deposit.Stock -= quantity;
             }
             planet.Add(resource, quantity);
+            planet.AddOffer(resource, quantity);
             journal.Add((int)Math.Min(int.MaxValue, cycle), "Production", "Produced:" + resource, planetIndex,
                 planet.Buildings.IndexOf(building), null, @base, availability, modifier, quantity);
         }

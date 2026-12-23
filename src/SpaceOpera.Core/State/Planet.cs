@@ -39,8 +39,26 @@ public sealed class Planet
     public required string System { get; init; }
     public List<Building> Buildings { get; init; } = [];
     public SortedDictionary<string, long> Stocks { get; init; } = new(StringComparer.Ordinal);
+    /// <summary>Habitants de la planète. En tranche 2, un simple nombre, sans blocs ni strates (n° 1840).</summary>
+    public long Inhabitants { get; set; }
+    /// <summary>Prix de chaque ressource, sur 100, fixé à la fin du dernier shift (n° 1837).</summary>
+    public SortedDictionary<string, int> Prices { get; init; } = new(StringComparer.Ordinal);
+    /// <summary>Offre du shift en cours : ce que les édifices ont produit depuis son début.</summary>
+    public SortedDictionary<string, long> Offer { get; init; } = new(StringComparer.Ordinal);
+    /// <summary>Demande du shift en cours : ce que les édifices et les habitants ont voulu consommer.</summary>
+    public SortedDictionary<string, long> Demand { get; init; } = new(StringComparer.Ordinal);
 
     public long Stock(string resource) => Stocks.GetValueOrDefault(resource);
 
     public void Add(string resource, long quantity) => Stocks[resource] = Stock(resource) + quantity;
+
+    public void AddOffer(string resource, long quantity) => Offer[resource] = Offer.GetValueOrDefault(resource) + quantity;
+
+    public void AddDemand(string resource, long quantity) => Demand[resource] = Demand.GetValueOrDefault(resource) + quantity;
 }
+
+/// <summary>
+/// Cargaison en route entre deux planètes (n° 1838) : payée au départ, livrée au cycle d'arrivée. En tranche 2, elle
+/// n'a pas de convoi sur la carte.
+/// </summary>
+public sealed record Shipment(string Resource, long Quantity, string From, string To, long Arrival);

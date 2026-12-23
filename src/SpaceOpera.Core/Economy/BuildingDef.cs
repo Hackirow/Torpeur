@@ -15,5 +15,8 @@ public sealed record BuildingDef(string Id, string Name)
     /// <summary>L'édifice dépend de la fertilité de son district (n° 1586).</summary>
     public bool UsesFertility { get; init; }
 
+    /// <summary>Fret d'un spatioport : unités déplacées par équipe et par shift (n° 1342).</summary>
+    public int Freight { get; init; }
+
     public bool IsPowerPlant => Outputs.ContainsKey(ProductionSystem.Energy);
 }
