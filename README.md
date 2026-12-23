@@ -24,6 +24,7 @@ dotnet run --project src/SpaceOpera.Runner -- run 42         # bataille de démo
 dotnet run --project src/SpaceOpera.Runner -- situation tranche2   # carte de la tranche 2, validée au chargement
 dotnet run --project src/SpaceOpera.Runner -- diplomacy            # scores entre nations, traités en vigueur et ouverts
 dotnet run --project src/SpaceOpera.Runner -- market --shifts 6   # prix par planète, échanges et trésors
+dotnet run --project src/SpaceOpera.Runner -- colonise force-a c6   # une force fonde une colonie, jusqu'à la province
 ```
 
 ## Principes

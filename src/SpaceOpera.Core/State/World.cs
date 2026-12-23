@@ -19,11 +19,14 @@ public sealed class World
     public required IReadOnlyList<StarSystem> Systems { get; init; }
     public required IReadOnlyList<Tunnel> Tunnels { get; init; }
     public required IReadOnlyList<Nation> Nations { get; init; }
-    public required IReadOnlyList<Region> Regions { get; init; }
+    /// <summary>Régions. La liste grandit quand une colonie devient la première province d'une nation dans une constellation.</summary>
+    public required List<Region> Regions { get; init; }
     public IReadOnlyList<League> Leagues { get; init; } = [];
     /// <summary>Relations entre nations (n° 1744). Deux nations sans ligne n'ont ni mémoire ni traité.</summary>
     public List<Relation> Relations { get; init; } = [];
     public List<Force> Forces { get; init; } = [];
+    /// <summary>Colonies en cours d'installation (n° 1851), dans l'ordre de leur fondation.</summary>
+    public List<Colony> Colonies { get; init; } = [];
     public IReadOnlyList<Planet> Planets { get; init; } = [];
     /// <summary>Cargaisons en route (n° 1838), dans l'ordre de leur départ.</summary>
     public List<Shipment> Shipments { get; init; } = [];
