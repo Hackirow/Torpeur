@@ -29,9 +29,10 @@ Orchestrator loop;
 try
 {
     world = SituationLoader.Load(Path.Combine(data, "situations", situation + ".json"));
-    loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")));
+    var generation = GenerationLoader.Load(Path.Combine(data, "generation.json"));
+    loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")), generation: generation);
     // Les systèmes que la situation n'écrit pas sont tirés au départ, avec la graine de la partie (n° 183, 1844).
-    SystemGenerator.Fill(world, GenerationLoader.Load(Path.Combine(data, "generation.json")), loop.Journal);
+    SystemGenerator.Fill(world, generation, loop.Journal);
 }
 catch (CatalogException e)
 {

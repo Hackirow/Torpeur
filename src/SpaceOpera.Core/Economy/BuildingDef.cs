@@ -1,5 +1,8 @@
 namespace SpaceOpera.Core.Economy;
 
+/// <summary>Ce dont dépend le rendement d'une centrale renouvelable : le soleil ou le vent du lieu (n° 1849, 1914).</summary>
+public enum ClimateSource { None, Sun, Wind }
+
 /// <summary>
 /// Fiche d'un édifice producteur (data/buildings.json). Les quantités sont données par équipe et par shift, à la
 /// technologie 0 (n° 1333, 1336) ; ce sont des valeurs de départ.
@@ -19,6 +22,9 @@ public sealed record BuildingDef(string Id, string Name)
     public int Energy { get; init; }
     /// <summary>Fret d'un spatioport : unités déplacées par équipe et par shift (n° 1342).</summary>
     public int Freight { get; init; }
+
+    /// <summary>Indice du lieu qui entre dans le MOD de l'édifice : soleil pour une centrale solaire, vent pour une éolienne (n° 1914).</summary>
+    public ClimateSource Climate { get; init; }
 
     public bool IsPowerPlant => Outputs.ContainsKey(ProductionSystem.Energy);
 }
