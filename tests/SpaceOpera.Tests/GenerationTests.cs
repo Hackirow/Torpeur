@@ -184,12 +184,105 @@ public class GenerationTests
         Assert.All(world.Planets, p => Assert.Contains(world.System(p.System).Bodies, b => b.Id == p.Body));
 
         var again = SituationLoader.Parse(SituationLoader.Save(world));
-        Assert.Equal(world.System("a3").Bodies, again.System("a3").Bodies);
+        Assert.Equal(SituationLoader.Save(world), SituationLoader.Save(again));
         Assert.Equal(world.System("a3").Star, again.System("a3").Star);
+        Assert.Equal(world.System("a3").Bodies.Select(b => b.Id), again.System("a3").Bodies.Select(b => b.Id));
 
         // Une planète posée sur une géante gazeuse, ou sur un élément qui n'existe pas, est refusée.
         string json = SituationLoader.Save(world).Replace("\"body\": \"a1-3\"", "\"body\": \"a1-9\"");
         Assert.Throws<CatalogException>(() => SituationLoader.Parse(json));
+    }
+
+    [Fact]
+    public void The_biomes_of_a_body_follow_its_type_and_add_up_to_a_hundred()
+    {
+        foreach (var (_, system) in Many())
+            foreach (var body in system.Bodies)
+            {
+                if (body.Kind == BodyKind.GasGiant)
+                {
+                    // Aucun district sur une géante gazeuse.
+                    Assert.Empty(body.Biomes);
+                    continue;
+                }
+                var archetype = Rules.ArchetypeOf(body.Type)!;
+                Assert.Equal(100, body.Biomes.Sum(b => b.Share));
+                Assert.All(body.Biomes, b => Assert.Contains(archetype.Shares, a => a.Biome == b.Biome));
+                Assert.All(body.Biomes, b => Assert.True(b.Share > 0));
+            }
+    }
+
+    [Fact]
+    public void Each_share_moves_around_its_archetype_and_gravity_wears_the_mountains_down()
+    {
+        // Planètes tempérées : la plaine reste autour de ses 35 % ; la montagne est plus rare sous forte gravité.
+        var temperate = Many().SelectMany(x => x.System.Bodies)
+            .Where(b => b.Type == BodyType.Temperate && !(b.Size == 12 && b.Richness == 50)).ToList();
+        Assert.True(temperate.Count > 50);
+        Assert.InRange(temperate.Average(b => b.ShareOf(Biome.Plain)), 30, 40);
+        Assert.Contains(temperate, b => b.ShareOf(Biome.Plain) != 35);
+        double heavy = temperate.Where(b => b.Gravity >= 60).Average(b => b.ShareOf(Biome.Mountain));
+        double light = temperate.Where(b => b.Gravity <= 45).Average(b => b.ShareOf(Biome.Mountain));
+        Assert.True(light > heavy, $"montagne : {light} sous faible gravité, {heavy} sous forte gravité");
+    }
+
+    [Fact]
+    public void The_guaranteed_start_is_an_average_temperate_planet()
+    {
+        var world = Generated();
+        var star = Rules.Star(StarKind.Yellow);
+        var home = world.System("a1").Bodies.Single(b => b.Id == "a1-3");
+
+        // L'archétype tel quel, sans pondération.
+        Assert.Equal(Rules.ArchetypeOf(BodyType.Temperate)!.Shares, home.Biomes);
+        // Plaine : 70 + 10 de zone tempérée ; eau : 0 + 10 ; sans écart de gravité.
+        Assert.Equal(80, BodyValues.Habitability(home, star, Biome.Plain, Rules));
+        Assert.Equal(10, BodyValues.Habitability(home, star, Biome.Water, Rules));
+        Assert.Equal(70, BodyValues.Fertility(home, star, Biome.Plain, Rules));
+        // Qualité : moyenne des seuls districts de terre, (35×80 + 20×70 + 10×40 + 5×30 + 5×20 + 5×40) ÷ 80.
+        Assert.Equal(63, BodyValues.Quality(home, star, Rules));
+        Assert.Equal(50, BodyValues.Sun(home, star, Rules));
+        Assert.Equal(50, BodyValues.Wind(home));
+    }
+
+    [Fact]
+    public void Star_zone_gravity_and_air_correct_the_values_of_a_district()
+    {
+        var red = Rules.Star(StarKind.Red);
+        var blue = Rules.Star(StarKind.Blue);
+        var heavy = new Body("x-1", BodyKind.Planet, 1, OrbitZone.Hot, BodyType.Arid) { Gravity = 70, Atmosphere = true };
+        var airless = new Body("x-2", BodyKind.Planet, 2, OrbitZone.Hot, BodyType.Barren) { Gravity = 40 };
+
+        // Plaine sous une rouge, en zone chaude, à 20 points de gravité de la moyenne : 70 − 5 − 10 − 10.
+        Assert.Equal(45, BodyValues.Habitability(heavy, red, Biome.Plain, Rules));
+        Assert.Equal(60, BodyValues.Fertility(heavy, red, Biome.Plain, Rules));
+        // Sans atmosphère : −20 d'habitabilité, et aucune fertilité.
+        Assert.Equal(70 - 10 - 10 - 20 - 5, BodyValues.Habitability(airless, blue, Biome.Plain, Rules));
+        Assert.Equal(0, BodyValues.Fertility(airless, blue, Biome.Plain, Rules));
+        Assert.Equal(0, BodyValues.Wind(airless));
+        // Les valeurs restent entre 0 et 100.
+        Assert.Equal(0, BodyValues.Habitability(airless, blue, Biome.Ice, Rules));
+    }
+
+    [Theory]
+    [InlineData(StarKind.Yellow, OrbitZone.Temperate, 0)]
+    [InlineData(StarKind.Red, OrbitZone.Temperate, -20)]
+    [InlineData(StarKind.Blue, OrbitZone.Hot, 100)]
+    [InlineData(StarKind.Red, OrbitZone.Cold, -80)]
+    public void Sun_weighs_two_percent_per_point_in_the_output_of_a_solar_plant(StarKind kind, OrbitZone zone, int mod)
+    {
+        var star = Rules.Star(kind);
+        var body = new Body("x-1", BodyKind.Planet, 1, zone, BodyType.Barren);
+        Assert.Equal(mod, BodyValues.ModOf(BodyValues.Sun(body, star, Rules), Rules));
+    }
+
+    [Fact]
+    public void About_a_third_of_the_drawn_systems_hold_a_world_worth_settling()
+    {
+        // Contrôle de la page CAR : 34 % des systèmes tirés ont un monde de qualité 50 ou plus.
+        var drawn = Many().Where(x => x.World.Nations.All(n => n.Capital != x.System.Id)).ToList();
+        int good = drawn.Count(x => x.System.Bodies.Any(b => BodyValues.Quality(b, Rules.Star(x.System.Star!.Value), Rules) >= 50));
+        Assert.InRange(100.0 * good / drawn.Count, 25, 45);
     }
 
     [Fact]
@@ -198,5 +291,6 @@ public class GenerationTests
         string json = File.ReadAllText(Path.Combine(DataDir, "generation.json"));
         Assert.Throws<CatalogException>(() => GenerationLoader.Parse(json.Replace("\"frequency\": 30, \"hotRanks\": 0", "\"frequency\": 40, \"hotRanks\": 0")));
         Assert.Throws<CatalogException>(() => GenerationLoader.Parse(json.Replace("\"type\": \"volcanic\", \"share\": 50", "\"type\": \"volcanic\", \"share\": 40")));
+        Assert.Throws<CatalogException>(() => GenerationLoader.Parse(json.Replace("\"biome\": \"desert\", \"share\": 60", "\"biome\": \"desert\", \"share\": 50")));
     }
 }

@@ -66,7 +66,13 @@ public static class SystemGenerator
                 else if (kind == BodyKind.GasGiant)
                     body = new Body(id, kind, rank, zone, BodyType.GasGiant);
                 else if (kind == BodyKind.AsteroidField)
-                    body = new Body(id, kind, rank, zone, BodyType.AsteroidField) { Richness = Richness(star, rules, ref rng) };
+                {
+                    int richness = Richness(star, rules, ref rng);
+                    body = new Body(id, kind, rank, zone, BodyType.AsteroidField)
+                    {
+                        Richness = richness, Biomes = Weighted(BodyType.AsteroidField, 0, rules, ref rng),
+                    };
+                }
                 else
                     body = Solid(id, kind, rank, zone, Between(rules.PlanetSizeMin, rules.PlanetSizeMax, ref rng), star, rules, ref rng);
             }
@@ -109,9 +115,11 @@ public static class SystemGenerator
         int richness = Richness(star, rules, ref rng);
         int gravity = Gravity(size, richness);
         bool air = gravity >= rules.Atmosphere.Of(zone);
-        return new Body(id, kind, rank, zone, TypeOf(zone, air, rules, ref rng))
+        var type = TypeOf(zone, air, rules, ref rng);
+        return new Body(id, kind, rank, zone, type)
         {
             Size = size, Richness = richness, Gravity = gravity, Atmosphere = air,
+            Biomes = Weighted(type, gravity, rules, ref rng),
         };
     }
 
@@ -123,6 +131,8 @@ public static class SystemGenerator
         return new Body(id, BodyKind.Planet, start.Rank, zone, start.Type)
         {
             Size = start.Size, Richness = start.Richness, Gravity = gravity, Atmosphere = gravity >= rules.Atmosphere.Of(zone),
+            // Une planète moyenne : l'archétype de son type, sans pondération.
+            Biomes = rules.ArchetypeOf(start.Type)?.Shares ?? [],
         };
     }
 
@@ -145,6 +155,33 @@ public static class SystemGenerator
             roll -= share.Share;
         }
         return shares[^1].Type;
+    }
+
+    /// <summary>
+    /// Part des biomes d'un corps (n° 1856) : chaque part de l'archétype varie au hasard de ±25 % de sa valeur, la
+    /// montagne perd 2 % de sa part par point de gravité au-dessus de 50 et en gagne autant en dessous, puis le total
+    /// est ramené à 100. Les points perdus à l'arrondi vont aux plus grands restes, dans l'ordre de l'archétype.
+    /// </summary>
+    private static IReadOnlyList<BiomeShare> Weighted(BodyType type, int gravity, GenerationRules rules, ref RngStream rng)
+    {
+        if (rules.ArchetypeOf(type) is not { } archetype) return [];
+        var w = rules.Weighting;
+        var raw = new List<long>();
+        foreach (var share in archetype.Shares)
+        {
+            long value = share.Share * (100L - w.Swing + rng.NextBelow(2 * w.Swing + 1));
+            if (share.Biome == Biome.Mountain)
+                value = value * Math.Max(0, 100 - w.MountainPerGravityPoint * (gravity - 50)) / 100;
+            raw.Add(value);
+        }
+
+        long total = raw.Sum();
+        if (total == 0) return archetype.Shares;
+        var shares = raw.Select(v => (int)(v * 100 / total)).ToList();
+        int missing = 100 - shares.Sum();
+        foreach (int i in Enumerable.Range(0, raw.Count).OrderByDescending(i => raw[i] * 100 % total).ThenBy(i => i).Take(missing))
+            shares[i]++;
+        return archetype.Shares.Select((s, i) => new BiomeShare(s.Biome, shares[i])).Where(s => s.Share > 0).ToList();
     }
 
     private static int Between(int min, int max, ref RngStream rng) => min + rng.NextBelow(max - min + 1);
