@@ -136,7 +136,8 @@ public class ProductionTests
     {
         // La planète de A se suffit ; celle de B manque de fermes et dépend du marché (n° 1838).
         var world = SituationLoader.Load(Path.Combine(AppContext.BaseDirectory, "data", "situations", "tranche2.json"));
-        Assert.Equal(2, world.Planets.Count);
+        // Chaque nation mineure a aussi sa planète, pour remplir la caisse de la ligue (n° 1868).
+        Assert.Equal(5, world.Planets.Count);
         var raised = Run(world, 40);
         Assert.NotEmpty(raised);
         Assert.All(raised, i => Assert.Equal("b1", i.Place));

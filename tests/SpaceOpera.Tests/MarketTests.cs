@@ -120,12 +120,12 @@ public class MarketTests
         // Aucune part d'export chez A : rien ne sort.
         var closed = Tranche2();
         closed.Nation("nation-a").ExportShare = 0;
-        Assert.DoesNotContain(Run(closed, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal));
+        Assert.DoesNotContain(Run(closed, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal) && e.Source == 0);
 
         // Aucune part d'import chez B : rien n'entre.
         var shut = Tranche2();
         shut.Nation("nation-b").ImportShare = 0;
-        Assert.DoesNotContain(Run(shut, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal));
+        Assert.DoesNotContain(Run(shut, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal) && e.Target == 1);
 
         // Une part d'import plus faible réduit la cargaison.
         var open = Tranche2();

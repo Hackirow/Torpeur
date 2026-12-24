@@ -74,7 +74,9 @@ public class StrategicLoopTests
         Assert.Equal(2, world.Regions.Count(r => r.Nation == "nation-a"));
         // Production et marché : la planète de B manque d'organique, A lui en vend et s'enrichit.
         Assert.True(world.Nation("nation-a").Money > 10_000);
-        Assert.Equal(20_000, world.Nations.Sum(n => n.Money));
+        // L'argent ne se crée ni ne se perd : il passe d'un trésor à l'autre, ou à la caisse de la ligue (n° 1868).
+        Assert.True(world.Leagues[0].Treasury > 0);
+        Assert.Equal(26_000, world.Nations.Sum(n => n.Money) + world.Leagues.Sum(l => l.Treasury));
         Assert.Contains(loop.Journal.Events, e => e.Type == "TradeArrived:organic");
         // Entraînement : la force de B s'entraîne chez elle, dans sa nouvelle province ; celle de A, à l'étranger
         // puis dans la sienne.
