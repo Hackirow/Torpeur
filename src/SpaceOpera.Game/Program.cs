@@ -1,11 +1,12 @@
 // SpaceOpera.Game : application centrale (n° 1792). Elle charge une situation et joue la boucle stratégique
 // complète, tous les systèmes de cycle dans l'ordre du n° 1818, sur un nombre de shifts donné.
 //
-//   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--order force:système]... [--save fichier]
+//   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--order force:système]... [--reports nation] [--save fichier]
 //
 //   --situation   situation de data/situations (défaut : tranche2)
 //   --shifts      durée jouée, en shifts de 10 cycles (défaut : 4, une phase)
 //   --order       ordre de mouvement donné avant le premier cycle ; l'option se répète
+//   --reports     affiche les rapports du dernier shift reçus par cette nation (n° 1869)
 //   --save        écrit l'état de partie final, au format d'une situation (n° 1789)
 //
 // Pour l'instant personne ne décide en cours de route : une interruption est affichée, puis la boucle reprend.
@@ -70,6 +71,13 @@ foreach (var force in world.Forces)
 foreach (var planet in world.Planets)
     Console.WriteLine($"{planet.Name,-14} repas {planet.Stock("meal")} (prix {planet.Prices.GetValueOrDefault("meal")}), biens {planet.Stock("goods")} (prix {planet.Prices.GetValueOrDefault("goods")})");
 Console.WriteLine($"colonies en cours {world.Colonies.Count}, cargaisons en route {world.Shipments.Count}");
+// Rapports du dernier shift (n° 1869), pour la nation demandée par --reports.
+if (Option(args, "--reports") is { } reader)
+    foreach (var report in world.Reports.Where(r => r.Nation == reader))
+    {
+        Console.WriteLine($"rapport {report.Domain} de {report.Source} : faits depuis le cycle {report.Facts}, rédigé au cycle {report.Written}, reçu au cycle {report.Received}");
+        foreach (var (key, value) in report.Lines) Console.WriteLine($"  {key,-22} {value,10}");
+    }
 
 if (Option(args, "--save") is { } path)
 {
