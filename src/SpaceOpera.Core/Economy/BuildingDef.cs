@@ -15,6 +15,8 @@ public sealed record BuildingDef(string Id, string Name)
     /// <summary>L'édifice dépend de la fertilité de son district (n° 1586).</summary>
     public bool UsesFertility { get; init; }
 
+    /// <summary>Énergie que demande la recette, par équipe et par shift (n° 1336), en plus de la consommation de base.</summary>
+    public int Energy { get; init; }
     /// <summary>Fret d'un spatioport : unités déplacées par équipe et par shift (n° 1342).</summary>
     public int Freight { get; init; }
 

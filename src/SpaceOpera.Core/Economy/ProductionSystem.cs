@@ -21,8 +21,8 @@ using SpaceOpera.Core.Strategy;
 public sealed class ProductionSystem : ICycleSystem
 {
     public const string Energy = "energy";
-    /// <summary>Énergie consommée (n° 1319) : 1 charge par cycle pour 10 équipes.</summary>
-    public const int TeamsPerCharge = 10;
+    /// <summary>Énergie de base qu'un édifice consomme, par cycle et par équipe (n° 1854).</summary>
+    public const int EnergyPerTeamCycle = 10;
 
     private readonly World _world;
     private readonly IReadOnlyDictionary<string, BuildingDef> _defs;
@@ -62,23 +62,27 @@ public sealed class ProductionSystem : ICycleSystem
     }
 
     /// <summary>
-    /// Taux d'énergie de la grille commune de la planète (n° 1278), sur 100 : charges produites par les centrales,
-    /// divisées par les charges demandées. En pénurie, tous les édifices sont servis au même taux ; les priorités de
-    /// la directive viendront avec elle.
+    /// Taux d'énergie de la grille commune de la planète (n° 1278), sur 100 : énergie produite par les centrales,
+    /// divisée par l'énergie demandée. L'énergie est un flux (n° 1855) : elle ne se stocke pas d'un cycle à l'autre.
+    /// <list type="bullet">
+    /// <item>offre : rendement de la centrale × équipes × MOD, où MOD porte le soleil et le vent (n° 1849) ;</item>
+    /// <item>demande : 10 par cycle et par équipe (n° 1854), plus l'énergie de la recette de l'édifice (n° 1336).</item>
+    /// </list>
+    /// En pénurie, tous les édifices sont servis au même taux ; les priorités de la directive viendront avec elle.
     /// </summary>
     private int PowerRate(Planet planet)
     {
+        // Tout est compté par shift, pour comparer l'offre et la demande sans division intermédiaire.
         long supply = 0, demand = 0;
         foreach (var building in planet.Buildings)
         {
             var def = _defs[building.Kind];
-            if (def.IsPowerPlant) supply += (long)def.Outputs[Energy] * building.Teams;
-            else demand += building.Teams;
+            if (def.IsPowerPlant)
+                supply += (long)def.Outputs[Energy] * building.Teams * Math.Clamp(building.Modifier, 0, 200) / 100;
+            else
+                demand += (long)building.Teams * (EnergyPerTeamCycle * UniversalClock.CyclesPerShift + def.Energy);
         }
-        // L'offre est par shift : on la ramène au cycle, et la demande aux charges, sans division intermédiaire.
-        long supplyTimesTeams = supply * TeamsPerCharge;
-        long demandTimesCycles = demand * UniversalClock.CyclesPerShift;
-        return demandTimesCycles == 0 ? 100 : (int)Math.Min(100, supplyTimesTeams * 100 / demandTimesCycles);
+        return demand == 0 ? 100 : (int)Math.Min(100, supply * 100 / demand);
     }
 
     /// <summary>Taux d'approvisionnement, sur 100 : le plus faible entre l'énergie et chaque matière en stock.</summary>

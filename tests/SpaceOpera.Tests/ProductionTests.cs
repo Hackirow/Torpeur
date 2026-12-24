@@ -73,10 +73,32 @@ public class ProductionTests
     [Fact]
     public void A_power_shortage_serves_every_building_at_the_same_rate()
     {
-        // 20 équipes demandent 2 charges par cycle ; 1 équipe de centrale en donne 1 : la grille sert à 50 %.
+        // 20 équipes demandent 200 énergie par cycle ; 1 équipe de centrale en donne 100 : la grille sert à 50 % (n° 1854).
         var planet = PlanetWith(Plant(1), new Building { Id = "farm", Kind = "farm", Teams = 20, Fertility = 100 });
         Run(WorldWith(planet), 10);
         Assert.Equal(20000, planet.Stock("organic"));
+    }
+
+    [Fact]
+    public void The_energy_of_a_recipe_adds_to_the_base_consumption()
+    {
+        // Raffinerie : 100 de base et 200 de recette par équipe et par shift (n° 1336). 4 équipes demandent 1 200,
+        // 1 équipe de centrale donne 1 000 : la grille sert à 83 %.
+        var planet = PlanetWith(Plant(1), new Building { Id = "refinery", Kind = "refinery", Teams = 4 });
+        planet.Stocks["gas"] = 100_000;
+        Run(WorldWith(planet), 10);
+        Assert.Equal(3320, planet.Stock("condensate"));
+    }
+
+    [Fact]
+    public void Sun_and_wind_reach_a_plant_through_its_modifier()
+    {
+        // Une centrale à MOD 50 (n° 1849) donne la moitié : 500 pour 1 000 demandés par 10 équipes de ferme.
+        var plant = Plant(1);
+        plant.Modifier = 50;
+        var planet = PlanetWith(plant, new Building { Id = "farm", Kind = "farm", Teams = 10, Fertility = 100 });
+        Run(WorldWith(planet), 10);
+        Assert.Equal(10000, planet.Stock("organic"));
     }
 
     [Fact]
