@@ -15,6 +15,8 @@ public enum DrawPurpose : ushort
     StackTarget = 10,
     /// <summary>Ordre d'application des scènes qui touchent un même objet (n° 1807).</summary>
     SceneOrder = 11,
+    /// <summary>Tirage de l'étoile et des éléments d'un système (n° 1844 à 1847).</summary>
+    Generation = 12,
 }
 
 /// <summary>

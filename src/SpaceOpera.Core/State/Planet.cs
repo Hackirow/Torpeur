@@ -37,6 +37,8 @@ public sealed class Planet
     public required string Id { get; init; }
     public required string Name { get; init; }
     public required string System { get; init; }
+    /// <summary>Élément du système que la planète occupe (identifiant d'un <see cref="State.Body"/>), ou null s'il n'est pas dit.</summary>
+    public string? Body { get; init; }
     public List<Building> Buildings { get; init; } = [];
     public SortedDictionary<string, long> Stocks { get; init; } = new(StringComparer.Ordinal);
     /// <summary>Habitants de la planète. En tranche 2, un simple nombre, sans blocs ni strates (n° 1840).</summary>

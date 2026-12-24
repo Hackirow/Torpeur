@@ -290,6 +290,7 @@
       "id": "a1-prime",
       "name": "Alpha 1 Prime",
       "system": "a1",
+      "body": "a1-3",
       "inhabitants": 8000,
       "stocks": {
         "organic": 20000,
@@ -367,6 +368,7 @@
       "id": "b1-prime",
       "name": "Bêta 1 Prime",
       "system": "b1",
+      "body": "b1-3",
       "inhabitants": 10000,
       "stocks": {
         "organic": 20000,
@@ -444,6 +446,7 @@
       "id": "c1-prime",
       "name": "Centre 1 Prime",
       "system": "c1",
+      "body": "c1-3",
       "inhabitants": 2000,
       "stocks": {
         "organic": 5000
@@ -476,6 +479,7 @@
       "id": "c2-prime",
       "name": "Centre 2 Prime",
       "system": "c2",
+      "body": "c2-3",
       "inhabitants": 2000,
       "stocks": {
         "organic": 5000
@@ -508,6 +512,7 @@
       "id": "c3-prime",
       "name": "Centre 3 Prime",
       "system": "c3",
+      "body": "c3-3",
       "inhabitants": 2000,
       "stocks": {
         "organic": 5000

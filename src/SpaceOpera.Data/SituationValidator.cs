@@ -133,6 +133,16 @@ public static class SituationValidator
 
         Unique(errors, "planète", world.Planets.Select(p => p.Id));
         Unique(errors, "édifice", world.Planets.SelectMany(p => p.Buildings).Select(b => b.Id));
+        // Une planète qui nomme son élément occupe un corps solide de son système (n° 1845) ; tant que le système
+        // n'est ni écrit ni tiré, le renvoi ne peut pas être contrôlé.
+        Unique(errors, "élément", world.Systems.SelectMany(sys => sys.Bodies).Select(b => b.Id));
+        foreach (var p in world.Planets.Where(p => p.Body is not null))
+            if (systems.TryGetValue(p.System, out var home) && home.Star is not null)
+            {
+                var body = home.Bodies.FirstOrDefault(b => b.Id == p.Body);
+                if (body is null) errors.Add($"{p.Id} : élément inconnu {p.Body} dans {p.System}");
+                else if (body.Kind == BodyKind.GasGiant) errors.Add($"{p.Id} : une géante gazeuse n'a aucun district (n° 1847)");
+            }
         foreach (var p in world.Planets)
         {
             if (!systems.ContainsKey(p.System)) errors.Add($"{p.Id} : système inconnu {p.System}");

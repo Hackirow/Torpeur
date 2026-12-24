@@ -27,6 +27,9 @@
 //                              défenseur) joué sur N graines ; CSV sur la sortie standard
 //   situation [id]             carte d'une situation de data/situations (défaut : tranche2), validée au chargement :
 //                              constellations, systèmes et propriétaires, tunnels, nations, régions, ligues
+//   systems [id]               tire l'étoile et les éléments des systèmes d'une situation (défaut : tranche2) avec sa
+//                              graine, et les affiche : rang, zone, type, taille, richesse, gravité, atmosphère
+//                              (n° 1844 à 1847, 1850)
 //   route <de> <vers> [--situation id] [--speed N]
 //                              trajet entre deux systèmes : étapes (plongée, saut) et durée en cycles (n° 1830)
 //   diplomacy [--situation id]
@@ -119,6 +122,20 @@ switch (command)
             var points = ScenarioBuilder.PointsBySide(catalog, sc);
             Console.WriteLine($"{sc.Id,-26} {sc.Seeds,5} graines  points {string.Join(" / ", points.Select(kv => $"camp {kv.Key} : {kv.Value}"))}");
             Console.WriteLine($"  {sc.Description}");
+        }
+        return 0;
+    }
+    case "systems":
+    {
+        string dataDir = Option(args, "--data") ?? "data";
+        var world = SituationLoader.Load(Path.Combine(dataDir, "situations", (Positional(args).FirstOrDefault() ?? "tranche2") + ".json"));
+        int drawn = SpaceOpera.Core.Generation.SystemGenerator.Fill(world, GenerationLoader.Load(Path.Combine(dataDir, "generation.json")));
+        Console.WriteLine($"{world.Id} : graine {world.Seed}, {drawn} systèmes tirés sur {world.Systems.Count}");
+        foreach (var s in world.Systems)
+        {
+            Console.WriteLine($"{s.Id,-4} {s.Name,-10} étoile {s.Star}{(world.Nations.Any(n => n.Capital == s.Id) ? ", capitale" : "")}");
+            foreach (var b in s.Bodies)
+                Console.WriteLine($"  {b.Id,-6} rang {b.Rank} {b.Zone,-9} {b.Kind,-13} {b.Type,-13} taille {b.Size,2}  richesse {b.Richness,3}  gravité {b.Gravity,3}  {(b.Atmosphere ? "atmosphère" : "")}");
         }
         return 0;
     }
