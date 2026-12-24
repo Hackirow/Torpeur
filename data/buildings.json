@@ -1,11 +1,12 @@
 {
-  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Énergie en base 100 (n° 1854) : une centrale renouvelable donne 1 000 énergie par équipe et par shift, un édifice en consomme 100, plus le champ « energy » de sa recette. Le spatioport déplace du fret au lieu de produire (n° 1342). Valeurs de départ, à équilibrer par TEST.",
+  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Énergie en base 100 (n° 1854) : une centrale renouvelable, solaire ou éolienne (n° 1914), donne 1 000 énergie par équipe et par shift, corrigés par le soleil ou le vent du lieu (champ « climate », n° 1849) ; un édifice en consomme 100, plus le champ « energy » de sa recette. Le spatioport déplace du fret au lieu de produire (n° 1342). Valeurs de départ, à équilibrer par TEST.",
   "buildings": [
     { "id": "farm", "name": "Ferme", "usesFertility": true, "outputs": { "organic": 2000 } },
     { "id": "mine", "name": "Mine", "usesDeposit": true, "outputs": { "mineral": 5000 } },
     { "id": "extractor", "name": "Extracteur", "usesDeposit": true, "outputs": { "gas": 2000 } },
     { "id": "well", "name": "Puits", "usesDeposit": true, "outputs": { "fluid": 1000 } },
-    { "id": "plant.renewable", "name": "Centrale renouvelable", "outputs": { "energy": 1000 } },
+    { "id": "plant.solar", "name": "Centrale solaire", "climate": "sun", "outputs": { "energy": 1000 } },
+    { "id": "plant.wind", "name": "Centrale éolienne", "climate": "wind", "outputs": { "energy": 1000 } },
     { "id": "cantina.meal", "name": "Cantina (repas)", "energy": 20, "inputs": { "organic": 5000 }, "outputs": { "meal": 4000 } },
     { "id": "cantina.ration", "name": "Cantina (rations)", "energy": 20, "inputs": { "organic": 4500, "mineral": 500 }, "outputs": { "ration": 4000 } },
     { "id": "manufacture.ammo", "name": "Manufacture (munitions)", "energy": 50, "inputs": { "mineral": 2000, "gas": 500 }, "outputs": { "ammo": 2000 } },

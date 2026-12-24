@@ -20,7 +20,7 @@ public class ProductionTests
     private static Planet PlanetWith(params Building[] buildings) =>
         new() { Id = "p", Name = "P", System = "s", Buildings = [.. buildings] };
 
-    private static Building Plant(int teams = 100) => new() { Id = "plant", Kind = "plant.renewable", Teams = teams };
+    private static Building Plant(int teams = 100) => new() { Id = "plant", Kind = "plant.solar", Teams = teams };
 
     private static List<Interrupt> Run(World world, int cycles, BattleJournal? journal = null)
     {
