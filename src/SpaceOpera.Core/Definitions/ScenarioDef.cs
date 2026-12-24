@@ -32,12 +32,27 @@ public sealed record ScenarioDef(
     /// </summary>
     public int ClutterPercent { get; init; }
 
+    /// <summary>Zones d'émersion des autres arrivants, une par camp (n° 1828) ; « emergence » peut être une liste.</summary>
+    public IReadOnlyList<ScenarioEmergence> MoreEmergences { get; init; } = [];
+
+    /// <summary>Postures déclarées entre paires de camps (n° 1826) ; une paire absente est ennemie.</summary>
+    public IReadOnlyList<ScenarioPosture> Postures { get; init; } = [];
+
+    /// <summary>Règle d'engagement des camps envers les neutres (n° 1770) ; riposte par défaut.</summary>
+    public IReadOnlyList<ScenarioEngagement> Engagements { get; init; } = [];
+
     /// <summary>Nombre d'impulses de l'engagement : 2 000 par cycle, sauf limite imposée.</summary>
     public int MaxImpulses => ImpulseLimit ?? DurationCycles * UniversalClock.ImpulsesPerCycle;
 }
 
 /// <summary>Zone d'émersion : la masse vue par le défenseur est celle des vaisseaux du camp arrivant (n° 372).</summary>
 public sealed record ScenarioEmergence(int Side, Vec2 Center, double Radius);
+
+/// <summary>Posture entre deux camps, dans scenarios.json : <c>{"sides": [0, 2], "posture": "Ally"}</c>.</summary>
+public sealed record ScenarioPosture(int SideA, int SideB, Battle.SidePosture Posture);
+
+/// <summary>Règle d'engagement d'un camp : <c>{"side": 2, "rule": "Free"}</c>.</summary>
+public sealed record ScenarioEngagement(int Side, Battle.EngagementRule Rule);
 
 public sealed record ScenarioSquadron(
     int Id,

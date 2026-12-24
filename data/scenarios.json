@@ -407,6 +407,35 @@
                      { "design": "patrol.ref2", "position": [300, 20], "heading": 180 },
                      { "design": "patrol.ref2", "position": [300, 40], "heading": 180 } ] }
       ]
+    },
+    {
+      "id": "trois-camps.neutre",
+      "description": "Bataille à trois camps (n° 1826 à 1829, 1832) : quatre patrouilleurs défendent leur présence (camp 1) contre trois escorteurs qui émergent à l'ouest (camp 0) ; deux escorteurs neutres (camp 2) émergent à l'est, en riposte seulement (n° 1770). Le neutre n'entre en guerre que s'il reçoit un tir.",
+      "durationCycles": 1, "seeds": 200, "defender": 1, "budget": null,
+      "map": { "exitPoints": [[-50, 0], [650, 0]], "exitRadius": 20 },
+      "emergence": [ { "side": 0, "center": [0, 10], "radius": 30 }, { "side": 2, "center": [600, 10], "radius": 30 } ],
+      "postures": [ { "sides": [0, 2], "posture": "Neutral" }, { "sides": [1, 2], "posture": "Neutral" } ],
+      "engagement": [ { "side": 2, "rule": "ReturnFire" } ],
+      "squadrons": [
+        { "id": 0, "side": 0, "echelon": "Flottille", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Bold" },
+          "mission": "Engage", "waypoints": [],
+          "ships": [ { "design": "escort.ref1", "position": [0, 0], "heading": 0 },
+                     { "design": "escort.ref1", "position": [0, 10], "heading": 0 },
+                     { "design": "escort.ref1", "position": [0, 20], "heading": 0 } ] },
+        { "id": 1, "side": 1, "echelon": "Flottille", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Defend", "waypoints": [[300, 15]],
+          "ships": [ { "design": "patrol.ref2", "position": [300, 0], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 10], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 20], "heading": 180 },
+                     { "design": "patrol.ref2", "position": [300, 30], "heading": 180 } ] },
+        { "id": 2, "side": 2, "echelon": "Escadrille", "doctrine": "standard",
+          "commander": { "charisma": 50, "squadron": 50, "perception": 50, "astrogation": 50, "temperament": "Prudent" },
+          "mission": "Patrol", "waypoints": [[600, 10]],
+          "ships": [ { "design": "escort.ref1", "position": [600, 0], "heading": 180 },
+                     { "design": "escort.ref1", "position": [600, 20], "heading": 180 } ] }
+      ]
     }
   ]
 }

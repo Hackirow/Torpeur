@@ -167,7 +167,7 @@ public static class Vectors
 
     internal static SwarmState? Nearest(BattleState state, SideId side, Hex from, double range, Func<Hex, bool> inArc,
         bool parasitesOnly = false) =>
-        state.Swarms.Where(s => s.Side != side && s.Count > 0 && from.DistanceTo(s.Hex) <= range && inArc(s.Hex)
+        state.Swarms.Where(s => s.Side != side && state.Relations.MayFire(side, s.Side) && s.Count > 0 && from.DistanceTo(s.Hex) <= range && inArc(s.Hex)
                                 && (!parasitesOnly || !s.IsMissile))
             .OrderBy(s => from.DistanceTo(s.Hex)).ThenBy(s => s.Id.Value).FirstOrDefault();
 
@@ -208,7 +208,7 @@ public static class Vectors
             double p = Math.Clamp(accuracy * Fire.SizeFactor(target) * (1 - Fire.Evasion(target)), Fire.MinChance, Fire.MaxChance);
             bool hit = rng.Chance(p);
             var e = journal.Add(state.Impulse, "Vectors", hit ? "MissileHit" : "MissileMiss", salvo.Side.Value, target.Id.Value, null, salvo.Id.Value, p);
-            if (hit) hits.Add(new PendingHit(salvo.Carrier ?? target.Id, target.Id, weapon, salvo.CameFrom, missile.HullDestruction, e));
+            if (hit) hits.Add(new PendingHit(salvo.Carrier ?? target.Id, target.Id, weapon, salvo.CameFrom, missile.HullDestruction, e, salvo.Side));
         }
         salvo.Count = 0;
     }
@@ -251,7 +251,8 @@ public static class Vectors
                         Fire.MinChance, Fire.MaxChance);
                     bool hit = rng.Chance(p);
                     var e = journal.Add(state.Impulse, "Vectors", hit ? "ParasiteHit" : "ParasiteMiss", swarm.Side.Value, target.Id.Value, null, swarm.Id.Value, p);
-                    if (hit) hits.Add(new PendingHit(swarm.Carrier ?? target.Id, target.Id, w, swarm.Hex, Fire.HullDestructionAt(w, distance), e));
+                    state.Relations.FireReceived(state.Impulse, swarm.Side, target.Side, e, journal);
+                    if (hit) hits.Add(new PendingHit(swarm.Carrier ?? target.Id, target.Id, w, swarm.Hex, Fire.HullDestructionAt(w, distance), e, swarm.Side));
                     fired = true;
                 }
             }

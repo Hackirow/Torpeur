@@ -353,6 +353,9 @@ switch (command)
             int wins = 0;
             long impulses = 0;
             var reasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            // Plusieurs camps (n° 1832) : issue tactique jugée par chaque camp, comptée par camp et par niveau.
+            bool multiSide = scenario.Squadrons.Select(q => q.Side).Distinct().Count() > 2 || scenario.Postures.Count > 0;
+            var tactical = new SortedDictionary<(int Side, TacticalResult Result), int>();
             // Pertes en % de la valeur de chaque camp, selon que le camp suivi gagne ou perd : un vaisseau détruit ou en épave
             // compte en entier, un vaisseau endommagé au prorata de ses cases détruites (valeur neutralisée).
             static int LostPoints(ShipState sh) => sh.LostPoints;
@@ -394,6 +397,8 @@ switch (command)
                     }
                     impulses += state.Impulse;
                     reasons[replay.Outcome.Reason] = reasons.GetValueOrDefault(replay.Outcome.Reason) + 1;
+                    foreach (var r in replay.Outcome.Sides)
+                        tactical[(r.Side.Value, r.Tactical)] = tactical.GetValueOrDefault((r.Side.Value, r.Tactical)) + 1;
                     if (export is not null)
                     {
                         long id = export.AddBattle(batch, scenario.Id, (ulong)(first + i), sidesJson, replay.Outcome, state, replay.Journal);
@@ -414,6 +419,10 @@ switch (command)
             Console.WriteLine($"points morts (plus un coup depuis plus d'un step à la limite, n° 1687) : {phantoms}/{n} = {100.0 * phantoms / n:0.0} %{(100 * phantoms >= 10 * n ? " (au-dessus de l'objectif de 10 %)" : "")}");
             Console.WriteLine($"durée moyenne : {(double)impulses / n:0.0} impulses ({(double)impulses / n / UniversalClock.ImpulsesPerStep:0.0} steps sur {(double)scenario.MaxImpulses / UniversalClock.ImpulsesPerStep:0.#})");
             foreach (var (reason, count) in reasons) Console.WriteLine($"  {reason,-20} {count}");
+            if (multiSide)
+                foreach (var side in tactical.Keys.Select(k => k.Side).Distinct())
+                    Console.WriteLine($"camp {side}, issue tactique (n° 1832) : majeure {tactical.GetValueOrDefault((side, TacticalResult.Major))}, "
+                        + $"mineure {tactical.GetValueOrDefault((side, TacticalResult.Minor))}, aucune {tactical.GetValueOrDefault((side, TacticalResult.None))}");
             string Losses(Dictionary<int, long> bucket, int battles) => battles == 0 ? "-" :
                 string.Join(", ", bucket.OrderBy(kv => kv.Key).Select(kv => $"camp {kv.Key} {(double)kv.Value / battles:0} %"));
             Console.WriteLine($"pertes en valeur quand le camp {focus.Value} gagne : {Losses(lossWhenWin, wins)} ; quand il perd : {Losses(lossWhenLose, decided - wins)}");
