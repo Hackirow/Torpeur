@@ -22,5 +22,27 @@
     { "zone": "hot", "type": "arid", "share": 50 },
     { "zone": "hot", "type": "volcanic", "share": 50 }
   ],
-  "capital": { "star": "yellow", "rank": 3, "size": 12, "richness": 50, "type": "temperate" }
+  "capital": { "star": "yellow", "rank": 3, "size": 12, "richness": 50, "type": "temperate" },
+  "biomes": [
+    { "biome": "plain", "habitability": 70, "fertility": 70 },
+    { "biome": "forest", "habitability": 60, "fertility": 50 },
+    { "biome": "swamp", "habitability": 30, "fertility": 60 },
+    { "biome": "mountain", "habitability": 30, "fertility": 20 },
+    { "biome": "desert", "habitability": 20, "fertility": 10 },
+    { "biome": "ice", "habitability": 10, "fertility": 0 },
+    { "biome": "volcanic", "habitability": 10, "fertility": 40 },
+    { "biome": "water", "habitability": 0, "fertility": 60 }
+  ],
+  "archetypes": [
+    { "type": "temperate", "shares": [{ "biome": "plain", "share": 35 }, { "biome": "forest", "share": 20 }, { "biome": "mountain", "share": 10 }, { "biome": "desert", "share": 5 }, { "biome": "ice", "share": 5 }, { "biome": "swamp", "share": 5 }, { "biome": "water", "share": 20 }] },
+    { "type": "oceanic", "shares": [{ "biome": "plain", "share": 10 }, { "biome": "forest", "share": 10 }, { "biome": "mountain", "share": 5 }, { "biome": "swamp", "share": 10 }, { "biome": "volcanic", "share": 5 }, { "biome": "water", "share": 60 }] },
+    { "type": "arid", "shares": [{ "biome": "plain", "share": 15 }, { "biome": "mountain", "share": 20 }, { "biome": "desert", "share": 55 }, { "biome": "volcanic", "share": 5 }, { "biome": "water", "share": 5 }] },
+    { "type": "volcanic", "shares": [{ "biome": "mountain", "share": 30 }, { "biome": "desert", "share": 20 }, { "biome": "volcanic", "share": 50 }] },
+    { "type": "frozen", "shares": [{ "biome": "mountain", "share": 20 }, { "biome": "ice", "share": 65 }, { "biome": "volcanic", "share": 5 }, { "biome": "water", "share": 10 }] },
+    { "type": "barren", "shares": [{ "biome": "mountain", "share": 40 }, { "biome": "desert", "share": 60 }] },
+    { "type": "asteroidField", "shares": [{ "biome": "mountain", "share": 60 }, { "biome": "desert", "share": 40 }] }
+  ],
+  "weighting": { "swing": 25, "mountainPerGravityPoint": 2 },
+  "districts": { "temperateZone": 10, "otherZone": -10, "noAtmosphere": -20, "gravityDivisor": 2 },
+  "climate": { "sunHot": 80, "sunTemperate": 50, "sunCold": 20, "modPerPoint": 2 }
 }

@@ -29,6 +29,28 @@ public sealed record TypeShare(OrbitZone Zone, BodyType Type, int Share);
 /// <summary>Planète imposée au système d'une capitale (n° 1850).</summary>
 public sealed record CapitalStart(StarKind Star, int Rank, int Size, int Richness, BodyType Type);
 
+/// <summary>Valeurs de départ d'un biome, sur 100 (n° 1707).</summary>
+public sealed record BiomeDef(Biome Biome, int Habitability, int Fertility);
+
+/// <summary>Archétype d'un type de corps : la part de chaque biome, en % (n° 1847).</summary>
+public sealed record Archetype(BodyType Type, IReadOnlyList<BiomeShare> Shares);
+
+/// <summary>
+/// Pondération des biomes d'un corps (n° 1856) : chaque part varie au hasard de ± <paramref name="Swing"/> % de sa
+/// valeur ; la montagne perd <paramref name="MountainPerGravityPoint"/> % de sa part par point de gravité au-dessus
+/// de 50, et en gagne autant par point en dessous.
+/// </summary>
+public sealed record BiomeWeighting(int Swing, int MountainPerGravityPoint);
+
+/// <summary>
+/// Corrections des valeurs d'un district (n° 1848) : habitabilité selon la zone et l'atmosphère, moins l'écart de
+/// gravité à 50 divisé par <paramref name="GravityDivisor"/>.
+/// </summary>
+public sealed record DistrictCorrections(int TemperateZone, int OtherZone, int NoAtmosphere, int GravityDivisor);
+
+/// <summary>Soleil selon la zone, avant la correction de l'étoile, et poids d'un point d'écart à 50 dans MOD, en % (n° 1849).</summary>
+public sealed record Climate(int SunHot, int SunTemperate, int SunCold, int ModPerPoint);
+
 /// <summary>
 /// Règles de génération d'un système (data/generation.json). Toutes les valeurs sont des valeurs de départ, à régler
 /// par TST. Le nombre d'éléments est un paramètre : six est la base des tests (n° 1835).
@@ -45,7 +67,17 @@ public sealed record GenerationRules(
     int RichnessMax,
     AtmosphereThresholds Atmosphere,
     IReadOnlyList<TypeShare> Types,
-    CapitalStart Capital)
+    CapitalStart Capital,
+    IReadOnlyList<BiomeDef> Biomes,
+    IReadOnlyList<Archetype> Archetypes,
+    BiomeWeighting Weighting,
+    DistrictCorrections Districts,
+    Climate Climate)
 {
     public StarDef Star(StarKind kind) => Stars.First(s => s.Kind == kind);
+
+    public BiomeDef Biome(Biome biome) => Biomes.First(b => b.Biome == biome);
+
+    /// <summary>Archétype d'un type, ou null pour un type sans district (géante gazeuse).</summary>
+    public Archetype? ArchetypeOf(BodyType type) => Archetypes.FirstOrDefault(a => a.Type == type);
 }

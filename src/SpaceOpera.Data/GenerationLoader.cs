@@ -37,6 +37,19 @@ public static class GenerationLoader
                 errors.Add($"types : les parts de la zone {zone} ne font pas 100");
         if (rules.Capital is { } start && (start.Rank < 1 || start.Rank > rules.Elements - rules.MaxMoons))
             errors.Add("capital : le rang imposé doit exister dans tout système");
+        // Biomes et archétypes (n° 1707, 1847) : chaque archétype fait 100 et ne cite que des biomes connus.
+        var biomes = (rules.Biomes ?? []).Select(b => b.Biome).ToHashSet();
+        if (biomes.Count != Enum.GetValues<Biome>().Length) errors.Add("biomes : il faut une fiche par biome, sans doublon");
+        foreach (var archetype in rules.Archetypes ?? [])
+        {
+            if (archetype.Shares.Sum(b => b.Share) != 100) errors.Add($"archétype {archetype.Type} : les parts ne font pas 100");
+            if (archetype.Shares.Any(b => b.Share <= 0)) errors.Add($"archétype {archetype.Type} : part nulle ou négative");
+        }
+        foreach (var type in Enum.GetValues<BodyType>().Where(t => t != BodyType.GasGiant))
+            if ((rules.Archetypes ?? []).Count(a => a.Type == type) != 1) errors.Add($"archétype manquant ou en double : {type}");
+        if (rules.Weighting is null || rules.Weighting.Swing is < 0 or >= 100) errors.Add("weighting : variation hors de 0 à 99");
+        if (rules.Districts is null || rules.Districts.GravityDivisor <= 0) errors.Add("districts : corrections absentes");
+        if (rules.Climate is null) errors.Add("climate : indices absents");
         if (errors.Count > 0) throw new CatalogException(errors);
         return rules;
     }
