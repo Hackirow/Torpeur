@@ -33,7 +33,7 @@ public class StrategicLoopTests
     public void The_systems_play_in_the_order_of_the_decision()
     {
         var names = StrategicLoop.Systems(Tranche2(), Defs).Select(s => s.Name);
-        Assert.Equal(["Movement", "Production", "Market", "Colonisation", "Diplomacy", "Training"], names);
+        Assert.Equal(["Movement", "Production", "Market", "Colonisation", "Diplomacy", "Training", "Reports"], names);
     }
 
     [Fact]

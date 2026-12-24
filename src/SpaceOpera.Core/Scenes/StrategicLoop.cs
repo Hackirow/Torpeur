@@ -5,6 +5,7 @@ using SpaceOpera.Core.Diplomacy;
 using SpaceOpera.Core.Economy;
 using SpaceOpera.Core.Fleet;
 using SpaceOpera.Core.Movement;
+using SpaceOpera.Core.Reports;
 using SpaceOpera.Core.State;
 using SpaceOpera.Core.Strategy;
 
@@ -17,7 +18,7 @@ public static class StrategicLoop
 {
     /// <summary>
     /// Les systèmes de cycle, dans l'ordre : déplacements, production, marché et commerce, colonisation, diplomatie,
-    /// entraînement. Le septième, les rapports des ministres, n'est pas encore codé.
+    /// entraînement, rapports des ministres. Les rapports passent en dernier : ils lisent ce que les autres ont écrit.
     /// </summary>
     public static IReadOnlyList<ICycleSystem> Systems(World world, IReadOnlyDictionary<string, BuildingDef> buildings) =>
     [
@@ -27,6 +28,7 @@ public static class StrategicLoop
         new ColonisationSystem(world),
         new DiplomacySystem(world),
         CrewTraining.For(world),
+        new ReportSystem(world),
     ];
 
     /// <summary>Orchestrateur prêt à jouer la boucle sur un état de partie. La table des scènes est vide pour l'instant.</summary>

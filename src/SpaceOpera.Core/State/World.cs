@@ -30,6 +30,10 @@ public sealed class World
     public IReadOnlyList<Planet> Planets { get; init; } = [];
     /// <summary>Cargaisons en route (n° 1838), dans l'ordre de leur départ.</summary>
     public List<Shipment> Shipments { get; init; } = [];
+    /// <summary>Derniers rapports remis (n° 1869) : un par nation et par domaine, ceux du dernier shift terminé.</summary>
+    public List<Report> Reports { get; init; } = [];
+    /// <summary>Rapports du shift en cours, en cours d'écriture. Ils font partie de la sauvegarde : une partie reprise en plein shift ne perd aucun fait.</summary>
+    public List<Report> ReportDrafts { get; init; } = [];
     /// <summary>
     /// Vaisseaux durables (n° 1815). Leur nation est le rang de la nation dans <see cref="Nations"/>, leur affectation
     /// l'identifiant de leur force, leur lieu le système où est cette force (null en route).
