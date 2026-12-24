@@ -25,6 +25,7 @@ dotnet run --project src/SpaceOpera.Runner -- situation tranche2   # carte de la
 dotnet run --project src/SpaceOpera.Runner -- diplomacy            # scores entre nations, traités en vigueur et ouverts
 dotnet run --project src/SpaceOpera.Runner -- market --shifts 6   # prix par planète, échanges et trésors
 dotnet run --project src/SpaceOpera.Runner -- colonise force-a c6   # une force fonde une colonie, jusqu'à la province
+dotnet run --project src/SpaceOpera.Runner -- systems                      # étoile et éléments tirés pour chaque système
 dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6   # la boucle complète de la tranche 2
 ```
 

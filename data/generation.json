@@ -1,0 +1,26 @@
+{
+  "elements": 6,
+  "maxMoons": 2,
+  "stars": [
+    { "kind": "red", "frequency": 30, "hotRanks": 0, "sun": -10, "mineral": -20, "habitability": -5, "fertility": -10 },
+    { "kind": "yellow", "frequency": 30, "hotRanks": 2, "sun": 0, "mineral": 0, "habitability": 0, "fertility": 0 },
+    { "kind": "white", "frequency": 15, "hotRanks": 3, "sun": 10, "mineral": 10, "habitability": 0, "fertility": 10 },
+    { "kind": "blue", "frequency": 10, "hotRanks": 4, "sun": 20, "mineral": 20, "habitability": -10, "fertility": -10 },
+    { "kind": "binary", "frequency": 15, "hotRanks": 2, "sun": 10, "mineral": 0, "habitability": 0, "fertility": 0, "firstRankAsteroids": true }
+  ],
+  "weights": { "planet": 60, "asteroids": 15, "gasGiant": 30, "moon": 25 },
+  "planetSizeMin": 8,
+  "planetSizeMax": 16,
+  "moonSizes": [6, 8],
+  "richnessMin": 30,
+  "richnessMax": 70,
+  "atmosphere": { "hot": 50, "temperate": 35, "cold": 25 },
+  "types": [
+    { "zone": "temperate", "type": "temperate", "share": 50 },
+    { "zone": "temperate", "type": "oceanic", "share": 25 },
+    { "zone": "temperate", "type": "arid", "share": 25 },
+    { "zone": "hot", "type": "arid", "share": 50 },
+    { "zone": "hot", "type": "volcanic", "share": 50 }
+  ],
+  "capital": { "star": "yellow", "rank": 3, "size": 12, "richness": 50, "type": "temperate" }
+}

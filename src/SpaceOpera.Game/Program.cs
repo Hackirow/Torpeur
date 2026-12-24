@@ -14,6 +14,7 @@
 using System.Globalization;
 using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Diplomacy;
+using SpaceOpera.Core.Generation;
 using SpaceOpera.Core.Scenes;
 using SpaceOpera.Core.State;
 using SpaceOpera.Core.Strategy;
@@ -29,6 +30,8 @@ try
 {
     world = SituationLoader.Load(Path.Combine(data, "situations", situation + ".json"));
     loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")));
+    // Les systèmes que la situation n'écrit pas sont tirés au départ, avec la graine de la partie (n° 183, 1844).
+    SystemGenerator.Fill(world, GenerationLoader.Load(Path.Combine(data, "generation.json")), loop.Journal);
 }
 catch (CatalogException e)
 {

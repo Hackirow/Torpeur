@@ -18,6 +18,12 @@ public sealed record StarSystem(string Id, string Name, string Constellation, He
     public string? Owner { get; set; }
 
     public bool IsWild => Owner is null;
+
+    /// <summary>Étoile du système (n° 1844). Null tant que le système n'est ni écrit à la main ni tiré (n° 183).</summary>
+    public StarKind? Star { get; set; }
+
+    /// <summary>Éléments du système, du plus proche de l'étoile au plus lointain (n° 1845).</summary>
+    public List<Body> Bodies { get; init; } = [];
 }
 
 /// <summary>Embouchure d'un tunnel : un hexagone stellaire d'une constellation, comme un système (n° 1271).</summary>
