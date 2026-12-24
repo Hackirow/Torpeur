@@ -301,7 +301,7 @@
       "buildings": [
         {
           "id": "a1-prime-plant",
-          "kind": "plant.renewable",
+          "kind": "plant.solar",
           "teams": 10
         },
         {
@@ -379,7 +379,7 @@
       "buildings": [
         {
           "id": "b1-prime-plant",
-          "kind": "plant.renewable",
+          "kind": "plant.solar",
           "teams": 10
         },
         {
@@ -454,7 +454,7 @@
       "buildings": [
         {
           "id": "c1-prime-plant",
-          "kind": "plant.renewable",
+          "kind": "plant.solar",
           "teams": 4
         },
         {
@@ -487,7 +487,7 @@
       "buildings": [
         {
           "id": "c2-prime-plant",
-          "kind": "plant.renewable",
+          "kind": "plant.solar",
           "teams": 4
         },
         {
@@ -520,7 +520,7 @@
       "buildings": [
         {
           "id": "c3-prime-plant",
-          "kind": "plant.renewable",
+          "kind": "plant.solar",
           "teams": 4
         },
         {

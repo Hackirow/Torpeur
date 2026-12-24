@@ -4,6 +4,7 @@ using SpaceOpera.Core.Colonisation;
 using SpaceOpera.Core.Diplomacy;
 using SpaceOpera.Core.Economy;
 using SpaceOpera.Core.Fleet;
+using SpaceOpera.Core.Generation;
 using SpaceOpera.Core.Movement;
 using SpaceOpera.Core.Reports;
 using SpaceOpera.Core.State;
@@ -20,10 +21,10 @@ public static class StrategicLoop
     /// Les systèmes de cycle, dans l'ordre : déplacements, production, marché et commerce, colonisation, diplomatie,
     /// entraînement, rapports des ministres. Les rapports passent en dernier : ils lisent ce que les autres ont écrit.
     /// </summary>
-    public static IReadOnlyList<ICycleSystem> Systems(World world, IReadOnlyDictionary<string, BuildingDef> buildings) =>
+    public static IReadOnlyList<ICycleSystem> Systems(World world, IReadOnlyDictionary<string, BuildingDef> buildings, GenerationRules? generation = null) =>
     [
         new MovementSystem(world),
-        new ProductionSystem(world, buildings),
+        new ProductionSystem(world, buildings, generation),
         new MarketSystem(world, buildings),
         new ColonisationSystem(world),
         new DiplomacySystem(world),
@@ -32,8 +33,10 @@ public static class StrategicLoop
     ];
 
     /// <summary>Orchestrateur prêt à jouer la boucle sur un état de partie. La table des scènes est vide pour l'instant.</summary>
-    public static Orchestrator Create(World world, IReadOnlyDictionary<string, BuildingDef> buildings, InterruptOptions? options = null) =>
-        new(world, Systems(world, buildings), SceneRoutes.Empty, [], options);
+    /// <param name="generation">Règles de génération : avec elles, les centrales suivent le soleil et le vent de leur lieu (n° 1914).</param>
+    public static Orchestrator Create(World world, IReadOnlyDictionary<string, BuildingDef> buildings, InterruptOptions? options = null,
+        GenerationRules? generation = null) =>
+        new(world, Systems(world, buildings, generation), SceneRoutes.Empty, [], options);
 
     /// <summary>
     /// Ordre de mouvement donné à une force, écrit au journal de la boucle. Rend false si la force est déjà en route

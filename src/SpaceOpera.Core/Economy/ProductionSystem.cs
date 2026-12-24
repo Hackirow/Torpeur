@@ -1,6 +1,7 @@
 namespace SpaceOpera.Core.Economy;
 
 using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Generation;
 using SpaceOpera.Core.Journal;
 using SpaceOpera.Core.State;
 using SpaceOpera.Core.Strategy;
@@ -27,10 +28,14 @@ public sealed class ProductionSystem : ICycleSystem
     private readonly World _world;
     private readonly IReadOnlyDictionary<string, BuildingDef> _defs;
 
-    public ProductionSystem(World world, IReadOnlyDictionary<string, BuildingDef> defs)
+    private readonly GenerationRules? _climate;
+
+    /// <param name="climate">Règles du soleil et du vent (n° 1849). Sans elles, aucune centrale ne suit le climat de son lieu.</param>
+    public ProductionSystem(World world, IReadOnlyDictionary<string, BuildingDef> defs, GenerationRules? climate = null)
     {
         _world = world;
         _defs = defs;
+        _climate = climate;
         foreach (var building in world.Planets.SelectMany(p => p.Buildings).Where(b => !defs.ContainsKey(b.Kind)))
             throw new ArgumentException($"{building.Id} : sorte d'édifice inconnue {building.Kind}", nameof(world));
     }
@@ -43,6 +48,8 @@ public sealed class ProductionSystem : ICycleSystem
         {
             var planet = _world.Planets[p];
             int power = PowerRate(planet);
+            // Le soleil et le vent d'une centrale vont au journal une fois par shift, à son premier cycle.
+            if (cycle % UniversalClock.CyclesPerShift == 0) LogClimate(planet, p, cycle, journal);
             foreach (var building in planet.Buildings)
             {
                 var def = _defs[building.Kind];
@@ -78,11 +85,38 @@ public sealed class ProductionSystem : ICycleSystem
         {
             var def = _defs[building.Kind];
             if (def.IsPowerPlant)
-                supply += (long)def.Outputs[Energy] * building.Teams * Math.Clamp(building.Modifier, 0, 200) / 100;
+                supply += (long)def.Outputs[Energy] * building.Teams * Math.Clamp(building.Modifier + ClimateBonus(planet, def), 0, 200) / 100;
             else
                 demand += (long)building.Teams * (EnergyPerTeamCycle * UniversalClock.CyclesPerShift + def.Energy);
         }
         return demand == 0 ? 100 : (int)Math.Min(100, supply * 100 / demand);
+    }
+
+    /// <summary>
+    /// Part du climat dans le MOD d'une centrale, en % (n° 1849, 1914) : 2 % par point d'écart à 50 de l'indice de
+    /// soleil (centrale solaire) ou de vent (éolienne) de l'élément que la planète occupe. Rend 0 quand la fiche ne
+    /// suit pas le climat, ou quand la planète ne dit pas son élément.
+    /// </summary>
+    public int ClimateBonus(Planet planet, BuildingDef def) =>
+        ClimateIndex(planet, def) is { } index ? BodyValues.ModOf(index, _climate!) : 0;
+
+    private int? ClimateIndex(Planet planet, BuildingDef def)
+    {
+        if (_climate is null || def.Climate == ClimateSource.None || planet.Body is null) return null;
+        var system = _world.System(planet.System);
+        if (system.Star is not { } star || system.Bodies.FirstOrDefault(b => b.Id == planet.Body) is not { } body) return null;
+        return def.Climate == ClimateSource.Sun ? BodyValues.Sun(body, _climate.Star(star), _climate) : BodyValues.Wind(body);
+    }
+
+    private void LogClimate(Planet planet, int planetIndex, long cycle, BattleJournal journal)
+    {
+        for (int b = 0; b < planet.Buildings.Count; b++)
+        {
+            var def = _defs[planet.Buildings[b].Kind];
+            if (ClimateIndex(planet, def) is not { } index) continue;
+            journal.Add((int)Math.Min(int.MaxValue, cycle), Name, "ClimateApplied:" + def.Climate, planetIndex, b, null,
+                index, BodyValues.ModOf(index, _climate!));
+        }
     }
 
     /// <summary>Taux d'approvisionnement, sur 100 : le plus faible entre l'énergie et chaque matière en stock.</summary>
