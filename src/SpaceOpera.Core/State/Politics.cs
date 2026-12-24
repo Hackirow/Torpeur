@@ -18,6 +18,8 @@ public sealed record Nation(string Id, string Name, NationKind Kind, string Capi
     public int ExportShare { get; set; }
     /// <summary>Part de sa demande, sur 100, que la nation tolère de couvrir par l'import (n° 1838).</summary>
     public int ImportShare { get; set; }
+    /// <summary>Revenu du dernier shift : ce que les ventes de la nation lui ont rapporté (n° 1868). Salaires, impôts et taxes viendront en tranche 3.</summary>
+    public long Revenue { get; set; }
 }
 
 /// <summary>
@@ -26,5 +28,9 @@ public sealed record Nation(string Id, string Name, NationKind Kind, string Capi
 /// </summary>
 public sealed record Region(string Nation, string Constellation, string Capital);
 
-/// <summary>Ligue de nations mineures (n° 1765, 1808). Sa caisse commune (n° 1801) viendra avec la diplomatie.</summary>
-public sealed record League(string Id, string Name, IReadOnlyList<string> Members);
+/// <summary>Ligue de nations mineures (n° 1765, 1808), avec sa caisse commune, que la porte-parole engage (n° 1801).</summary>
+public sealed record League(string Id, string Name, IReadOnlyList<string> Members)
+{
+    /// <summary>Caisse commune, en argent : chaque membre y verse une part de son revenu en fin de shift (n° 1868).</summary>
+    public long Treasury { get; set; }
+}

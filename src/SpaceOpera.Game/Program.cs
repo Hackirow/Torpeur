@@ -59,6 +59,8 @@ while (world.Cycle < end)
 Console.WriteLine($"fin au cycle {world.Cycle}, {loop.Journal.Events.Count} événements au journal");
 foreach (var nation in world.Nations)
     Console.WriteLine($"{nation.Name,-10} provinces {world.ProvincesOf(nation.Id).Count()}, trésor {nation.Money}");
+foreach (var league in world.Leagues)
+    Console.WriteLine($"{league.Name} : caisse {league.Treasury}");
 for (int i = 0; i < world.Nations.Count; i++)
     for (int j = i + 1; j < world.Nations.Count; j++)
         if (world.RelationOf(world.Nations[i].Id, world.Nations[j].Id) is { } relation)

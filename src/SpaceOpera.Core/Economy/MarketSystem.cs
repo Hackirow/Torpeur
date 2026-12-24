@@ -107,6 +107,8 @@ public sealed class MarketSystem : ICycleSystem
     {
         // Fret restant de chaque planète pour ce shift, partagé entre les ressources dans l'ordre de leur identifiant.
         var freight = _world.Planets.ToDictionary(p => p.Id, Freight, StringComparer.Ordinal);
+        // Le revenu d'une nation est ce que ses ventes lui rapportent pendant le shift (n° 1868) : il repart de zéro.
+        foreach (var nation in _world.Nations) nation.Revenue = 0;
         var resources = _world.Planets.SelectMany(p => p.Prices.Keys).Distinct().Order(StringComparer.Ordinal).ToList();
 
         foreach (string resource in resources)
@@ -146,6 +148,7 @@ public sealed class MarketSystem : ICycleSystem
             freight[seller.Id] -= quantity;
             freight[buyer.Id] -= quantity;
             from.Money += payment;
+            from.Revenue += payment;
             to.Money -= payment;
             long arrival = cycle + RoutePlanner.Plan(_world, seller.System, buyer.System, 1).Sum(leg => leg.Cycles);
             _world.Shipments.Add(new Shipment(resource, quantity, seller.Id, buyer.Id, arrival));

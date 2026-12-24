@@ -193,21 +193,30 @@
       "name": "Mineure 1",
       "kind": "minor",
       "capital": "c1",
-      "position": [0, 0, 1, 0, 0, 1]
+      "position": [0, 0, 1, 0, 0, 1],
+      "money": 2000,
+      "exportShare": 50,
+      "importShare": 50
     },
     {
       "id": "mineure-2",
       "name": "Mineure 2",
       "kind": "minor",
       "capital": "c2",
-      "position": [1, 0, 1, 0, -1, 0]
+      "position": [1, 0, 1, 0, -1, 0],
+      "money": 2000,
+      "exportShare": 50,
+      "importShare": 50
     },
     {
       "id": "mineure-3",
       "name": "Mineure 3",
       "kind": "minor",
       "capital": "c3",
-      "position": [-1, 0, 1, 0, 1, 0]
+      "position": [-1, 0, 1, 0, 1, 0],
+      "money": 2000,
+      "exportShare": 50,
+      "importShare": 50
     }
   ],
   "regions": [
@@ -428,6 +437,102 @@
           "id": "b1-prime-spaceport",
           "kind": "spaceport",
           "teams": 2
+        }
+      ]
+    },
+    {
+      "id": "c1-prime",
+      "name": "Centre 1 Prime",
+      "system": "c1",
+      "inhabitants": 2000,
+      "stocks": {
+        "organic": 5000
+      },
+      "buildings": [
+        {
+          "id": "c1-prime-plant",
+          "kind": "plant.renewable",
+          "teams": 4
+        },
+        {
+          "id": "c1-prime-farm",
+          "kind": "farm",
+          "teams": 10,
+          "fertility": 75
+        },
+        {
+          "id": "c1-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 3
+        },
+        {
+          "id": "c1-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 1
+        }
+      ]
+    },
+    {
+      "id": "c2-prime",
+      "name": "Centre 2 Prime",
+      "system": "c2",
+      "inhabitants": 2000,
+      "stocks": {
+        "organic": 5000
+      },
+      "buildings": [
+        {
+          "id": "c2-prime-plant",
+          "kind": "plant.renewable",
+          "teams": 4
+        },
+        {
+          "id": "c2-prime-farm",
+          "kind": "farm",
+          "teams": 5,
+          "fertility": 100
+        },
+        {
+          "id": "c2-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 2
+        },
+        {
+          "id": "c2-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 1
+        }
+      ]
+    },
+    {
+      "id": "c3-prime",
+      "name": "Centre 3 Prime",
+      "system": "c3",
+      "inhabitants": 2000,
+      "stocks": {
+        "organic": 5000
+      },
+      "buildings": [
+        {
+          "id": "c3-prime-plant",
+          "kind": "plant.renewable",
+          "teams": 4
+        },
+        {
+          "id": "c3-prime-farm",
+          "kind": "farm",
+          "teams": 5,
+          "fertility": 100
+        },
+        {
+          "id": "c3-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 2
+        },
+        {
+          "id": "c3-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 1
         }
       ]
     }
