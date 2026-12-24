@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SpaceOpera.Core\SpaceOpera.Core.csproj" />
+    <ProjectReference Include="..\SpaceOpera.Data\SpaceOpera.Data.csproj" />
+  </ItemGroup>
+</Project>

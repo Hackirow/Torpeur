@@ -1,0 +1,85 @@
+// SpaceOpera.Game : application centrale (n° 1792). Elle charge une situation et joue la boucle stratégique
+// complète, tous les systèmes de cycle dans l'ordre du n° 1818, sur un nombre de shifts donné.
+//
+//   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--order force:système]... [--save fichier]
+//
+//   --situation   situation de data/situations (défaut : tranche2)
+//   --shifts      durée jouée, en shifts de 10 cycles (défaut : 4, une phase)
+//   --order       ordre de mouvement donné avant le premier cycle ; l'option se répète
+//   --save        écrit l'état de partie final, au format d'une situation (n° 1789)
+//
+// Pour l'instant personne ne décide en cours de route : une interruption est affichée, puis la boucle reprend.
+
+using System.Globalization;
+using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Diplomacy;
+using SpaceOpera.Core.Scenes;
+using SpaceOpera.Core.State;
+using SpaceOpera.Core.Strategy;
+using SpaceOpera.Data;
+
+string data = Option(args, "--data") ?? "data";
+string situation = Option(args, "--situation") ?? "tranche2";
+int shifts = int.Parse(Option(args, "--shifts") ?? "4", CultureInfo.InvariantCulture);
+
+World world;
+Orchestrator loop;
+try
+{
+    world = SituationLoader.Load(Path.Combine(data, "situations", situation + ".json"));
+    loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")));
+}
+catch (CatalogException e)
+{
+    foreach (string error in e.Errors) Console.Error.WriteLine(error);
+    return 1;
+}
+
+Console.WriteLine($"{world.Id} : départ au cycle {world.Cycle}, {shifts} shifts à jouer");
+foreach (string order in Options(args, "--order"))
+{
+    string[] parts = order.Split(':');
+    if (parts.Length != 2 || world.Forces.All(f => f.Id != parts[0]) || world.Systems.All(s => s.Id != parts[1]))
+    {
+        Console.Error.WriteLine($"ordre illisible : {order} (attendu force:système)");
+        return 1;
+    }
+    bool accepted = StrategicLoop.OrderMove(loop, parts[0], parts[1]);
+    Console.WriteLine($"ordre : {parts[0]} vers {parts[1]}, {(accepted ? "accepté" : "refusé")}");
+}
+
+long end = world.Cycle + (long)shifts * UniversalClock.CyclesPerShift;
+while (world.Cycle < end)
+{
+    var report = loop.Advance(end - world.Cycle >= UniversalClock.CyclesPerShift ? TurnStep.Shift : TurnStep.Cycle);
+    foreach (var interrupt in report.Interrupts)
+        Console.WriteLine($"cycle {interrupt.Cycle,3} : {interrupt.Kind,-16} {interrupt.Detail}{(interrupt.Place is null ? "" : " (" + interrupt.Place + ")")}");
+}
+
+Console.WriteLine($"fin au cycle {world.Cycle}, {loop.Journal.Events.Count} événements au journal");
+foreach (var nation in world.Nations)
+    Console.WriteLine($"{nation.Name,-10} provinces {world.ProvincesOf(nation.Id).Count()}, trésor {nation.Money}");
+for (int i = 0; i < world.Nations.Count; i++)
+    for (int j = i + 1; j < world.Nations.Count; j++)
+        if (world.RelationOf(world.Nations[i].Id, world.Nations[j].Id) is { } relation)
+            Console.WriteLine($"relation {relation.A}/{relation.B} : score {DiplomacyRules.Score(world, relation.A, relation.B)}, traités {string.Join(", ", relation.Treaties)}");
+foreach (var force in world.Forces)
+    Console.WriteLine($"{force.Name,-10} {force.Location ?? "en route vers " + force.Route[^1].Target}, expérience {string.Join(", ", world.ShipsOf(force).Select(s => s.Crew.Experience))}");
+foreach (var planet in world.Planets)
+    Console.WriteLine($"{planet.Name,-14} repas {planet.Stock("meal")} (prix {planet.Prices.GetValueOrDefault("meal")}), biens {planet.Stock("goods")} (prix {planet.Prices.GetValueOrDefault("goods")})");
+Console.WriteLine($"colonies en cours {world.Colonies.Count}, cargaisons en route {world.Shipments.Count}");
+
+if (Option(args, "--save") is { } path)
+{
+    File.WriteAllText(path, SituationLoader.Save(world));
+    Console.WriteLine($"état de partie écrit dans {path}");
+}
+return 0;
+
+static string? Option(string[] args, string name) => Options(args, name).LastOrDefault();
+
+static IEnumerable<string> Options(string[] args, string name)
+{
+    for (int i = 0; i + 1 < args.Length; i++)
+        if (args[i] == name) yield return args[i + 1];
+}
