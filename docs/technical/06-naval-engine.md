@@ -224,6 +224,8 @@ classDiagram
 2. **escadre** : quelle distance, quelle vitesse commune ;
 3. **vaisseau** : quel cap, quel flanc, quelles sorties de parasites.
 
+Elle ne vise, ne poursuit et ne craint que les camps que les règles l'autorisent à viser (n° 1826, 1770) : un allié, ou un neutre hors feu libre, n'est pas une cible. `SideView.MayEngage` le lui dit pour chaque piste.
+
 Elle ne tire jamais au sort. Le hasard reste dans les règles, ce qui permet d'attribuer un résultat soit à la décision, soit à la chance.
 
 ## Brancher le moteur sur la carte

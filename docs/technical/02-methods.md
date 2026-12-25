@@ -126,6 +126,7 @@ La géométrie, la détection et les probabilités de tir restent en `double` (n
 | Déterminisme | Deux exécutions donnent le même journal | [`DeterminismTests`](../../tests/SpaceOpera.Tests/DeterminismTests.cs) |
 | Contrat | Une scène rend la bonne sortie, même avec un faux moteur | [`NavalSceneTests`](../../tests/SpaceOpera.Tests/NavalSceneTests.cs) |
 | Frontière | Aucun moteur n'en référence un autre | [`ArchitectureTests`](../../tests/SpaceOpera.Tests/ArchitectureTests.cs) |
+| Documentation | Les liens et les noms cités dans ces pages existent encore | [`DocumentationTests`](../../tests/SpaceOpera.Tests/DocumentationTests.cs) |
 | Boucle | Les systèmes s'accordent, et une partie reprise finit comme une partie continue | [`StrategicLoopTests`](../../tests/SpaceOpera.Tests/StrategicLoopTests.cs) |
 
 Le test qui sauvegarde au cycle 23, recharge, puis compare avec la partie jouée d'un trait est le plus utile de la boucle. Un champ oublié dans la sauvegarde le fait échouer, dès lors que ce champ change la suite de la partie.

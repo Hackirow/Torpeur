@@ -9,4 +9,5 @@
 - Toute règle nouvelle écrit ses événements dans le journal avec leur cause.
 - Les valeurs numériques sont des valeurs de départ, réglées par duels d'équilibrage.
 - Code économe : seulement sur un périmètre solide, visible et stable (n° 240).
+- La documentation technique vit dans `docs/technical` (fil DOC, n° 1947 à 1950). Une PR qui change une frontière, un contrat, un format de fichier ou l'ordre d'un traitement met à jour la page concernée. Le wiki garde les règles, les décisions, la cible et les questions ouvertes.
 - `TreatWarningsAsErrors` est actif ; `dotnet test Torpeur.slnx` doit passer avant tout push.

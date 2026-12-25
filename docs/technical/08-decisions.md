@@ -144,7 +144,7 @@ n° 1793 et 240, Actés · argumentaire DOC · voir [page 1](01-overview.md)
 
 ## 8.14 Cette documentation dans le dépôt
 
-Proposé · argumentaire DOC
+n° 1947 et 1948, Actés · argumentaire DOC
 
 - **Thèse.** Tout mettre dans le wiki donne une seule adresse.
 - **Antithèse.** Le wiki ne change pas en même temps que le code. Une page peut décrire un code qui n'existe plus, et rien ne le montre.

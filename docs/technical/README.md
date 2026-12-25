@@ -57,6 +57,6 @@ Mermaid n'a pas de syntaxe propre pour les diagrammes d'activité, de paquets et
 
 ## Tenir la documentation à jour
 
-Une demande de fusion qui change une frontière, un contrat, un format de fichier ou l'ordre d'un traitement met à jour la page concernée dans la même demande. Le changement d'une valeur ou d'un détail interne n'en demande pas. La documentation ne garde pas d'historique : Git s'en charge.
+Une demande de fusion qui change une frontière, un contrat, un format de fichier ou l'ordre d'un traitement met à jour la page concernée dans la même demande (n° 1949). Un test vérifie que les liens et les noms cités existent encore (n° 1950) ; il ne juge pas le sens des phrases, donc la relecture reste nécessaire. Le changement d'une valeur ou d'un détail interne n'en demande pas. La documentation ne garde pas d'historique : Git s'en charge.
 
-État décrit : `main` au 25 décembre 2026 (commit `70ca67e`, 735 tests).
+État décrit : `main` au 25 décembre 2026 (commit `de13be2`).
