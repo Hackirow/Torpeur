@@ -188,6 +188,48 @@ public class SyntheticsTests
         Assert.DoesNotContain(world.Relations, r => r.War);
     }
 
+    [Theory]
+    [InlineData("missing:meal", 5, 0, 40, 60)]   // un besoin non couvert : import en hausse, export en baisse
+    [InlineData("produced:meal", 5, 0, 60, 50)]  // rien ne manque : l'export remonte
+    [InlineData("missing:meal", 5, 200, 40, 40)] // le trésor fond : l'import baisse, même en pénurie
+    public void Shares_follow_the_economy_report(string line, long value, long spent, int export, int import)
+    {
+        var nation = Trial(NationTemper.Balanced).Nation("nation-a") with { Money = 1000, ExportShare = 50, ImportShare = 50 };
+        var report = new Report { Nation = nation.Id, Domain = ReportDomain.Economy, Source = "ministry:economy" };
+        report.Add(line, value);
+        report.Add("spent", spent);
+        Assert.Equal((export, import), Statecraft.Shares(nation, report));
+    }
+
+    [Fact]
+    public void Rivals_sign_then_break_non_aggression_before_firing()
+    {
+        var world = Trial(NationTemper.Balanced, NationTemper.Aggressive);
+        var loop = Loop(world);
+        var synthetics = new Synthetics(TestData.Catalog);
+        synthetics.Decide(loop);
+        // Au départ, personne ne dispute rien : la non-agression est ouverte (37 contre 25) et les deux signent.
+        Assert.Contains(TreatyKind.NonAggression, world.RelationOf("nation-a", "nation-b")!.Treaties);
+
+        synthetics.Play(loop, 14);
+        var events = loop.Journal.Events.ToList();
+        int broken = events.FindIndex(e => e.Type == "TreatyBroken:NonAggression");
+        int free = events.FindIndex(e => e.Type == "EngagementSet:Free");
+        int battle = events.FindIndex(e => e.Type.StartsWith("BattleFought", StringComparison.Ordinal));
+        Assert.True(0 <= broken && broken < free && free < battle, $"rupture {broken}, feu libre {free}, bataille {battle}");
+    }
+
+    [Fact]
+    public void Minors_only_trade_and_sign()
+    {
+        var world = Trial(NationTemper.Balanced);
+        var loop = Loop(world);
+        new Synthetics(TestData.Catalog).Play(loop, 20);
+        Assert.Contains(loop.Journal.Events, e => e.Type == "SharesSet" && world.Nations[e.Source].Kind == NationKind.Minor);
+        Assert.Contains(TreatyKind.NonAggression, world.RelationOf("nation-a", "mineure-1")!.Treaties);
+        Assert.All(world.Nations.Where(n => n.Kind == NationKind.Minor), n => Assert.Null(n.Memory));
+    }
+
     [Fact]
     public void A_saved_game_goes_on_as_if_never_stopped()
     {
