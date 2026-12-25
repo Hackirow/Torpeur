@@ -76,6 +76,8 @@ public static class SituationValidator
 
         foreach (var f in world.Forces.Where(f => f.ColonyShips < 0))
             errors.Add($"{f.Id} : nombre de vaisseaux coloniaux négatif");
+        foreach (var f in world.Forces.Where(f => f.ColonyCargo is { } cargo && (cargo.Colonists <= 0 || cargo.HoldsUsed > ColonyCargo.FreeHolds)))
+            errors.Add($"{f.Id} : un vaisseau colonial emporte des colons et n'a que {ColonyCargo.FreeHolds} Soutes libres (n° 1943)");
         Unique(errors, "colonie", world.Colonies.Select(c => c.System));
         foreach (var c in world.Colonies)
         {

@@ -29,5 +29,7 @@ public sealed record BuildingDef(string Id, string Name)
     /// <summary>Indice du lieu qui entre dans le MOD de l'édifice : soleil pour une centrale solaire, vent pour une éolienne (n° 1914).</summary>
     public ClimateSource Climate { get; init; }
 
-    public bool IsPowerPlant => Outputs.ContainsKey(ProductionSystem.Energy);
+    public bool GivesEnergy => Outputs.ContainsKey(ProductionSystem.Energy);
+    /// <summary>Une centrale ne fait que de l'énergie et n'en demande pas. La base coloniale, elle, produit et consomme (n° 1942).</summary>
+    public bool IsPowerPlant => GivesEnergy && Outputs.Count == 1;
 }

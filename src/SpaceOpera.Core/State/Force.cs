@@ -65,6 +65,8 @@ public sealed class Force
     /// avec les autres vaisseaux civils.
     /// </summary>
     public int ColonyShips { get; set; }
+    /// <summary>Chargement de chacun de ses vaisseaux coloniaux (n° 1943) ; null pour le chargement type.</summary>
+    public ColonyCargo? ColonyCargo { get; init; }
 
     public bool IsUnderway => Route.Count > 0;
 }

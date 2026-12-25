@@ -1,5 +1,6 @@
 namespace SpaceOpera.Core.Colonisation;
 
+using SpaceOpera.Core.Generation;
 using SpaceOpera.Core.Journal;
 using SpaceOpera.Core.Random;
 using SpaceOpera.Core.State;
@@ -19,7 +20,7 @@ using SpaceOpera.Core.Strategy;
 /// La base coloniale et ses édifices (n° 1852) ne sont pas posés : leur fiche reste à concevoir. Une colonie fondée
 /// par une ligue (n° 1801) viendra avec la caisse de la ligue.
 /// </summary>
-public sealed class ColonisationSystem(World world) : ICycleSystem
+public sealed class ColonisationSystem(World world, GenerationRules? generation = null) : ICycleSystem
 {
     /// <summary>Cycles d'installation d'une colonie (n° 1851, valeur de départ).</summary>
     public const int SettlingCycles = 10;
@@ -29,6 +30,9 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
 
     /// <summary>Interruption propre au domaine : une colonie disputée est abandonnée.</summary>
     public static readonly InterruptKind ColonyLost = new("colony-lost");
+
+    /// <summary>Interruption propre au domaine : une colonie disputée est devenue une mineure indépendante.</summary>
+    public static readonly InterruptKind ColonyIndependent = new("colony-independent");
 
     /// <summary>Interruption propre au domaine : une colonie est devenue une province.</summary>
     public static readonly InterruptKind ProvinceFounded = new("province-founded");
@@ -73,6 +77,14 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
         if (colony.SuspendedCycles >= SuspensionLimit)
         {
             world.Colonies.Remove(colony);
+            if (ColonyBase.IsViable(world, site.Id))
+            {
+                Free(colony, site);
+                journal.Add(Int(cycle), Name, "ColonyIndependent", nation, system, null, colony.SuspendedCycles, world.Nations.Count - 1);
+                raise(new Interrupt(ColonyIndependent, cycle, nation, site.Name, site.Id));
+                return;
+            }
+            ColonyBase.Abandon(world, site.Id);
             journal.Add(Int(cycle), Name, "ColonyAbandoned", nation, system, null, colony.SuspendedCycles);
             raise(new Interrupt(ColonyLost, cycle, nation, site.Name, site.Id));
             return;
@@ -87,15 +99,32 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
         raise(new Interrupt(ProvinceFounded, cycle, nation, site.Name, site.Id));
     }
 
+    /// <summary>
+    /// La colonie devient une cité franche : une nation mineure d'un seul système, qui garde les valeurs de ses
+    /// fondatrices (n° 1954). Ses parts d'échange partent à la moitié, comme celles des autres nations.
+    /// </summary>
+    private void Free(Colony colony, StarSystem site)
+    {
+        var founder = world.Nation(colony.Nation);
+        world.Nations.Add(new Nation("free-" + site.Id, "Cité franche de " + site.Name, NationKind.Minor, site.Id, founder.Position)
+        {
+            ExportShare = 50, ImportShare = 50, Temper = founder.Temper is null ? null : NationTemper.Balanced,
+        });
+        site.Owner = "free-" + site.Id;
+        world.Regions.Add(new Region(site.Owner, site.Constellation, site.Id));
+    }
+
     private bool CanFound(Force force) => force.ColonyShips > 0 && force.Location is { } place
         && world.System(place).IsWild && world.Colonies.All(c => c.System != place);
 
     private void Found(Force force, long cycle, BattleJournal journal, EventId? cause)
     {
         force.ColonyShips--;
+        var cargo = force.ColonyCargo ?? ColonyCargo.Standard;
+        ColonyBase.Land(world, world.System(force.Location!), cargo, generation);
         world.Colonies.Add(new Colony { System = force.Location!, Nation = force.Nation, CyclesLeft = SettlingCycles });
         journal.Add(Int(cycle), Name, "ColonyFounded", NationIndex(force.Nation), SystemIndex(force.Location!), cause,
-            world.Forces.IndexOf(force), SettlingCycles);
+            world.Forces.IndexOf(force), SettlingCycles, cargo.Colonists);
     }
 
     private int NationIndex(string id)

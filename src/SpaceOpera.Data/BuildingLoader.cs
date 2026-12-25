@@ -25,7 +25,7 @@ public static class BuildingLoader
         foreach (var def in file.Buildings)
         {
             if (!defs.TryAdd(def.Id, def)) errors.Add($"édifice en double : {def.Id}");
-            if (def.Climate != ClimateSource.None && !def.IsPowerPlant) errors.Add($"{def.Id} : seul une centrale suit le soleil ou le vent (n° 1914)");
+            if (def.Climate != ClimateSource.None && !def.GivesEnergy) errors.Add($"{def.Id} : seul un édifice qui donne de l'énergie suit le soleil ou le vent (n° 1914)");
             if (def.Outputs.Count == 0 && def.Freight <= 0 && def.CrewPlaces <= 0) errors.Add($"{def.Id} : ni produit, ni fret, ni place d'école");
             foreach (var (resource, quantity) in def.Inputs.Concat(def.Outputs))
                 if (quantity <= 0) errors.Add($"{def.Id} : quantité nulle ou négative pour {resource}");

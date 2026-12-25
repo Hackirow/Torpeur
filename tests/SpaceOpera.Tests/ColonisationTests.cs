@@ -175,4 +175,95 @@ public class ColonisationTests
         var error = Assert.Throws<CatalogException>(() => SituationLoader.Parse(broken));
         Assert.Contains(error.Errors, e => e.Contains("n'est pas sauvage"));
     }
+
+    /// <summary>Fonde une colonie de A à a6, joue la production et le marché, puis la fait disputer par une force de B.</summary>
+    private static (World World, Orchestrator Loop) Contested(ColonyCargo? cargo, int cycles)
+    {
+        var world = Tranche2();
+        var origin = world.Force("force-a");
+        world.Forces[world.Forces.IndexOf(origin)] = new Force
+        {
+            Id = origin.Id, Name = origin.Name, Nation = origin.Nation, Ships = origin.Ships, ColonyShips = 1, ColonyCargo = cargo,
+        };
+        Place(world, "force-a", "a6");
+        var options = new InterruptOptions().Disable(InterruptKind.Arrival).Disable(InterruptKind.Contact).Disable(InterruptKind.Shortage);
+        var loop = StrategicLoop.Create(world, TestData.Buildings, options);
+        loop.Advance(TurnStep.Cycle);
+        Place(world, "force-b", "a6");
+        for (int cycle = 0; cycle < cycles; cycle++) loop.Advance(TurnStep.Cycle);
+        return (world, loop);
+    }
+
+    [Fact]
+    public void A_colony_ship_lands_the_base_and_its_standard_cargo()
+    {
+        var (world, _) = Contested(null, 0);
+        var planet = world.Planet("a6-colony");
+        Assert.Equal(500, planet.Inhabitants);
+        Assert.Equal(3000, planet.Stock("meal"));
+        Assert.Equal(["colony.base", "farm", "cantina.meal"], planet.Buildings.Select(b => b.Kind));
+        Assert.Equal([10, 2, 2], planet.Buildings.Select(b => b.Teams));
+        Assert.Equal(ColonyCargo.FreeHolds, ColonyCargo.Standard.HoldsUsed);
+        Assert.Empty(SituationValidator.Validate(world));
+    }
+
+    [Fact]
+    public void The_base_makes_and_uses_its_own_energy_and_serves_its_colonists()
+    {
+        var (world, loop) = Contested(null, 3);
+        var planet = world.Planet("a6-colony");
+        // 200 énergie par cycle, pour 140 de base et 4 de recette (n° 1942, 1854).
+        Assert.Equal(100, planet.Buildings[0].LastSupply);
+        int index = world.Planets.IndexOf(planet);
+        Assert.Equal([50, 50], loop.Journal.Events.Last(e => e.Type == "Consumed:service" && e.Source == index).Values);
+    }
+
+    [Fact]
+    public void A_viable_colony_contested_for_twenty_cycles_becomes_an_independent_minor()
+    {
+        var (world, loop) = Contested(null, ColonisationSystem.SuspensionLimit - 1);
+        Assert.Single(world.Colonies);
+        loop.Advance(TurnStep.Cycle);
+
+        Assert.Empty(world.Colonies);
+        var free = world.Nation("free-a6");
+        Assert.Equal((NationKind.Minor, "a6"), (free.Kind, free.Capital));
+        Assert.Equal(world.Nation("nation-a").Position, free.Position);
+        Assert.Equal("free-a6", world.System("a6").Owner);
+        Assert.Contains(loop.Journal.Events, e => e.Type == "ColonyIndependent");
+        Assert.Empty(SituationValidator.Validate(world));
+
+        // La nouvelle nation reçoit ses rapports au shift suivant, et survit à une sauvegarde.
+        for (int cycle = 0; cycle < 20; cycle++) loop.Advance(TurnStep.Cycle);
+        Assert.Equal(4, world.Reports.Count(r => r.Nation == "free-a6"));
+        Assert.Equal("free-a6", SituationLoader.Parse(SituationLoader.Save(world)).System("a6").Owner);
+    }
+
+    [Fact]
+    public void A_colony_short_of_food_is_abandoned_and_its_site_can_be_settled_again()
+    {
+        var (world, loop) = Contested(new ColonyCargo { Colonists = 500, Reserves = { ["meal"] = 1000 } }, ColonisationSystem.SuspensionLimit - 1);
+        // Avec un vaisseau colonial, la force de B s'installerait dès ce cycle : on le lui retire pour voir le site vide.
+        world.Force("force-b").ColonyShips = 0;
+        loop.Advance(TurnStep.Cycle);
+        Assert.Empty(world.Colonies);
+        Assert.True(world.System("a6").IsWild);
+        Assert.Contains(loop.Journal.Events, e => e.Type == "ColonyAbandoned");
+        var planet = world.Planet("a6-colony");
+        Assert.Equal(0, planet.Inhabitants);
+        Assert.Empty(planet.Buildings);
+
+        world.Force("force-b").ColonyShips = 1;
+        loop.Advance(TurnStep.Cycle);
+        Assert.Equal("nation-b", Assert.Single(world.Colonies).Nation);
+        Assert.Equal(500, world.Planet("a6-colony").Inhabitants);
+        Assert.Empty(SituationValidator.Validate(world));
+    }
+
+    [Fact]
+    public void A_cargo_over_twenty_holds_is_refused()
+    {
+        var (world, _) = Contested(new ColonyCargo { Colonists = 1501, Buildings = { "farm" } }, 0);
+        Assert.Contains(SituationValidator.Validate(world), e => e.Contains("Soutes", StringComparison.Ordinal));
+    }
 }

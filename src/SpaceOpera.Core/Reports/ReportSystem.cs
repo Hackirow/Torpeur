@@ -105,6 +105,7 @@ public sealed class ReportSystem(World world) : ICycleSystem
             case ("Colonisation", "ColonyResumed"):
             case ("Colonisation", "ProvinceFounded"):
             case ("Colonisation", "ColonyAbandoned"):
+            case ("Colonisation", "ColonyIndependent"):
                 Add(NationAt(e.Source), ReportDomain.Colonies, Kebab(kind), 1);
                 break;
 
