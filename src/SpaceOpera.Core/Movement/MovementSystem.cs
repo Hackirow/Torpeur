@@ -19,22 +19,41 @@ public sealed class MovementSystem(World world) : ICycleSystem
     /// Ordre de mouvement : la force quitte son système pour <paramref name="destination"/>. Rend false, sans rien
     /// changer, si la force est déjà en route ou déjà sur place.
     /// </summary>
-    public bool Order(string forceId, string destination, BattleJournal journal)
+    /// <param name="departAt">Cycle du départ ; déjà venu ou non donné : elle part tout de suite.</param>
+    public bool Order(string forceId, string destination, BattleJournal journal, long? departAt = null)
     {
         var force = world.Force(forceId);
         if (force.IsUnderway || force.Location is null || force.Location == destination) return false;
-        var legs = RoutePlanner.Plan(world, force.Location, destination, force.DiveSpeed);
-        journal.Add(Cycle(world.Cycle), Name, "ForceDeparted", Index(force), SystemIndex(force.Location), null,
+        if (departAt is { } later && later > world.Cycle)
+        {
+            var planned = new PlannedMove(destination, later);
+            if (force.Planned == planned) return true;
+            force.Planned = planned;
+            journal.Add(Cycle(world.Cycle), Name, "DeparturePlanned", Index(force), SystemIndex(destination), null, later);
+            return true;
+        }
+        Depart(force, destination, world.Cycle, journal);
+        return true;
+    }
+
+    private void Depart(Force force, string destination, long cycle, BattleJournal journal)
+    {
+        var legs = RoutePlanner.Plan(world, force.Location!, destination, force.DiveSpeed);
+        force.Planned = null;
+        journal.Add(Cycle(cycle), Name, "ForceDeparted", Index(force), SystemIndex(force.Location!), null,
             SystemIndex(destination), legs.Sum(l => l.Cycles));
         force.Route.AddRange(legs);
         force.CyclesLeft = legs[0].Cycles;
         force.Location = null;
         foreach (var ship in world.ShipsOf(force)) ship.Location = null;
-        return true;
     }
 
     public void RunCycle(long cycle, BattleJournal journal, Action<Interrupt> raise)
     {
+        // Les départs prévus pour ce cycle : la force avance dès maintenant, comme après un ordre immédiat.
+        foreach (var force in world.Forces.Where(f => f.Planned is { } p && p.DepartAt <= cycle && f.Location is not null && f.Location != p.Destination))
+            Depart(force, force.Planned!.Destination, cycle, journal);
+
         var arrivals = new List<Force>();
         foreach (var force in world.Forces.Where(f => f.IsUnderway))
         {

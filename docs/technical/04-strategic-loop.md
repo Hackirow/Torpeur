@@ -126,10 +126,14 @@ Un système ne connaît ni l'horloge ni ses voisins : il reçoit une fonction `r
 ```mermaid
 stateDiagram-v2
     state "À quai (Location renseigné)" as docked
+    state "Départ prévu (Planned renseigné)" as planned
     state "En route (Route non vide)" as underway
     state "Arrivée ce cycle" as arrived
     [*] --> docked
     docked --> underway : Order, trajet calculé par RoutePlanner
+    docked --> planned : Order avec un cycle de départ
+    planned --> underway : le cycle de départ est venu
+    planned --> docked : CancelMove
     underway --> underway : étape terminée, il en reste
     underway --> arrived : dernière étape terminée
     arrived --> docked : interruption arrival
@@ -138,7 +142,7 @@ stateDiagram-v2
     docked --> [*] : plus aucun vaisseau après une bataille
 ```
 
-Une force en route ne peut être ni jointe ni redirigée (n° 179) : `Order` rend alors `false`. Un trajet entre constellations enchaîne une plongée vers l'embouchure, un saut par le tunnel, puis une plongée vers le système.
+Une force en route ne peut être ni jointe ni redirigée (n° 179) : `Order` rend alors `false`. Un trajet entre constellations enchaîne une plongée vers l'embouchure, un saut par le tunnel, puis une plongée vers le système. Le départ prévu fait arriver plusieurs forces ensemble (n° 1928).
 
 ## Une colonie
 
@@ -147,14 +151,17 @@ stateDiagram-v2
     state "Installation (10 cycles)" as settling
     state "Suspendue" as suspended
     state "Province" as province
+    state "Abandonnée, système de nouveau sauvage" as lost
     [*] --> settling : une force consomme un vaisseau colonial dans un système sauvage
     settling --> suspended : une force étrangère est présente
     suspended --> settling : elle est partie
+    suspended --> lost : 20 cycles d'affilée, interruption colony-lost
     settling --> province : décompte à zéro, interruption province-founded
     province --> [*]
+    lost --> [*]
 ```
 
-La règle est celle du n° 1851. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
+La règle est celle des n° 1851 et 1954. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
 
 ## Le marché, à la fin d'un shift
 
@@ -186,4 +193,4 @@ dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market
 
 - Personne ne décide pendant une partie : `Game` affiche l'interruption, puis reprend la boucle.
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.
-- La base coloniale (n° 1852), les services (n° 1853) et la qualité de l'entraînement (n° 1819) attendent leur conception.
+- La base coloniale (n° 1942), les services (n° 1945) et la qualité de l'entraînement (n° 1936 à 1941) viennent dans les lots suivants. En attendant, une colonie disputée trop longtemps est toujours abandonnée.

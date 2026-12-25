@@ -120,4 +120,73 @@ public class MovementTests
         Assert.Equal("b1", resumed.Force("force-a").Location);
         Assert.Equal(straight.Cycle, resumed.Cycle);
     }
+
+    [Fact]
+    public void A_planned_departure_leaves_on_its_cycle()
+    {
+        var world = Tranche2();
+        var (orchestrator, movement) = Game(world);
+        Assert.True(movement.Order("force-a", "a3", orchestrator.Journal, departAt: 2));
+        // Redonner le même ordre ne change rien, et n'écrit rien de plus.
+        Assert.True(movement.Order("force-a", "a3", orchestrator.Journal, departAt: 2));
+        Assert.Single(orchestrator.Journal.Events, e => e.Type == "DeparturePlanned");
+
+        orchestrator.Advance(TurnStep.Cycle);
+        orchestrator.Advance(TurnStep.Cycle);
+        Assert.Equal("a1", world.Force("force-a").Location);
+
+        orchestrator.Advance(TurnStep.Cycle);
+        Assert.True(world.Force("force-a").IsUnderway);
+        Assert.Null(world.Force("force-a").Planned);
+        Assert.Equal(2, orchestrator.Journal.Events.Single(e => e.Type == "ForceDeparted").Impulse);
+    }
+
+    [Fact]
+    public void Forces_with_planned_departures_arrive_together()
+    {
+        // La force de B est plus loin de c6 que celle de A : A attend l'écart entre les deux trajets (n° 1928).
+        var world = Tranche2();
+        var (orchestrator, movement) = Game(world);
+        int CyclesTo(string force) => RoutePlanner.Plan(world, world.Force(force).Location!, "c6", 1).Sum(l => l.Cycles);
+        int a = CyclesTo("force-a"), b = CyclesTo("force-b");
+        Assert.NotEqual(a, b);
+        long meeting = Math.Max(a, b);
+        movement.Order("force-a", "c6", orchestrator.Journal, departAt: meeting - a);
+        movement.Order("force-b", "c6", orchestrator.Journal, departAt: meeting - b);
+
+        while (world.Cycle < meeting) orchestrator.Advance(TurnStep.Cycle);
+
+        Assert.Equal(["force-a", "force-b"], world.ForcesIn("c6").Select(f => f.Id));
+        Assert.Single(world.ForcesIn("c6").Select(f => f.ArrivedAt).Distinct());
+    }
+
+    [Fact]
+    public void A_planned_departure_can_be_replaced_or_cancelled()
+    {
+        var world = Tranche2();
+        var (orchestrator, movement) = Game(world);
+        movement.Order("force-a", "a3", orchestrator.Journal, departAt: 5);
+        // Tant que la force n'est pas partie, un nouvel ordre remplace le premier.
+        movement.Order("force-a", "a2", orchestrator.Journal, departAt: 3);
+        Assert.Equal(new PlannedMove("a2", 3), world.Force("force-a").Planned);
+
+        StrategicLoop.CancelMove(orchestrator, "force-a");
+        StrategicLoop.CancelMove(orchestrator, "force-a"); // plus rien à annuler : sans effet
+        for (int cycle = 0; cycle < 6; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        Assert.Equal("a1", world.Force("force-a").Location);
+        Assert.Single(orchestrator.Journal.Events, e => e.Type == "DepartureCancelled");
+    }
+
+    [Fact]
+    public void A_planned_departure_is_saved_and_its_destination_checked()
+    {
+        var world = Tranche2();
+        var (orchestrator, movement) = Game(world);
+        movement.Order("force-a", "a3", orchestrator.Journal, departAt: 4);
+        string saved = SituationLoader.Save(world);
+        Assert.Equal(new PlannedMove("a3", 4), SituationLoader.Parse(saved).Force("force-a").Planned);
+
+        world.Force("force-a").Planned = new PlannedMove("nowhere", 4);
+        Assert.Contains(SituationValidator.Validate(world), e => e.Contains("départ prévu"));
+    }
 }

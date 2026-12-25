@@ -44,18 +44,31 @@ public static class StrategicLoop
     /// Ordre de mouvement donné à une force, écrit au journal de la boucle. Rend false si la force est déjà en route
     /// ou déjà sur place (n° 179).
     /// </summary>
-    public static bool OrderMove(Orchestrator orchestrator, string force, string destination) =>
-        new MovementSystem(orchestrator.World).Order(force, destination, orchestrator.Journal);
+    /// <param name="departAt">Cycle du départ, pour faire arriver plusieurs forces ensemble (n° 1928) ; sinon tout de suite.</param>
+    public static bool OrderMove(Orchestrator orchestrator, string force, string destination, long? departAt = null) =>
+        new MovementSystem(orchestrator.World).Order(force, destination, orchestrator.Journal, departAt);
+
+    /// <summary>Annule un départ prévu : la force reste où elle est. Sans effet sur une force déjà en route (n° 179).</summary>
+    public static void CancelMove(Orchestrator orchestrator, string force)
+    {
+        var world = orchestrator.World;
+        var target = world.Force(force);
+        if (target.Planned is null) return;
+        target.Planned = null;
+        orchestrator.Journal.Add((int)Math.Min(int.MaxValue, world.Cycle), "Orders", "DepartureCancelled", world.Forces.IndexOf(target), -1, null);
+    }
 
     /// <summary>
-    /// Règle d'engagement donnée à une force (n° 1930), écrite au journal de la boucle. Rend false si elle l'a déjà.
-    /// Le feu libre donné face à une force déjà présente lève le contact au cycle suivant.
+    /// Règle d'engagement donnée à une force (n° 1930), écrite au journal de la boucle. Rend false si l'ordre ne change
+    /// rien. Le feu libre donné face à une force déjà présente lève le contact au cycle suivant ; le redonner après
+    /// une bataille la reprend.
     /// </summary>
     public static bool OrderEngagement(Orchestrator orchestrator, string force, Engagement rule)
     {
         var world = orchestrator.World;
         var target = world.Force(force);
-        if (target.Engagement == rule) return false;
+        bool faces = target.Location is { } place && world.ForcesIn(place).Any(f => f.Nation != target.Nation);
+        if (target.Engagement == rule && (rule != Engagement.Free || target.SeeksContact || !faces)) return false;
         target.Engagement = rule;
         target.SeeksContact = rule == Engagement.Free;
         orchestrator.Journal.Add((int)Math.Min(int.MaxValue, world.Cycle), "Orders", "EngagementSet:" + rule,

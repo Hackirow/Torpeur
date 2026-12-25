@@ -113,6 +113,7 @@ public static class SituationValidator
         {
             if (!nations.ContainsKey(f.Nation)) errors.Add($"{f.Id} : nation inconnue {f.Nation}");
             if (f.Location is not null && !systems.ContainsKey(f.Location)) errors.Add($"{f.Id} : système inconnu {f.Location}");
+            if (f.Planned is { } planned && !systems.ContainsKey(planned.Destination)) errors.Add($"{f.Id} : départ prévu vers un système inconnu {planned.Destination}");
             if (f.Location is null == (f.Route.Count == 0)) errors.Add($"{f.Id} : une force est dans un système ou en route, pas les deux");
             if (f.DiveSpeed < 1) errors.Add($"{f.Id} : vitesse de plongée nulle");
         }
