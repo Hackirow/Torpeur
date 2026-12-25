@@ -252,6 +252,9 @@ public class ColonisationTests
         var planet = world.Planet("a6-colony");
         Assert.Equal(0, planet.Inhabitants);
         Assert.Empty(planet.Buildings);
+        // Déserte, elle n'a plus de prix, même après la fin du shift.
+        for (int cycle = 0; cycle < 10; cycle++) loop.Advance(TurnStep.Cycle);
+        Assert.Empty(planet.Prices);
 
         world.Force("force-b").ColonyShips = 1;
         loop.Advance(TurnStep.Cycle);

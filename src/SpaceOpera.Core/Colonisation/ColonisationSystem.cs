@@ -14,8 +14,8 @@ using SpaceOpera.Core.Strategy;
 /// <item>la colonie s'installe en 10 cycles ; une force étrangère présente suspend le décompte ;</item>
 /// <item>au bout du décompte, le système devient une province de la nation, et sa propre région si la nation n'en
 /// avait pas dans la constellation (n° 1797).</item>
-/// <item>une colonie suspendue 20 cycles d'affilée est perdue (n° 1954) : le système redevient sauvage. Une colonie
-/// viable deviendra une mineure indépendante quand la base coloniale sera codée (n° 1942) ; aucune ne l'est d'ici là.</item>
+/// <item>une colonie suspendue 20 cycles d'affilée est perdue pour sa nation (n° 1954) : viable, elle devient une
+/// mineure indépendante ; sinon elle est abandonnée et le système redevient sauvage.</item>
 /// </list>
 /// La base coloniale et son chargement sont posés dès la fondation (<see cref="ColonyBase"/>, n° 1942, 1943). Une
 /// colonie fondée par une ligue (n° 1801) n'est pas codée.

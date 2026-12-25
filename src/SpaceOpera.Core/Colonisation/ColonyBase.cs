@@ -59,6 +59,9 @@ public static class ColonyBase
         planet.Buildings.Clear();
         planet.Stocks.Clear();
         planet.Prices.Clear();
+        // Les flux du shift en cours partent aussi : sans cela, le marché coterait une planète déserte.
+        planet.Offer.Clear();
+        planet.Demand.Clear();
         planet.Services = 0;
     }
 
