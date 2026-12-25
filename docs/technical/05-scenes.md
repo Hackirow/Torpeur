@@ -68,8 +68,8 @@ classDiagram
 
 | Temps | Accès à l'état de partie | Ce que fait la scène navale |
 |---|---|---|
-| `Prepare` | lecture | copie les forces présentes, fixe les postures et le défenseur, tire la graine de la bataille |
-| `Play` | aucun | appelle le moteur naval ; sans paire ennemie, ne fait rien |
+| `Prepare` | lecture | copie les forces présentes, fixe les postures, les règles d'engagement et le défenseur, tire la graine de la bataille |
+| `Play` | aucun | appelle le moteur naval ; sans paire ennemie ni feu libre sur un neutre, ne fait rien |
 | `Apply` | écriture | reporte avaries, stocks, expérience, pertes et incidents |
 
 Cette coupe a trois effets : `Play` se teste sur une entrée écrite à la main, deux scènes du même cycle lisent le même instantané, et l'instant où l'état change est unique.
@@ -92,11 +92,11 @@ sequenceDiagram
     N-->>O: BattleRequest (copies)
     O->>J: SceneCalled:naval
     O->>N: Play(BattleRequest)
-    alt deux nations ennemies
+    alt deux nations ennemies, ou feu libre sur un neutre
         N->>E: Fight(BattleRequest)
         E-->>N: BattleResult
         N->>J: BattleFought, SideResult, PairLosses
-    else aucune paire ennemie
+    else personne à combattre
         N->>J: NoBattle
     end
     N-->>O: BattleResult
@@ -143,16 +143,25 @@ flowchart TD
     war -->|non| ally{"Alliance, alliance défensive<br/>ou même ligue ?"}
     ally -->|oui| friend["Alliées"]
     ally -->|non| neutral["Neutres"]
+    neutral --> free{"Une force en feu libre ?"}
+    free -->|non| peace["Pas de bataille"]
+    free -->|oui| owned{"Système tenu par une nation,<br/>ou traité de non-agression ?"}
+    owned -->|oui| peace
+    owned -->|non| incident["Incident : bataille<br/>sans guerre déclarée"]
 ```
 
-Il y a bataille dès qu'une paire est ennemie (n° 1826, 1833), et une seule bataille réunit toutes les forces du système. Le défenseur est la nation qui tient le système si une de ses forces est là, sinon la première nation déjà sur place, sinon personne (n° 1828).
+Il y a bataille dès qu'une paire est ennemie (n° 1826, 1833), ou dès qu'une force en feu libre a un neutre devant elle (n° 1930). Chaque force porte sa règle, `Force.Engagement` : jamais, en riposte (par défaut) ou feu libre. `NavalScene.RuleOf` la ramène à la riposte dans une province ou sous un traité de non-agression : on se bat pour un système sauvage ou une colonie en cours, jamais pour une province. Un ordre de feu libre donné sur place lève un contact au cycle suivant ; ensuite, il faut une nouvelle arrivée ou un nouvel ordre pour reprendre le combat.
+
+Une seule bataille réunit toutes les forces du système. Le moteur naval tient la règle par camp : la plus libre de celles de ses forces l'emporte. Le défenseur est la nation qui tient le système si une de ses forces est là, sinon la première nation déjà sur place, sinon personne (n° 1828).
 
 ## Essayer
 
 ```sh
 # La scène seule
 dotnet run --project src/SpaceOpera.Bench -- naval --place b1 --move force-a:b1 --war nation-a:nation-b
-# La même, appelée par la boucle
+# Un incident sans guerre, dans un système sauvage
+dotnet run --project src/SpaceOpera.Bench -- naval --place c6 --move force-a:c6 --move force-b:c6 --engage force-a:free
+# La première, appelée par la boucle
 dotnet run --project src/SpaceOpera.Game -- --shifts 4 --war nation-a:nation-b --order force-a:b1
 ```
 

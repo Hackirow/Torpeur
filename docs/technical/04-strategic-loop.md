@@ -134,6 +134,7 @@ stateDiagram-v2
     underway --> arrived : dernière étape terminée
     arrived --> docked : interruption arrival
     arrived --> docked : et contact, si une autre nation est là
+    docked --> docked : passe en feu libre, contact si une autre nation est là
     docked --> [*] : plus aucun vaisseau après une bataille
 ```
 
