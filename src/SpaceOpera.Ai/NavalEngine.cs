@@ -65,6 +65,8 @@ public sealed class NavalEngine(Catalog catalog) : INavalEngine
             foreach (int b in request.Sides.Where(b => b > a))
                 relations.Set(new SideId(a), new SideId(b), request.PostureOf(a, b));
 
+        foreach (int side in request.Sides) relations.SetRule(new SideId(side), request.RuleOf(side));
+
         bool Defends(int side) =>
             request.Defender is { } d && (d == side || request.PostureOf(d, side) == SidePosture.Ally);
 

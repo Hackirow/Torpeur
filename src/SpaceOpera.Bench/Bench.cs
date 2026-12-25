@@ -15,7 +15,7 @@ using SpaceOpera.Data;
 /// sortie et écrit l'état de partie obtenu, au format d'une situation.
 /// <code>
 /// SpaceOpera.Bench list
-/// SpaceOpera.Bench naval    --place système [--move force:système]... [--war nation:nation]... [--events]
+/// SpaceOpera.Bench naval    --place système [--move force:système]... [--war nation:nation]... [--engage force:règle]... [--events]
 /// SpaceOpera.Bench strategy --system nom[,nom]... [--cycles N] [--order force:système]...
 /// options communes : [--situation id] [--data dossier] [--save fichier]
 /// </code>
@@ -58,7 +58,7 @@ public static class Bench
 
     /// <summary>
     /// Scène navale seule. Contexte : <c>--move</c> pose une force dans un système sans jouer son trajet (elle vient
-    /// d'arriver), <c>--war</c> met deux nations en guerre. Le banc affiche la demande de bataille, puis l'issue.
+    /// d'arriver), <c>--war</c> met deux nations en guerre, <c>--engage</c> fixe la règle d'engagement d'une force. Le banc affiche la demande de bataille, puis l'issue.
     /// </summary>
     private static int Naval(string[] args, TextWriter output, TextWriter errors)
     {
@@ -96,6 +96,17 @@ public static class Bench
             relation.War = true;
         }
 
+        foreach (string engage in Options(args, "--engage"))
+        {
+            string[] parts = engage.Split(':');
+            if (parts.Length != 2 || world.Forces.All(f => f.Id != parts[0]) || !Enum.TryParse<Engagement>(parts[1], ignoreCase: true, out var rule))
+            {
+                errors.WriteLine($"règle d'engagement illisible : {engage} (attendu force:never, force:returnFire ou force:free)");
+                return 1;
+            }
+            world.Force(parts[0]).Engagement = rule;
+        }
+
         var engine = new NavalEngine(CatalogLoader.LoadFromDirectory(data));
         var scene = new NavalScene(engine);
         var call = new SceneCall(NavalScene.SceneName, InterruptKind.Contact, world.Cycle, place, []);
@@ -104,13 +115,13 @@ public static class Bench
         // Entrée de la boîte noire.
         output.WriteLine($"demande : {place}, cycle {world.Cycle}, graine {request.Seed}, défenseur {Name(world, request.Defender)}");
         foreach (var force in request.Forces)
-            output.WriteLine($"  {force.Id,-10} {Name(world, force.Side),-10} {(force.Arrived ? "arrive" : "sur place"),-9} " +
+            output.WriteLine($"  {force.Id,-10} {Name(world, force.Side),-10} {(force.Arrived ? "arrive" : "sur place"),-9} {force.Rule,-10} " +
                 string.Join(", ", force.Ships.Select(s => $"{s.Id}:{s.Design} (exp. {s.Crew.Experience})")));
         foreach (var posture in request.Postures)
             output.WriteLine($"  posture {Name(world, posture.SideA)} / {Name(world, posture.SideB)} : {posture.Posture}");
         if (!request.Fights)
         {
-            output.WriteLine("issue : pas de bataille, aucune paire de nations ennemies");
+            output.WriteLine("issue : pas de bataille, ni nations ennemies ni force en feu libre face à un neutre");
             return 0;
         }
 

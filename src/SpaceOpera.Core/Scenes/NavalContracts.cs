@@ -5,9 +5,11 @@ using SpaceOpera.Core.Fleet;
 
 /// <summary>
 /// Force qui entre dans une bataille : son rang et son identifiant dans l'état de partie, son camp (le rang de sa
-/// nation), si elle vient d'arriver ce cycle, et une copie de ses vaisseaux en service.
+/// nation), si elle vient d'arriver ce cycle, une copie de ses vaisseaux en service, et la règle d'engagement qui
+/// vaut pour elle dans ce système (n° 1930).
 /// </summary>
-public sealed record BattleForce(int Index, string Id, int Side, bool Arrived, IReadOnlyList<Ship> Ships);
+public sealed record BattleForce(int Index, string Id, int Side, bool Arrived, IReadOnlyList<Ship> Ships,
+    EngagementRule Rule = EngagementRule.ReturnFire);
 
 /// <summary>Posture entre deux camps, fixée au début de la bataille (n° 1826). Une paire absente est neutre.</summary>
 public sealed record BattlePosture(int SideA, int SideB, SidePosture Posture);
@@ -26,8 +28,24 @@ public sealed record BattleRequest(SceneCall Call, int PlaceIndex, ulong Seed, i
     /// <summary>Camps présents, par rang de nation croissant.</summary>
     public IReadOnlyList<int> Sides => [.. Forces.Select(f => f.Side).Distinct().Order()];
 
-    /// <summary>Il y a bataille dès qu'une paire de camps présents est ennemie (n° 1833).</summary>
-    public bool Fights => Sides.Any(a => Sides.Any(b => a < b && PostureOf(a, b) == SidePosture.Enemy));
+    /// <summary>
+    /// Règle d'engagement d'un camp : la plus libre de celles de ses forces. Le moteur naval la tient par camp.
+    /// </summary>
+    public EngagementRule RuleOf(int side)
+    {
+        var rules = Forces.Where(f => f.Side == side).Select(f => f.Rule).ToList();
+        return rules.Contains(EngagementRule.Free) ? EngagementRule.Free
+            : rules.Contains(EngagementRule.ReturnFire) ? EngagementRule.ReturnFire
+            : EngagementRule.Never;
+    }
+
+    /// <summary>
+    /// Il y a bataille dès qu'une paire de camps présents est ennemie (n° 1833), ou qu'un camp en feu libre a un
+    /// neutre devant lui (n° 1930).
+    /// </summary>
+    public bool Fights => Sides.Any(a => Sides.Any(b => a != b
+        && (PostureOf(a, b) == SidePosture.Enemy
+            || (PostureOf(a, b) == SidePosture.Neutral && RuleOf(a) == EngagementRule.Free))));
 }
 
 /// <summary>État d'un vaisseau à la sortie de la bataille : cases perdues et stocks par composant, et son bilan (n° 1815).</summary>

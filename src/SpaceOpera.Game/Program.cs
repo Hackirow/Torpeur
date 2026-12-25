@@ -1,12 +1,13 @@
 // SpaceOpera.Game : application centrale (n° 1792). Elle charge une situation et joue la boucle stratégique
 // complète, tous les systèmes de cycle dans l'ordre du n° 1818, sur un nombre de shifts donné.
 //
-//   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--war nation:nation]... [--order force:système]...
+//   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--war nation:nation]... [--engage force:règle]... [--order force:système]...
 //                   [--reports nation] [--save fichier]
 //
 //   --situation   situation de data/situations (défaut : tranche2)
 //   --shifts      durée jouée, en shifts de 10 cycles (défaut : 4, une phase)
 //   --war         met deux nations en guerre avant le premier cycle, pour l'essai (la déclaration de guerre n'est pas codée) ; l'option se répète
+//   --engage      règle d'engagement d'une force envers les neutres : never, returnFire ou free (n° 1930) ; l'option se répète
 //   --order       ordre de mouvement donné avant le premier cycle ; l'option se répète
 //   --reports     affiche les rapports du dernier shift reçus par cette nation (n° 1869)
 //   --save        écrit l'état de partie final, au format d'une situation (n° 1789)
@@ -59,6 +60,17 @@ foreach (string war in Options(args, "--war"))
     if (relation is null) world.Relations.Add(relation = new Relation { A = parts[0], B = parts[1] });
     relation.War = true;
     Console.WriteLine($"guerre : {parts[0]} contre {parts[1]}");
+}
+foreach (string engage in Options(args, "--engage"))
+{
+    string[] parts = engage.Split(':');
+    if (parts.Length != 2 || world.Forces.All(f => f.Id != parts[0]) || !Enum.TryParse<Engagement>(parts[1], ignoreCase: true, out var rule))
+    {
+        Console.Error.WriteLine($"règle d'engagement illisible : {engage} (attendu force:never, force:returnFire ou force:free)");
+        return 1;
+    }
+    StrategicLoop.OrderEngagement(loop, parts[0], rule);
+    Console.WriteLine($"engagement : {parts[0]} en {rule}");
 }
 foreach (string order in Options(args, "--order"))
 {

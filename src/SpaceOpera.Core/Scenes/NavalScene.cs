@@ -13,7 +13,7 @@ using SpaceOpera.Core.State;
 /// <list type="number">
 /// <item><see cref="Prepare"/> : les forces du système, la posture de chaque paire de nations (n° 1826) et le
 /// défenseur (n° 1828) ;</item>
-/// <item><see cref="Play"/> : sans paire ennemie, rien ne se passe ; sinon une seule bataille pour toutes les forces
+/// <item><see cref="Play"/> : sans paire ennemie ni force en feu libre face à un neutre (n° 1930), rien ne se passe ; sinon une seule bataille pour toutes les forces
 /// (n° 1807), jouée par le moteur naval ;</item>
 /// <item><see cref="Apply"/> : chaque vaisseau garde ses avaries et ses stocks, gagne son expérience (n° 1700) ; un
 /// vaisseau perdu quitte sa force, une force sans vaisseau disparaît.</item>
@@ -40,7 +40,8 @@ public sealed class NavalScene(INavalEngine engine) : IScene
             if (force.Location != call.Place) continue;
             var ships = snapshot.ShipsOf(force).Where(s => s.Fate == ShipFate.InService).Select(s => s.Copy()).ToList();
             if (ships.Count == 0) continue;
-            forces.Add(new BattleForce(i, force.Id, NationIndex(snapshot, force.Nation), force.ArrivedAt == call.Cycle, ships));
+            forces.Add(new BattleForce(i, force.Id, NationIndex(snapshot, force.Nation), force.ArrivedAt == call.Cycle, ships,
+                RuleOf(snapshot, force, call.Place)));
         }
 
         var sides = forces.Select(f => f.Side).Distinct().Order().ToList();
@@ -124,6 +125,22 @@ public sealed class NavalScene(INavalEngine engine) : IScene
             && (relation.Treaties.Contains(TreatyKind.Alliance) || relation.Treaties.Contains(TreatyKind.DefensiveAlliance));
         bool leagued = world.Leagues.Any(l => l.Members.Contains(a) && l.Members.Contains(b));
         return allied || leagued ? SidePosture.Ally : SidePosture.Neutral;
+    }
+
+    /// <summary>
+    /// Règle d'engagement qui vaut pour une force dans ce système (n° 1929, 1930). Le feu libre retombe en riposte
+    /// dans un système qui a un propriétaire (on ne se bat pas pour une province), et tant que sa nation a un traité
+    /// de non-agression avec une nation présente : il faut d'abord le rompre.
+    /// </summary>
+    public static EngagementRule RuleOf(World world, Force force, string? place)
+    {
+        if (force.Engagement == Engagement.Never) return EngagementRule.Never;
+        if (force.Engagement == Engagement.ReturnFire) return EngagementRule.ReturnFire;
+        if (place is null || world.System(place).Owner is not null) return EngagementRule.ReturnFire;
+        bool bound = world.ForcesIn(place).Select(f => f.Nation).Distinct()
+            .Any(other => other != force.Nation
+                && world.RelationOf(force.Nation, other) is { } relation && relation.Treaties.Contains(TreatyKind.NonAggression));
+        return bound ? EngagementRule.ReturnFire : EngagementRule.Free;
     }
 
     /// <summary>

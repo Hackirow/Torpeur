@@ -134,6 +134,89 @@ public class NavalSceneTests
         Assert.All(world.Ships, s => Assert.DoesNotContain(s.Career, c => c.Event == "battle"));
     }
 
+    /// <summary>Les forces de A et de B dans un même système sauvage, sans guerre déclarée.</summary>
+    private static World MeetInTheWild(out string wild)
+    {
+        var world = Tranche2();
+        wild = world.Systems.First(s => s.IsWild).Id;
+        foreach (string id in new[] { "force-a", "force-b" })
+        {
+            world.Force(id).Location = wild;
+            foreach (var ship in world.ShipsOf(world.Force(id))) ship.Location = wild;
+        }
+        return world;
+    }
+
+    [Fact]
+    public void Free_fire_on_a_neutral_holds_only_in_a_system_without_owner()
+    {
+        var world = MeetInTheWild(out string wild);
+        var force = world.Force("force-a");
+        Assert.Equal(EngagementRule.ReturnFire, NavalScene.RuleOf(world, force, wild));
+
+        force.Engagement = Engagement.Free;
+        Assert.Equal(EngagementRule.Free, NavalScene.RuleOf(world, force, wild));
+        // Jamais pour une province (n° 1930).
+        Assert.Equal(EngagementRule.ReturnFire, NavalScene.RuleOf(world, force, "b1"));
+
+        // Un traité de non-agression retient le feu tant qu'il n'est pas rompu (n° 1929).
+        var relation = new Relation { A = "nation-a", B = "nation-b" };
+        relation.Treaties.Add(TreatyKind.NonAggression);
+        world.Relations.Add(relation);
+        Assert.Equal(EngagementRule.ReturnFire, NavalScene.RuleOf(world, force, wild));
+        relation.Treaties.Clear();
+        Assert.Equal(EngagementRule.Free, NavalScene.RuleOf(world, force, wild));
+    }
+
+    [Fact]
+    public void A_force_set_to_free_fire_attacks_the_neutral_already_there()
+    {
+        var world = MeetInTheWild(out _);
+        var loop = Loop(world);
+        // Personne n'arrive et personne n'est en feu libre : pas de contact.
+        loop.Advance(TurnStep.Cycle);
+        Assert.DoesNotContain(loop.Journal.Events, e => e.Phase == NavalScene.Phase);
+
+        Assert.True(StrategicLoop.OrderEngagement(loop, "force-a", Engagement.Free));
+        Assert.False(StrategicLoop.OrderEngagement(loop, "force-a", Engagement.Free));
+        loop.Advance(TurnStep.Cycle);
+
+        Assert.Single(loop.Journal.Events, e => e.Type == "EngagementSet:Free");
+        Assert.Single(loop.Journal.Events, e => e.Type.StartsWith("BattleFought", StringComparison.Ordinal));
+        // Le tir sur un neutre pèse sur les relations, sans déclarer la guerre (n° 1770).
+        var relation = world.RelationOf("nation-a", "nation-b")!;
+        Assert.Contains(relation.Memory, m => m.Kind == "incident");
+        Assert.False(relation.War);
+
+        // Un seul contact par ordre : la bataille ne reprend pas toute seule.
+        loop.Advance(TurnStep.Cycle);
+        Assert.Single(loop.Journal.Events, e => e.Type.StartsWith("BattleFought", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_force_can_leave_the_cycle_after_a_battle()
+    {
+        var world = MeetInTheWild(out _);
+        var loop = Loop(world);
+        StrategicLoop.OrderEngagement(loop, "force-a", Engagement.Free);
+        loop.Advance(TurnStep.Cycle);
+
+        var survivor = world.Forces.First(f => f.Id is "force-a" or "force-b");
+        string home = survivor.Id == "force-a" ? "a1" : "b1";
+        Assert.True(StrategicLoop.OrderMove(loop, survivor.Id, home));
+        Assert.True(survivor.IsUnderway);
+    }
+
+    [Fact]
+    public void The_engagement_rule_is_saved()
+    {
+        var world = Tranche2();
+        world.Force("force-a").Engagement = Engagement.Free;
+        world.Force("force-a").SeeksContact = true;
+        var again = SituationLoader.Parse(SituationLoader.Save(world)).Force("force-a");
+        Assert.Equal((Engagement.Free, true), (again.Engagement, again.SeeksContact));
+    }
+
     [Fact]
     public void Nations_at_war_fight_one_battle_and_keep_its_marks()
     {

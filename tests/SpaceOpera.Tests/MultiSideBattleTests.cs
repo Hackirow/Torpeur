@@ -99,6 +99,23 @@ public class MultiSideBattleTests
         Assert.Contains(journal.Events, x => x.Type is "Hit" or "Miss" && x.Source == b.Id.Value && x.Target == a.Id.Value);
     }
 
+    [Theory]
+    [InlineData(20, true)]          // à portée : le premier tir fait de la neutre une ennemie, avec un incident
+    [InlineData(1_000_000, false)]  // hors de portée : personne ne tire, mais la menace tient la bataille ouverte
+    public void Free_fire_on_a_neutral_keeps_the_battle_open(int distance, bool fires)
+    {
+        var a = Ship(0, "escort.ref1", 0, Vec2.Zero);
+        var b = Ship(1, "escort.ref1", 1, new Vec2(distance, 0), Math.PI);
+        var state = new BattleState { Seed = 1, Ships = [a, b], MaxImpulses = 30 };
+        state.Relations.Set(S0, S1, SidePosture.Neutral);
+        state.Relations.SetRule(S0, EngagementRule.Free);
+
+        var (outcome, journal) = Run(state, 5);
+        Assert.Null(outcome);
+        Assert.Equal(fires ? 1 : 0, journal.Events.Count(x => x.Type == "Incident" && x.Source == 0 && x.Target == 1));
+        Assert.Equal(fires ? SidePosture.Enemy : SidePosture.Neutral, state.Relations.PostureOf(S0, S1));
+    }
+
     [Fact]
     public void A_side_without_enemy_in_line_ends_its_engagement_while_others_fight()
     {
