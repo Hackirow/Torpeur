@@ -20,7 +20,7 @@ public sealed record BattleOutcome(SideId? Winner, string Reason)
     public override int GetHashCode() => HashCode.Combine(Winner, Reason, Sides.Count);
 }
 
-/// <summary>Plan tactique de l'issue d'un camp (n° 1832) : mineure si ses pertes infligées dépassent ses pertes subies, majeure au double.</summary>
+/// <summary>Plan tactique de l'issue d'un camp (n° 1832) : mineure si ses pertes infligées valent au moins 1,25 fois ses pertes subies, majeure au double.</summary>
 public enum TacticalResult { None, Minor, Major }
 
 /// <summary>Rôle d'un camp dans l'engagement (n° 1828) : sans défenseur désigné, aucun.</summary>
@@ -35,7 +35,7 @@ public sealed record SideResult(SideId Side, BattleRole Role, int Inflicted, int
 {
     public static TacticalResult Judge(int inflicted, int suffered) =>
         inflicted > 0 && inflicted >= 2 * suffered ? TacticalResult.Major
-        : inflicted > suffered ? TacticalResult.Minor
+        : inflicted > 0 && 4 * inflicted >= 5 * suffered ? TacticalResult.Minor
         : TacticalResult.None;
 }
 

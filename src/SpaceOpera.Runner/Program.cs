@@ -384,7 +384,11 @@ switch (command)
                 for (int i = 0; i < size; i++)
                 {
                     var (state, replay, perImpulse) = results[i];
-                    bool won = replay.Outcome.Winner == focus;
+                    // Plusieurs camps : une bataille close sans vainqueur unique (NoEnemyInLine) compte pour le camp suivi
+                    // s'il reste en ligne sans aucun ennemi en face, avec ses alliés ou des neutres (lecture de TEST).
+                    bool won = replay.Outcome.Winner == focus
+                        || (replay.Outcome.Reason == "NoEnemyInLine" && state.Ships.Any(sh => sh.Side == focus && sh.Status == ShipStatus.Active)
+                            && !state.Ships.Any(sh => sh.Status == ShipStatus.Active && state.Relations.IsEnemy(focus, sh.Side) && sh.Side != focus));
                     if (won) wins++;
                     bool stalemate = replay.Outcome.Reason == "Stalemate";
                     if (stalemate) phantoms++;

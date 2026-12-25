@@ -143,6 +143,9 @@ public class MultiSideBattleTests
         Assert.Equal(TacticalResult.None, SideResult.Judge(0, 0));
         Assert.Equal(TacticalResult.None, SideResult.Judge(2, 2));
         Assert.Equal(TacticalResult.Minor, SideResult.Judge(3, 2));
+        // Seuil mineur à 1,25 (n° 1832, réglage de TEST) : 5 contre 4 l'atteint, 6 contre 5 non.
+        Assert.Equal(TacticalResult.Minor, SideResult.Judge(5, 4));
+        Assert.Equal(TacticalResult.None, SideResult.Judge(6, 5));
         Assert.Equal(TacticalResult.Major, SideResult.Judge(4, 2));
         Assert.Equal(TacticalResult.Major, SideResult.Judge(5, 0));
     }
@@ -233,5 +236,22 @@ public class MultiSideBattleTests
         var contact = journal.Events.First(x => x.Type == "ContactLevel");
         Assert.True(disclosure.KnownTo(contact, S1));
         Assert.False(disclosure.KnownTo(contact, S2));
+    }
+
+    [Fact]
+    public void Side_view_tells_which_tracks_may_be_engaged()
+    {
+        var a = Ship(0, "escort.ref1", 0, Vec2.Zero);
+        var n = Ship(1, "escort.ref1", 1, new Vec2(20, 0), Math.PI);
+        var e = Ship(2, "escort.ref1", 2, new Vec2(0, 20));
+        var state = new BattleState { Seed = 1, Ships = [a, n, e], MaxImpulses = 2 };
+        state.Relations.Set(S0, S1, SidePosture.Neutral);
+        Run(state, 1);
+        var view = SideView.Of(state, S0);
+        Assert.NotNull(view.Contacts.Find(n.Id.Value));
+        Assert.False(view.MayEngage(n.Id.Value));
+        Assert.True(view.MayEngage(e.Id.Value));
+        state.Relations.SetRule(S0, EngagementRule.Free);
+        Assert.True(SideView.Of(state, S0).MayEngage(n.Id.Value));
     }
 }
