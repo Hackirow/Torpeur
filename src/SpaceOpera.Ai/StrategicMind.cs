@@ -7,30 +7,35 @@ using SpaceOpera.Core.State;
 using SpaceOpera.Data;
 
 /// <summary>
-/// Réglages d'un tempérament sur la carte (n° 1927, 1928, 1955) ; valeurs de départ, à équilibrer.
+/// Réglages d'un tempérament sur la carte (n° 1927, 1928, 1955, 2047) ; valeurs de départ, à équilibrer.
 /// </summary>
 /// <param name="UnlocatedOdds">Chances quand un adversaire est possible mais pas localisé.</param>
 /// <param name="WantedAdvantage">Avantage perçu voulu pour engager un adversaire localisé.</param>
 /// <param name="ReservePercent">Part de la valeur militaire qui reste dans la constellation de la capitale.</param>
 /// <param name="MaxObjectives">Objectifs poursuivis à la fois.</param>
 /// <param name="Bias">+1 : surévalue l'adversaire ; −1 : le sous-évalue (n° 771).</param>
+/// <param name="DelayWeight">
+/// Horizon (n° 2047) : poids du délai dans la note d'un objectif. La préférence prend le reste des 30 % que les deux se
+/// partagent. Une nation qui vise loin accepte un long trajet ; une nation pressée le compte cher.
+/// </param>
 public sealed record TemperSettings(int UnlocatedOdds, int WantedAdvantage, double ReservePercent, int MaxObjectives,
-    int HomePreference, int AwayPreference, int Bias)
+    int HomePreference, int AwayPreference, int Bias, int DelayWeight)
 {
     public static TemperSettings Of(NationTemper temper) => temper switch
     {
-        NationTemper.Prudent => new(50, 65, 50, 1, 100, 0, 1),
-        NationTemper.Aggressive => new(100, 35, 0, 3, 0, 100, -1),
-        _ => new(75, 50, 100.0 / 3, 2, 50, 50, 0),
+        NationTemper.Prudent => new(50, 65, 50, 1, 100, 0, 1, 5),
+        NationTemper.Aggressive => new(100, 35, 0, 3, 0, 100, -1, 25),
+        _ => new(75, 50, 100.0 / 3, 2, 50, 50, 0, 15),
     };
 }
 
-/// <summary>Objectif candidat et ses quatre notes sur 100 (n° 1927).</summary>
-public sealed record StrategicCandidate(ObjectiveKind Kind, StarSystem Place, int Value, int Odds, int Delay, int Preference)
+/// <summary>Objectif candidat et ses quatre notes sur 100 (n° 1927). Le poids du délai vient du tempérament (n° 2047).</summary>
+public sealed record StrategicCandidate(ObjectiveKind Kind, StarSystem Place, int Value, int Odds, int Delay, int Preference, int DelayWeight)
 {
-    public const int ValueWeight = 30, OddsWeight = 40, DelayWeight = 15, PreferenceWeight = 15;
+    /// <summary>Poids de la valeur et des chances, puis celui que délai et préférence se partagent ; leur somme fait 100.</summary>
+    public const int ValueWeight = 30, OddsWeight = 40, HorizonWeight = 30;
 
-    public double Score => (ValueWeight * Value + OddsWeight * Odds + DelayWeight * Delay + PreferenceWeight * Preference) / 100.0;
+    public double Score => (ValueWeight * Value + OddsWeight * Odds + DelayWeight * Delay + (HorizonWeight - DelayWeight) * Preference) / 100.0;
 }
 
 /// <summary>Ordre donné à une force : rejoindre un système (null : rester), à partir d'un cycle, avec une règle d'engagement.</summary>
@@ -142,7 +147,7 @@ public sealed class StrategicMind(Catalog catalog)
             : place.Owner == view.Nation ? ProvinceValue
             : WildValue + (shared ? SharedBonus : 0);
         return new StrategicCandidate(kind, place, value, odds, Math.Max(0, 100 - DelayPerCycle * cycles),
-            IsAway(view, place.Id) ? settings.AwayPreference : settings.HomePreference);
+            IsAway(view, place.Id) ? settings.AwayPreference : settings.HomePreference, settings.DelayWeight);
     }
 
     /// <summary>

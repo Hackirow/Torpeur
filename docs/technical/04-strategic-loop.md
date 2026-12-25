@@ -245,7 +245,7 @@ Toutes les vues sont lues avant le premier ordre : aucune nation ne profite de d
 ```mermaid
 flowchart TD
     view["Vue de la nation"] --> list["Lister les objectifs :<br/>coloniser, défendre, contester, reconnaître"]
-    list --> score["Noter chacun sur 100 :<br/>30 % valeur, 40 % chances,<br/>15 % délai, 15 % préférence"]
+    list --> score["Noter chacun sur 100 :<br/>30 % valeur, 40 % chances,<br/>30 % délai et préférence,<br/>répartis selon le tempérament"]
     score --> mad{"Suicidaire ?"}
     mad -->|oui| drop["Écarté"]
     mad -->|non| keep["Garder les meilleurs, un à trois<br/>selon le tempérament ; un rival<br/>doit valoir 10 points de mieux"]
@@ -254,7 +254,7 @@ flowchart TD
     serve -->|non| wait["L'objectif attend"]
 ```
 
-Les règles sont les n° 1926 à 1928 et 1955. [`StrategicMind`](../../src/SpaceOpera.Ai/StrategicMind.cs) ne tire aucun nombre au hasard : même vue, même décision. Chaque choix nouveau s'écrit au journal avec ses deux rivaux et leurs notes. Ce que la nation retient d'une décision à l'autre, `NationMemory`, fait partie de la sauvegarde.
+Les règles sont les n° 1926 à 1928, 1955 et 2047. Le délai pèse 5 % pour la prudente, 15 % pour l'équilibrée et 25 % pour la téméraire ; la préférence prend le reste des 30 %. [`StrategicMind`](../../src/SpaceOpera.Ai/StrategicMind.cs) ne tire aucun nombre au hasard : même vue, même décision. Chaque choix nouveau s'écrit au journal avec ses deux rivaux et leurs notes. Ce que la nation retient d'une décision à l'autre, `NationMemory`, fait partie de la sauvegarde.
 
 Hors de ses forces, un Synthétique a deux leviers, réglés une fois par shift par [`Statecraft`](../../src/SpaceOpera.Ai/Statecraft.cs) (n° 1929) :
 
