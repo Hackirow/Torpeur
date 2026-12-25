@@ -1,17 +1,21 @@
 // SpaceOpera.Game : application centrale (n° 1792). Elle charge une situation et joue la boucle stratégique
 // complète, tous les systèmes de cycle dans l'ordre du n° 1818, sur un nombre de shifts donné.
 //
-//   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--order force:système]... [--reports nation] [--save fichier]
+//   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--war nation:nation]... [--order force:système]...
+//                   [--reports nation] [--save fichier]
 //
 //   --situation   situation de data/situations (défaut : tranche2)
 //   --shifts      durée jouée, en shifts de 10 cycles (défaut : 4, une phase)
+//   --war         met deux nations en guerre avant le premier cycle, pour l'essai (la déclaration de guerre n'est pas codée) ; l'option se répète
 //   --order       ordre de mouvement donné avant le premier cycle ; l'option se répète
 //   --reports     affiche les rapports du dernier shift reçus par cette nation (n° 1869)
 //   --save        écrit l'état de partie final, au format d'une situation (n° 1789)
 //
+// Les scènes suivent data/scenes.json : un contact appelle la scène navale, qui livre bataille entre nations en guerre.
 // Pour l'instant personne ne décide en cours de route : une interruption est affichée, puis la boucle reprend.
 
 using System.Globalization;
+using SpaceOpera.Ai;
 using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Diplomacy;
 using SpaceOpera.Core.Generation;
@@ -30,7 +34,9 @@ try
 {
     world = SituationLoader.Load(Path.Combine(data, "situations", situation + ".json"));
     var generation = GenerationLoader.Load(Path.Combine(data, "generation.json"));
-    loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")), generation: generation);
+    var naval = new NavalScene(new NavalEngine(CatalogLoader.LoadFromDirectory(data)));
+    loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")), generation: generation,
+        routes: SceneRoutesLoader.Load(Path.Combine(data, "scenes.json")), scenes: [naval]);
     // Les systèmes que la situation n'écrit pas sont tirés au départ, avec la graine de la partie (n° 183, 1844).
     SystemGenerator.Fill(world, generation, loop.Journal);
 }
@@ -41,6 +47,19 @@ catch (CatalogException e)
 }
 
 Console.WriteLine($"{world.Id} : départ au cycle {world.Cycle}, {shifts} shifts à jouer");
+foreach (string war in Options(args, "--war"))
+{
+    string[] parts = war.Split(':');
+    if (parts.Length != 2 || parts[0] == parts[1] || parts.Any(id => world.Nations.All(n => n.Id != id)))
+    {
+        Console.Error.WriteLine($"guerre illisible : {war} (attendu nation:nation)");
+        return 1;
+    }
+    var relation = world.RelationOf(parts[0], parts[1]);
+    if (relation is null) world.Relations.Add(relation = new Relation { A = parts[0], B = parts[1] });
+    relation.War = true;
+    Console.WriteLine($"guerre : {parts[0]} contre {parts[1]}");
+}
 foreach (string order in Options(args, "--order"))
 {
     string[] parts = order.Split(':');
@@ -61,6 +80,8 @@ while (world.Cycle < end)
         Console.WriteLine($"cycle {interrupt.Cycle,3} : {interrupt.Kind,-16} {interrupt.Detail}{(interrupt.Place is null ? "" : " (" + interrupt.Place + ")")}");
 }
 
+foreach (var e in loop.Journal.Events.Where(e => e.Phase == NavalScene.Phase))
+    Console.WriteLine($"cycle {e.Impulse,3} : {e.Type,-22} {e.Source} / {e.Target}  {string.Join(" ", e.Values)}");
 Console.WriteLine($"fin au cycle {world.Cycle}, {loop.Journal.Events.Count} événements au journal");
 foreach (var nation in world.Nations)
     Console.WriteLine($"{nation.Name,-10} provinces {world.ProvincesOf(nation.Id).Count()}, trésor {nation.Money}");
@@ -69,7 +90,7 @@ foreach (var league in world.Leagues)
 for (int i = 0; i < world.Nations.Count; i++)
     for (int j = i + 1; j < world.Nations.Count; j++)
         if (world.RelationOf(world.Nations[i].Id, world.Nations[j].Id) is { } relation)
-            Console.WriteLine($"relation {relation.A}/{relation.B} : score {DiplomacyRules.Score(world, relation.A, relation.B)}, traités {string.Join(", ", relation.Treaties)}");
+            Console.WriteLine($"relation {relation.A}/{relation.B} : score {DiplomacyRules.Score(world, relation.A, relation.B)}, traités {string.Join(", ", relation.Treaties)}{(relation.War ? ", en guerre" : "")}");
 foreach (var force in world.Forces)
     Console.WriteLine($"{force.Name,-10} {force.Location ?? "en route vers " + force.Route[^1].Target}, expérience {string.Join(", ", world.ShipsOf(force).Select(s => s.Crew.Experience))}");
 foreach (var planet in world.Planets)

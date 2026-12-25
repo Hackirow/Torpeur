@@ -32,11 +32,13 @@ public static class StrategicLoop
         new ReportSystem(world),
     ];
 
-    /// <summary>Orchestrateur prêt à jouer la boucle sur un état de partie. La table des scènes est vide pour l'instant.</summary>
+    /// <summary>Orchestrateur prêt à jouer la boucle sur un état de partie.</summary>
     /// <param name="generation">Règles de génération : avec elles, les centrales suivent le soleil et le vent de leur lieu (n° 1914).</param>
+    /// <param name="routes">Table des scènes (data/scenes.json) ; sans elle, aucune interruption n'appelle de scène.</param>
+    /// <param name="scenes">Scènes que la table peut appeler.</param>
     public static Orchestrator Create(World world, IReadOnlyDictionary<string, BuildingDef> buildings, InterruptOptions? options = null,
-        GenerationRules? generation = null) =>
-        new(world, Systems(world, buildings, generation), SceneRoutes.Empty, [], options);
+        GenerationRules? generation = null, SceneRoutes? routes = null, IReadOnlyList<IScene>? scenes = null) =>
+        new(world, Systems(world, buildings, generation), routes ?? SceneRoutes.Empty, scenes ?? [], options);
 
     /// <summary>
     /// Ordre de mouvement donné à une force, écrit au journal de la boucle. Rend false si la force est déjà en route

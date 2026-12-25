@@ -15,15 +15,18 @@ public sealed class ReportSystem(World world) : ICycleSystem
 {
     public string Name => "Reports";
 
+    /// <summary>Nombre d'événements du journal déjà rangés.</summary>
+    private int _read;
+
     public void RunCycle(long cycle, BattleJournal journal, Action<Interrupt> raise)
     {
         if (world.ReportDrafts.Count == 0) OpenDrafts(cycle);
 
-        // Les événements du cycle sont à la fin du journal : on remonte tant que la date est celle du cycle.
+        // Tout ce qui est nouveau au journal depuis le dernier passage : les événements du cycle, et ceux des scènes
+        // jouées à la fin du cycle précédent (une bataille est donc rapportée au cycle suivant).
         var events = journal.Events;
-        int first = events.Count;
-        while (first > 0 && events[first - 1].Impulse == cycle) first--;
-        for (int i = first; i < events.Count; i++) File(events[i]);
+        if (_read > events.Count) _read = 0;
+        for (; _read < events.Count; _read++) File(events[_read]);
 
         if ((cycle + 1) % UniversalClock.CyclesPerShift == 0) Deliver(cycle, journal);
     }
@@ -114,6 +117,15 @@ public sealed class ReportSystem(World world) : ICycleSystem
                 break;
             case ("Training", "CrewTrained"):
                 Add(NationOfShip(e.Source), ReportDomain.Fleet, "training-points", (long)e.Values[0]);
+                break;
+            // Batailles : la source est le rang de la nation.
+            case ("Naval", "SideResult"):
+                Add(NationAt(e.Source), ReportDomain.Fleet, "battles", 1);
+                Add(NationAt(e.Source), ReportDomain.Fleet, "losses-inflicted", (long)e.Values[0]);
+                Add(NationAt(e.Source), ReportDomain.Fleet, "losses-suffered", (long)e.Values[1]);
+                break;
+            case ("Naval", "ShipLost"):
+                Add(NationAt(e.Target), ReportDomain.Fleet, "ships-lost", 1);
                 break;
             case ("Fleet", "ExperienceGained"):
                 Add(NationOfShip(e.Source), ReportDomain.Fleet, "experience-gained", (long)e.Values[0]);
