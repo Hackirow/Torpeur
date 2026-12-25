@@ -27,7 +27,7 @@ public sealed class Force
     public required string Name { get; init; }
     public required string Nation { get; init; }
     /// <summary>Vaisseaux de la force, par identifiant.</summary>
-    public IReadOnlyList<int> Ships { get; init; } = [];
+    public List<int> Ships { get; init; } = [];
     /// <summary>
     /// Vitesse de plongée, en hexagones stellaires par cycle (n° 1830). Valeur de départ 1 : trois fois plus lente
     /// que le tunnel, qui parcourt 3 hexagones de ligne par cycle de transit (n° 1399). Le distorpeur l'augmentera.
@@ -35,6 +35,8 @@ public sealed class Force
     public int DiveSpeed { get; init; } = 1;
     /// <summary>Système où se trouve la force ; null quand elle est en route.</summary>
     public string? Location { get; set; }
+    /// <summary>Cycle de sa dernière arrivée dans un système ; sert à dire qui était là avant (n° 1828).</summary>
+    public long? ArrivedAt { get; set; }
     /// <summary>Étapes qui restent à parcourir, la première étant en cours.</summary>
     public List<Leg> Route { get; init; } = [];
     /// <summary>Cycles qui restent sur l'étape en cours.</summary>

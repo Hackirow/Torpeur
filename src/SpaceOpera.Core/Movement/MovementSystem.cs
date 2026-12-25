@@ -48,6 +48,7 @@ public sealed class MovementSystem(World world) : ICycleSystem
                 continue;
             }
             force.Location = done.Target;
+            force.ArrivedAt = cycle;
             foreach (var ship in world.ShipsOf(force)) ship.Location = done.Target;
             journal.Add(Cycle(cycle), Name, "ForceArrived", Index(force), SystemIndex(done.Target), null);
             arrivals.Add(force);

@@ -27,6 +27,11 @@ public sealed class Relation
     public required string B { get; init; }
     public List<MemoryAct> Memory { get; init; } = [];
     public List<TreatyKind> Treaties { get; init; } = [];
+    /// <summary>
+    /// Les deux nations sont en guerre : leurs forces sont ennemies en bataille (n° 1826). C'est un état, écrit dans
+    /// la situation ; la déclaration de guerre et la paix restent à coder d'après la page GUE.
+    /// </summary>
+    public bool War { get; set; }
 
     public bool Links(string a, string b) => (A == a && B == b) || (A == b && B == a);
 }

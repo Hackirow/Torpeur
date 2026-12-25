@@ -45,6 +45,15 @@ public sealed class Ship
     public ShipFate Fate { get; set; } = ShipFate.InService;
     public List<CareerEntry> Career { get; init; } = [];
 
+    /// <summary>Copie détachée de l'état de partie : c'est elle qui entre dans une scène (n° 1789).</summary>
+    public Ship Copy() => new()
+    {
+        Id = Id, Design = Design, Mark = Mark, Nation = Nation, Assignment = Assignment, Location = Location,
+        CellsLost = [.. CellsLost], Stocks = [.. Stocks],
+        Crew = new Crew { Size = Crew.Size, Experience = Crew.Experience, Cohesion = Crew.Cohesion, TrainingCap = Crew.TrainingCap },
+        Commander = Commander, Fate = Fate, Career = [.. Career],
+    };
+
     /// <summary>Garde l'état matériel du vaisseau à la sortie d'une bataille : cases perdues et stocks par composant.</summary>
     public void Keep(ShipState after)
     {
