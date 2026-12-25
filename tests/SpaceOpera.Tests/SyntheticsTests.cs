@@ -220,6 +220,31 @@ public class SyntheticsTests
     }
 
     [Fact]
+    public void A_nation_refuses_every_treaty_to_a_rival_it_disputes_a_place_with()
+    {
+        var world = Trial(NationTemper.Balanced);
+        world.Nation("nation-a").Memory = new NationMemory
+        {
+            Objectives = [new Objective(ObjectiveKind.Colonise, "c6", 60)],
+            Sightings = [new Sighting("force-b", "nation-b", "c6", 0, [])],
+        };
+        Statecraft.Sign(Loop(world));
+        // Le lieu est disputé à B seul : A signe toujours avec la mineure.
+        Assert.DoesNotContain(world.Relations, r => r.Links("nation-a", "nation-b") && r.Treaties.Count > 0);
+        Assert.Contains(TreatyKind.NonAggression, world.RelationOf("nation-a", "mineure-1")!.Treaties);
+    }
+
+    [Fact]
+    public void Nothing_is_signed_for_a_nation_without_a_synthetic()
+    {
+        var world = Trial(NationTemper.Balanced);
+        world.Nation("nation-b").Temper = null; // la joueuse : c'est à elle de répondre
+        Statecraft.Sign(Loop(world));
+        Assert.Empty(world.RelationOf("nation-a", "nation-b")?.Treaties ?? []);
+        Assert.Empty(world.RelationOf("nation-b", "mineure-1")?.Treaties ?? []);
+    }
+
+    [Fact]
     public void Minors_only_trade_and_sign()
     {
         var world = Trial(NationTemper.Balanced);
