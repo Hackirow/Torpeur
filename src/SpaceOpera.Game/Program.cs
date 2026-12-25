@@ -2,13 +2,14 @@
 // complète, tous les systèmes de cycle dans l'ordre du n° 1818, sur un nombre de shifts donné.
 //
 //   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--war nation:nation]... [--engage force:règle]... [--order force:système]...
-//                   [--synthetic nation:tempérament]... [--reports nation] [--save fichier]
+//                   [--exercises nation]... [--synthetic nation:tempérament]... [--reports nation] [--save fichier]
 //
 //   --situation   situation de data/situations (défaut : tranche2)
 //   --shifts      durée jouée, en shifts de 10 cycles (défaut : 4, une phase)
 //   --war         met deux nations en guerre avant le premier cycle, pour l'essai (la déclaration de guerre n'est pas codée) ; l'option se répète
 //   --synthetic   confie une nation à un Synthétique : prudent, balanced ou aggressive (n° 1926) ; l'option se répète
 //   --engage      règle d'engagement d'une force envers les neutres : never, returnFire ou free (n° 1930) ; l'option se répète
+//   --exercises   la nation paie des exercices en condensat à ses équipages à quai (n° 1938) ; l'option se répète
 //   --order       ordre de mouvement donné avant le premier cycle ; l'option se répète
 //   --reports     affiche les rapports du dernier shift reçus par cette nation (n° 1869)
 //   --save        écrit l'état de partie final, au format d'une situation (n° 1789)
@@ -76,6 +77,16 @@ foreach (string synthetic in Options(args, "--synthetic"))
     }
     world.Nation(parts[0]).Temper = temper;
     Console.WriteLine($"Synthétique : {parts[0]}, {temper}");
+}
+foreach (string nation in Options(args, "--exercises"))
+{
+    if (world.Nations.All(n => n.Id != nation))
+    {
+        Console.Error.WriteLine($"nation inconnue : {nation}");
+        return 1;
+    }
+    StrategicLoop.OrderExercises(loop, nation, true);
+    Console.WriteLine($"exercices : {nation}");
 }
 foreach (string engage in Options(args, "--engage"))
 {

@@ -8,14 +8,20 @@ public enum ShipFate { InService, Wreck, Destroyed }
 /// <summary>Équipage d'un vaisseau durable (n° 1815) : effectif, expérience de 0 à 100 (n° 1621), cohésion sur 100.</summary>
 public sealed class Crew
 {
-    public int Size { get; set; }
+    private int _size;
+
+    /// <summary>Effectif actuel : il baisse au combat et remonte à quai chez soi (n° 1941).</summary>
+    public int Size
+    {
+        get => _size;
+        set { _size = value; Complement = Math.Max(Complement, value); }
+    }
+    /// <summary>Effectif normal, celui que le port complète. Une situation qui ne le dit pas donne l'effectif de départ.</summary>
+    public int Complement { get; set; }
     public int Experience { get; set; } = CrewExperience.Default;
     public int Cohesion { get; set; } = 100;
-    /// <summary>
-    /// Plafond de l'entraînement de cet équipage, de 10 à 30 selon la qualité de la formation (n° 1819) ; ce qui fixe
-    /// la qualité reste à concevoir, d'où 30 par défaut, donné en entrée.
-    /// </summary>
-    public int TrainingCap { get; set; } = Fleet.CrewTraining.DefaultCap;
+    /// <summary>Dernier plafond d'entraînement calculé à quai, de 10 à 30 : un résultat, montré à la joueuse (n° 1936).</summary>
+    public int TrainingCap { get; set; } = Fleet.CrewTraining.BaseCap;
 }
 
 /// <summary>Ligne de carrière d'un vaisseau : le cycle, ce qui s'est passé, et sa valeur (points gagnés, etc.).</summary>
@@ -50,7 +56,7 @@ public sealed class Ship
     {
         Id = Id, Design = Design, Mark = Mark, Nation = Nation, Assignment = Assignment, Location = Location,
         CellsLost = [.. CellsLost], Stocks = [.. Stocks],
-        Crew = new Crew { Size = Crew.Size, Experience = Crew.Experience, Cohesion = Crew.Cohesion, TrainingCap = Crew.TrainingCap },
+        Crew = new Crew { Size = Crew.Size, Complement = Crew.Complement, Experience = Crew.Experience, Cohesion = Crew.Cohesion, TrainingCap = Crew.TrainingCap },
         Commander = Commander, Fate = Fate, Career = [.. Career],
     };
 
