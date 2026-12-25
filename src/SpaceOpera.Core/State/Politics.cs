@@ -22,6 +22,8 @@ public sealed record Nation(string Id, string Name, NationKind Kind, string Capi
     public long Revenue { get; set; }
     /// <summary>Tempérament, si un Synthétique incarne la Charge de cette nation (n° 1926) ; null si personne ne décide pour elle.</summary>
     public NationTemper? Temper { get; set; }
+    /// <summary>Cycle de la dernière décision du Synthétique.</summary>
+    public long? DecidedAt { get; set; }
     /// <summary>Ce que le Synthétique retient d'une décision à l'autre ; null tant qu'il n'a rien décidé.</summary>
     public NationMemory? Memory { get; set; }
 }

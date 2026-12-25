@@ -48,6 +48,19 @@ public static class StrategicLoop
     public static bool OrderMove(Orchestrator orchestrator, string force, string destination, long? departAt = null) =>
         new MovementSystem(orchestrator.World).Order(force, destination, orchestrator.Journal, departAt);
 
+    /// <summary>Parts d'export et d'import d'une nation, de 0 à 100 (n° 1838), écrites au journal si elles changent.</summary>
+    public static bool OrderShares(Orchestrator orchestrator, string nation, int export, int import)
+    {
+        var world = orchestrator.World;
+        var target = world.Nation(nation);
+        (export, import) = (Math.Clamp(export, 0, 100), Math.Clamp(import, 0, 100));
+        if (target.ExportShare == export && target.ImportShare == import) return false;
+        (target.ExportShare, target.ImportShare) = (export, import);
+        int rank = Enumerable.Range(0, world.Nations.Count).First(i => world.Nations[i].Id == nation);
+        orchestrator.Journal.Add((int)Math.Min(int.MaxValue, world.Cycle), "Orders", "SharesSet", rank, -1, null, export, import);
+        return true;
+    }
+
     /// <summary>Annule un départ prévu : la force reste où elle est. Sans effet sur une force déjà en route (n° 179).</summary>
     public static void CancelMove(Orchestrator orchestrator, string force)
     {

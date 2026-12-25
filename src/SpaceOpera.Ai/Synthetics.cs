@@ -7,8 +7,9 @@ using SpaceOpera.Core.Strategy;
 using SpaceOpera.Data;
 
 /// <summary>
-/// Les Synthétiques sur la carte : ils jouent les grandes nations qui ont un tempérament, avec les commandes de la
-/// joueuse et rien d'autre (n° 727, 1926). Toutes les nations lisent leur vue avant qu'aucune ne donne d'ordre :
+/// Les Synthétiques sur la carte : ils jouent les nations qui ont un tempérament, avec les commandes de la joueuse et
+/// rien d'autre (n° 727, 1926). Les grandes nations dirigent leurs forces ; toutes règlent leurs échanges et leurs
+/// traités, une fois par shift (n° 1929). Toutes les nations lisent leur vue avant qu'aucune ne donne d'ordre :
 /// aucune ne profite de décider après les autres.
 /// </summary>
 public sealed class Synthetics(Catalog catalog)
@@ -21,7 +22,8 @@ public sealed class Synthetics(Catalog catalog)
     public IReadOnlyList<Interrupt> Play(Orchestrator loop, long until)
     {
         var raised = new List<Interrupt>();
-        Decide(loop);
+        // Une partie reprise a déjà décidé à ce cycle : elle ne redécide pas.
+        if (loop.World.Nations.Any(n => n.Temper is not null && n.DecidedAt != loop.World.Cycle)) Decide(loop);
         while (loop.World.Cycle < until)
         {
             var report = loop.Advance(TurnStep.Cycle);
@@ -35,6 +37,7 @@ public sealed class Synthetics(Catalog catalog)
     public void Decide(Orchestrator loop)
     {
         var world = loop.World;
+        foreach (var nation in world.Nations.Where(n => n.Temper is not null)) nation.DecidedAt = world.Cycle;
         var decisions = world.Nations.Where(n => n.Temper is not null && n.Kind == NationKind.Major)
             .Select(n => (Nation: n, View: NationView.Of(world, n))).ToList()
             .Select(x => (x.Nation, Decision: _mind.Decide(x.View))).ToList();
@@ -44,11 +47,17 @@ public sealed class Synthetics(Catalog catalog)
             nation.Memory!.Objectives = [.. decision.Retained.Select(c => new Objective(c.Kind, c.Place.Id, c.Score))];
             foreach (var order in decision.Orders)
             {
+                string? target = order.Destination ?? world.Force(order.Force).Location;
+                if (order.Engagement == Engagement.Free && target is not null) Statecraft.BreakBeforeFire(loop, nation, target);
                 StrategicLoop.OrderEngagement(loop, order.Force, order.Engagement);
                 if (order.Destination is { } place) StrategicLoop.OrderMove(loop, order.Force, place, order.DepartAt);
                 else StrategicLoop.CancelMove(loop, order.Force);
             }
         }
+
+        if (world.Cycle % UniversalClock.CyclesPerShift != 0) return;
+        Statecraft.Trade(loop);
+        Statecraft.Sign(loop);
     }
 
     /// <summary>

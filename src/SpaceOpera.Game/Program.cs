@@ -7,7 +7,7 @@
 //   --situation   situation de data/situations (défaut : tranche2)
 //   --shifts      durée jouée, en shifts de 10 cycles (défaut : 4, une phase)
 //   --war         met deux nations en guerre avant le premier cycle, pour l'essai (la déclaration de guerre n'est pas codée) ; l'option se répète
-//   --synthetic   confie une grande nation à un Synthétique : prudent, balanced ou aggressive (n° 1926) ; l'option se répète
+//   --synthetic   confie une nation à un Synthétique : prudent, balanced ou aggressive (n° 1926) ; l'option se répète
 //   --engage      règle d'engagement d'une force envers les neutres : never, returnFire ou free (n° 1930) ; l'option se répète
 //   --order       ordre de mouvement donné avant le premier cycle ; l'option se répète
 //   --reports     affiche les rapports du dernier shift reçus par cette nation (n° 1869)
@@ -68,10 +68,10 @@ foreach (string war in Options(args, "--war"))
 foreach (string synthetic in Options(args, "--synthetic"))
 {
     string[] parts = synthetic.Split(':');
-    if (parts.Length != 2 || world.Nations.All(n => n.Id != parts[0] || n.Kind != NationKind.Major)
+    if (parts.Length != 2 || world.Nations.All(n => n.Id != parts[0])
         || !Enum.TryParse<NationTemper>(parts[1], ignoreCase: true, out var temper))
     {
-        Console.Error.WriteLine($"Synthétique illisible : {synthetic} (attendu grande nation:prudent, balanced ou aggressive)");
+        Console.Error.WriteLine($"Synthétique illisible : {synthetic} (attendu nation:prudent, balanced ou aggressive)");
         return 1;
     }
     world.Nation(parts[0]).Temper = temper;
@@ -110,7 +110,7 @@ foreach (var e in loop.Journal.Events.Where(e => e.Phase == NavalScene.Phase))
     Console.WriteLine($"cycle {e.Impulse,3} : {e.Type,-22} {e.Source} / {e.Target}  {string.Join(" ", e.Values)}");
 Console.WriteLine($"fin au cycle {world.Cycle}, {loop.Journal.Events.Count} événements au journal");
 foreach (var nation in world.Nations)
-    Console.WriteLine($"{nation.Name,-10} provinces {world.ProvincesOf(nation.Id).Count()}, trésor {nation.Money}");
+    Console.WriteLine($"{nation.Name,-10} provinces {world.ProvincesOf(nation.Id).Count()}, trésor {nation.Money}, export {nation.ExportShare} %, import {nation.ImportShare} %");
 foreach (var league in world.Leagues)
     Console.WriteLine($"{league.Name} : caisse {league.Treasury}");
 for (int i = 0; i < world.Nations.Count; i++)

@@ -203,6 +203,9 @@ sequenceDiagram
             M-->>S: objectifs retenus et ordres
             S->>O: OrderMove, CancelMove, OrderEngagement
         end
+        opt fin de shift
+            S->>O: OrderShares, puis traités signés
+        end
     end
 ```
 
@@ -222,6 +225,11 @@ flowchart TD
 
 Les règles sont les n° 1926 à 1928 et 1955. [`StrategicMind`](../../src/SpaceOpera.Ai/StrategicMind.cs) ne tire aucun nombre au hasard : même vue, même décision. Chaque choix nouveau s'écrit au journal avec ses deux rivaux et leurs notes. Ce que la nation retient d'une décision à l'autre, `NationMemory`, fait partie de la sauvegarde.
 
+Hors de ses forces, un Synthétique a deux leviers, réglés une fois par shift par [`Statecraft`](../../src/SpaceOpera.Ai/Statecraft.cs) (n° 1929) :
+
+- **Ses parts d'échange.** Il lit le rapport de sa ministre de l'économie, comme la joueuse, et bouge chaque part de 10 points au plus. Une pénurie relève l'import et baisse l'export. Un trésor qui fond baisse l'import.
+- **Ses traités.** Deux nations synthétiques signent un traité ouvert si aucune ne conteste un lieu à l'autre. Avant d'ouvrir le feu, une nation rompt sa non-agression, et la rupture pèse dans la relation.
+
 ## Essayer
 
 ```sh
@@ -233,6 +241,6 @@ dotnet run --project src/SpaceOpera.Game -- --situation tranche2-synthetics --sh
 ## Pas encore codé
 
 - La joueuse ne décide pas encore pendant une partie : sans Synthétique, `Game` affiche l'interruption, puis reprend la boucle.
-- Les Synthétiques ne règlent ni leurs échanges ni leurs traités.
+- Les Synthétiques ne signent aucune alliance et ne négocient pas : ces leviers attendent la tranche 4 (n° 1931).
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.
 - La base coloniale (n° 1942), les services (n° 1945) et la qualité de l'entraînement (n° 1936 à 1941) viennent dans les lots suivants. En attendant, une colonie disputée trop longtemps est toujours abandonnée.
