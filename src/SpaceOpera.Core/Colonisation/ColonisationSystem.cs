@@ -11,7 +11,7 @@ using SpaceOpera.Core.Strategy;
 /// <list type="number">
 /// <item>une force qui porte un vaisseau colonial et stationne dans un système sauvage y fonde une colonie ; le
 /// vaisseau est consommé ;</item>
-/// <item>la colonie s'installe en 10 cycles ; une force étrangère présente suspend le décompte ;</item>
+/// <item>la colonie s'installe en 40 cycles (n° 1958) ; une force étrangère présente suspend le décompte ;</item>
 /// <item>au bout du décompte, le système devient une province de la nation, et sa propre région si la nation n'en
 /// avait pas dans la constellation (n° 1797).</item>
 /// <item>une colonie suspendue 20 cycles d'affilée est perdue pour sa nation (n° 1954) : viable, elle devient une
@@ -22,8 +22,8 @@ using SpaceOpera.Core.Strategy;
 /// </summary>
 public sealed class ColonisationSystem(World world, GenerationRules? generation = null) : ICycleSystem
 {
-    /// <summary>Cycles d'installation d'une colonie (n° 1851, valeur de départ).</summary>
-    public const int SettlingCycles = 10;
+    /// <summary>Cycles d'installation d'une colonie : une phase, pour qu'elle reste contestable (n° 1958, valeur de départ).</summary>
+    public const int SettlingCycles = 40;
 
     /// <summary>Cycles de suspension d'affilée après lesquels une colonie est perdue (n° 1954).</summary>
     public const int SuspensionLimit = 20;
