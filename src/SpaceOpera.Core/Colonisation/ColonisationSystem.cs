@@ -17,8 +17,8 @@ using SpaceOpera.Core.Strategy;
 /// <item>une colonie suspendue 20 cycles d'affilée est perdue (n° 1954) : le système redevient sauvage. Une colonie
 /// viable deviendra une mineure indépendante quand la base coloniale sera codée (n° 1942) ; aucune ne l'est d'ici là.</item>
 /// </list>
-/// La base coloniale et ses édifices (n° 1852) ne sont pas posés : leur fiche reste à concevoir. Une colonie fondée
-/// par une ligue (n° 1801) viendra avec la caisse de la ligue.
+/// La base coloniale et son chargement sont posés dès la fondation (<see cref="ColonyBase"/>, n° 1942, 1943). Une
+/// colonie fondée par une ligue (n° 1801) n'est pas codée.
 /// </summary>
 public sealed class ColonisationSystem(World world, GenerationRules? generation = null) : ICycleSystem
 {
