@@ -72,6 +72,7 @@ flowchart TD
 L'ordre n'est pas arbitraire, car chaque système lit ce que les précédents viennent d'écrire :
 
 - la production passe avant le marché, qui fixe les prix sur l'offre et la demande du shift ;
+- les services sont rendus et consommés dans le même cycle : ils n'ont ni stock, ni prix, ni fret (n° 1946) ;
 - le marché passe avant la diplomatie, qui prélève la part de la ligue sur le revenu des ventes ;
 - les déplacements passent avant la colonisation, qui regarde quelles forces sont présentes ;
 - les rapports passent en dernier, car ils résument le travail des autres.
@@ -264,4 +265,4 @@ Le banc `tournament` joue des parties entières entre Synthétiques, chaque coup
 - La joueuse ne décide pas encore pendant une partie : sans Synthétique, `Game` affiche l'interruption, puis reprend la boucle.
 - Les Synthétiques ne signent aucune alliance et ne négocient pas : ces leviers attendent la tranche 4 (n° 1931).
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.
-- La base coloniale (n° 1942) et les services (n° 1945) viennent dans les lots suivants. En attendant, une colonie disputée trop longtemps est toujours abandonnée.
+- La base coloniale (n° 1942) vient dans le lot suivant. En attendant, une colonie disputée trop longtemps est toujours abandonnée.
