@@ -28,6 +28,9 @@ dotnet run --project src/SpaceOpera.Runner -- colonise force-a c6   # une force 
 dotnet run --project src/SpaceOpera.Runner -- systems                      # étoile et éléments tirés pour chaque système
 dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6   # la boucle complète de la tranche 2
 dotnet run --project src/SpaceOpera.Game -- --shifts 4 --war nation-a:nation-b --order force-a:b1   # une guerre : la scène navale tranche la bataille
+dotnet run --project src/SpaceOpera.Bench -- list                                                # bancs d'essai : les scènes qui s'ouvrent seules
+dotnet run --project src/SpaceOpera.Bench -- naval --place b1 --move force-a:b1 --war nation-a:nation-b   # la scène navale seule
+dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market --cycles 20     # deux systèmes de cycle seuls
 ```
 
 ## Principes
