@@ -92,6 +92,43 @@ public class ColonisationTests
     }
 
     [Fact]
+    public void A_colony_suspended_too_long_is_lost()
+    {
+        var world = Tranche2();
+        Place(world, "force-b", "a6");
+        world.Colonies.Add(new Colony { System = "a6", Nation = "nation-a", CyclesLeft = 5 });
+        var (orchestrator, _) = Loop(world);
+
+        for (int cycle = 0; cycle < ColonisationSystem.SuspensionLimit - 1; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        Assert.Equal(5, Assert.Single(world.Colonies).CyclesLeft);
+
+        Assert.Contains(orchestrator.Advance(TurnStep.Cycle).Interrupts, i => i.Kind == ColonisationSystem.ColonyLost);
+        Assert.Single(orchestrator.Journal.Events, e => e.Type == "ColonyAbandoned");
+        Assert.DoesNotContain(world.Colonies, c => c.Nation == "nation-a");
+        Assert.True(world.System("a6").IsWild);
+    }
+
+    [Fact]
+    public void A_break_in_the_suspension_restarts_its_count()
+    {
+        // Le n° 1954 compte des cycles d'affilée : un seul cycle de répit remet le compte à zéro.
+        var world = Tranche2();
+        world.Force("force-b").ColonyShips = 0;
+        world.Colonies.Add(new Colony { System = "a6", Nation = "nation-a", CyclesLeft = 5 });
+        var (orchestrator, _) = Loop(world);
+
+        Place(world, "force-b", "a6");
+        for (int cycle = 0; cycle < ColonisationSystem.SuspensionLimit - 1; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        Place(world, "force-b", "b1");
+        orchestrator.Advance(TurnStep.Cycle);
+        Assert.Equal(0, world.Colonies[0].SuspendedCycles);
+
+        Place(world, "force-b", "a6");
+        for (int cycle = 0; cycle < ColonisationSystem.SuspensionLimit - 1; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        Assert.Equal(4, Assert.Single(world.Colonies).CyclesLeft);
+    }
+
+    [Fact]
     public void Nothing_is_founded_without_a_colony_ship_or_in_a_held_system()
     {
         var world = Tranche2();

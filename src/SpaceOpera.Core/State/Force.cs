@@ -20,6 +20,9 @@ public sealed record Leg(LegKind Kind, string Target, int Cycles);
 /// <summary>Règle d'engagement d'une force envers les neutres (n° 1770, 1930) : jamais, en riposte, ou feu libre.</summary>
 public enum Engagement { Never, ReturnFire, Free }
 
+/// <summary>Départ prévu : la force quittera son système au cycle dit, pour arriver avec d'autres (n° 1928).</summary>
+public sealed record PlannedMove(string Destination, long DepartAt);
+
 /// <summary>
 /// Force : un groupe de vaisseaux d'une nation qui se déplace ensemble sur la carte stratégique. Elle est dans un
 /// système, ou en route ; en route, elle ne peut être ni jointe ni redirigée (n° 179).
@@ -50,6 +53,8 @@ public sealed class Force
     public bool SeeksContact { get; set; }
     /// <summary>Cycle de sa dernière arrivée dans un système ; sert à dire qui était là avant (n° 1828).</summary>
     public long? ArrivedAt { get; set; }
+    /// <summary>Départ prévu, ou null. Tant qu'elle n'est pas partie, un autre ordre le remplace.</summary>
+    public PlannedMove? Planned { get; set; }
     /// <summary>Étapes qui restent à parcourir, la première étant en cours.</summary>
     public List<Leg> Route { get; init; } = [];
     /// <summary>Cycles qui restent sur l'étape en cours.</summary>
@@ -76,4 +81,6 @@ public sealed class Colony
     public int CyclesLeft { get; set; }
     /// <summary>Vrai tant qu'une force étrangère est dans le système : sert à n'écrire au journal que le changement.</summary>
     public bool Suspended { get; set; }
+    /// <summary>Cycles de suspension d'affilée (n° 1954) ; remis à zéro quand la colonie reprend.</summary>
+    public int SuspendedCycles { get; set; }
 }

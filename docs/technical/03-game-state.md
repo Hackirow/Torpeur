@@ -99,6 +99,7 @@ classDiagram
         +int CyclesLeft
         +int ColonyShips
         +Engagement Engagement
+        +PlannedMove? Planned
         +IsUnderway bool
     }
     class Ship {
@@ -125,6 +126,7 @@ classDiagram
         +string Nation
         +int CyclesLeft
         +bool Suspended
+        +int SuspendedCycles
     }
     class Planet {
         +string Id

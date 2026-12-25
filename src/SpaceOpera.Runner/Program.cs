@@ -247,7 +247,7 @@ switch (command)
             colonisation.RunCycle(cycle, journal, _ => { });
             world.Cycle = cycle + 1;
         }
-        foreach (var e in journal.Events.Where(e => e.Type is "ForceDeparted" or "ForceArrived" or "ColonyFounded" or "ColonySuspended" or "ColonyResumed" or "ProvinceFounded"))
+        foreach (var e in journal.Events.Where(e => e.Type is "ForceDeparted" or "ForceArrived" or "ColonyFounded" or "ColonySuspended" or "ColonyResumed" or "ColonyAbandoned" or "ProvinceFounded"))
             Console.WriteLine($"cycle {e.Impulse,3} : {e.Type}");
         var site = world.System(positional[1]);
         Console.WriteLine(site.IsWild ? $"{site.Name} est encore sauvage" : $"{site.Name} est une province de {world.Nation(site.Owner!).Name}, région {site.Constellation}");

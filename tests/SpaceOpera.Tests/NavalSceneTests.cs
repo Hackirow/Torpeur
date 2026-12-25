@@ -194,6 +194,24 @@ public class NavalSceneTests
     }
 
     [Fact]
+    public void Free_fire_given_again_resumes_the_fight_only_if_someone_is_there()
+    {
+        var world = MeetInTheWild(out _);
+        var loop = Loop(world);
+        // La force est déjà en feu libre et son contact est passé, comme après une première bataille.
+        world.Force("force-a").Engagement = Engagement.Free;
+        world.Force("force-a").SeeksContact = false;
+        Assert.True(StrategicLoop.OrderEngagement(loop, "force-a", Engagement.Free));
+        loop.Advance(TurnStep.Cycle);
+        Assert.Single(loop.Journal.Events, e => e.Type.StartsWith("BattleFought", StringComparison.Ordinal));
+
+        // Seule dans son système, redonner l'ordre ne change rien.
+        var alone = Tranche2();
+        alone.Force("force-a").Engagement = Engagement.Free;
+        Assert.False(StrategicLoop.OrderEngagement(Loop(alone), "force-a", Engagement.Free));
+    }
+
+    [Fact]
     public void A_force_can_leave_the_cycle_after_a_battle()
     {
         var world = MeetInTheWild(out _);

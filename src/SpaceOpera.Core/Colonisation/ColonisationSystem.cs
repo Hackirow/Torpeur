@@ -12,6 +12,8 @@ using SpaceOpera.Core.Strategy;
 /// <item>la colonie s'installe en 10 cycles ; une force étrangère présente suspend le décompte ;</item>
 /// <item>au bout du décompte, le système devient une province de la nation, et sa propre région si la nation n'en
 /// avait pas dans la constellation (n° 1797).</item>
+/// <item>une colonie suspendue 20 cycles d'affilée est perdue (n° 1954) : le système redevient sauvage. Une colonie
+/// viable deviendra une mineure indépendante quand la base coloniale sera codée (n° 1942) ; aucune ne l'est d'ici là.</item>
 /// </list>
 /// La base coloniale et ses édifices (n° 1852) ne sont pas posés : leur fiche reste à concevoir. Une colonie fondée
 /// par une ligue (n° 1801) viendra avec la caisse de la ligue.
@@ -20,6 +22,12 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
 {
     /// <summary>Cycles d'installation d'une colonie (n° 1851, valeur de départ).</summary>
     public const int SettlingCycles = 10;
+
+    /// <summary>Cycles de suspension d'affilée après lesquels une colonie est perdue (n° 1954).</summary>
+    public const int SuspensionLimit = 20;
+
+    /// <summary>Interruption propre au domaine : une colonie disputée est abandonnée.</summary>
+    public static readonly InterruptKind ColonyLost = new("colony-lost");
 
     /// <summary>Interruption propre au domaine : une colonie est devenue une province.</summary>
     public static readonly InterruptKind ProvinceFounded = new("province-founded");
@@ -45,9 +53,17 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
             colony.Suspended = contested;
             journal.Add(Int(cycle), Name, contested ? "ColonySuspended" : "ColonyResumed", nation, system, null, colony.CyclesLeft);
         }
+        var site = world.System(colony.System);
+        colony.SuspendedCycles = contested ? colony.SuspendedCycles + 1 : 0;
+        if (colony.SuspendedCycles >= SuspensionLimit)
+        {
+            world.Colonies.Remove(colony);
+            journal.Add(Int(cycle), Name, "ColonyAbandoned", nation, system, null, colony.SuspendedCycles);
+            raise(new Interrupt(ColonyLost, cycle, nation, site.Name, site.Id));
+            return;
+        }
         if (contested || --colony.CyclesLeft > 0) return;
 
-        var site = world.System(colony.System);
         site.Owner = colony.Nation;
         world.Colonies.Remove(colony);
         bool newRegion = !world.Regions.Any(r => r.Nation == colony.Nation && r.Constellation == site.Constellation);
