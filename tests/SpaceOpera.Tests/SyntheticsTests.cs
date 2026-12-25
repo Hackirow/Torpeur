@@ -298,7 +298,7 @@ public class SyntheticsTests
     public void The_same_seed_gives_the_same_game()
     {
         var tournament = new SpaceOpera.Bench.Tournament(DataDir, "tranche2-synthetics");
-        static string Of(SpaceOpera.Bench.GameResult g) => $"{g.Winner} {g.ProvincesA} {g.ProvincesB} {g.ValueA} {g.ValueB} {string.Join(",", g.Levers.Order())}";
+        static string Of(SpaceOpera.Bench.GameResult g) => $"{g.Winner} {g.ProvincesA} {g.ProvincesB} {g.ValueA} {g.ValueB} {string.Join(",", g.Levers.Order())} {g.Choices}";
         Assert.Equal(Of(tournament.PlayOne(NationTemper.Balanced, NationTemper.Aggressive, 7, 6)),
             Of(tournament.PlayOne(NationTemper.Balanced, NationTemper.Aggressive, 7, 6)));
     }

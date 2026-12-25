@@ -103,7 +103,7 @@ public class BenchTests
     public void A_tournament_judges_its_games_on_the_criteria()
     {
         static GameResult Game(NationTemper a, NationTemper b, int? winner, params string[] levers) =>
-            new(a, b, 1, winner, 6, 6, 100, 100, new HashSet<string>(levers));
+            new(a, b, 1, winner, 6, 6, 100, 100, new HashSet<string>(levers), "x");
         var output = new StringWriter();
         Tournament.Print(
         [
@@ -121,5 +121,18 @@ public class BenchTests
         Assert.Matches("tempérament Balanced +gagne +0 % .*tenu", text);
         Assert.Matches("levier déplacer +dans 100 % .*tenu", text);
         Assert.Matches("levier coloniser +dans +0 % .*RATÉ", text);
+    }
+
+    [Fact]
+    public void A_tournament_counts_the_games_that_really_differ_and_the_wins_of_each_place()
+    {
+        static GameResult Game(int seed, int? winner, string choices) =>
+            new(NationTemper.Prudent, NationTemper.Balanced, seed, winner, 6, 6, 100, 100, new HashSet<string>(), choices);
+        var output = new StringWriter();
+        // Quatre graines, mais deux parties seulement : la même suite de choix revient trois fois.
+        Tournament.Print([Game(1, 0, "x"), Game(2, 0, "x"), Game(3, 1, "y"), Game(4, null, "x")], output);
+
+        Assert.Contains("4 parties, A gagne 2, B gagne 1, égalités 1", output.ToString());
+        Assert.Contains("parties différentes 2 sur 4", output.ToString());
     }
 }
