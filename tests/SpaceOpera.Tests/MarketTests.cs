@@ -70,6 +70,26 @@ public class MarketTests
         Assert.Contains(journal.Events, e => e.Type == "Consumed:goods" && e.Values[0] == 800 && e.Values[1] == 0);
     }
 
+    [Theory]
+    [InlineData(5, 1000)]   // 5 équipes servent 10 000 habitants par shift (n° 1945)
+    [InlineData(4, 800)]
+    [InlineData(6, 1000)]
+    [InlineData(0, 0)]
+    public void Services_cover_the_inhabitants_on_the_spot(int teams, int served)
+    {
+        var world = Tranche2();
+        var planet = world.Planet("b1-prime");
+        planet.Buildings.Single(b => b.Kind == "center").Teams = teams;
+        var journal = Run(world, 1);
+        int index = world.Planets.TakeWhile(p => p != planet).Count();
+        var covered = journal.Events.Where(e => e.Type == "Consumed:service" && e.Source == index).ToList();
+        Assert.Equal(10, covered.Count);
+        Assert.All(covered, e => Assert.Equal([1000, served], e.Values));
+        // Ni stock, ni prix, ni convoi : ce qui n'est pas consommé dans le cycle est perdu (n° 1946).
+        Assert.All(world.Planets, p => Assert.False(p.Stocks.ContainsKey("service") || p.Prices.ContainsKey("service")));
+        Assert.DoesNotContain(world.Shipments, s => s.Resource == "service");
+    }
+
     [Fact]
     public void A_resource_goes_from_the_cheapest_planet_to_the_dearest_and_is_paid_at_departure()
     {

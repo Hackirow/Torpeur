@@ -89,6 +89,8 @@ public sealed class MarketSystem : ICycleSystem
                 planet.AddDemand(resource, need);
                 journal.Add(Int(cycle), Name, "Consumed:" + resource, p, -1, null, need, eaten);
             }
+            // Un service par habitant et par shift (n° 1840, 1945), rendu sur place : il n'a ni stock, ni prix, ni fret.
+            journal.Add(Int(cycle), Name, "Consumed:" + ProductionSystem.Service, p, -1, null, need, Math.Min(need, planet.Services));
         }
     }
 

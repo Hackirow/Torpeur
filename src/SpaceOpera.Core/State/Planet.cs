@@ -43,6 +43,8 @@ public sealed class Planet
     public SortedDictionary<string, long> Stocks { get; init; } = new(StringComparer.Ordinal);
     /// <summary>Habitants de la planète. En tranche 2, un simple nombre, sans blocs ni strates (n° 1840).</summary>
     public long Inhabitants { get; set; }
+    /// <summary>Services rendus pendant le cycle en cours, consommés dans le même cycle ou perdus (n° 1946).</summary>
+    public long Services { get; set; }
     /// <summary>Prix de chaque ressource, sur 100, fixé à la fin du dernier shift (n° 1837).</summary>
     public SortedDictionary<string, int> Prices { get; init; } = new(StringComparer.Ordinal);
     /// <summary>Offre du shift en cours : ce que les édifices ont produit depuis son début.</summary>
