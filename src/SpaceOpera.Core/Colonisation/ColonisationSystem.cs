@@ -1,6 +1,7 @@
 namespace SpaceOpera.Core.Colonisation;
 
 using SpaceOpera.Core.Journal;
+using SpaceOpera.Core.Random;
 using SpaceOpera.Core.State;
 using SpaceOpera.Core.Strategy;
 
@@ -40,8 +41,22 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
         foreach (var colony in world.Colonies.ToList())
             Settle(colony, cycle, journal, raise);
 
-        foreach (var force in world.Forces)
-            Found(force, cycle, journal);
+        // Plusieurs forces peuvent fonder au même endroit au même cycle : le sort désigne celle qui y parvient, comme
+        // pour tout objet partagé (n° 1807). Sans tirage, la première nation du fichier gagnerait toujours.
+        foreach (var rivals in world.Forces.Where(CanFound).GroupBy(f => f.Location!).OrderBy(g => SystemIndex(g.Key)).ToList())
+        {
+            var forces = rivals.ToList();
+            int pick = 0;
+            EventId? drawn = null;
+            if (forces.Count > 1)
+            {
+                int system = SystemIndex(rivals.Key);
+                pick = Rng.Below(world.Seed, DrawPurpose.FoundingOrder, Int(cycle), system, 0, forces.Count);
+                // Le journal garde le tirage et le nombre de rivales : la fondation l'a pour cause.
+                drawn = journal.Add(Int(cycle), Name, "FoundingDrawn", world.Forces.IndexOf(forces[pick]), system, null, forces.Count);
+            }
+            Found(forces[pick], cycle, journal, drawn);
+        }
     }
 
     private void Settle(Colony colony, long cycle, BattleJournal journal, Action<Interrupt> raise)
@@ -72,14 +87,14 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
         raise(new Interrupt(ProvinceFounded, cycle, nation, site.Name, site.Id));
     }
 
-    private void Found(Force force, long cycle, BattleJournal journal)
-    {
-        if (force.ColonyShips <= 0 || force.Location is null) return;
-        if (!world.System(force.Location).IsWild || world.Colonies.Any(c => c.System == force.Location)) return;
+    private bool CanFound(Force force) => force.ColonyShips > 0 && force.Location is { } place
+        && world.System(place).IsWild && world.Colonies.All(c => c.System != place);
 
+    private void Found(Force force, long cycle, BattleJournal journal, EventId? cause)
+    {
         force.ColonyShips--;
-        world.Colonies.Add(new Colony { System = force.Location, Nation = force.Nation, CyclesLeft = SettlingCycles });
-        journal.Add(Int(cycle), Name, "ColonyFounded", NationIndex(force.Nation), SystemIndex(force.Location), null,
+        world.Colonies.Add(new Colony { System = force.Location!, Nation = force.Nation, CyclesLeft = SettlingCycles });
+        journal.Add(Int(cycle), Name, "ColonyFounded", NationIndex(force.Nation), SystemIndex(force.Location!), cause,
             world.Forces.IndexOf(force), SettlingCycles);
     }
 

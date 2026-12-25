@@ -2,6 +2,7 @@ namespace SpaceOpera.Tests;
 
 using SpaceOpera.Bench;
 using SpaceOpera.Core.Fleet;
+using SpaceOpera.Core.State;
 using SpaceOpera.Data;
 
 /// <summary>Bancs d'essai (n° 1792) : chaque scène s'ouvre seule sur une situation.</summary>
@@ -88,6 +89,7 @@ public class BenchTests
     [InlineData("strategy", "--system", "weather")]
     [InlineData("naval")]
     [InlineData("naval", "--place", "nowhere")]
+    [InlineData("tournament", "--seeds", "0")]
     [InlineData("naval", "--place", "b1", "--move", "force-z:b1")]
     [InlineData("naval", "--place", "c6", "--engage", "force-a:maybe")]
     public void A_wrong_context_is_refused(params string[] args)
@@ -95,5 +97,29 @@ public class BenchTests
         var (code, _, errors) = Run(args);
         Assert.Equal(1, code);
         Assert.NotEmpty(errors);
+    }
+
+    [Fact]
+    public void A_tournament_judges_its_games_on_the_criteria()
+    {
+        static GameResult Game(NationTemper a, NationTemper b, int? winner, params string[] levers) =>
+            new(a, b, 1, winner, 6, 6, 100, 100, new HashSet<string>(levers));
+        var output = new StringWriter();
+        Tournament.Print(
+        [
+            // Couples différents : la prudente gagne ses deux parties, l'une chez A, l'autre chez B.
+            Game(NationTemper.Prudent, NationTemper.Balanced, 0, "déplacer"),
+            Game(NationTemper.Balanced, NationTemper.Prudent, 1, "déplacer"),
+            // Tempéraments égaux : elles ne comptent que pour l'avantage de la place.
+            Game(NationTemper.Balanced, NationTemper.Balanced, 0, "coloniser"),
+            Game(NationTemper.Balanced, NationTemper.Balanced, 1, "coloniser"),
+        ], output);
+
+        string text = output.ToString();
+        Assert.Matches("contrôle.* A gagne 50 % .*tenu", text);
+        Assert.Matches("tempérament Prudent +gagne 100 % .*RATÉ", text);
+        Assert.Matches("tempérament Balanced +gagne +0 % .*tenu", text);
+        Assert.Matches("levier déplacer +dans 100 % .*tenu", text);
+        Assert.Matches("levier coloniser +dans +0 % .*RATÉ", text);
     }
 }

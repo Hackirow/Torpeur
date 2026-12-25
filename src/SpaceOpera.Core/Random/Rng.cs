@@ -19,6 +19,8 @@ public enum DrawPurpose : ushort
     Generation = 12,
     /// <summary>Graine d'une bataille jouée par la scène navale : (cycle, rang du système).</summary>
     BattleSeed = 13,
+    /// <summary>Force qui fonde la première quand plusieurs le peuvent au même cycle : (cycle, rang du système).</summary>
+    FoundingOrder = 14,
 }
 
 /// <summary>

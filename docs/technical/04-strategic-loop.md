@@ -161,7 +161,7 @@ stateDiagram-v2
     lost --> [*]
 ```
 
-La règle est celle des n° 1851 et 1954. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
+Si plusieurs forces peuvent fonder au même endroit au même cycle, un tirage écrit au journal en désigne une (`DrawPurpose.FoundingOrder`) : sinon, la première nation du fichier gagnerait toujours. La règle est celle des n° 1851 et 1954. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
 
 ## Le marché, à la fin d'un shift
 
@@ -236,7 +236,10 @@ Hors de ses forces, un Synthétique a deux leviers, réglés une fois par shift 
 dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6
 dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market --cycles 20
 dotnet run --project src/SpaceOpera.Game -- --situation tranche2-synthetics --shifts 12 --synthetic nation-a:balanced --synthetic nation-b:aggressive
+dotnet run -c Release --project src/SpaceOpera.Bench -- tournament --seeds 20
 ```
+
+Le banc `tournament` joue des parties entières entre Synthétiques, chaque couple de tempéraments dans les deux places, puis juge le résultat sur les critères du n° 1933. [`Tournament`](../../src/SpaceOpera.Bench/Tournament.cs) ajoute des parties entre tempéraments égaux : elles mesurent l'avantage d'une place sur la carte, que les critères ne voient pas.
 
 ## Pas encore codé
 
