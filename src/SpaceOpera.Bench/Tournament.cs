@@ -43,11 +43,14 @@ public sealed class Tournament(string data, string situation)
     private readonly GenerationRules _generation = GenerationLoader.Load(Path.Combine(data, "generation.json"));
     private readonly SceneRoutes _routes = SceneRoutesLoader.Load(Path.Combine(data, "scenes.json"));
 
-    /// <summary>Les trois couples, chacun dans les deux places, sur <paramref name="seeds"/> graines : 6 × graines parties.</summary>
+    /// <summary>
+    /// Les trois couples, chacun dans les deux places, puis chaque tempérament contre lui-même, sur
+    /// <paramref name="seeds"/> graines : 9 × graines parties. À tempérament égal, seule la place peut faire la différence.
+    /// </summary>
     public IReadOnlyList<GameResult> Play(int seeds, int shifts)
     {
         var tempers = Enum.GetValues<NationTemper>();
-        var games = (from a in tempers from b in tempers where a != b from seed in Enumerable.Range(1, seeds) select (a, b, seed)).ToList();
+        var games = (from a in tempers from b in tempers from seed in Enumerable.Range(1, seeds) select (a, b, seed)).ToList();
         return [.. games.AsParallel().AsOrdered().Select(g => PlayOne(g.a, g.b, g.seed, shifts))];
     }
 
@@ -85,7 +88,10 @@ public sealed class Tournament(string data, string situation)
         foreach (var pair in games.GroupBy(g => (g.A, g.B)))
             output.WriteLine($"  A {pair.Key.A,-10} B {pair.Key.B,-10} A gagne {pair.Count(g => g.Winner == 0),4}, B gagne {pair.Count(g => g.Winner == 1),4}, " +
                 $"égalités {pair.Count(g => g.Winner is null),4}, provinces {pair.Average(g => g.ProvincesA):0.0} / {pair.Average(g => g.ProvincesB):0.0}");
-        output.WriteLine($"place : A gagne {Percent(games.Count(g => g.Winner == 0), games.Count)} %, B {Percent(games.Count(g => g.Winner == 1), games.Count)} %");
+        var control = games.Where(g => g.A == g.B).ToList();
+        int place = Percent(control.Count(g => g.Winner == 0), control.Count(g => g.Winner is not null));
+        output.WriteLine($"contrôle, à tempérament égal : A gagne {place} % des parties décidées : {(place is >= 45 and <= 55 ? "tenu" : "RATÉ, entre 45 et 55 %")}");
+        games = [.. games.Where(g => g.A != g.B)];
         foreach (var temper in Enum.GetValues<NationTemper>())
         {
             var played = games.Where(g => g.A == temper || g.B == temper).ToList();
