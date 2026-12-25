@@ -46,4 +46,20 @@ public static class StrategicLoop
     /// </summary>
     public static bool OrderMove(Orchestrator orchestrator, string force, string destination) =>
         new MovementSystem(orchestrator.World).Order(force, destination, orchestrator.Journal);
+
+    /// <summary>
+    /// Règle d'engagement donnée à une force (n° 1930), écrite au journal de la boucle. Rend false si elle l'a déjà.
+    /// Le feu libre donné face à une force déjà présente lève le contact au cycle suivant.
+    /// </summary>
+    public static bool OrderEngagement(Orchestrator orchestrator, string force, Engagement rule)
+    {
+        var world = orchestrator.World;
+        var target = world.Force(force);
+        if (target.Engagement == rule) return false;
+        target.Engagement = rule;
+        target.SeeksContact = rule == Engagement.Free;
+        orchestrator.Journal.Add((int)Math.Min(int.MaxValue, world.Cycle), "Orders", "EngagementSet:" + rule,
+            world.Forces.IndexOf(target), -1, null);
+        return true;
+    }
 }

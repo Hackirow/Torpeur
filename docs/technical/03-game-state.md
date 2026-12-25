@@ -98,6 +98,7 @@ classDiagram
         +List~Leg~ Route
         +int CyclesLeft
         +int ColonyShips
+        +Engagement Engagement
         +IsUnderway bool
     }
     class Ship {
@@ -205,4 +206,4 @@ Un vaisseau perdu quitte sa force mais reste dans `World.Ships`, avec sa carriè
 
 ## Lire et écrire
 
-[`SituationLoader`](../../src/SpaceOpera.Data/SituationLoader.cs) lit et écrit, et [`SituationValidator`](../../src/SpaceOpera.Data/SituationValidator.cs) contrôle : identifiants uniques, renvois connus, un seul objet par hexagone, galaxie connexe par les tunnels, capitales tenues par leur nation. La situation de référence est [`tranche2.json`](../../data/situations/tranche2.json).
+[`SituationLoader`](../../src/SpaceOpera.Data/SituationLoader.cs) lit et écrit, et [`SituationValidator`](../../src/SpaceOpera.Data/SituationValidator.cs) contrôle : identifiants uniques, renvois connus, un seul objet par hexagone, galaxie connexe par les tunnels, capitales tenues par leur nation. La situation de référence est [`tranche2.json`](../../data/situations/tranche2.json) ; [`tranche2-synthetics.json`](../../data/situations/tranche2-synthetics.json) sert aux parties jouées par les Synthétiques (n° 1932).

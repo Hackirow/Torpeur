@@ -8,7 +8,7 @@ using SpaceOpera.Core.Strategy;
 /// Déplacements, premier des sept systèmes de cycle (n° 1818). Un ordre de mouvement fixe le trajet d'une force ;
 /// chaque cycle, les forces en route avancent d'un cycle sur leur étape. Une force en route ne peut être ni jointe ni
 /// redirigée (n° 179). À l'arrivée, le système lève une interruption d'arrivée ; si des forces d'autres nations sont
-/// dans le même système, il lève un contact par force présente, que l'orchestrateur réunit en une scène (n° 1807).
+/// dans le même système, ou si une force y passe en feu libre (n° 1930), il lève un contact par force présente, que l'orchestrateur réunit en une scène (n° 1807).
 /// Dire si ce contact est une bataille revient à la diplomatie (n° 1826), pas à ce système.
 /// </summary>
 public sealed class MovementSystem(World world) : ICycleSystem
@@ -57,8 +57,11 @@ public sealed class MovementSystem(World world) : ICycleSystem
         foreach (var force in arrivals)
             raise(new Interrupt(InterruptKind.Arrival, cycle, Index(force), force.Name, force.Location));
 
-        // Contact : un système où une force vient d'arriver et où plusieurs nations sont présentes.
-        foreach (var place in arrivals.Select(f => f.Location!).Distinct().OrderBy(SystemIndex))
+        // Contact : un système où plusieurs nations sont présentes, et où une force vient d'arriver ou de passer en
+        // feu libre (n° 1930).
+        var seekers = world.Forces.Where(f => f.SeeksContact && f.Location is not null).ToList();
+        foreach (var force in seekers) force.SeeksContact = false;
+        foreach (var place in arrivals.Concat(seekers).Select(f => f.Location!).Distinct().OrderBy(SystemIndex))
         {
             var present = world.ForcesIn(place).ToList();
             if (present.Select(f => f.Nation).Distinct().Count() < 2) continue;

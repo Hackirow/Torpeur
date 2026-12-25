@@ -256,7 +256,8 @@ public sealed class BattleRules
     /// plus aucun vaisseau armé du défenseur n'est en ligne, et le défenseur quand l'attaquant n'a plus de vaisseau en
     /// ligne ou à la limite d'impulses ; sans défenseur, le dernier camp en ligne gagne ; à la limite, personne.
     /// Plusieurs camps ou postures déclarées (n° 1829) : la bataille finit quand plus aucune paire de camps ennemis n'a
-    /// de vaisseau armé en ligne (les deux camps en ligne, l'un au moins armé) ; un neutre ne l'entretient pas. Un camp
+    /// de vaisseau armé en ligne (les deux camps en ligne, l'un au moins armé) ; un neutre ne l'entretient que si un
+    /// camp armé le vise en feu libre (n° 1930). Un camp
     /// qui n'a plus d'ennemi en ligne voit finir son engagement, au journal, pendant que les autres combattent.
     /// Point mort (n° 1687) : à la limite d'impulses, si plus aucun coup n'a porté depuis plus d'un step,
     /// la bataille n'est une victoire pour personne, même avec un défenseur (raison « Stalemate »).
@@ -272,8 +273,9 @@ public sealed class BattleRules
         else
         {
             var inLine = active.Select(s => s.Side).Distinct().OrderBy(s => s.Value).ToList();
-            bool Live(SideId a, SideId b) => state.Relations.IsEnemy(a, b)
-                && active.Any(s => (s.Side == a || s.Side == b) && IsArmed(s));
+            // Un neutre visé en feu libre entretient aussi la bataille (n° 1930) : la paire ne passe ennemie qu'au premier tir.
+            bool Threatens(SideId a, SideId b) => state.Relations.MayFire(a, b) && active.Any(s => s.Side == a && IsArmed(s));
+            bool Live(SideId a, SideId b) => Threatens(a, b) || Threatens(b, a);
             var engaged = inLine.Where(a => inLine.Any(b => b != a && Live(a, b))).ToList();
             if (engaged.Count == 0)
                 outcome = inLine.Count switch

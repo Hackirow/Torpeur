@@ -17,6 +17,9 @@ public enum LegKind
 /// </summary>
 public sealed record Leg(LegKind Kind, string Target, int Cycles);
 
+/// <summary>Règle d'engagement d'une force envers les neutres (n° 1770, 1930) : jamais, en riposte, ou feu libre.</summary>
+public enum Engagement { Never, ReturnFire, Free }
+
 /// <summary>
 /// Force : un groupe de vaisseaux d'une nation qui se déplace ensemble sur la carte stratégique. Elle est dans un
 /// système, ou en route ; en route, elle ne peut être ni jointe ni redirigée (n° 179).
@@ -35,6 +38,16 @@ public sealed class Force
     public int DiveSpeed { get; init; } = 1;
     /// <summary>Système où se trouve la force ; null quand elle est en route.</summary>
     public string? Location { get; set; }
+    /// <summary>
+    /// Règle d'engagement envers les neutres (n° 1930) ; en riposte par défaut. Le feu libre ne vaut que dans un
+    /// système sans propriétaire, sauvage ou en cours de colonisation : on ne se bat pas pour une province.
+    /// </summary>
+    public Engagement Engagement { get; set; } = Engagement.ReturnFire;
+    /// <summary>
+    /// La force vient de passer en feu libre : si une autre nation est déjà dans son système, le contact se lève au
+    /// prochain cycle, sans attendre une arrivée. Les déplacements l'effacent.
+    /// </summary>
+    public bool SeeksContact { get; set; }
     /// <summary>Cycle de sa dernière arrivée dans un système ; sert à dire qui était là avant (n° 1828).</summary>
     public long? ArrivedAt { get; set; }
     /// <summary>Étapes qui restent à parcourir, la première étant en cours.</summary>
