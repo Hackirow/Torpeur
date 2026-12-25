@@ -22,6 +22,8 @@ using SpaceOpera.Core.Strategy;
 public sealed class ProductionSystem : ICycleSystem
 {
     public const string Energy = "energy";
+    /// <summary>Services rendus aux habitants : un flux local, ni stocké, ni vendu, ni transporté (n° 1946).</summary>
+    public const string Service = "service";
     /// <summary>Énergie de base qu'un édifice consomme, par cycle et par équipe (n° 1854).</summary>
     public const int EnergyPerTeamCycle = 10;
 
@@ -48,6 +50,7 @@ public sealed class ProductionSystem : ICycleSystem
         {
             var planet = _world.Planets[p];
             int power = PowerRate(planet);
+            planet.Services = 0;
             // Le soleil et le vent d'une centrale vont au journal une fois par shift, à son premier cycle.
             if (cycle % UniversalClock.CyclesPerShift == 0) LogClimate(planet, p, cycle, journal);
             foreach (var building in planet.Buildings)
@@ -164,8 +167,12 @@ public sealed class ProductionSystem : ICycleSystem
                 quantity = Math.Min(quantity, deposit.Stock);
                 deposit.Stock -= quantity;
             }
-            planet.Add(resource, quantity);
-            planet.AddOffer(resource, quantity);
+            if (resource == Service) planet.Services += quantity;
+            else
+            {
+                planet.Add(resource, quantity);
+                planet.AddOffer(resource, quantity);
+            }
             journal.Add((int)Math.Min(int.MaxValue, cycle), "Production", "Produced:" + resource, planetIndex,
                 planet.Buildings.IndexOf(building), null, @base, availability, modifier, quantity);
         }

@@ -137,6 +137,7 @@ classDiagram
         +string System
         +string? Body
         +long Inhabitants
+        +long Services
         +Stocks
         +Prices
         +Offer

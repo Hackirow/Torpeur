@@ -1,6 +1,7 @@
 namespace SpaceOpera.Ai;
 
 using SpaceOpera.Core.Diplomacy;
+using SpaceOpera.Core.Economy;
 using SpaceOpera.Core.Scenes;
 using SpaceOpera.Core.State;
 
@@ -31,7 +32,9 @@ public static class Statecraft
     /// </summary>
     public static (int Export, int Import) Shares(Nation nation, Report economy)
     {
-        bool lacks = economy.Lines.Any(l => l.Key == "shortages" || l.Key.StartsWith("missing:", StringComparison.Ordinal));
+        // Un manque de services ne compte pas : ils se rendent sur place, aucun échange ne les couvre (n° 1946).
+        bool lacks = economy.Lines.Any(l => l.Key == "shortages" ||
+            l.Key.StartsWith("missing:", StringComparison.Ordinal) && l.Key != "missing:" + ProductionSystem.Service);
         bool melts = (economy.Line("spent") - economy.Line("income")) * MeltingTenth > nation.Money;
         int import = melts ? -ShareStep : lacks ? ShareStep : 0;
         int export = lacks ? -ShareStep : ShareStep;

@@ -363,6 +363,11 @@
           "teams": 2
         },
         {
+          "id": "a1-prime-center",
+          "kind": "center",
+          "teams": 4
+        },
+        {
           "id": "a1-prime-school",
           "kind": "arsenal.school",
           "teams": 2
@@ -446,6 +451,11 @@
           "teams": 2
         },
         {
+          "id": "b1-prime-center",
+          "kind": "center",
+          "teams": 5
+        },
+        {
           "id": "b1-prime-school",
           "kind": "arsenal.school",
           "teams": 2
@@ -482,6 +492,11 @@
           "id": "c1-prime-spaceport",
           "kind": "spaceport",
           "teams": 1
+        },
+        {
+          "id": "c1-prime-center",
+          "kind": "center",
+          "teams": 1
         }
       ]
     },
@@ -515,6 +530,11 @@
           "id": "c2-prime-spaceport",
           "kind": "spaceport",
           "teams": 1
+        },
+        {
+          "id": "c2-prime-center",
+          "kind": "center",
+          "teams": 1
         }
       ]
     },
@@ -547,6 +567,11 @@
         {
           "id": "c3-prime-spaceport",
           "kind": "spaceport",
+          "teams": 1
+        },
+        {
+          "id": "c3-prime-center",
+          "kind": "center",
           "teams": 1
         }
       ]

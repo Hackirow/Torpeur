@@ -1,5 +1,5 @@
 {
-  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Énergie en base 100 (n° 1854) : une centrale renouvelable, solaire ou éolienne (n° 1914), donne 1 000 énergie par équipe et par shift, corrigés par le soleil ou le vent du lieu (champ « climate », n° 1849) ; un édifice en consomme 100, plus le champ « energy » de sa recette. Le spatioport déplace du fret au lieu de produire (n° 1342). L'arsenal de formation donne des places d'école, en marins formés à la fois par équipe (champ « crewPlaces », n° 1937). Valeurs de départ, à équilibrer par TEST.",
+  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Énergie en base 100 (n° 1854) : une centrale renouvelable, solaire ou éolienne (n° 1914), donne 1 000 énergie par équipe et par shift, corrigés par le soleil ou le vent du lieu (champ « climate », n° 1849) ; un édifice en consomme 100, plus le champ « energy » de sa recette. Le spatioport déplace du fret au lieu de produire (n° 1342). L'arsenal de formation donne des places d'école, en marins formés à la fois par équipe (champ « crewPlaces », n° 1937). Le centre rend des services génériques, consommés sur place et jamais stockés (n° 1945, 1946). Valeurs de départ, à équilibrer par TEST.",
   "buildings": [
     { "id": "farm", "name": "Ferme", "usesFertility": true, "outputs": { "organic": 2000 } },
     { "id": "mine", "name": "Mine", "usesDeposit": true, "outputs": { "mineral": 5000 } },
@@ -15,6 +15,7 @@
     { "id": "factory.goods", "name": "Fabrique (biens)", "energy": 50, "inputs": { "fluid": 500, "mineral": 1500, "organic": 500 }, "outputs": { "goods": 2000 } },
     { "id": "factory.kit", "name": "Fabrique (kits)", "energy": 50, "inputs": { "mineral": 800, "fluid": 200 }, "outputs": { "kit": 800 } },
     { "id": "spaceport", "name": "Spatioport", "freight": 10000 },
-    { "id": "arsenal.school", "name": "Arsenal (formation)", "crewPlaces": 100 }
+    { "id": "arsenal.school", "name": "Arsenal (formation)", "crewPlaces": 100 },
+    { "id": "center", "name": "Centre (services)", "outputs": { "service": 2000 } }
   ]
 }
