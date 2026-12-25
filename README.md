@@ -1,8 +1,10 @@
 # Torpeur
 
-Jeu de guerre spatial au tour par tour, en C# (.NET 10). Ce dépôt porte la tranche 1 : le résolveur de combat déterministe, le catalogue de composants et de coques, l'IA de combat et les outils statistiques d'équilibrage.
+Jeu de guerre spatial au tour par tour, en C# (.NET 10). Ce dépôt porte la tranche 1 (combat naval déterministe, catalogue, IA de combat, outils d'équilibrage) et la tranche 2, en cours (boucle stratégique à trois constellations).
 
 La spécification fait foi : onglet « Spécification tranche 1 » de la base documentaire du projet.
+
+**Comprendre le code :** la [documentation technique](docs/technical/README.md) explique l'architecture, les méthodes et leurs arguments, avec des diagrammes UML.
 
 ## Structure
 
@@ -11,6 +13,9 @@ La spécification fait foi : onglet « Spécification tranche 1 » de la base do
 | `src/SpaceOpera.Core` | Règles, état de bataille, état des secteurs, unité terrestre (Force, Cohésion, percée), aléa à clés, journal causal, moves D100, statistiques. Aucune dépendance. |
 | `src/SpaceOpera.Data` | Chargement et validation des fichiers JSON de `data/`, caractéristiques des plans. |
 | `src/SpaceOpera.Ai` | IA de combat (couches flotte, escadre, vaisseau). |
+| `src/SpaceOpera.Game` | Console : joue la boucle stratégique complète. |
+| `src/SpaceOpera.Bench` | Console : ouvre une scène ou un système de cycle seul. |
+| `src/SpaceOpera.Ui` | Interface Avalonia : lecture d'une bataille, atelier des modules. |
 | `src/SpaceOpera.Runner` | Console : tableau des plans, bataille de démonstration, puis duels d'équilibrage. |
 | `tests/SpaceOpera.Tests` | Tests xUnit : déterminisme, aléa, arcs, valeurs du catalogue, statistiques. |
 
@@ -20,7 +25,7 @@ La spécification fait foi : onglet « Spécification tranche 1 » de la base do
 dotnet build Torpeur.slnx
 dotnet test Torpeur.slnx
 dotnet run --project src/SpaceOpera.Runner -- designs        # remplace calc.py
-dotnet run --project src/SpaceOpera.Runner -- run 42         # bataille de démonstration, graine 42
+dotnet run --project src/SpaceOpera.Runner -- run duel.patrouille-escorte 42   # bataille de démonstration, graine 42
 dotnet run --project src/SpaceOpera.Runner -- situation tranche2   # carte de la tranche 2, validée au chargement
 dotnet run --project src/SpaceOpera.Runner -- diplomacy            # scores entre nations, traités en vigueur et ouverts
 dotnet run --project src/SpaceOpera.Runner -- market --shifts 6   # prix par planète, échanges et trésors

@@ -1,0 +1,188 @@
+# 4. Boucle stratégique
+
+## En bref
+
+Le jeu calcule tout cycle par cycle, mais la joueuse ne décide qu'au bout d'un pas plus long (n° 1541). Sept systèmes jouent à chaque cycle, toujours dans le même ordre. Un événement important interrompt le pas.
+
+## Les durées
+
+| Durée | Vaut | En cycles | Sert à |
+|---|---|---|---|
+| Impulse | pas du combat naval | 1 / 2 000 | jouer une bataille |
+| Step | 100 impulses | 1 / 20 | mesurer un point mort en bataille |
+| Cycle | 20 steps | 1 | faire jouer les systèmes |
+| Shift | 10 cycles | 10 | prix, échanges, rapports, caisse de la ligue |
+| Phase | 4 shifts | 40 | effacement de la mémoire diplomatique |
+| Époque | 10 phases | 400 | durée longue |
+
+Ces valeurs sont dans [`UniversalClock`](../../src/SpaceOpera.Core/Definitions/UniversalClock.cs) (n° 1219 à 1222). [`TurnStep`](../../src/SpaceOpera.Core/Strategy/TurnStep.cs) donne les trois pas de décision : cycle, shift ou phase.
+
+## Un pas de décision
+
+```mermaid
+sequenceDiagram
+    participant A as Application
+    participant O as Orchestrator
+    participant H as StrategicClock
+    participant S as ICycleSystem (les sept)
+    participant J as BattleJournal
+    A->>O: Advance(Shift)
+    O->>H: Advance(Shift)
+    H->>J: TurnStarted
+    loop chaque cycle, tant que rien n'arrête
+        loop chaque système, dans l'ordre
+            H->>S: RunCycle(cycle, journal, raise)
+            S->>J: événements du cycle
+            opt fait important
+                S-->>H: raise(Interrupt)
+                H->>J: Interrupt:type
+            end
+        end
+        H->>O: endOfCycle(cycle, interruptions)
+        O->>O: joue les scènes appelées
+    end
+    H->>J: TurnEnded
+    H-->>O: TurnReport
+    O-->>A: TurnReport
+```
+
+Trois points à retenir :
+
+- **Un cycle commencé se joue en entier.** L'interruption n'arrête le pas qu'à la fin du cycle, pour que tous les systèmes aient vu le même temps.
+- **Une interruption désactivée reste au journal**, mais n'arrête plus le pas ([`InterruptOptions`](../../src/SpaceOpera.Core/Strategy/InterruptOptions.cs), n° 1550).
+- **Les scènes jouent à la fin du cycle**, même quand l'interruption est désactivée. Voir la [page 5](05-scenes.md).
+
+## Les sept systèmes
+
+[`StrategicLoop.Systems`](../../src/SpaceOpera.Core/Scenes/StrategicLoop.cs) est le seul endroit qui fixe l'ordre (n° 1818).
+
+```mermaid
+flowchart TD
+    m["1. MovementSystem<br/>chaque cycle : avance les forces"]
+    p["2. ProductionSystem<br/>chaque cycle : énergie, puis édifices"]
+    k["3. MarketSystem<br/>chaque cycle : livre et consomme<br/>fin de shift : prix et échanges"]
+    c["4. ColonisationSystem<br/>chaque cycle : décompte, puis fondation"]
+    d["5. DiplomacySystem<br/>fin de shift : caisse de la ligue<br/>fin de phase : mémoire"]
+    t["6. CrewTraining<br/>chaque cycle : 2 points par équipage à quai"]
+    r["7. ReportSystem<br/>chaque cycle : lit le journal<br/>fin de shift : remet les rapports"]
+    s["Scènes appelées par les interruptions"]
+    m --> p --> k --> c --> d --> t --> r --> s
+```
+
+L'ordre n'est pas arbitraire, car chaque système lit ce que les précédents viennent d'écrire :
+
+- la production passe avant le marché, qui fixe les prix sur l'offre et la demande du shift ;
+- le marché passe avant la diplomatie, qui prélève la part de la ligue sur le revenu des ventes ;
+- les déplacements passent avant la colonisation, qui regarde quelles forces sont présentes ;
+- les rapports passent en dernier, car ils résument le travail des autres.
+
+Une conséquence : les scènes jouent après les rapports, donc une bataille est rapportée au cycle suivant. Livrée au dernier cycle d'un shift, elle entre dans le rapport du shift suivant.
+
+### Le contrat commun
+
+```mermaid
+classDiagram
+    class ICycleSystem {
+        <<interface>>
+        +string Name
+        +RunCycle(cycle, journal, raise)
+    }
+    class StrategicClock {
+        +long Cycle
+        +BattleJournal Journal
+        +StartAt(cycle)
+        +Advance(step) TurnReport
+    }
+    class Interrupt {
+        +InterruptKind Kind
+        +long Cycle
+        +int Subject
+        +string Detail
+        +string? Place
+    }
+    class TurnReport {
+        +long FirstCycle
+        +int CyclesPlayed
+        +bool Interrupted
+        +Interrupts
+    }
+    StrategicClock o-- "7" ICycleSystem
+    ICycleSystem ..> Interrupt : lève
+    StrategicClock ..> TurnReport : rend
+    TurnReport *-- "0..*" Interrupt
+    ICycleSystem <|.. MovementSystem
+    ICycleSystem <|.. ProductionSystem
+    ICycleSystem <|.. MarketSystem
+    ICycleSystem <|.. ColonisationSystem
+    ICycleSystem <|.. DiplomacySystem
+    ICycleSystem <|.. CrewTraining
+    ICycleSystem <|.. ReportSystem
+```
+
+Un système ne connaît ni l'horloge ni ses voisins : il reçoit une fonction `raise` et communique par l'état de partie. Le banc d'essai peut donc en jouer un ou deux seuls.
+
+## Une force sur la carte
+
+```mermaid
+stateDiagram-v2
+    state "À quai (Location renseigné)" as docked
+    state "En route (Route non vide)" as underway
+    state "Arrivée ce cycle" as arrived
+    [*] --> docked
+    docked --> underway : Order, trajet calculé par RoutePlanner
+    underway --> underway : étape terminée, il en reste
+    underway --> arrived : dernière étape terminée
+    arrived --> docked : interruption arrival
+    arrived --> docked : et contact, si une autre nation est là
+    docked --> [*] : plus aucun vaisseau après une bataille
+```
+
+Une force en route ne peut être ni jointe ni redirigée (n° 179) : `Order` rend alors `false`. Un trajet entre constellations enchaîne une plongée vers l'embouchure, un saut par le tunnel, puis une plongée vers le système.
+
+## Une colonie
+
+```mermaid
+stateDiagram-v2
+    state "Installation (10 cycles)" as settling
+    state "Suspendue" as suspended
+    state "Province" as province
+    [*] --> settling : une force consomme un vaisseau colonial dans un système sauvage
+    settling --> suspended : une force étrangère est présente
+    suspended --> settling : elle est partie
+    settling --> province : décompte à zéro, interruption province-founded
+    province --> [*]
+```
+
+La règle est celle du n° 1851. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
+
+## Le marché, à la fin d'un shift
+
+```mermaid
+flowchart TD
+    start(["Dernier cycle du shift"]) --> price["Fixer le prix de chaque ressource<br/>sur chaque planète (n° 1837)"]
+    price --> next{"Une ressource<br/>à traiter ?"}
+    next -->|non| clear["Remettre offre et demande à zéro"] --> stop(["Fin"])
+    next -->|oui| pair["Vendeuse : planète la moins chère<br/>Acheteuse : planète la plus chère"]
+    pair --> gap{"Prix différents ?"}
+    gap -->|non| next
+    gap -->|oui| cap["Quantité : la plus petite limite entre<br/>excédent, manque, parts d'export et d'import,<br/>fret et trésor de l'acheteuse"]
+    cap --> zero{"Quantité > 0 ?"}
+    zero -->|non| next
+    zero -->|oui| ship["Payer, puis créer un Shipment<br/>livré après la durée du trajet"]
+    ship --> next
+```
+
+Entre deux planètes d'une même nation, il n'y a ni paiement ni part d'export ou d'import. Chaque ressource fait au plus un échange par shift.
+
+## Essayer
+
+```sh
+dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6
+dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market --cycles 20
+```
+
+## Pas encore codé
+
+- Personne ne décide pendant une partie : `Game` affiche l'interruption, puis reprend la boucle.
+- La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.
+- La base coloniale (n° 1852), les services (n° 1853) et la qualité de l'entraînement (n° 1819) attendent leur conception.
