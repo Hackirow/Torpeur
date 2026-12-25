@@ -192,6 +192,7 @@ public class SyntheticsTests
     [Theory]
     [InlineData("missing:meal", 5, 0, 40, 60)]   // un besoin non couvert : import en hausse, export en baisse
     [InlineData("produced:meal", 5, 0, 60, 50)]  // rien ne manque : l'export remonte
+    [InlineData("missing:service", 5, 0, 60, 50)] // un service ne s'importe pas : son manque ne change rien
     [InlineData("missing:meal", 5, 200, 40, 40)] // le trésor fond : l'import baisse, même en pénurie
     public void Shares_follow_the_economy_report(string line, long value, long spent, int export, int import)
     {
