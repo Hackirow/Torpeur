@@ -17,6 +17,8 @@ public enum DrawPurpose : ushort
     SceneOrder = 11,
     /// <summary>Tirage de l'étoile et des éléments d'un système (n° 1844 à 1847).</summary>
     Generation = 12,
+    /// <summary>Graine d'une bataille jouée par la scène navale : (cycle, rang du système).</summary>
+    BattleSeed = 13,
 }
 
 /// <summary>

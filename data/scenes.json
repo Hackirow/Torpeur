@@ -1,0 +1,6 @@
+{
+  "_comment": "Table des scènes (n° 1798) : quelle scène l'orchestrateur appelle pour quel type d'interruption. Un type absent n'appelle aucune scène. Un contact appelle la scène navale, qui ne livre bataille que si deux nations présentes sont en guerre (n° 1795, 1826).",
+  "routes": [
+    { "interrupt": "contact", "scene": "naval" }
+  ]
+}

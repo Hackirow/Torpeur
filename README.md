@@ -27,6 +27,7 @@ dotnet run --project src/SpaceOpera.Runner -- market --shifts 6   # prix par pla
 dotnet run --project src/SpaceOpera.Runner -- colonise force-a c6   # une force fonde une colonie, jusqu'à la province
 dotnet run --project src/SpaceOpera.Runner -- systems                      # étoile et éléments tirés pour chaque système
 dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6   # la boucle complète de la tranche 2
+dotnet run --project src/SpaceOpera.Game -- --shifts 4 --war nation-a:nation-b --order force-a:b1   # une guerre : la scène navale tranche la bataille
 ```
 
 ## Principes
