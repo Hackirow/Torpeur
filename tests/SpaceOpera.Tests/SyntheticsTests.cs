@@ -279,8 +279,12 @@ public class SyntheticsTests
             var world = Trial(NationTemper.Balanced);
             Put(world, "force-a1", "c6");
             Put(world, "force-b1", "c6");
-            new ColonisationSystem(world).RunCycle(cycle, new SpaceOpera.Core.Journal.BattleJournal(), _ => { });
+            var journal = new SpaceOpera.Core.Journal.BattleJournal();
+            new ColonisationSystem(world).RunCycle(cycle, journal, _ => { });
             founders.Add(Assert.Single(world.Colonies).Nation);
+            // Le tirage est au journal, et la fondation l'a pour cause.
+            var drawn = journal.Events.Single(e => e.Type == "FoundingDrawn");
+            Assert.Equal(drawn.Id, journal.Events.Single(e => e.Type == "ColonyFounded").Cause);
         }
         Assert.Equal(2, founders.Count);
     }

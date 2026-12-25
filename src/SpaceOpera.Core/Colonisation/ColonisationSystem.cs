@@ -46,8 +46,16 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
         foreach (var rivals in world.Forces.Where(CanFound).GroupBy(f => f.Location!).OrderBy(g => SystemIndex(g.Key)).ToList())
         {
             var forces = rivals.ToList();
-            int pick = forces.Count == 1 ? 0 : Rng.Below(world.Seed, DrawPurpose.FoundingOrder, Int(cycle), SystemIndex(rivals.Key), 0, forces.Count);
-            Found(forces[pick], cycle, journal);
+            int pick = 0;
+            EventId? drawn = null;
+            if (forces.Count > 1)
+            {
+                int system = SystemIndex(rivals.Key);
+                pick = Rng.Below(world.Seed, DrawPurpose.FoundingOrder, Int(cycle), system, 0, forces.Count);
+                // Le journal garde le tirage et le nombre de rivales : la fondation l'a pour cause.
+                drawn = journal.Add(Int(cycle), Name, "FoundingDrawn", world.Forces.IndexOf(forces[pick]), system, null, forces.Count);
+            }
+            Found(forces[pick], cycle, journal, drawn);
         }
     }
 
@@ -82,11 +90,11 @@ public sealed class ColonisationSystem(World world) : ICycleSystem
     private bool CanFound(Force force) => force.ColonyShips > 0 && force.Location is { } place
         && world.System(place).IsWild && world.Colonies.All(c => c.System != place);
 
-    private void Found(Force force, long cycle, BattleJournal journal)
+    private void Found(Force force, long cycle, BattleJournal journal, EventId? cause)
     {
         force.ColonyShips--;
         world.Colonies.Add(new Colony { System = force.Location!, Nation = force.Nation, CyclesLeft = SettlingCycles });
-        journal.Add(Int(cycle), Name, "ColonyFounded", NationIndex(force.Nation), SystemIndex(force.Location!), null,
+        journal.Add(Int(cycle), Name, "ColonyFounded", NationIndex(force.Nation), SystemIndex(force.Location!), cause,
             world.Forces.IndexOf(force), SettlingCycles);
     }
 

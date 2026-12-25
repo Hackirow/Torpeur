@@ -161,7 +161,7 @@ stateDiagram-v2
     lost --> [*]
 ```
 
-Si plusieurs forces peuvent fonder au même endroit au même cycle, un tirage en désigne une (`DrawPurpose.FoundingOrder`) : sinon, la première nation du fichier gagnerait toujours. La règle est celle des n° 1851 et 1954. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
+Si plusieurs forces peuvent fonder au même endroit au même cycle, un tirage écrit au journal en désigne une (`DrawPurpose.FoundingOrder`) : sinon, la première nation du fichier gagnerait toujours. La règle est celle des n° 1851 et 1954. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
 
 ## Le marché, à la fin d'un shift
 
