@@ -1,0 +1,204 @@
+namespace SpaceOpera.Tests;
+
+using SpaceOpera.Ai;
+using SpaceOpera.Core.Economy;
+using SpaceOpera.Core.Fleet;
+using SpaceOpera.Core.Scenes;
+using SpaceOpera.Core.State;
+using SpaceOpera.Core.Strategy;
+using SpaceOpera.Data;
+
+/// <summary>Les Synthétiques sur la carte : vue, notes, concentration, réserve et boucle complète (n° 1926 à 1932, 1954, 1955).</summary>
+public class SyntheticsTests
+{
+    private static readonly string DataDir = Path.Combine(AppContext.BaseDirectory, "data");
+    private static readonly IReadOnlyDictionary<string, BuildingDef> Defs = BuildingLoader.Load(Path.Combine(DataDir, "buildings.json"));
+    private static readonly StrategicMind Mind = new(TestData.Catalog);
+
+    private static World Situation(string id, NationTemper a, NationTemper b)
+    {
+        var world = SituationLoader.Load(Path.Combine(DataDir, "situations", id + ".json"));
+        world.Nation("nation-a").Temper = a;
+        world.Nation("nation-b").Temper = b;
+        return world;
+    }
+
+    private static World Trial(NationTemper a, NationTemper b = NationTemper.Balanced) => Situation("tranche2-synthetics", a, b);
+
+    private static Orchestrator Loop(World world) => StrategicLoop.Create(world, Defs,
+        routes: SceneRoutesLoader.Load(Path.Combine(DataDir, "scenes.json")),
+        scenes: [new NavalScene(new NavalEngine(TestData.Catalog))]);
+
+    private static void Put(World world, string force, string system)
+    {
+        world.Force(force).Location = system;
+        foreach (var ship in world.ShipsOf(world.Force(force))) ship.Location = system;
+    }
+
+    private static StrategicDecision DecideFor(World world, string nation) => Mind.Decide(NationView.Of(world, world.Nation(nation)));
+
+    /// <summary>Le tableau calculé à la main dans la page Synthétiques, sur la carte de la tranche 2.</summary>
+    [Theory]
+    [InlineData(NationTemper.Prudent, "nation-a", "a6", 80.5, 44)]
+    [InlineData(NationTemper.Prudent, "nation-b", "b6", 80.5, 51.5)]
+    [InlineData(NationTemper.Balanced, "nation-a", "a6", 73, 61.5)]
+    [InlineData(NationTemper.Balanced, "nation-b", "b6", 73, 69)]
+    [InlineData(NationTemper.Aggressive, "nation-a", "a6", 65.5, 79)]
+    [InlineData(NationTemper.Aggressive, "nation-b", "b6", 65.5, 86.5)]
+    public void Scores_match_the_table_of_the_design_page(NationTemper temper, string nation, string home, double homeScore, double centreScore)
+    {
+        var ranked = DecideFor(Situation("tranche2", temper, temper), nation).Ranked;
+        Assert.Equal(homeScore, ranked.Single(c => c.Place.Id == home).Score, 6);
+        Assert.Equal(centreScore, ranked.Single(c => c.Place.Id == "c6").Score, 6);
+    }
+
+    [Theory]
+    [InlineData(NationTemper.Prudent, 1)]
+    [InlineData(NationTemper.Balanced, 2)]
+    [InlineData(NationTemper.Aggressive, 3)]
+    public void A_temper_sets_the_number_of_objectives(NationTemper temper, int expected)
+    {
+        var decision = DecideFor(Trial(temper), "nation-a");
+        Assert.Equal(expected, decision.Retained.Count);
+        // Aucune force ne reste sans ordre.
+        Assert.Equal(["force-a1", "force-a2", "force-a3"], decision.Orders.Select(o => o.Force).Order());
+    }
+
+    [Fact]
+    public void A_foreign_force_is_seen_only_where_the_nation_stands()
+    {
+        var world = Trial(NationTemper.Balanced);
+        Put(world, "force-b1", "c6");
+        Assert.Empty(NationView.Of(world, world.Nation("nation-a")).Sightings);
+
+        Put(world, "force-a1", "c6");
+        var seen = Assert.Single(NationView.Of(world, world.Nation("nation-a")).Sightings);
+        Assert.Equal(("force-b1", "c6", 3), (seen.Force, seen.System, seen.Designs.Count));
+
+        // Partie, la nation garde le dernier état connu, avec sa date.
+        Put(world, "force-a1", "a1");
+        Put(world, "force-b1", "b1");
+        world.Cycle = 5;
+        Assert.Equal(0, Assert.Single(NationView.Of(world, world.Nation("nation-a")).Sightings).Cycle);
+    }
+
+    [Theory]
+    [InlineData(NationTemper.Prudent, false)]   // à forces égales, la prudente veut 65 : elle attend
+    [InlineData(NationTemper.Aggressive, true)] // l'agressive se contente de 35 : elle attaque
+    public void Equal_forces_stop_the_prudent_not_the_aggressive(NationTemper temper, bool engages)
+    {
+        var world = Trial(temper);
+        Put(world, "force-a1", "c6");
+        Put(world, "force-b1", "c6");
+        world.Colonies.Add(new Colony { System = "c6", Nation = "nation-b", CyclesLeft = 8 });
+        var order = DecideFor(world, "nation-a").Orders.Single(o => o.Force == "force-a1");
+        Assert.Equal(engages ? Engagement.Free : Engagement.ReturnFire, order.Engagement);
+        Assert.Equal(engages, order.Destination is null);
+    }
+
+    [Fact]
+    public void Joined_forces_arrive_on_the_same_cycle_or_wait()
+    {
+        // Des forces de B vues au centre : une seule force de A ne suffit pas, il en faut deux.
+        var world = Trial(NationTemper.Balanced);
+        Put(world, "force-a1", "a2");
+        world.Nation("nation-a").Memory = new NationMemory
+        {
+            Sightings =
+            [
+                new Sighting("force-b1", "nation-b", "c6", 0, ["escort.ref1", "escort.ref1"]),
+                new Sighting("force-b2", "nation-b", "c6", 0, ["cruiser.ref1", "escort.ref1"]),
+            ],
+            Objectives = [new Objective(ObjectiveKind.Colonise, "c6", 100)],
+        };
+        world.Forces.RemoveAll(f => f.ColonyShips == 0 && f.Nation == "nation-a");
+        world.Force("force-a2").ColonyShips = 1;
+        var view = NationView.Of(world, world.Nation("nation-a"));
+        var decision = Mind.Decide(view);
+        // La réserve d'un tiers retient l'une des deux forces : l'objectif attend, sans renfort au compte-gouttes.
+        Assert.Contains(decision.Waiting, c => c.Place.Id == "c6");
+        Assert.DoesNotContain(decision.Orders, o => o.Destination == "c6");
+
+        // Sans réserve, les deux partent, la plus proche plus tard.
+        world.Nation("nation-a").Temper = NationTemper.Aggressive;
+        world.Nation("nation-a").Memory!.Sightings.Add(new Sighting("force-b3", "nation-b", "c6", 0, ["cruiser.ref1"]));
+        view = NationView.Of(world, world.Nation("nation-a"));
+        var sent = Mind.Decide(view).Orders.Where(o => o.Destination == "c6").ToList();
+        Assert.Equal(2, sent.Count);
+        Assert.Single(sent.Select(o => o.DepartAt + view.CyclesBetween(world.Force(o.Force).Location!, "c6", 1)).Distinct());
+        Assert.Equal(2, sent.Select(o => o.DepartAt).Distinct().Count());
+    }
+
+    [Fact]
+    public void A_force_already_there_waits_for_the_others_before_firing()
+    {
+        // Trois forces de B tiennent une colonie au centre ; A y a déjà une force, trop faible seule.
+        var world = Trial(NationTemper.Aggressive);
+        foreach (string force in new[] { "force-a1", "force-b1", "force-b2", "force-b3" }) Put(world, force, "c6");
+        world.Forces.RemoveAll(f => f.Id == "force-a3");
+        // Aucun autre système sauvage : le centre est le seul objectif.
+        foreach (var wild in world.Systems.Where(s => s.IsWild && s.Id != "c6")) wild.Owner = "nation-b";
+        world.Colonies.Add(new Colony { System = "c6", Nation = "nation-b", CyclesLeft = 8 });
+
+        var orders = DecideFor(world, "nation-a").Orders;
+        var sent = orders.Where(o => o.Destination == "c6").ToList();
+        Assert.NotEmpty(sent);
+        Assert.All(sent, o => Assert.Equal(Engagement.Free, o.Engagement));
+        // Le feu libre viendra des renforts, à leur arrivée : une bataille réunit toutes les forces du système.
+        var there = orders.Single(o => o.Force == "force-a1");
+        Assert.Equal((null, Engagement.ReturnFire), (there.Destination, there.Engagement));
+    }
+
+    [Fact]
+    public void A_suicidal_objective_is_dropped()
+    {
+        var world = Trial(NationTemper.Aggressive);
+        world.Nation("nation-a").Memory = new NationMemory
+        {
+            Sightings = [new Sighting("force-b1", "nation-b", "c6", 0, [.. Enumerable.Repeat("cruiser.ref1", 20)])],
+        };
+        Assert.DoesNotContain(DecideFor(world, "nation-a").Ranked, c => c.Place.Id == "c6");
+    }
+
+    [Theory]
+    [InlineData(NationTemper.Prudent, 1)]
+    [InlineData(NationTemper.Balanced, 2)]
+    public void The_reserve_stays_in_the_home_constellation(NationTemper temper, int away)
+    {
+        // Le sauvage de chez soi est pris : il ne reste à vouloir que des lieux lointains.
+        var world = Trial(temper);
+        world.System("a6").Owner = "nation-a";
+        var orders = DecideFor(world, "nation-a").Orders;
+        Assert.Equal(away, orders.Count(o => o.Destination is { } d && world.System(d).Constellation != "alpha"));
+    }
+
+    [Fact]
+    public void Synthetics_settle_fight_and_write_their_choices()
+    {
+        var world = Trial(NationTemper.Balanced, NationTemper.Aggressive);
+        var loop = Loop(world);
+        new Synthetics(TestData.Catalog).Play(loop, 60);
+
+        Assert.True(world.ProvincesOf("nation-a").Count() + world.ProvincesOf("nation-b").Count() > 12);
+        Assert.Contains(loop.Journal.Events, e => e.Type.StartsWith("BattleFought", StringComparison.Ordinal));
+        var choice = loop.Journal.Events.First(e => e.Phase == Synthetics.Phase);
+        Assert.Equal("ObjectiveChosen:Colonise", choice.Type);
+        Assert.True(choice.Values.Count >= 3);
+        // On ne se bat jamais dans une province (n° 1930).
+        Assert.DoesNotContain(world.Relations, r => r.War);
+    }
+
+    [Fact]
+    public void A_saved_game_goes_on_as_if_never_stopped()
+    {
+        var synthetics = new Synthetics(TestData.Catalog);
+        var whole = Trial(NationTemper.Balanced, NationTemper.Aggressive);
+        synthetics.Play(Loop(whole), 40);
+
+        var first = Trial(NationTemper.Balanced, NationTemper.Aggressive);
+        synthetics.Play(Loop(first), 20);
+        var second = SituationLoader.Parse(SituationLoader.Save(first));
+        synthetics.Play(Loop(second), 40);
+        Assert.Equal(SituationLoader.Save(whole), SituationLoader.Save(second));
+    }
+}

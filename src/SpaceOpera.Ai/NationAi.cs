@@ -191,20 +191,9 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     /// </summary>
     public int Advantage(SideView view, Temperament temperament, IReadOnlyList<Contact> known)
     {
-        if (known.Count == 0) return 50;
-        var own = view.OwnShips.Where(s => !s.Detached).ToList();
-        if (own.Count == 0) return 0;
-        var mine = own.Select(s => (Ship: s, Profile: book.Of(s.Design.Id), State: ReadinessRules.Of(s, view.OwnSwarms))).ToList();
-        var theirs = known.Select(Estimate).ToList();
-        double sign = temperament == Temperament.Prudent ? 1 : -1;
-
-        double ownFire = mine.Sum(m => theirs.Average(t => FireAgainst(m.Profile, t.Profile.Hull)) * m.State.Offense / 100.0);
-        double ownResistance = mine.Sum(m => m.Profile.Resistance * m.State.Defense / 100.0);
-        double theirFire = theirs.Sum(t => mine.Average(m => FireAgainst(t.Profile, m.Profile.Hull)) * (1 + sign * t.Margin / 100.0));
-        double theirResistance = theirs.Sum(t => t.Profile.Resistance * (1 + sign * t.Margin / 100.0));
-
-        double ownStrength = ownFire * ownResistance, theirStrength = theirFire * theirResistance;
-        return ownStrength + theirStrength <= 0 ? 50 : (int)Math.Round(100 * ownStrength / (ownStrength + theirStrength));
+        var own = view.OwnShips.Where(s => !s.Detached);
+        return ForceBalance.Advantage([.. own.Select(s => (book.Of(s.Design.Id), ReadinessRules.Of(s, view.OwnSwarms)))],
+            [.. known.Select(Estimate)], temperament == Temperament.Prudent ? 1 : -1);
     }
 
     /// <summary>
@@ -217,14 +206,6 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
         if (contact.Hull is { } hull && book.Average(hull) is { } average) return (average, ClassifiedMargin);
         return (book.Unknown, DetectedMargin);
     }
-
-    private static int FireAgainst(ClassProfile shooter, HullCategory target) => target switch
-    {
-        HullCategory.Patrol => shooter.FireVsPatrol,
-        HullCategory.Escort => shooter.FireVsEscort,
-        HullCategory.Fighter or HullCategory.Bomber or HullCategory.Shuttle => shooter.FireVsParasites,
-        _ => shooter.FireVsCruiser,
-    };
 
     /// <summary>Candidats notés, du meilleur au pire ; à note égale, l'ordre de la doctrine puis de la posture.</summary>
     public IReadOnlyList<Candidate> Rank(Mission order, int advantage, bool contact, IReadOnlySet<string>? excluded = null,
