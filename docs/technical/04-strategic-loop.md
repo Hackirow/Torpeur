@@ -256,6 +256,8 @@ flowchart TD
 
 Les règles sont les n° 1926 à 1928, 1955 et 2047. Le délai pèse 5 % pour la prudente, 15 % pour l'équilibrée et 25 % pour la téméraire ; la préférence prend le reste des 30 %. [`StrategicMind`](../../src/SpaceOpera.Ai/StrategicMind.cs) ne tire aucun nombre au hasard : même vue, même décision. Chaque choix nouveau s'écrit au journal avec ses deux rivaux et leurs notes. Ce que la nation retient d'une décision à l'autre, `NationMemory`, fait partie de la sauvegarde.
 
+La chaotique n'a pas de valeurs à elle (n° 2046). À sa première décision de chaque phase de 40 cycles, `Synthetics` tire son humeur, à parts égales entre les trois autres tempéraments (`DrawPurpose.Mood`), et le journal note chaque changement (`MoodChanged`). Elle en prend alors toutes les valeurs, que `Nation.Judgement` donne à la décision. Le hasard choisit donc une conduite, jamais un résultat : dans une même humeur, elle décide exactement comme celle qu'elle imite.
+
 Hors de ses forces, un Synthétique a deux leviers, réglés une fois par shift par [`Statecraft`](../../src/SpaceOpera.Ai/Statecraft.cs) (n° 1929) :
 
 - **Ses parts d'échange.** Il lit le rapport de sa ministre de l'économie, comme la joueuse, et bouge chaque part de 10 points au plus. Une pénurie relève l'import et baisse l'export. Un trésor qui fond baisse l'import.

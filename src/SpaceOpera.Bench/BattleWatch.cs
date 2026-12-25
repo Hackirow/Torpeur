@@ -31,7 +31,7 @@ public sealed class BattleWatch(INavalEngine engine, Catalog catalog, World worl
     {
         foreach (int side in request.Sides.Where(s => IsAttacker(request, s)))
         {
-            if (world.Nations[side].Temper is not { } temper) continue;
+            if (world.Nations[side].Judgement is not { } temper) continue;
             var own = request.Forces.Where(f => f.Side == side).SelectMany(f => f.Ships);
             var foreign = request.Forces.Where(f => request.PostureOf(side, f.Side) != SidePosture.Ally).SelectMany(f => f.Ships);
             if (_mind.PerceivedAdvantage(temper, own, foreign) < TemperSettings.Of(temper).WantedAdvantage)

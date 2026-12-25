@@ -1,6 +1,7 @@
 namespace SpaceOpera.Ai;
 
 using SpaceOpera.Core.Definitions;
+using SpaceOpera.Core.Random;
 using SpaceOpera.Core.Scenes;
 using SpaceOpera.Core.State;
 using SpaceOpera.Core.Strategy;
@@ -17,6 +18,9 @@ public sealed class Synthetics(Catalog catalog)
     public const string Phase = "Synthetics";
     /// <summary>Événement du journal : une attaque est lancée. Valeurs : avantage perçu, avantage voulu (n° 2057).</summary>
     public const string AttackLaunched = "AttackLaunched";
+
+    /// <summary>Humeurs possibles d'une chaotique, à parts égales (n° 2046).</summary>
+    private static readonly NationTemper[] Moods = [NationTemper.Prudent, NationTemper.Balanced, NationTemper.Aggressive];
 
     private readonly StrategicMind _mind = new(catalog);
 
@@ -40,6 +44,7 @@ public sealed class Synthetics(Catalog catalog)
     {
         var world = loop.World;
         foreach (var nation in world.Nations.Where(n => n.Temper is not null)) nation.DecidedAt = world.Cycle;
+        foreach (var nation in world.Nations.Where(n => n.Temper == NationTemper.Chaotic && n.Kind == NationKind.Major)) DrawMood(loop, nation);
         var decisions = world.Nations.Where(n => n.Temper is not null && n.Kind == NationKind.Major)
             .Select(n => (Nation: n, View: NationView.Of(world, n))).ToList()
             .Select(x => (x.Nation, Decision: _mind.Decide(x.View))).ToList();
@@ -60,6 +65,25 @@ public sealed class Synthetics(Catalog catalog)
         if (world.Cycle % UniversalClock.CyclesPerShift != 0) return;
         Statecraft.Trade(loop);
         Statecraft.Sign(loop);
+    }
+
+    /// <summary>
+    /// Humeur d'une chaotique (n° 2046) : à sa première décision de chaque phase de 40 cycles, elle tire à parts égales
+    /// un des trois autres tempéraments et en prend toutes les valeurs. Le tirage choisit une conduite, jamais un
+    /// résultat. Seul un changement s'écrit au journal. Valeurs : numéro de la phase, puis de l'humeur.
+    /// </summary>
+    private static void DrawMood(Orchestrator loop, Nation nation)
+    {
+        var world = loop.World;
+        var memory = nation.Memory ??= new NationMemory();
+        long phase = world.Cycle / (int)TurnStep.Phase;
+        if (memory.MoodPhase == phase) return;
+
+        int source = Rank(world.Nations, n => n.Id == nation.Id), turn = (int)Math.Min(int.MaxValue, phase);
+        var mood = Moods[Rng.Below(world.Seed, DrawPurpose.Mood, turn, source, 0, Moods.Length)];
+        bool changes = memory.Mood != mood;
+        (memory.Mood, memory.MoodPhase) = (mood, phase);
+        if (changes) loop.Journal.Add((int)Math.Min(int.MaxValue, world.Cycle), Phase, "MoodChanged:" + mood, source, -1, null, turn, (int)mood);
     }
 
     /// <summary>

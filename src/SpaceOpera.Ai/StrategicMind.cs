@@ -25,7 +25,9 @@ public sealed record TemperSettings(int UnlocatedOdds, int WantedAdvantage, doub
     {
         NationTemper.Prudent => new(50, 65, 50, 1, 100, 0, 1, 5),
         NationTemper.Aggressive => new(100, 35, 0, 3, 0, 100, -1, 25),
-        _ => new(75, 50, 100.0 / 3, 2, 50, 50, 0, 15),
+        NationTemper.Balanced => new(75, 50, 100.0 / 3, 2, 50, 50, 0, 15),
+        // La chaotique n'a pas de valeurs à elle : elle prend celles de son humeur (Nation.Judgement).
+        _ => throw new ArgumentOutOfRangeException(nameof(temper), temper, "Ce tempérament n'a pas de réglages propres."),
     };
 }
 

@@ -21,6 +21,8 @@ public enum DrawPurpose : ushort
     BattleSeed = 13,
     /// <summary>Force qui fonde la première quand plusieurs le peuvent au même cycle : (cycle, rang du système).</summary>
     FoundingOrder = 14,
+    /// <summary>Humeur d'une nation chaotique pour une phase : (phase, rang de la nation) (n° 2046).</summary>
+    Mood = 15,
 }
 
 /// <summary>
