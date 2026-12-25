@@ -124,8 +124,9 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     public IReadOnlyList<ICommand> Decide(SideView view)
     {
         var commands = new List<ICommand>();
+        // Seuls les camps que l'on peut viser comptent dans le rapport de forces (n° 1826, 1770).
         var known = view.Contacts.Tracks
-            .Where(c => c.LastSeenImpulse > 0 && view.Impulse - c.LastSeenImpulse <= ContactMemoryImpulses).ToList();
+            .Where(c => view.MayEngage(c.TrackId) && c.LastSeenImpulse > 0 && view.Impulse - c.LastSeenImpulse <= ContactMemoryImpulses).ToList();
         foreach (var sq in view.Squadrons)
         {
             var ships = view.OwnShips.Where(s => s.Squadron == sq.Id && !s.Detached).ToList();

@@ -29,6 +29,10 @@ public sealed class SideView
     public IReadOnlySet<int> Unengageable { get; init; } = new SortedSet<int>();
     /// <summary>La piste est-elle une cible permise ?</summary>
     public bool MayEngage(int trackId) => !Unengageable.Contains(trackId);
+    /// <summary>Camps présents que le camp ne peut pas viser (n° 1826) : sert à écarter leur zone d'émersion.</summary>
+    public IReadOnlySet<int> UnengageableSides { get; init; } = new SortedSet<int>();
+    /// <summary>Le camp est-il une cible permise ?</summary>
+    public bool MayEngageSide(SideId other) => other != Side && !UnengageableSides.Contains(other.Value);
     /// <summary>Plans en cours des escadres du camp (n° 728).</summary>
     public IReadOnlyDictionary<SquadronId, Plans.PlanProgress> Plans { get; init; } = new Dictionary<SquadronId, Plans.PlanProgress>();
 
@@ -41,6 +45,8 @@ public sealed class SideView
         Squadrons = [.. state.Squadrons.Where(s => s.Side == side).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
         Contacts = state.ContactsOf(side).Clone(),
         Unengageable = UnengageableTracks(state, side),
+        UnengageableSides = new SortedSet<int>(state.Ships.Select(s => s.Side).Concat(state.Emergences.Select(z => z.Side)).Distinct()
+            .Where(t => t != side && !state.Relations.MayFire(side, t)).Select(t => t.Value)),
         OwnSwarms = [.. state.Swarms.Where(s => s.Side == side && s.Count > 0).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
         ExitPoints = [.. state.ExitPoints],
         Emergence = state.Emergences.FirstOrDefault(z => state.IsDefending(side) || z.Side == side),

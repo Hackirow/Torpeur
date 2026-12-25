@@ -88,7 +88,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     public IReadOnlyList<ICommand> Decide(SideView view)
     {
         var commands = new List<ICommand>();
-        var threats = view.Contacts.Tracks
+        var threats = Engageable(view)
             .Where(c => c.LastSeenImpulse > 0 && view.Impulse - c.LastSeenImpulse <= ThreatMemoryImpulses)
             .ToList();
 
@@ -334,7 +334,7 @@ public sealed class SideAi(SideId side) : IBattleAi
     private static Contact? LostContact(SideView view, SquadronState sq)
     {
         int searchImpulses = sq.Commander.Temperament == Temperament.Bold ? SearchImpulsesBold : SearchImpulsesPrudent;
-        return view.Contacts.Tracks
+        return Engageable(view)
             .Where(c => c.LastSeenImpulse > 0 && view.Impulse - c.LastSeenImpulse > ThreatMemoryImpulses
                 && view.Impulse - c.LastSeenImpulse <= ThreatMemoryImpulses + searchImpulses)
             .OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId).FirstOrDefault();
@@ -364,8 +364,8 @@ public sealed class SideAi(SideId side) : IBattleAi
     private static Vec2? MissionGoal(SideView view, SquadronState sq, Vec2 centroid, Dictionary<SquadronId, int> legs)
     {
         Vec2? anchor = sq.Waypoints.Count > 0 ? sq.Waypoints[0] : null;
-        Vec2? threat = view.Emergence is { } z && z.Side != view.Side ? z.Center
-            : view.Contacts.Tracks.OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId)
+        Vec2? threat = HostileEmergence(view) is { } z ? z.Center
+            : Engageable(view).OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId)
                 .Select(c => (Vec2?)c.LastPosition).FirstOrDefault();
         switch (sq.Mission)
         {
@@ -642,10 +642,21 @@ public sealed class SideAi(SideId side) : IBattleAi
         }
     }
 
+    /// <summary>
+    /// Contacts que le camp peut viser et poursuivre (n° 1826, 1770) : les ennemis, et les neutres en feu libre.
+    /// Un allié ou un neutre hors feu libre n'est ni une cible, ni une menace, ni une piste à rechercher.
+    /// </summary>
+    private static IEnumerable<Contact> Engageable(SideView view) => view.Contacts.Tracks.Where(c => view.MayEngage(c.TrackId));
+
+    /// <summary>Première zone d'émersion connue d'un camp que l'on peut viser (n° 372, 1826, 1828).</summary>
+    private static EmergenceZone? HostileEmergence(SideView view) =>
+        view.Emergences.FirstOrDefault(z => view.MayEngageSide(z.Side))
+        ?? (view.Emergence is { } e && view.MayEngageSide(e.Side) ? e : null);
+
     /// <summary>Menace supposée sans contact frais : zone d'émersion adverse, sinon dernier contact connu.</summary>
     private static Vec2? SuspectedThreat(SideView view) =>
-        view.Emergence is { } z && z.Side != view.Side ? z.Center
-        : view.Contacts.Tracks.Where(c => c.LastSeenImpulse > 0).OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId)
+        HostileEmergence(view) is { } z ? z.Center
+        : Engageable(view).Where(c => c.LastSeenImpulse > 0).OrderByDescending(c => c.LastSeenImpulse).ThenBy(c => c.TrackId)
             .Select(c => (Vec2?)c.LastPosition).FirstOrDefault();
 
     /// <summary>Cap qui présente les armes : le flanc le mieux armé si le vaisseau en porte, sinon la proue.</summary>
