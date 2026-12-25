@@ -1,0 +1,771 @@
+{
+  "id": "tranche2-synthetics",
+  "seed": 20261222,
+  "cycle": 0,
+  "constellations": [
+    {
+      "id": "alpha",
+      "name": "Alpha"
+    },
+    {
+      "id": "centre",
+      "name": "Centre"
+    },
+    {
+      "id": "beta",
+      "name": "Bêta"
+    }
+  ],
+  "systems": [
+    {
+      "id": "a1",
+      "name": "Alpha 1",
+      "constellation": "alpha",
+      "hex": [0, 0],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a2",
+      "name": "Alpha 2",
+      "constellation": "alpha",
+      "hex": [2, 0],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a3",
+      "name": "Alpha 3",
+      "constellation": "alpha",
+      "hex": [4, -1],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a4",
+      "name": "Alpha 4",
+      "constellation": "alpha",
+      "hex": [1, 2],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a5",
+      "name": "Alpha 5",
+      "constellation": "alpha",
+      "hex": [3, 2],
+      "owner": "nation-a"
+    },
+    {
+      "id": "a6",
+      "name": "Alpha 6",
+      "constellation": "alpha",
+      "hex": [5, 1]
+    },
+    {
+      "id": "c1",
+      "name": "Centre 1",
+      "constellation": "centre",
+      "hex": [0, 0],
+      "owner": "mineure-1"
+    },
+    {
+      "id": "c2",
+      "name": "Centre 2",
+      "constellation": "centre",
+      "hex": [2, 0],
+      "owner": "mineure-2"
+    },
+    {
+      "id": "c3",
+      "name": "Centre 3",
+      "constellation": "centre",
+      "hex": [4, -1],
+      "owner": "mineure-3"
+    },
+    {
+      "id": "c4",
+      "name": "Centre 4",
+      "constellation": "centre",
+      "hex": [1, 2],
+      "owner": "nation-a"
+    },
+    {
+      "id": "c5",
+      "name": "Centre 5",
+      "constellation": "centre",
+      "hex": [3, 2],
+      "owner": "nation-b"
+    },
+    {
+      "id": "c6",
+      "name": "Centre 6",
+      "constellation": "centre",
+      "hex": [0, 1]
+    },
+    {
+      "id": "b1",
+      "name": "Bêta 1",
+      "constellation": "beta",
+      "hex": [0, 0],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b2",
+      "name": "Bêta 2",
+      "constellation": "beta",
+      "hex": [2, 0],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b3",
+      "name": "Bêta 3",
+      "constellation": "beta",
+      "hex": [4, -1],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b4",
+      "name": "Bêta 4",
+      "constellation": "beta",
+      "hex": [1, 2],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b5",
+      "name": "Bêta 5",
+      "constellation": "beta",
+      "hex": [3, 2],
+      "owner": "nation-b"
+    },
+    {
+      "id": "b6",
+      "name": "Bêta 6",
+      "constellation": "beta",
+      "hex": [5, 1]
+    }
+  ],
+  "tunnels": [
+    {
+      "id": "tunnel-alpha-centre",
+      "a": {
+        "constellation": "alpha",
+        "hex": [7, 0]
+      },
+      "b": {
+        "constellation": "centre",
+        "hex": [-2, 1]
+      },
+      "line": 6
+    },
+    {
+      "id": "tunnel-centre-beta",
+      "a": {
+        "constellation": "centre",
+        "hex": [7, 0]
+      },
+      "b": {
+        "constellation": "beta",
+        "hex": [-2, 1]
+      },
+      "line": 6
+    }
+  ],
+  "nations": [
+    {
+      "id": "nation-a",
+      "name": "Nation A",
+      "kind": "major",
+      "capital": "a1",
+      "position": [1, -1, 0, 1, -1, -1],
+      "money": 10000,
+      "exportShare": 50,
+      "importShare": 50
+    },
+    {
+      "id": "nation-b",
+      "name": "Nation B",
+      "kind": "major",
+      "capital": "b1",
+      "position": [-1, 1, 0, -1, 1, -1],
+      "money": 10000,
+      "exportShare": 50,
+      "importShare": 50
+    },
+    {
+      "id": "mineure-1",
+      "name": "Mineure 1",
+      "kind": "minor",
+      "capital": "c1",
+      "position": [0, 0, 1, 0, 0, 1],
+      "money": 2000,
+      "exportShare": 50,
+      "importShare": 50
+    },
+    {
+      "id": "mineure-2",
+      "name": "Mineure 2",
+      "kind": "minor",
+      "capital": "c2",
+      "position": [1, 0, 1, 0, -1, 0],
+      "money": 2000,
+      "exportShare": 50,
+      "importShare": 50
+    },
+    {
+      "id": "mineure-3",
+      "name": "Mineure 3",
+      "kind": "minor",
+      "capital": "c3",
+      "position": [-1, 0, 1, 0, 1, 0],
+      "money": 2000,
+      "exportShare": 50,
+      "importShare": 50
+    }
+  ],
+  "regions": [
+    {
+      "nation": "nation-a",
+      "constellation": "alpha",
+      "capital": "a1"
+    },
+    {
+      "nation": "nation-a",
+      "constellation": "centre",
+      "capital": "c4"
+    },
+    {
+      "nation": "nation-b",
+      "constellation": "beta",
+      "capital": "b1"
+    },
+    {
+      "nation": "nation-b",
+      "constellation": "centre",
+      "capital": "c5"
+    },
+    {
+      "nation": "mineure-1",
+      "constellation": "centre",
+      "capital": "c1"
+    },
+    {
+      "nation": "mineure-2",
+      "constellation": "centre",
+      "capital": "c2"
+    },
+    {
+      "nation": "mineure-3",
+      "constellation": "centre",
+      "capital": "c3"
+    }
+  ],
+  "leagues": [
+    {
+      "id": "ligue",
+      "name": "Ligue du Centre",
+      "members": ["mineure-1", "mineure-2", "mineure-3"]
+    }
+  ],
+  "forces": [
+    {
+      "id": "force-a1",
+      "name": "Force A1",
+      "nation": "nation-a",
+      "location": "a1",
+      "ships": [1, 2, 3],
+      "colonyShips": 1
+    },
+    {
+      "id": "force-a2",
+      "name": "Force A2",
+      "nation": "nation-a",
+      "location": "a1",
+      "ships": [4, 5, 6],
+      "colonyShips": 1
+    },
+    {
+      "id": "force-a3",
+      "name": "Force A3",
+      "nation": "nation-a",
+      "location": "a1",
+      "ships": [7, 8, 9]
+    },
+    {
+      "id": "force-b1",
+      "name": "Force B1",
+      "nation": "nation-b",
+      "location": "b1",
+      "ships": [10, 11, 12],
+      "colonyShips": 1
+    },
+    {
+      "id": "force-b2",
+      "name": "Force B2",
+      "nation": "nation-b",
+      "location": "b1",
+      "ships": [13, 14, 15],
+      "colonyShips": 1
+    },
+    {
+      "id": "force-b3",
+      "name": "Force B3",
+      "nation": "nation-b",
+      "location": "b1",
+      "ships": [16, 17, 18]
+    }
+  ],
+  "planets": [
+    {
+      "id": "a1-prime",
+      "name": "Alpha 1 Prime",
+      "system": "a1",
+      "body": "a1-3",
+      "inhabitants": 8000,
+      "stocks": {
+        "organic": 20000,
+        "mineral": 20000,
+        "gas": 5000,
+        "fluid": 2000
+      },
+      "buildings": [
+        {
+          "id": "a1-prime-plant",
+          "kind": "plant.solar",
+          "teams": 10
+        },
+        {
+          "id": "a1-prime-farm",
+          "kind": "farm",
+          "teams": 13,
+          "fertility": 70
+        },
+        {
+          "id": "a1-prime-mine",
+          "kind": "mine",
+          "teams": 5,
+          "deposit": {
+            "stock": 2000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "a1-prime-extractor",
+          "kind": "extractor",
+          "teams": 5,
+          "deposit": {
+            "stock": 1000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "a1-prime-well",
+          "kind": "well",
+          "teams": 5,
+          "deposit": {
+            "stock": 500000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "a1-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 3
+        },
+        {
+          "id": "a1-prime-manufacture",
+          "kind": "manufacture.ammo",
+          "teams": 3
+        },
+        {
+          "id": "a1-prime-refinery",
+          "kind": "refinery",
+          "teams": 2
+        },
+        {
+          "id": "a1-prime-factory",
+          "kind": "factory.goods",
+          "teams": 4
+        },
+        {
+          "id": "a1-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 2
+        }
+      ]
+    },
+    {
+      "id": "b1-prime",
+      "name": "Bêta 1 Prime",
+      "system": "b1",
+      "body": "b1-3",
+      "inhabitants": 10000,
+      "stocks": {
+        "organic": 20000,
+        "mineral": 20000,
+        "gas": 5000,
+        "fluid": 2000
+      },
+      "buildings": [
+        {
+          "id": "b1-prime-plant",
+          "kind": "plant.solar",
+          "teams": 10
+        },
+        {
+          "id": "b1-prime-farm",
+          "kind": "farm",
+          "teams": 8,
+          "fertility": 70
+        },
+        {
+          "id": "b1-prime-mine",
+          "kind": "mine",
+          "teams": 5,
+          "deposit": {
+            "stock": 2000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "b1-prime-extractor",
+          "kind": "extractor",
+          "teams": 5,
+          "deposit": {
+            "stock": 1000000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "b1-prime-well",
+          "kind": "well",
+          "teams": 5,
+          "deposit": {
+            "stock": 500000,
+            "rate": 80
+          }
+        },
+        {
+          "id": "b1-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 3
+        },
+        {
+          "id": "b1-prime-manufacture",
+          "kind": "manufacture.ammo",
+          "teams": 3
+        },
+        {
+          "id": "b1-prime-refinery",
+          "kind": "refinery",
+          "teams": 2
+        },
+        {
+          "id": "b1-prime-factory",
+          "kind": "factory.goods",
+          "teams": 6
+        },
+        {
+          "id": "b1-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 2
+        }
+      ]
+    },
+    {
+      "id": "c1-prime",
+      "name": "Centre 1 Prime",
+      "system": "c1",
+      "body": "c1-3",
+      "inhabitants": 2000,
+      "stocks": {
+        "organic": 5000
+      },
+      "buildings": [
+        {
+          "id": "c1-prime-plant",
+          "kind": "plant.solar",
+          "teams": 4
+        },
+        {
+          "id": "c1-prime-farm",
+          "kind": "farm",
+          "teams": 10,
+          "fertility": 75
+        },
+        {
+          "id": "c1-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 3
+        },
+        {
+          "id": "c1-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 1
+        }
+      ]
+    },
+    {
+      "id": "c2-prime",
+      "name": "Centre 2 Prime",
+      "system": "c2",
+      "body": "c2-3",
+      "inhabitants": 2000,
+      "stocks": {
+        "organic": 5000
+      },
+      "buildings": [
+        {
+          "id": "c2-prime-plant",
+          "kind": "plant.solar",
+          "teams": 4
+        },
+        {
+          "id": "c2-prime-farm",
+          "kind": "farm",
+          "teams": 5,
+          "fertility": 100
+        },
+        {
+          "id": "c2-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 2
+        },
+        {
+          "id": "c2-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 1
+        }
+      ]
+    },
+    {
+      "id": "c3-prime",
+      "name": "Centre 3 Prime",
+      "system": "c3",
+      "body": "c3-3",
+      "inhabitants": 2000,
+      "stocks": {
+        "organic": 5000
+      },
+      "buildings": [
+        {
+          "id": "c3-prime-plant",
+          "kind": "plant.solar",
+          "teams": 4
+        },
+        {
+          "id": "c3-prime-farm",
+          "kind": "farm",
+          "teams": 5,
+          "fertility": 100
+        },
+        {
+          "id": "c3-prime-cantina",
+          "kind": "cantina.meal",
+          "teams": 2
+        },
+        {
+          "id": "c3-prime-spaceport",
+          "kind": "spaceport",
+          "teams": 1
+        }
+      ]
+    }
+  ],
+  "ships": [
+    {
+      "id": 1,
+      "design": "cruiser.ref1",
+      "nation": 0,
+      "assignment": "force-a1",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 2,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a1",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 3,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a1",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 4,
+      "design": "cruiser.ref1",
+      "nation": 0,
+      "assignment": "force-a2",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 5,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a2",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 6,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a2",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 7,
+      "design": "cruiser.ref1",
+      "nation": 0,
+      "assignment": "force-a3",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 8,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a3",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 9,
+      "design": "escort.ref1",
+      "nation": 0,
+      "assignment": "force-a3",
+      "location": "a1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 10,
+      "design": "cruiser.ref1",
+      "nation": 1,
+      "assignment": "force-b1",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 11,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b1",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 12,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b1",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 13,
+      "design": "cruiser.ref1",
+      "nation": 1,
+      "assignment": "force-b2",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 14,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b2",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 15,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b2",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 16,
+      "design": "cruiser.ref1",
+      "nation": 1,
+      "assignment": "force-b3",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 20
+      }
+    },
+    {
+      "id": 17,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b3",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    },
+    {
+      "id": 18,
+      "design": "escort.ref1",
+      "nation": 1,
+      "assignment": "force-b3",
+      "location": "b1",
+      "crew": {
+        "size": 100,
+        "experience": 10
+      }
+    }
+  ]
+}

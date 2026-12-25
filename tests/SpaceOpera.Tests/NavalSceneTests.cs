@@ -208,6 +208,22 @@ public class NavalSceneTests
     }
 
     [Fact]
+    public void The_trial_situation_gives_both_majors_the_same_chances()
+    {
+        var world = SituationLoader.Load(Path.Combine(DataDir, "situations", "tranche2-synthetics.json"));
+        foreach (string nation in new[] { "nation-a", "nation-b" })
+        {
+            var forces = world.Forces.Where(f => f.Nation == nation).ToList();
+            Assert.Equal((3, 2), (forces.Count, forces.Sum(f => f.ColonyShips)));
+        }
+
+        // Le système sauvage du centre est à la même distance des deux capitales (n° 1932).
+        int Cycles(string force) => SpaceOpera.Core.Movement.RoutePlanner
+            .Plan(world, world.Force(force).Location!, "c6", world.Force(force).DiveSpeed).Sum(l => l.Cycles);
+        Assert.Equal(Cycles("force-a1"), Cycles("force-b1"));
+    }
+
+    [Fact]
     public void The_engagement_rule_is_saved()
     {
         var world = Tranche2();
