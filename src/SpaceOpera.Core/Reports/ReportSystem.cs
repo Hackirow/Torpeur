@@ -119,6 +119,12 @@ public sealed class ReportSystem(World world) : ICycleSystem
             case ("Training", "CrewTrained"):
                 Add(NationOfShip(e.Source), ReportDomain.Fleet, "training-points", (long)e.Values[0]);
                 break;
+            case ("Training", "CrewReplenished"):
+                Add(NationOfShip(e.Source), ReportDomain.Fleet, "recruits", (long)e.Values[0]);
+                break;
+            case ("Training", "ExerciseFuelBurnt"):
+                Add(NationOfShip(e.Source), ReportDomain.Fleet, "exercise-fuel", (long)e.Values[0]);
+                break;
             // Batailles : la source est le rang de la nation.
             case ("Naval", "SideResult"):
                 Add(NationAt(e.Source), ReportDomain.Fleet, "battles", 1);

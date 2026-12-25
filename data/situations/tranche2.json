@@ -361,6 +361,11 @@
           "id": "a1-prime-spaceport",
           "kind": "spaceport",
           "teams": 2
+        },
+        {
+          "id": "a1-prime-school",
+          "kind": "arsenal.school",
+          "teams": 2
         }
       ]
     },
@@ -438,6 +443,11 @@
         {
           "id": "b1-prime-spaceport",
           "kind": "spaceport",
+          "teams": 2
+        },
+        {
+          "id": "b1-prime-school",
+          "kind": "arsenal.school",
           "teams": 2
         }
       ]

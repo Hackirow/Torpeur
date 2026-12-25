@@ -1,6 +1,7 @@
 namespace SpaceOpera.Tests;
 
 using SpaceOpera.Core.Economy;
+using SpaceOpera.Core.Fleet;
 using SpaceOpera.Core.Scenes;
 using SpaceOpera.Core.State;
 using SpaceOpera.Core.Strategy;
@@ -78,9 +79,10 @@ public class StrategicLoopTests
         Assert.True(world.Leagues[0].Treasury > 0);
         Assert.Equal(26_000, world.Nations.Sum(n => n.Money) + world.Leagues.Sum(l => l.Treasury));
         Assert.Contains(loop.Journal.Events, e => e.Type == "TradeArrived:organic");
-        // Entraînement : la force de B s'entraîne chez elle, dans sa nouvelle province ; celle de A, à l'étranger
-        // puis dans la sienne.
-        Assert.All(world.ShipsOf(world.Force("force-b")), s => Assert.True(s.Crew.Experience > 10));
+        // Entraînement : la force de B est à quai dans sa nouvelle province, qui n'a pas d'école. Son plafond y est donc
+        // de 10 (n° 1936) ; un équipage déjà au-dessus garde son expérience.
+        Assert.All(world.ShipsOf(world.Force("force-b")), s => Assert.Equal(CrewTraining.BaseCap, s.Crew.TrainingCap));
+        Assert.Equal([20, 10, 10], world.ShipsOf(world.Force("force-b")).Select(s => s.Crew.Experience));
         // L'état de partie reste une situation valide.
         Assert.Empty(SituationValidator.Validate(world));
         Assert.Equal(60, world.Cycle);

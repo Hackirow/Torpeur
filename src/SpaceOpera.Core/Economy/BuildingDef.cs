@@ -23,6 +23,9 @@ public sealed record BuildingDef(string Id, string Name)
     /// <summary>Fret d'un spatioport : unités déplacées par équipe et par shift (n° 1342).</summary>
     public int Freight { get; init; }
 
+    /// <summary>Marins qu'une équipe d'école forme à la fois : l'arsenal spécialisé en formation (n° 1292, 1937).</summary>
+    public int CrewPlaces { get; init; }
+
     /// <summary>Indice du lieu qui entre dans le MOD de l'édifice : soleil pour une centrale solaire, vent pour une éolienne (n° 1914).</summary>
     public ClimateSource Climate { get; init; }
 

@@ -24,28 +24,12 @@ public class FleetInWorldTests
     }
 
     [Fact]
-    public void A_crew_at_home_trains_two_points_a_cycle_up_to_its_cap()
-    {
-        var world = Tranche2();
-        world.Ship(3).Crew.TrainingCap = 15;
-        var orchestrator = new Orchestrator(world, [CrewTraining.For(world)], SceneRoutes.Empty, []);
-
-        orchestrator.Advance(TurnStep.Cycle);
-        Assert.Equal(12, world.Ship(2).Crew.Experience);
-
-        orchestrator.Advance(TurnStep.Phase);
-        Assert.Equal(30, world.Ship(2).Crew.Experience);
-        Assert.Equal(15, world.Ship(3).Crew.Experience);
-        Assert.Equal(30, world.Ship(1).Crew.Experience);
-    }
-
-    [Fact]
     public void A_crew_underway_or_abroad_does_not_train()
     {
         var world = Tranche2();
         var movement = new MovementSystem(world);
         var options = new InterruptOptions().Disable(InterruptKind.Arrival).Disable(InterruptKind.Contact);
-        var orchestrator = new Orchestrator(world, [movement, CrewTraining.For(world)], SceneRoutes.Empty, [], options);
+        var orchestrator = new Orchestrator(world, [movement, new CrewTraining(world, TestData.Buildings)], SceneRoutes.Empty, [], options);
         movement.Order("force-a", "c5", orchestrator.Journal);
 
         orchestrator.Advance(TurnStep.Phase);
@@ -53,7 +37,7 @@ public class FleetInWorldTests
         Assert.Equal("c5", world.Force("force-a").Location);
         Assert.All(world.ShipsOf(world.Force("force-a")), s => Assert.Equal("c5", s.Location));
         Assert.Equal(10, world.Ship(2).Crew.Experience);
-        Assert.Equal(30, world.Ship(5).Crew.Experience);
+        Assert.Equal(CrewTraining.BaseCap + CrewTraining.SchoolBonus, world.Ship(5).Crew.Experience);
     }
 
     [Fact]

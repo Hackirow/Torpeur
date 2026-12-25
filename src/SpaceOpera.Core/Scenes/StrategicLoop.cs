@@ -28,7 +28,7 @@ public static class StrategicLoop
         new MarketSystem(world, buildings),
         new ColonisationSystem(world),
         new DiplomacySystem(world),
-        CrewTraining.For(world),
+        new CrewTraining(world, buildings),
         new ReportSystem(world),
     ];
 
@@ -58,6 +58,18 @@ public static class StrategicLoop
         (target.ExportShare, target.ImportShare) = (export, import);
         int rank = Enumerable.Range(0, world.Nations.Count).First(i => world.Nations[i].Id == nation);
         orchestrator.Journal.Add((int)Math.Min(int.MaxValue, world.Cycle), "Orders", "SharesSet", rank, -1, null, export, import);
+        return true;
+    }
+
+    /// <summary>Exercices : la nation paie en condensat un meilleur entraînement à quai, ou y renonce (n° 1936, 1938).</summary>
+    public static bool OrderExercises(Orchestrator orchestrator, string nation, bool on)
+    {
+        var world = orchestrator.World;
+        var target = world.Nation(nation);
+        if (target.Exercises == on) return false;
+        target.Exercises = on;
+        int rank = Enumerable.Range(0, world.Nations.Count).First(i => world.Nations[i].Id == nation);
+        orchestrator.Journal.Add((int)Math.Min(int.MaxValue, world.Cycle), "Orders", "ExercisesSet", rank, -1, null, on ? 1 : 0);
         return true;
     }
 

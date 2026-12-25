@@ -63,7 +63,7 @@ flowchart TD
     k["3. MarketSystem<br/>chaque cycle : livre et consomme<br/>fin de shift : prix et échanges"]
     c["4. ColonisationSystem<br/>chaque cycle : décompte, puis fondation"]
     d["5. DiplomacySystem<br/>fin de shift : caisse de la ligue<br/>fin de phase : mémoire"]
-    t["6. CrewTraining<br/>chaque cycle : 2 points par équipage à quai"]
+    t["6. CrewTraining<br/>chaque cycle : complète et entraîne<br/>les équipages à quai chez eux"]
     r["7. ReportSystem<br/>chaque cycle : lit le journal<br/>fin de shift : remet les rapports"]
     s["Scènes appelées par les interruptions"]
     m --> p --> k --> c --> d --> t --> r --> s
@@ -182,6 +182,24 @@ flowchart TD
 
 Entre deux planètes d'une même nation, il n'y a ni paiement ni part d'export ou d'import. Chaque ressource fait au plus un échange par shift.
 
+## L'entraînement à quai
+
+Chaque cycle, dans chaque province où des forces de la nation sont à quai :
+
+```mermaid
+flowchart TD
+    start(["Équipages à quai chez eux"]) --> fill["Compléter l'effectif : une recrue arrive<br/>à 0 point, la moyenne baisse"]
+    fill --> next{"Un équipage à traiter,<br/>du plus avancé au moins avancé ?"}
+    next -->|non| stop(["Fin"])
+    next -->|oui| cap["Plafond : 10, plus 10 avec une place d'école,<br/>plus 5 avec exercices, plus 5 avec instructrices"]
+    cap --> below{"Expérience sous<br/>le plafond ?"}
+    below -->|non| next
+    below -->|oui| gain["Prendre les appuis,<br/>puis gagner 2 points au plus"]
+    gain --> next
+```
+
+Un appui rare va d'abord aux équipages les plus avancés, qui finissent plus vite et libèrent la place. Un équipage au plafond ne prend rien. Les règles sont les n° 1936 à 1941, codées dans [`CrewTraining`](../../src/SpaceOpera.Core/Fleet/CrewTraining.cs). Les exercices sont un choix de la nation (`Nation.Exercises`), payé en condensat.
+
 ## Quand un Synthétique décide
 
 Une nation qui a un tempérament (`Nation.Temper`) est jouée par l'ordinateur (n° 1926). [`Synthetics`](../../src/SpaceOpera.Ai/Synthetics.cs) fait avancer la boucle et la fait décider au départ, à chaque fin de shift et à chaque interruption.
@@ -246,4 +264,4 @@ Le banc `tournament` joue des parties entières entre Synthétiques, chaque coup
 - La joueuse ne décide pas encore pendant une partie : sans Synthétique, `Game` affiche l'interruption, puis reprend la boucle.
 - Les Synthétiques ne signent aucune alliance et ne négocient pas : ces leviers attendent la tranche 4 (n° 1931).
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.
-- La base coloniale (n° 1942), les services (n° 1945) et la qualité de l'entraînement (n° 1936 à 1941) viennent dans les lots suivants. En attendant, une colonie disputée trop longtemps est toujours abandonnée.
+- La base coloniale (n° 1942) et les services (n° 1945) viennent dans les lots suivants. En attendant, une colonie disputée trop longtemps est toujours abandonnée.

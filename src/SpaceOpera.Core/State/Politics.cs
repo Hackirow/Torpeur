@@ -14,6 +14,8 @@ public sealed record Nation(string Id, string Name, NationKind Kind, string Capi
 
     /// <summary>Trésor de la nation, en argent. L'unité de départ est le travail d'une personne pendant un shift (n° 1839).</summary>
     public long Money { get; set; }
+    /// <summary>Exercices : choix de la nation, payé en condensat, qui relève le plafond d'entraînement à quai (n° 1936).</summary>
+    public bool Exercises { get; set; }
     /// <summary>Part de son excédent, sur 100, que la nation dédie à l'export. Avec la part d'import, elle fait office d'accord commercial (n° 1838).</summary>
     public int ExportShare { get; set; }
     /// <summary>Part de sa demande, sur 100, que la nation tolère de couvrir par l'import (n° 1838).</summary>
