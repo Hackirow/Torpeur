@@ -60,7 +60,7 @@ Pour rester lisible, le diagramme omet les flèches qui sautent un étage : les 
 |---|---|---|
 | [`Core`](../../src/SpaceOpera.Core) | État de partie, règles, moteurs, contrats, journal, aléa | aucune |
 | [`Data`](../../src/SpaceOpera.Data) | Lecture des JSON, validation, compilation des modules | aucune |
-| [`Ai`](../../src/SpaceOpera.Ai) | IA de combat, et branchement du moteur naval sur la carte | aucune |
+| [`Ai`](../../src/SpaceOpera.Ai) | IA de combat, Synthétiques sur la carte, et branchement du moteur naval | aucune |
 | [`Game`](../../src/SpaceOpera.Game) | Application centrale : toute la boucle, en console | aucune |
 | [`Bench`](../../src/SpaceOpera.Bench) | Banc d'essai : une scène ou quelques systèmes, seuls | aucune |
 | [`Runner`](../../src/SpaceOpera.Runner) | Console d'équilibrage : duels, tournois, export | Microsoft.Data.Sqlite |

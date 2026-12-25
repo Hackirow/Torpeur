@@ -48,6 +48,8 @@ classDiagram
         +long Revenue
         +int ExportShare
         +int ImportShare
+        +NationTemper? Temper
+        +NationMemory? Memory
     }
     class Region {
         +string Nation

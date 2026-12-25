@@ -182,15 +182,57 @@ flowchart TD
 
 Entre deux planètes d'une même nation, il n'y a ni paiement ni part d'export ou d'import. Chaque ressource fait au plus un échange par shift.
 
+## Quand un Synthétique décide
+
+Une nation qui a un tempérament (`Nation.Temper`) est jouée par l'ordinateur (n° 1926). [`Synthetics`](../../src/SpaceOpera.Ai/Synthetics.cs) fait avancer la boucle et la fait décider au départ, à chaque fin de shift et à chaque interruption.
+
+```mermaid
+sequenceDiagram
+    participant G as Game
+    participant S as Synthetics
+    participant O as Orchestrator
+    participant V as NationView
+    participant M as StrategicMind
+    G->>S: Play(boucle, jusqu'au cycle)
+    loop jusqu'au cycle demandé
+        S->>O: Advance(Cycle)
+        opt fin de shift ou interruption
+            S->>V: Of(World, nation), pour toutes les nations
+            V-->>S: ce que chaque nation peut savoir
+            S->>M: Decide(vue), une nation après l'autre
+            M-->>S: objectifs retenus et ordres
+            S->>O: OrderMove, CancelMove, OrderEngagement
+        end
+    end
+```
+
+Toutes les vues sont lues avant le premier ordre : aucune nation ne profite de décider après les autres. Et comme en bataille, `StrategicMind` ne reçoit que sa [`NationView`](../../src/SpaceOpera.Ai/NationView.cs), donc il ne peut pas tricher.
+
+```mermaid
+flowchart TD
+    view["Vue de la nation"] --> list["Lister les objectifs :<br/>coloniser, défendre, contester, reconnaître"]
+    list --> score["Noter chacun sur 100 :<br/>30 % valeur, 40 % chances,<br/>15 % délai, 15 % préférence"]
+    score --> mad{"Suicidaire ?"}
+    mad -->|oui| drop["Écarté"]
+    mad -->|non| keep["Garder les meilleurs, un à trois<br/>selon le tempérament ; un rival<br/>doit valoir 10 points de mieux"]
+    keep --> serve{"Le meilleur d'abord :<br/>une réunion de forces suffit ?"}
+    serve -->|oui| go["Ordres pour arriver ensemble"]
+    serve -->|non| wait["L'objectif attend"]
+```
+
+Les règles sont les n° 1926 à 1928 et 1955. [`StrategicMind`](../../src/SpaceOpera.Ai/StrategicMind.cs) ne tire aucun nombre au hasard : même vue, même décision. Chaque choix nouveau s'écrit au journal avec ses deux rivaux et leurs notes. Ce que la nation retient d'une décision à l'autre, `NationMemory`, fait partie de la sauvegarde.
+
 ## Essayer
 
 ```sh
 dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6
 dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market --cycles 20
+dotnet run --project src/SpaceOpera.Game -- --situation tranche2-synthetics --shifts 12 --synthetic nation-a:balanced --synthetic nation-b:aggressive
 ```
 
 ## Pas encore codé
 
-- Personne ne décide pendant une partie : `Game` affiche l'interruption, puis reprend la boucle.
+- La joueuse ne décide pas encore pendant une partie : sans Synthétique, `Game` affiche l'interruption, puis reprend la boucle.
+- Les Synthétiques ne règlent ni leurs échanges ni leurs traités.
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.
 - La base coloniale (n° 1942), les services (n° 1945) et la qualité de l'entraînement (n° 1936 à 1941) viennent dans les lots suivants. En attendant, une colonie disputée trop longtemps est toujours abandonnée.

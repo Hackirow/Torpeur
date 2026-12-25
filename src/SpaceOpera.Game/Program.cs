@@ -2,18 +2,20 @@
 // complète, tous les systèmes de cycle dans l'ordre du n° 1818, sur un nombre de shifts donné.
 //
 //   SpaceOpera.Game [--situation id] [--data dossier] [--shifts N] [--war nation:nation]... [--engage force:règle]... [--order force:système]...
-//                   [--reports nation] [--save fichier]
+//                   [--synthetic nation:tempérament]... [--reports nation] [--save fichier]
 //
 //   --situation   situation de data/situations (défaut : tranche2)
 //   --shifts      durée jouée, en shifts de 10 cycles (défaut : 4, une phase)
 //   --war         met deux nations en guerre avant le premier cycle, pour l'essai (la déclaration de guerre n'est pas codée) ; l'option se répète
+//   --synthetic   confie une grande nation à un Synthétique : prudent, balanced ou aggressive (n° 1926) ; l'option se répète
 //   --engage      règle d'engagement d'une force envers les neutres : never, returnFire ou free (n° 1930) ; l'option se répète
 //   --order       ordre de mouvement donné avant le premier cycle ; l'option se répète
 //   --reports     affiche les rapports du dernier shift reçus par cette nation (n° 1869)
 //   --save        écrit l'état de partie final, au format d'une situation (n° 1789)
 //
 // Les scènes suivent data/scenes.json : un contact appelle la scène navale, qui livre bataille entre nations en guerre.
-// Pour l'instant personne ne décide en cours de route : une interruption est affichée, puis la boucle reprend.
+// Une nation confiée à un Synthétique décide au départ, à chaque shift et sur interruption (n° 1926). Les autres
+// suivent les ordres donnés au départ : une interruption est affichée, puis la boucle reprend.
 
 using System.Globalization;
 using SpaceOpera.Ai;
@@ -22,7 +24,6 @@ using SpaceOpera.Core.Diplomacy;
 using SpaceOpera.Core.Generation;
 using SpaceOpera.Core.Scenes;
 using SpaceOpera.Core.State;
-using SpaceOpera.Core.Strategy;
 using SpaceOpera.Data;
 
 string data = Option(args, "--data") ?? "data";
@@ -31,11 +32,14 @@ int shifts = int.Parse(Option(args, "--shifts") ?? "4", CultureInfo.InvariantCul
 
 World world;
 Orchestrator loop;
+Synthetics synthetics;
 try
 {
     world = SituationLoader.Load(Path.Combine(data, "situations", situation + ".json"));
     var generation = GenerationLoader.Load(Path.Combine(data, "generation.json"));
-    var naval = new NavalScene(new NavalEngine(CatalogLoader.LoadFromDirectory(data)));
+    var catalog = CatalogLoader.LoadFromDirectory(data);
+    synthetics = new Synthetics(catalog);
+    var naval = new NavalScene(new NavalEngine(catalog));
     loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")), generation: generation,
         routes: SceneRoutesLoader.Load(Path.Combine(data, "scenes.json")), scenes: [naval]);
     // Les systèmes que la situation n'écrit pas sont tirés au départ, avec la graine de la partie (n° 183, 1844).
@@ -61,6 +65,18 @@ foreach (string war in Options(args, "--war"))
     relation.War = true;
     Console.WriteLine($"guerre : {parts[0]} contre {parts[1]}");
 }
+foreach (string synthetic in Options(args, "--synthetic"))
+{
+    string[] parts = synthetic.Split(':');
+    if (parts.Length != 2 || world.Nations.All(n => n.Id != parts[0] || n.Kind != NationKind.Major)
+        || !Enum.TryParse<NationTemper>(parts[1], ignoreCase: true, out var temper))
+    {
+        Console.Error.WriteLine($"Synthétique illisible : {synthetic} (attendu grande nation:prudent, balanced ou aggressive)");
+        return 1;
+    }
+    world.Nation(parts[0]).Temper = temper;
+    Console.WriteLine($"Synthétique : {parts[0]}, {temper}");
+}
 foreach (string engage in Options(args, "--engage"))
 {
     string[] parts = engage.Split(':');
@@ -85,13 +101,11 @@ foreach (string order in Options(args, "--order"))
 }
 
 long end = world.Cycle + (long)shifts * UniversalClock.CyclesPerShift;
-while (world.Cycle < end)
-{
-    var report = loop.Advance(end - world.Cycle >= UniversalClock.CyclesPerShift ? TurnStep.Shift : TurnStep.Cycle);
-    foreach (var interrupt in report.Interrupts)
-        Console.WriteLine($"cycle {interrupt.Cycle,3} : {interrupt.Kind,-16} {interrupt.Detail}{(interrupt.Place is null ? "" : " (" + interrupt.Place + ")")}");
-}
+foreach (var interrupt in synthetics.Play(loop, end))
+    Console.WriteLine($"cycle {interrupt.Cycle,3} : {interrupt.Kind,-16} {interrupt.Detail}{(interrupt.Place is null ? "" : " (" + interrupt.Place + ")")}");
 
+foreach (var e in loop.Journal.Events.Where(e => e.Phase == Synthetics.Phase))
+    Console.WriteLine($"cycle {e.Impulse,3} : {world.Nations[e.Source].Name,-9} {e.Type,-26} {world.Systems[e.Target].Id}  {string.Join(" ", e.Values)}");
 foreach (var e in loop.Journal.Events.Where(e => e.Phase == NavalScene.Phase))
     Console.WriteLine($"cycle {e.Impulse,3} : {e.Type,-22} {e.Source} / {e.Target}  {string.Join(" ", e.Values)}");
 Console.WriteLine($"fin au cycle {world.Cycle}, {loop.Journal.Events.Count} événements au journal");

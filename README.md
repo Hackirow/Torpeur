@@ -34,6 +34,7 @@ dotnet run --project src/SpaceOpera.Runner -- systems                      # ét
 dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6   # la boucle complète de la tranche 2
 dotnet run --project src/SpaceOpera.Game -- --shifts 4 --war nation-a:nation-b --order force-a:b1   # une guerre : la scène navale tranche la bataille
 dotnet run --project src/SpaceOpera.Bench -- list                                                # bancs d'essai : les scènes qui s'ouvrent seules
+dotnet run --project src/SpaceOpera.Game -- --situation tranche2-synthetics --shifts 12 --synthetic nation-a:balanced --synthetic nation-b:aggressive   # deux Synthétiques jouent seuls
 dotnet run --project src/SpaceOpera.Bench -- naval --place b1 --move force-a:b1 --war nation-a:nation-b   # la scène navale seule
 dotnet run --project src/SpaceOpera.Bench -- naval --place c6 --move force-a:c6 --move force-b:c6 --engage force-a:free   # feu libre sur une neutre, sans guerre
 dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market --cycles 20     # deux systèmes de cycle seuls
