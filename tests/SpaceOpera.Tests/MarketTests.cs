@@ -108,7 +108,9 @@ public class MarketTests
         long quantity = (long)shipped.Values[0];
         Assert.Equal(quantity * 50_000 * a.Prices["organic"] / 100_000_000, (long)shipped.Values[3]);
         Assert.Equal(money, world.Nations.Sum(n => n.Money));
-        Assert.True(world.Nation("nation-a").Money > 10_000);
+        double Paid(Func<BattleEvent, bool> match) => journal.Events
+            .Where(e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal) && match(e)).Sum(e => e.Values[3]);
+        Assert.Equal(10_000 + Paid(e => e.Source == 0) - Paid(e => e.Target == 0), world.Nation("nation-a").Money);
 
         // La cargaison arrive après le trajet, sans convoi sur la carte.
         int trip = RoutePlanner.Plan(world, "a1", "b1", 1).Sum(leg => leg.Cycles);
@@ -151,7 +153,7 @@ public class MarketTests
         var open = Tranche2();
         var narrow = Tranche2();
         narrow.Nation("nation-b").ImportShare = 5;
-        double Organic(World w) => Run(w, 1).Events.Single(e => e.Type == "TradeShipped:organic").Values[0];
+        double Organic(World w) => Run(w, 1).Events.Where(e => e.Type == "TradeShipped:organic" && e.Target == 1).Sum(e => e.Values[0]);
         Assert.True(Organic(narrow) < Organic(open));
     }
 
@@ -160,11 +162,64 @@ public class MarketTests
     {
         var poor = Tranche2();
         poor.Nation("nation-b").Money = 0;
-        Assert.DoesNotContain(Run(poor, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal));
+        Assert.DoesNotContain(Run(poor, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal) && e.Target == 1);
 
         var docked = Tranche2();
         docked.Planet("b1-prime").Buildings.RemoveAll(b => b.Kind == "spaceport");
-        Assert.DoesNotContain(Run(docked, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal));
+        Assert.DoesNotContain(Run(docked, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal) && (e.Source == 1 || e.Target == 1));
+    }
+
+    /// <summary>
+    /// Les trois mineures (rangs 2 à 4) ont des repas à vendre ; A (rang 0) et B (rang 1) en manquent, B le plus.
+    /// </summary>
+    private static World MealsForSale()
+    {
+        var world = Tranche2();
+        foreach (var planet in world.Planets)
+        {
+            planet.Buildings.RemoveAll(b => b.Kind != "spaceport");
+            planet.Stocks.Clear();
+            planet.AddOffer("meal", planet.System[0] == 'c' ? 20_000 : planet.Id == "a1-prime" ? 4_000 : 0);
+            if (planet.System[0] == 'c') planet.Stocks["meal"] = 12_000;
+        }
+        return world;
+    }
+
+    private static List<BattleEvent> Meals(World world) => [.. Run(world, 1).Events.Where(e => e.Type == "TradeShipped:meal")];
+
+    [Fact]
+    public void The_dearest_planet_is_served_first_by_the_nearest_of_the_cheapest()
+    {
+        var trades = Meals(MealsForSale());
+        // Prix égaux chez les trois mineures : c1 est à 13 cycles de b1, c3 à 10 (n° 1956).
+        Assert.Equal(1, trades[0].Target);
+        Assert.Equal(4, trades[0].Source);
+        Assert.Contains(trades, e => e.Target == 0);
+        // Chaque acheteuse reste dans sa part d'import : la moitié de sa demande du shift.
+        Assert.True(trades.Where(e => e.Target == 1).Sum(e => e.Values[0]) <= 5_000);
+    }
+
+    [Fact]
+    public void A_blocked_pair_lets_the_next_one_trade()
+    {
+        var world = MealsForSale();
+        world.Nation("nation-b").ImportShare = 0;
+        world.Nation("mineure-3").ExportShare = 0;
+        var trades = Meals(world);
+        // B, la plus chère, n'achète pas et c3 ne vend pas : A est servie par les deux autres.
+        Assert.NotEmpty(trades);
+        Assert.All(trades, e => Assert.Equal(0, e.Target));
+        Assert.DoesNotContain(trades, e => e.Source == 4);
+    }
+
+    [Fact]
+    public void The_export_share_is_split_between_all_the_buyers()
+    {
+        var world = MealsForSale();
+        foreach (var planet in world.Planets.Where(p => p.System is "c2" or "c3")) planet.Stocks.Clear();
+        world.Nation("mineure-1").ExportShare = 10;
+        // Excédent de c1 : 12 000 − 2 000 mangés − 2 000 de demande, dont 10 % partent, quel que soit le nombre d'acheteuses.
+        Assert.Equal(800, Meals(world).Where(e => e.Source == 2).Sum(e => e.Values[0]));
     }
 
     [Fact]
