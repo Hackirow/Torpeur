@@ -48,6 +48,7 @@ classDiagram
         +long Revenue
         +int ExportShare
         +int ImportShare
+        +bool Exercises
         +NationTemper? Temper
         +NationMemory? Memory
     }
@@ -114,6 +115,7 @@ classDiagram
     }
     class Crew {
         +int Size
+        +int Complement
         +int Experience
         +int Cohesion
         +int TrainingCap
@@ -177,7 +179,7 @@ classDiagram
     Shipment ..> Planet : From, To
 ```
 
-`World` possède les vaisseaux, et la force ne garde que leurs identifiants. Un vaisseau survit donc au changement de force, et son histoire le suit (n° 1815).
+`World` possède les vaisseaux, et la force ne garde que leurs identifiants. Un vaisseau survit donc au changement de force, et son histoire le suit (n° 1815). `Crew.Size` est l'effectif actuel, `Crew.Complement` l'effectif normal que le port rétablit. `TrainingCap` est un résultat du dernier passage à quai, gardé pour être montré.
 
 ## Quatre conventions
 
