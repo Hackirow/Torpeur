@@ -15,6 +15,8 @@ using SpaceOpera.Data;
 public sealed class Synthetics(Catalog catalog)
 {
     public const string Phase = "Synthetics";
+    /// <summary>Événement du journal : une attaque est lancée. Valeurs : avantage perçu, avantage voulu (n° 2057).</summary>
+    public const string AttackLaunched = "AttackLaunched";
 
     private readonly StrategicMind _mind = new(catalog);
 
@@ -80,7 +82,16 @@ public sealed class Synthetics(Catalog catalog)
             if (decision.Waiting.Contains(chosen))
                 loop.Journal.Add(stamp, Phase, "ObjectiveWaits:" + chosen.Kind, source, Place(chosen), written, chosen.Score);
         }
+        // Une attaque s'écrit une fois, à son lancement, avec l'avantage perçu et l'avantage voulu (n° 2057). Les
+        // renforts d'une attaque en cours en font partie.
+        foreach (var attack in decision.Attacks.Where(a => !world.Forces.Any(f => f.Nation == nation.Id && Attacks(f, a.Place.Id))))
+            loop.Journal.Add(stamp, Phase, AttackLaunched, source, Rank(world.Systems, s => s.Id == attack.Place.Id), null,
+                attack.Perceived, attack.Wanted);
     }
+
+    /// <summary>La force est-elle en feu libre dans ce système, en route vers lui, ou promise à lui ?</summary>
+    private static bool Attacks(Force force, string place) => force.Engagement == Engagement.Free
+        && (force.IsUnderway ? force.Route[^1].Target : force.Planned?.Destination ?? force.Location) == place;
 
     private static int Rank<T>(IReadOnlyList<T> list, Func<T, bool> match)
     {

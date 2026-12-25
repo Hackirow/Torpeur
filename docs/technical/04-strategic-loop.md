@@ -272,6 +272,16 @@ dotnet run -c Release --project src/SpaceOpera.Bench -- tournament --seeds 20
 
 Le banc `tournament` joue des parties entières entre Synthétiques, chaque couple de tempéraments dans les deux places, puis juge le résultat sur les critères du n° 1933. [`Tournament`](../../src/SpaceOpera.Bench/Tournament.cs) ajoute des parties entre tempéraments égaux : elles mesurent l'avantage d'une place sur la carte, que les critères ne voient pas. Chaque série affiche aussi son nombre de parties différentes (n° 2009) : deux graines qui mènent aux mêmes choix, aux mêmes cycles, comptent pour une seule partie.
 
+Il compte enfin comment chaque nation se bat (n° 2057), pour repérer deux défauts connus des jeux de stratégie : envoyer de petites forces à la perte, et tout jouer sur une bataille.
+
+| Compte | Où il se lit | Attendu |
+|---|---|---|
+| Attaques lancées sous l'avantage perçu voulu | événement `AttackLaunched`, écrit par `Synthetics` à la décision | aucune |
+| Attaques engagées sous cet avantage : la situation a changé en route | [`BattleWatch`](../../src/SpaceOpera.Bench/BattleWatch.cs), à l'ouverture de la bataille | aucun seuil |
+| Plus de la moitié de la valeur militaire d'une nation perdue en une bataille | `BattleWatch`, avant et après la bataille | une partie sur quatre au plus |
+
+`BattleWatch` se place entre la scène navale et son moteur. Il passe la demande sans la changer : le tournoi observe, il ne joue pas autrement que `Game`. Une riposte n'est pas une attaque.
+
 ## Pas encore codé
 
 - Le transport ne coûte ni condensat ni argent.

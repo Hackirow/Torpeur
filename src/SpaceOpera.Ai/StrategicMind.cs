@@ -41,9 +41,16 @@ public sealed record StrategicCandidate(ObjectiveKind Kind, StarSystem Place, in
 /// <summary>Ordre donné à une force : rejoindre un système (null : rester), à partir d'un cycle, avec une règle d'engagement.</summary>
 public sealed record ForceOrder(string Force, string? Destination, long DepartAt, Engagement Engagement);
 
-/// <summary>Décision d'une nation : candidats classés, objectifs retenus, ceux qui attendent des moyens, et ordres.</summary>
+/// <summary>
+/// Attaque décidée (n° 2057) : des forces envoyées ou engagées en feu libre. Une riposte n'est pas une attaque.
+/// </summary>
+/// <param name="Perceived">Avantage perçu de toutes les forces promises au lieu, ensemble ; 100 si personne n'y est vu.</param>
+/// <param name="Wanted">Avantage que le tempérament demande pour engager.</param>
+public sealed record StrategicAttack(StarSystem Place, int Perceived, int Wanted);
+
+/// <summary>Décision d'une nation : candidats classés, objectifs retenus, ceux qui attendent des moyens, ordres et attaques.</summary>
 public sealed record StrategicDecision(IReadOnlyList<StrategicCandidate> Ranked, IReadOnlyList<StrategicCandidate> Retained,
-    IReadOnlyList<StrategicCandidate> Waiting, IReadOnlyList<ForceOrder> Orders);
+    IReadOnlyList<StrategicCandidate> Waiting, IReadOnlyList<ForceOrder> Orders, IReadOnlyList<StrategicAttack> Attacks);
 
 /// <summary>
 /// Décision d'une nation synthétique sur la carte (n° 1926 à 1928), en trois temps :
@@ -92,6 +99,7 @@ public sealed class StrategicMind(Catalog catalog)
         double awayLimit = strength.Values.Sum(s => s.Value) * (100 - settings.ReservePercent) / 100;
         var orders = new List<ForceOrder>();
         var waiting = new List<StrategicCandidate>();
+        var attacks = new List<StrategicAttack>();
         foreach (var objective in retained)
         {
             string place = objective.Place.Id;
@@ -106,6 +114,12 @@ public sealed class StrategicMind(Catalog catalog)
             int Travel(OwnForce f) => view.CyclesBetween(f.Location!, place, f.DiveSpeed);
             int last = group.Select(Travel).Concat(coming.Select(f => f.CyclesLeft)).DefaultIfEmpty(0).Max();
             var engagement = EngagementFor(view, objective);
+            if (engagement == Engagement.Free && group.Count > 0)
+            {
+                var foreigners = ForeignersAt(view, place);
+                int perceived = foreigners.Count == 0 ? 100 : Advantage(group.Concat(coming), strength, foreigners, settings.Bias);
+                attacks.Add(new StrategicAttack(objective.Place, perceived, settings.WantedAdvantage));
+            }
             foreach (var force in group)
             {
                 int travel = Travel(force);
@@ -119,7 +133,7 @@ public sealed class StrategicMind(Catalog catalog)
         }
 
         foreach (var force in free) orders.Add(Hold(view, settings, force));
-        return new StrategicDecision(ranked, retained, waiting, orders);
+        return new StrategicDecision(ranked, retained, waiting, orders, attacks);
     }
 
     /// <summary>Objectif possible dans un système, noté ; null s'il n'y en a pas, si nul ne peut y aller ou s'il est suicidaire.</summary>
@@ -239,6 +253,15 @@ public sealed class StrategicMind(Catalog catalog)
         var ships = force.Ships.Select(s => ShipBuilder.FromFleet(catalog, s, 0, 0, 0, Vec2.Zero, 0)).ToList();
         return new ForceStrength(ships.Sum(s => s.Points), [.. ships.Select(s => (_book.Of(s.Design.Id), ReadinessRules.Of(s, [])))]);
     }
+
+    /// <summary>
+    /// Avantage qu'une nation de ce tempérament perçoit quand ses vaisseaux font face à d'autres, déjà identifiés : la
+    /// mesure de la décision, offerte aux bancs d'essai (n° 2057).
+    /// </summary>
+    public int PerceivedAdvantage(NationTemper temper, IEnumerable<Ship> own, IEnumerable<Ship> foreign) =>
+        ForceBalance.Advantage(
+            [.. own.Select(s => ShipBuilder.FromFleet(catalog, s, 0, 0, 0, Vec2.Zero, 0)).Select(s => (_book.Of(s.Design.Id), ReadinessRules.Of(s, [])))],
+            [.. foreign.Select(s => (_book.Of(s.Design), NationAi.IdentifiedMargin))], TemperSettings.Of(temper).Bias);
 
     /// <summary>Avantage perçu (n° 1533) : les vaisseaux vus sont identifiés, avec la marge du n° 769.</summary>
     private int Advantage(IEnumerable<OwnForce> forces, Dictionary<string, ForceStrength> strength, List<Sighting> foreigners, int bias) =>
