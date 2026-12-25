@@ -21,11 +21,12 @@ public static class StrategicLoop
     /// Les systèmes de cycle, dans l'ordre : déplacements, production, marché et commerce, colonisation, diplomatie,
     /// entraînement, rapports des ministres. Les rapports passent en dernier : ils lisent ce que les autres ont écrit.
     /// </summary>
-    public static IReadOnlyList<ICycleSystem> Systems(World world, IReadOnlyDictionary<string, BuildingDef> buildings, GenerationRules? generation = null) =>
+    public static IReadOnlyList<ICycleSystem> Systems(World world, IReadOnlyDictionary<string, BuildingDef> buildings, MarketRules market,
+        GenerationRules? generation = null) =>
     [
         new MovementSystem(world),
         new ProductionSystem(world, buildings, generation),
-        new MarketSystem(world, buildings),
+        new MarketSystem(world, buildings, market),
         new ColonisationSystem(world, generation),
         new DiplomacySystem(world),
         new CrewTraining(world, buildings),
@@ -33,12 +34,13 @@ public static class StrategicLoop
     ];
 
     /// <summary>Orchestrateur prêt à jouer la boucle sur un état de partie.</summary>
+    /// <param name="market">Réserves que le marché vise (data/market.json).</param>
     /// <param name="generation">Règles de génération : avec elles, les centrales suivent le soleil et le vent de leur lieu (n° 1914).</param>
     /// <param name="routes">Table des scènes (data/scenes.json) ; sans elle, aucune interruption n'appelle de scène.</param>
     /// <param name="scenes">Scènes que la table peut appeler.</param>
-    public static Orchestrator Create(World world, IReadOnlyDictionary<string, BuildingDef> buildings, InterruptOptions? options = null,
+    public static Orchestrator Create(World world, IReadOnlyDictionary<string, BuildingDef> buildings, MarketRules market, InterruptOptions? options = null,
         GenerationRules? generation = null, SceneRoutes? routes = null, IReadOnlyList<IScene>? scenes = null) =>
-        new(world, Systems(world, buildings, generation), routes ?? SceneRoutes.Empty, scenes ?? [], options);
+        new(world, Systems(world, buildings, market, generation), routes ?? SceneRoutes.Empty, scenes ?? [], options);
 
     /// <summary>
     /// Ordre de mouvement donné à une force, écrit au journal de la boucle. Rend false si la force est déjà en route

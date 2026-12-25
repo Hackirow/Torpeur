@@ -26,7 +26,7 @@ public class SyntheticsTests
 
     private static World Trial(NationTemper a, NationTemper b = NationTemper.Balanced) => Situation("tranche2-synthetics", a, b);
 
-    private static Orchestrator Loop(World world) => StrategicLoop.Create(world, Defs,
+    private static Orchestrator Loop(World world) => StrategicLoop.Create(world, Defs, TestData.Market,
         routes: SceneRoutesLoader.Load(Path.Combine(DataDir, "scenes.json")),
         scenes: [new NavalScene(new NavalEngine(TestData.Catalog))]);
 

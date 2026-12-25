@@ -7,7 +7,7 @@ using SpaceOpera.Core.Movement;
 using SpaceOpera.Core.State;
 using SpaceOpera.Data;
 
-/// <summary>Marché et commerce de la tranche 2 (n° 1837 à 1840).</summary>
+/// <summary>Marché et commerce de la tranche 2 (n° 1838 à 1840, 1956, 1967, 1985).</summary>
 public class MarketTests
 {
     private static readonly IReadOnlyDictionary<string, BuildingDef> Defs =
@@ -19,7 +19,7 @@ public class MarketTests
     private static BattleJournal Run(World world, int shifts, long first = 0)
     {
         var production = new ProductionSystem(world, Defs);
-        var market = new MarketSystem(world, Defs);
+        var market = new MarketSystem(world, Defs, TestData.Market);
         var journal = new BattleJournal();
         for (long cycle = first; cycle < first + shifts * UniversalClock.CyclesPerShift; cycle++)
         {
@@ -33,12 +33,59 @@ public class MarketTests
     [Theory]
     [InlineData(0, 0, 100)]
     [InlineData(1000, 1000, 100)]
-    [InlineData(12000, 8000, 75)]   // 100 + 75 × (8 000 − 12 000) ÷ 12 000
-    [InlineData(8000, 12000, 125)]
-    [InlineData(1000, 0, 25)]
-    [InlineData(0, 1000, 175)]
-    public void The_price_follows_the_flows_of_the_shift(long offer, long demand, int price) =>
-        Assert.Equal(price, MarketSystem.Price(offer, demand));
+    [InlineData(8000, 12000, 75)]   // 100 + 75 × (8 000 − 12 000) ÷ 12 000
+    [InlineData(12000, 8000, 125)]
+    [InlineData(0, 1000, 25)]       // rien à garder : le stock est en trop
+    [InlineData(1000, 0, 175)]      // entrepôt vide
+    public void The_stock_calls_for_a_price(long reserve, long stock, int price) =>
+        Assert.Equal(price, MarketSystem.TargetPrice(reserve, stock));
+
+    [Theory]
+    [InlineData(100, 175, 110)]
+    [InlineData(100, 25, 90)]
+    [InlineData(100, 104, 104)]
+    [InlineData(170, 175, 175)]
+    public void A_price_moves_by_ten_at_most_per_shift(int previous, int target, int price) =>
+        Assert.Equal(price, MarketSystem.NextPrice(previous, target));
+
+    [Theory]
+    [InlineData("meal", 0, 1000, 3000)]
+    [InlineData("condensate", 500, 1000, 3000)]
+    [InlineData("goods", 0, 1000, 2000)]
+    [InlineData("goods", 700, 0, 1400)]   // non consommé sur place : 2 shifts de production (n° 1985)
+    [InlineData("meal", 700, 0, 1400)]
+    [InlineData("goods", 0, 0, 0)]
+    public void The_reserve_lasts_as_many_shifts_as_the_data_say(string resource, long offer, long demand, long reserve) =>
+        Assert.Equal(reserve, TestData.Market.Reserve(resource, offer, demand));
+
+    [Fact]
+    public void The_reserves_name_resources_that_exist_and_last_at_least_a_shift()
+    {
+        Assert.All(TestData.Market.DemandShifts.Keys, r => Assert.True(ResourceValue.Of(Defs).ContainsKey(r), r));
+        // Toutes les fautes sortent d'un coup, comme pour les autres fichiers.
+        var error = Assert.Throws<CatalogException>(() => MarketRulesLoader.Parse("""{ "demandShifts": { "meal": 0 }, "defaultDemandShifts": 2 }"""));
+        Assert.Equal(2, error.Errors.Count);
+    }
+
+    [Fact]
+    public void An_unsold_stock_lowers_the_price_and_an_empty_one_raises_it_shift_after_shift()
+    {
+        var world = Tranche2();
+        foreach (var other in world.Planets) other.Buildings.Clear();
+        var planet = world.Planet("a1-prime");
+        planet.Stocks["goods"] = 1_000_000;
+        planet.Stocks["meal"] = 0;
+        var goods = new List<int>();
+        var meals = new List<int>();
+        for (int shift = 0; shift < 9; shift++)
+        {
+            Run(world, 1, first: world.Cycle);
+            goods.Add(planet.Prices["goods"]);
+            meals.Add(planet.Prices["meal"]);
+        }
+        Assert.Equal([90, 80, 70, 60, 50, 40, 30, 27, 27], goods);
+        Assert.Equal([110, 120, 130, 140, 150, 160, 170, 175, 175], meals);
+    }
 
     [Fact]
     public void The_value_of_a_resource_is_the_work_its_recipe_holds()
@@ -65,8 +112,8 @@ public class MarketTests
 
         Assert.Equal(2_000, planet.Stock("meal"));
         Assert.Equal(0, planet.Stock("goods"));
-        // Rien n'est produit et 8 000 sont demandés : le prix monte au plafond.
-        Assert.Equal(MarketSystem.MaxPrice, planet.Prices["meal"]);
+        // Il reste 2 000 repas pour une réserve de 24 000 : le prix vise 168 et monte d'un pas.
+        Assert.Equal(110, planet.Prices["meal"]);
         Assert.Contains(journal.Events, e => e.Type == "Consumed:goods" && e.Values[0] == 800 && e.Values[1] == 0);
     }
 
@@ -96,7 +143,8 @@ public class MarketTests
         var world = Tranche2();
         long money = world.Nations.Sum(n => n.Money);
 
-        var journal = Run(world, 1);
+        // Les prix s'écartent de shift en shift : B, à court d'organique, en achète à A au troisième.
+        var journal = Run(world, 3);
 
         var a = world.Planet("a1-prime");
         var b = world.Planet("b1-prime");
@@ -115,8 +163,8 @@ public class MarketTests
         // La cargaison arrive après le trajet, sans convoi sur la carte.
         int trip = RoutePlanner.Plan(world, "a1", "b1", 1).Sum(leg => leg.Cycles);
         var shipment = world.Shipments.Single(s => s.Resource == "organic");
-        Assert.Equal(9 + trip, shipment.Arrival);
-        var later = Run(world, 3, first: 10);
+        Assert.Equal(29 + trip, shipment.Arrival);
+        var later = Run(world, 3, first: 30);
         Assert.DoesNotContain(world.Shipments, s => s == shipment);
         Assert.Contains(later.Events, e => e.Type == "TradeArrived:organic" && e.Impulse == shipment.Arrival && (long)e.Values[0] == quantity);
     }
@@ -139,22 +187,27 @@ public class MarketTests
     [Fact]
     public void The_export_and_import_shares_act_as_the_trade_agreement()
     {
+        // Trois shifts : le temps que les prix s'écartent assez pour que A vende à B.
+        static List<BattleEvent> Shipped(World w) =>
+            [.. Run(w, 3).Events.Where(e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal))];
+        var free = Shipped(Tranche2());
+        Assert.Contains(free, e => e.Source == 0 && e.Target == 1);
+
         // Aucune part d'export chez A : rien ne sort.
         var closed = Tranche2();
         closed.Nation("nation-a").ExportShare = 0;
-        Assert.DoesNotContain(Run(closed, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal) && e.Source == 0);
+        Assert.DoesNotContain(Shipped(closed), e => e.Source == 0);
 
         // Aucune part d'import chez B : rien n'entre.
         var shut = Tranche2();
         shut.Nation("nation-b").ImportShare = 0;
-        Assert.DoesNotContain(Run(shut, 1).Events, e => e.Type.StartsWith("TradeShipped", StringComparison.Ordinal) && e.Target == 1);
+        Assert.DoesNotContain(Shipped(shut), e => e.Target == 1);
 
         // Une part d'import plus faible réduit la cargaison.
-        var open = Tranche2();
         var narrow = Tranche2();
         narrow.Nation("nation-b").ImportShare = 5;
-        double Organic(World w) => Run(w, 1).Events.Where(e => e.Type == "TradeShipped:organic" && e.Target == 1).Sum(e => e.Values[0]);
-        Assert.True(Organic(narrow) < Organic(open));
+        static double Organic(List<BattleEvent> trades) => trades.Where(e => e.Type == "TradeShipped:organic" && e.Target == 1).Sum(e => e.Values[0]);
+        Assert.InRange(Organic(Shipped(narrow)), 1, Organic(free) - 1);
     }
 
     [Fact]
@@ -179,7 +232,8 @@ public class MarketTests
         {
             planet.Buildings.RemoveAll(b => b.Kind != "spaceport");
             planet.Stocks.Clear();
-            planet.AddOffer("meal", planet.System[0] == 'c' ? 20_000 : planet.Id == "a1-prime" ? 4_000 : 0);
+            // B part d'un prix plus haut que A : elle manque de repas depuis plus longtemps.
+            planet.Prices["meal"] = planet.Id == "b1-prime" ? 120 : 100;
             if (planet.System[0] == 'c') planet.Stocks["meal"] = 12_000;
         }
         return world;
@@ -230,7 +284,7 @@ public class MarketTests
 
         var world = Tranche2();
         var production = new ProductionSystem(world, Defs);
-        var market = new MarketSystem(world, Defs);
+        var market = new MarketSystem(world, Defs, TestData.Market);
         var journal = new BattleJournal();
         for (long cycle = 0; cycle < 14; cycle++)
         {
@@ -240,7 +294,7 @@ public class MarketTests
         }
         var loaded = SituationLoader.Parse(SituationLoader.Save(world));
         production = new ProductionSystem(loaded, Defs);
-        market = new MarketSystem(loaded, Defs);
+        market = new MarketSystem(loaded, Defs, TestData.Market);
         for (long cycle = 14; cycle < 30; cycle++)
         {
             production.RunCycle(cycle, journal, _ => { });

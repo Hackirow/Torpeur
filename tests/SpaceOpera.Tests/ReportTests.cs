@@ -30,7 +30,7 @@ public class ReportTests
     public void Each_nation_receives_one_report_per_domain_at_the_end_of_the_shift()
     {
         var world = Tranche2();
-        var loop = StrategicLoop.Create(world, Defs);
+        var loop = StrategicLoop.Create(world, Defs, TestData.Market);
 
         for (int cycle = 0; cycle < 9; cycle++) loop.Advance(TurnStep.Cycle);
         Assert.Empty(world.Reports);
@@ -57,7 +57,7 @@ public class ReportTests
     public void A_report_says_what_the_journal_says_without_bias()
     {
         var world = Tranche2();
-        var loop = StrategicLoop.Create(world, Defs);
+        var loop = StrategicLoop.Create(world, Defs, TestData.Market);
         Assert.True(StrategicLoop.OrderMove(loop, "force-a", "a2"));
 
         PlayShifts(loop, 1);
@@ -89,7 +89,7 @@ public class ReportTests
     public void A_colony_and_its_province_reach_the_colonies_report()
     {
         var world = Tranche2();
-        var loop = StrategicLoop.Create(world, Defs);
+        var loop = StrategicLoop.Create(world, Defs, TestData.Market);
         Assert.True(StrategicLoop.OrderMove(loop, "force-b", "b6"));
         long founded = 0, provinces = 0;
 
@@ -109,7 +109,7 @@ public class ReportTests
     public void Only_the_reports_of_the_last_shift_are_kept()
     {
         var world = Tranche2();
-        var loop = StrategicLoop.Create(world, Defs);
+        var loop = StrategicLoop.Create(world, Defs, TestData.Market);
 
         PlayShifts(loop, 2);
 
@@ -121,14 +121,14 @@ public class ReportTests
     public void A_game_saved_in_the_middle_of_a_shift_loses_no_fact()
     {
         var straight = Tranche2();
-        var loop = StrategicLoop.Create(straight, Defs);
+        var loop = StrategicLoop.Create(straight, Defs, TestData.Market);
         for (int cycle = 0; cycle < 10; cycle++) loop.Advance(TurnStep.Cycle);
 
         var world = Tranche2();
-        var first = StrategicLoop.Create(world, Defs);
+        var first = StrategicLoop.Create(world, Defs, TestData.Market);
         for (int cycle = 0; cycle < 4; cycle++) first.Advance(TurnStep.Cycle);
         var resumed = SituationLoader.Parse(SituationLoader.Save(world));
-        var second = StrategicLoop.Create(resumed, Defs);
+        var second = StrategicLoop.Create(resumed, Defs, TestData.Market);
         for (int cycle = 4; cycle < 10; cycle++) second.Advance(TurnStep.Cycle);
 
         var expected = Of(straight, "nation-a", ReportDomain.Economy);

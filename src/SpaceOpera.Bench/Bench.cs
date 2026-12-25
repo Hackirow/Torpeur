@@ -159,7 +159,8 @@ public static class Bench
         string data = Option(args, "--data") ?? "data";
         var world = Load(args, data);
         var generation = GenerationLoader.Load(Path.Combine(data, "generation.json"));
-        var all = StrategicLoop.Systems(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")), generation);
+        var all = StrategicLoop.Systems(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")),
+            MarketRulesLoader.Load(Path.Combine(data, "market.json")), generation);
         var wanted = (Option(args, "--system") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
         var unknown = wanted.Where(w => all.All(s => !s.Name.Equals(w, StringComparison.OrdinalIgnoreCase))).ToList();
         if (wanted.Length == 0 || unknown.Count > 0)

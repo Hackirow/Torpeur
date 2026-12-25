@@ -24,7 +24,7 @@ public class NavalSceneTests
     }
 
     /// <summary>La boucle complète, avec la table des scènes du dépôt et le vrai moteur naval.</summary>
-    private static Orchestrator Loop(World world) => StrategicLoop.Create(world, Defs,
+    private static Orchestrator Loop(World world) => StrategicLoop.Create(world, Defs, TestData.Market,
         routes: SceneRoutesLoader.Load(Path.Combine(DataDir, "scenes.json")),
         scenes: [new NavalScene(new NavalEngine(TestData.Catalog))]);
 

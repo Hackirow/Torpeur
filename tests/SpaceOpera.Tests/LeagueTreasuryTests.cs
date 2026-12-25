@@ -73,7 +73,7 @@ public class LeagueTreasuryTests
     public void Revenue_is_what_the_sales_of_the_shift_bring_in()
     {
         var world = Tranche2();
-        var loop = StrategicLoop.Create(world, Defs);
+        var loop = StrategicLoop.Create(world, Defs, TestData.Market);
 
         loop.Advance(TurnStep.Shift);
 

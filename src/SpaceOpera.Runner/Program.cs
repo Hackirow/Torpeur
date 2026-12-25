@@ -39,7 +39,7 @@
 //                              (n° 1851)
 //   market [--situation id] [--shifts N]
 //                              production et marché sur N shifts (défaut 4) : prix par planète, échanges, trésors
-//                              (n° 1837 à 1840)
+//                              (n° 1838 à 1840, 1967)
 //   economy [--situation id] [--shifts N]
 //                              production des édifices sur N shifts (défaut 4) : stocks de chaque planète avant
 //                              et après, pénuries et épuisements levés (n° 1528)
@@ -211,7 +211,7 @@ switch (command)
         var world = SituationLoader.Load(Path.Combine(data, "situations", (Option(args, "--situation") ?? "tranche2") + ".json"));
         var defs = BuildingLoader.Load(Path.Combine(data, "buildings.json"));
         var production = new SpaceOpera.Core.Economy.ProductionSystem(world, defs);
-        var market = new SpaceOpera.Core.Economy.MarketSystem(world, defs);
+        var market = new SpaceOpera.Core.Economy.MarketSystem(world, defs, MarketRulesLoader.Load(Path.Combine(data, "market.json")));
         int shifts = int.Parse(Option(args, "--shifts") ?? "4", CultureInfo.InvariantCulture);
         var journal = new BattleJournal();
         for (int cycle = 0; cycle < shifts * UniversalClock.CyclesPerShift; cycle++)

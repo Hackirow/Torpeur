@@ -175,7 +175,7 @@ Une colonie abandonnée garde sa planète, déserte, dans `World.Planets` : le j
 
 ```mermaid
 flowchart TD
-    start(["Dernier cycle du shift"]) --> price["Fixer le prix de chaque ressource<br/>sur chaque planète (n° 1837)"]
+    start(["Dernier cycle du shift"]) --> price["Rapprocher chaque prix de celui que<br/>le stock de la planète appelle (n° 1967)"]
     price --> next{"Une ressource<br/>à traiter ?"}
     next -->|non| clear["Remettre offre et demande à zéro"] --> stop(["Fin"])
     next -->|oui| buyer{"Une acheteuse à servir,<br/>de la plus chère à la moins chère ?"}
@@ -190,6 +190,8 @@ flowchart TD
     full -->|oui| pair
     full -->|non| buyer
 ```
+
+Le prix compare le stock de fin de shift à une réserve : trois shifts de demande pour les repas et le condensat, deux pour le reste, ou deux shifts de production si la planète ne consomme pas la ressource (n° 1985). Un stock au-dessus de la réserve fait baisser le prix, un stock en dessous le fait monter, de 10 au plus par shift. Un marché réagit donc en plusieurs shifts, pas d'un coup. Les durées sont dans [`market.json`](../../data/market.json).
 
 Entre deux planètes d'une même nation, il n'y a ni paiement ni part d'export ou d'import. La part d'export vaut pour toutes les acheteuses étrangères ensemble, et la part d'import pour toutes les vendeuses étrangères. L'ordre de service est celui du n° 1956 : au moins cher, puis au plus court. Il est codé dans [`MarketSystem`](../../src/SpaceOpera.Core/Economy/MarketSystem.cs).
 
@@ -272,7 +274,7 @@ Le banc `tournament` joue des parties entières entre Synthétiques, chaque coup
 
 ## Pas encore codé
 
-- Les prix ne réagissent pas aux invendus, et le transport ne coûte ni condensat ni argent : le ticket du commerce les conçoit.
+- Le transport ne coûte ni condensat ni argent.
 - La joueuse ne décide pas encore pendant une partie : sans Synthétique, `Game` affiche l'interruption, puis reprend la boucle.
 - Les Synthétiques ne signent aucune alliance et ne négocient pas : ces leviers attendent la tranche 4 (n° 1931).
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.

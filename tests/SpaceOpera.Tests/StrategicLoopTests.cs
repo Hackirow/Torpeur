@@ -19,7 +19,7 @@ public class StrategicLoopTests
     /// <summary>Joue la boucle sur un nombre de cycles, sans s'arrêter aux interruptions, et rend l'orchestrateur.</summary>
     private static Orchestrator Play(World world, int cycles, params (string Force, string To)[] orders)
     {
-        var loop = StrategicLoop.Create(world, Defs);
+        var loop = StrategicLoop.Create(world, Defs, TestData.Market);
         foreach (var (force, to) in orders) Assert.True(StrategicLoop.OrderMove(loop, force, to));
         long end = world.Cycle + cycles;
         while (world.Cycle < end) loop.Advance(TurnStep.Cycle);
@@ -33,7 +33,7 @@ public class StrategicLoopTests
     [Fact]
     public void The_systems_play_in_the_order_of_the_decision()
     {
-        var names = StrategicLoop.Systems(Tranche2(), Defs).Select(s => s.Name);
+        var names = StrategicLoop.Systems(Tranche2(), Defs, TestData.Market).Select(s => s.Name);
         Assert.Equal(["Movement", "Production", "Market", "Colonisation", "Diplomacy", "Training", "Reports"], names);
     }
 

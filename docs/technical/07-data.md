@@ -11,7 +11,7 @@ Le dossier [`data/`](../../data) contient tout ce que l'équilibrage peut change
 | Dossier | `data/*.json` | `data/situations/*.json` |
 | Répond à | Qu'est-ce qui existe ? | Où en est la partie ? |
 | Change pendant une partie | Non | Oui |
-| Objet C# | `Catalog`, `BuildingDef`, `GenerationRules`, `SceneRoutes` | `World` |
+| Objet C# | `Catalog`, `BuildingDef`, `GenerationRules`, `MarketRules`, `SceneRoutes` | `World` |
 | Exemple | la fiche d'un croiseur | le croiseur n° 12, deux cases en moins |
 
 Une situation ne recopie jamais une définition : elle la cite par son identifiant.
@@ -25,6 +25,7 @@ flowchart LR
         modules["module-families<br/>module-models"]
         buildings["buildings"]
         generation["generation"]
+        market["market"]
         routes["scenes"]
         situations["situations/*"]
         pictos["ui-pictos"]
@@ -34,6 +35,7 @@ flowchart LR
         mc["ModuleCompiler"]
         bl["BuildingLoader"]
         gl["GenerationLoader"]
+        ml["MarketRulesLoader"]
         rl["SceneRoutesLoader"]
         sl["SituationLoader"]
     end
@@ -43,6 +45,7 @@ flowchart LR
     cl --> catalog(["Catalog"])
     buildings --> bl --> bd(["BuildingDef"])
     generation --> gl --> gr(["GenerationRules"])
+    market --> ml --> mr(["MarketRules"])
     routes --> rl --> sr(["SceneRoutes"])
     situations --> sl --> world(["World"])
     pictos --> ui["SpaceOpera.Ui<br/>les lit seul"]

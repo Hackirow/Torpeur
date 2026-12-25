@@ -13,5 +13,8 @@ internal static class TestData
 
     public static IReadOnlyDictionary<string, BuildingDef> Buildings => _buildings.Value;
 
+    public static MarketRules Market { get; } =
+        MarketRulesLoader.Load(Path.Combine(AppContext.BaseDirectory, "data", "market.json"));
+
     public static Catalog Catalog => _catalog.Value;
 }

@@ -1,0 +1,8 @@
+{
+  "demandShifts": {
+    "meal": 3,
+    "condensate": 3
+  },
+  "defaultDemandShifts": 2,
+  "productionShifts": 2
+}

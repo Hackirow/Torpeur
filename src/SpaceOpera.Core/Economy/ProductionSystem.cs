@@ -151,7 +151,7 @@ public sealed class ProductionSystem : ICycleSystem
         int modifier = Math.Clamp(building.Modifier, 0, 200);
         foreach (var (resource, perTeam) in def.Inputs)
         {
-            // La demande du marché est le besoin entier de l'édifice, servi ou non (n° 1837).
+            // La demande du marché est le besoin entier de l'édifice, servi ou non (n° 1967).
             long need = PerCycle((long)perTeam * building.Teams);
             planet.AddDemand(resource, need);
             planet.Add(resource, -(need * availability / 100));

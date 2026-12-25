@@ -45,7 +45,7 @@ public sealed class Planet
     public long Inhabitants { get; set; }
     /// <summary>Services rendus pendant le cycle en cours, consommés dans le même cycle ou perdus (n° 1946).</summary>
     public long Services { get; set; }
-    /// <summary>Prix de chaque ressource, sur 100, fixé à la fin du dernier shift (n° 1837).</summary>
+    /// <summary>Prix de chaque ressource, sur 100, fixé à la fin du dernier shift (n° 1967).</summary>
     public SortedDictionary<string, int> Prices { get; init; } = new(StringComparer.Ordinal);
     /// <summary>Offre du shift en cours : ce que les édifices ont produit depuis son début.</summary>
     public SortedDictionary<string, long> Offer { get; init; } = new(StringComparer.Ordinal);
