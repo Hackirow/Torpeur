@@ -88,6 +88,7 @@ public class BenchTests
     [InlineData("strategy", "--system", "weather")]
     [InlineData("naval")]
     [InlineData("naval", "--place", "nowhere")]
+    [InlineData("tournament", "--seeds", "0")]
     [InlineData("naval", "--place", "b1", "--move", "force-z:b1")]
     [InlineData("naval", "--place", "c6", "--engage", "force-a:maybe")]
     public void A_wrong_context_is_refused(params string[] args)

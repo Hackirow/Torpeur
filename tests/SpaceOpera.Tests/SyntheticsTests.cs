@@ -1,6 +1,7 @@
 namespace SpaceOpera.Tests;
 
 using SpaceOpera.Ai;
+using SpaceOpera.Core.Colonisation;
 using SpaceOpera.Core.Economy;
 using SpaceOpera.Core.Fleet;
 using SpaceOpera.Core.Scenes;
@@ -267,5 +268,29 @@ public class SyntheticsTests
         var second = SituationLoader.Parse(SituationLoader.Save(first));
         synthetics.Play(Loop(second), 40);
         Assert.Equal(SituationLoader.Save(whole), SituationLoader.Save(second));
+    }
+
+    [Fact]
+    public void Chance_picks_the_founder_when_two_forces_arrive_together()
+    {
+        var founders = new HashSet<string>();
+        for (int cycle = 0; cycle < 20; cycle++)
+        {
+            var world = Trial(NationTemper.Balanced);
+            Put(world, "force-a1", "c6");
+            Put(world, "force-b1", "c6");
+            new ColonisationSystem(world).RunCycle(cycle, new SpaceOpera.Core.Journal.BattleJournal(), _ => { });
+            founders.Add(Assert.Single(world.Colonies).Nation);
+        }
+        Assert.Equal(2, founders.Count);
+    }
+
+    [Fact]
+    public void The_same_seed_gives_the_same_game()
+    {
+        var tournament = new SpaceOpera.Bench.Tournament(DataDir, "tranche2-synthetics");
+        static string Of(SpaceOpera.Bench.GameResult g) => $"{g.Winner} {g.ProvincesA} {g.ProvincesB} {g.ValueA} {g.ValueB} {string.Join(",", g.Levers.Order())}";
+        Assert.Equal(Of(tournament.PlayOne(NationTemper.Balanced, NationTemper.Aggressive, 7, 6)),
+            Of(tournament.PlayOne(NationTemper.Balanced, NationTemper.Aggressive, 7, 6)));
     }
 }

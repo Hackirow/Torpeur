@@ -17,6 +17,7 @@ using SpaceOpera.Data;
 /// SpaceOpera.Bench list
 /// SpaceOpera.Bench naval    --place système [--move force:système]... [--war nation:nation]... [--engage force:règle]... [--events]
 /// SpaceOpera.Bench strategy --system nom[,nom]... [--cycles N] [--order force:système]...
+/// SpaceOpera.Bench tournament [--seeds N] [--shifts N]   (situation par défaut : tranche2-synthetics)
 /// options communes : [--situation id] [--data dossier] [--save fichier]
 /// </code>
 /// </summary>
@@ -27,6 +28,7 @@ public static class Bench
     [
         ("naval", "une bataille dans un système, jouée par le moteur naval (n° 1795)"),
         ("strategy", "un ou plusieurs systèmes de cycle, seuls, sur quelques cycles (n° 1818)"),
+        ("tournament", "parties automatiques entre Synthétiques, jugées sur les critères du n° 1933"),
     ];
 
     public static int Run(string[] args, TextWriter output, TextWriter errors)
@@ -37,13 +39,15 @@ public static class Bench
             switch (scene)
             {
                 case "list":
-                    foreach (var (name, summary) in Scenes) output.WriteLine($"{name,-9} {summary}");
-                    output.WriteLine("atelier   l'atelier des modules est un écran : SpaceOpera.Ui --atelier");
+                    foreach (var (name, summary) in Scenes) output.WriteLine($"{name,-10} {summary}");
+                    output.WriteLine("atelier    l'atelier des modules est un écran : SpaceOpera.Ui --atelier");
                     return 0;
                 case "naval":
                     return Naval(args, output, errors);
                 case "strategy":
                     return Strategy(args, output, errors);
+                case "tournament":
+                    return PlayTournament(args, output, errors);
                 default:
                     errors.WriteLine($"scène inconnue : {scene} (voir « list »)");
                     return 1;
@@ -199,6 +203,20 @@ public static class Bench
             .GroupBy(e => e.Phase + " / " + e.Type.Split(':')[0], StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal);
         foreach (var group in counts) output.WriteLine($"  {group.Key,-34} {group.Count(),6}");
+    }
+
+    /// <summary>Parties automatiques (n° 1933) : <c>--seeds</c> graines par couple et par place (100 par défaut), <c>--shifts</c> durée (12).</summary>
+    private static int PlayTournament(string[] args, TextWriter output, TextWriter errors)
+    {
+        if (!int.TryParse(Option(args, "--seeds") ?? "100", out int seeds) || seeds < 1
+            || !int.TryParse(Option(args, "--shifts") ?? "12", out int shifts) || shifts < 1)
+        {
+            errors.WriteLine("tournament : --seeds et --shifts attendent un nombre positif");
+            return 1;
+        }
+        var tournament = new Tournament(Option(args, "--data") ?? "data", Option(args, "--situation") ?? "tranche2-synthetics");
+        Tournament.Print(tournament.Play(seeds, shifts), output);
+        return 0;
     }
 
     private static World Load(string[] args, string data) =>
