@@ -143,8 +143,10 @@ public static class Navigation
 
     public static void Emerge(BattleState state, BattleJournal journal)
     {
-        if (state.Emergence is not { } zone || state.EmergenceResolved) return;
+        if (state.Emergences.Count == 0 || state.EmergenceResolved) return;
         state.EmergenceResolved = true;
+        // Chaque arrivant émerge dans sa zone (n° 1828), camp par camp dans l'ordre des zones.
+        foreach (var zone in state.Emergences)
         foreach (var sq in state.Squadrons.Where(q => q.Side == zone.Side).OrderBy(q => q.Id.Value))
         {
             var c = sq.Commander;

@@ -48,7 +48,7 @@ public static class Launch
             var launcher = ship.Components[index];
             if (launcher.Weapon is not { Family: WeaponFamily.Launcher, MissileId: not null } w || launcher.Missile is not { } missile) continue;
             if (!launcher.Powered || !launcher.Functional || launcher.Cooldown > 0) continue;
-            var target = Fire.ChooseTarget(ship, launcher, table, byId, state.Impulse);
+            var target = Fire.ChooseTarget(state, ship, launcher, table, byId);
             if (target is null) continue;
             // Un lanceur ne consomme que l'ordonnance (n° 723).
             if (!Fire.TakeStock(ship, StockKind.Ordnance, missile.Ordnance))
@@ -72,7 +72,8 @@ public static class Launch
             launcher.Cooldown = w.ImpulsesBetweenSalvos;
             ship.EnergySpent += launcher.Def.EnergyDemand;
             ship.FireNoise += Detection.FireNoise(w.Family);
-            journal.Add(state.Impulse, "Launch", "MissileLaunched", ship.Id.Value, targetShip.Id.Value, null, swarm.Id.Value, guided ? 1 : 0);
+            var launched = journal.Add(state.Impulse, "Launch", "MissileLaunched", ship.Id.Value, targetShip.Id.Value, null, swarm.Id.Value, guided ? 1 : 0);
+            state.Relations.FireReceived(state.Impulse, ship.Side, targetShip.Side, launched, journal);
         }
     }
 
@@ -101,7 +102,7 @@ public static class Launch
             }
             ShipId? target = order.Mission == ParasiteMission.Strike && order.TrackId is { } track
                              && state.ContactsOf(ship.Side).Find(track) is { } c && !c.IsGhost(state.Impulse)
-                             && byId.ContainsKey(track) ? new ShipId(track) : null;
+                             && byId.TryGetValue(track, out var prey) && state.Relations.MayFire(ship.Side, prey.Side) ? new ShipId(track) : null;
             // Une frappe sans piste valide n'a pas de cible : elle ne part pas.
             if (order.Mission == ParasiteMission.Strike && target is null)
             {
@@ -144,7 +145,7 @@ public static class Launch
         foreach (var contact in state.ContactsOf(carrier.Side).Tracks.OrderBy(c => c.TrackId))
         {
             if (contact.IsGhost(state.Impulse) || contact.Level == ContactLevel.None) continue;
-            if (!byId.TryGetValue(contact.TrackId, out var enemy) || enemy.Side == carrier.Side) continue;
+            if (!byId.TryGetValue(contact.TrackId, out var enemy) || !state.Relations.MayFire(enemy.Side, carrier.Side)) continue;
             int distance = enemy.Hex.DistanceTo(carrier.Hex);
             if (enemy.Components.Any(m => m.Weapon is { IsDirect: true } w && m.Functional && distance <= w.Range
                                           && Fire.InArc(enemy, m, carrier.Hex)))

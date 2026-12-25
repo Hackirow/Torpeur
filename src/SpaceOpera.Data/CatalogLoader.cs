@@ -110,9 +110,14 @@ public static class CatalogLoader
         foreach (var s in doc.RootElement.GetProperty("scenarios").EnumerateArray())
         {
             var map = s.GetProperty("map");
-            ScenarioEmergence? emergence = s.TryGetProperty("emergence", out var em) && em.ValueKind == JsonValueKind.Object
-                ? new ScenarioEmergence(em.GetProperty("side").GetInt32(), Point(em.GetProperty("center")), em.GetProperty("radius").GetDouble())
-                : null;
+            static ScenarioEmergence Zone(JsonElement em) =>
+                new(em.GetProperty("side").GetInt32(), Point(em.GetProperty("center")), em.GetProperty("radius").GetDouble());
+            // Une zone, ou une liste de zones, une par arrivant (n° 1828).
+            var zones = !s.TryGetProperty("emergence", out var em) ? []
+                : em.ValueKind == JsonValueKind.Object ? [Zone(em)]
+                : em.ValueKind == JsonValueKind.Array ? em.EnumerateArray().Select(Zone).ToList()
+                : new List<ScenarioEmergence>();
+            ScenarioEmergence? emergence = zones.Count > 0 ? zones[0] : null;
             var squadrons = s.GetProperty("squadrons").EnumerateArray().Select(q => new ScenarioSquadron(
                 Id: q.GetProperty("id").GetInt32(),
                 Side: q.GetProperty("side").GetInt32(),
@@ -143,6 +148,12 @@ public static class CatalogLoader
             {
                 ImpulseLimit = OptInt(s, "impulseLimit"),
                 ClutterPercent = OptInt(map, "clutterPercent") ?? 0,
+                MoreEmergences = [.. zones.Skip(1)],
+                Postures = s.TryGetProperty("postures", out var ps) ? [.. ps.EnumerateArray().Select(p => new ScenarioPosture(
+                    p.GetProperty("sides")[0].GetInt32(), p.GetProperty("sides")[1].GetInt32(),
+                    Enum.Parse<Core.Battle.SidePosture>(p.GetProperty("posture").GetString()!)))] : [],
+                Engagements = s.TryGetProperty("engagement", out var en) ? [.. en.EnumerateArray().Select(x => new ScenarioEngagement(
+                    x.GetProperty("side").GetInt32(), Enum.Parse<Core.Battle.EngagementRule>(x.GetProperty("rule").GetString()!)))] : [],
             };
             if (def.ClutterPercent < 0) throw new CatalogException([$"Scénario {def.Id} : clutterPercent négatif"]);
             if (!result.TryAdd(def.Id, def)) throw new CatalogException([$"Scénario en double : {def.Id}"]);

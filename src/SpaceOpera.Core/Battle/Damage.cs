@@ -28,7 +28,13 @@ public static class Damage
             int n = counters.GetValueOrDefault(hit.Target);
             var rng = new RngStream(state.Seed, DrawPurpose.Damage, state.Impulse, hit.Target.Value * 1024 + Math.Min(n, 1023));
             counters[hit.Target] = n + 1;
+            int before = target.LostPoints;
             Resolve(state, target, hit, ref rng, journal);
+            // Pertes par paire de camps (n° 1832) : la valeur perdue par la cible revient au camp du tireur.
+            var by = hit.BySide ?? (byId.TryGetValue(hit.Shooter, out var shooter) ? shooter.Side : target.Side);
+            int lost = target.LostPoints - before;
+            if (lost > 0 && by != target.Side)
+                state.Losses[(target.Side.Value, by.Value)] = state.Losses.GetValueOrDefault((target.Side.Value, by.Value)) + lost;
         }
     }
 

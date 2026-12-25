@@ -4,7 +4,40 @@ using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Journal;
 
-public sealed record BattleOutcome(SideId? Winner, string Reason);
+/// <summary>
+/// Issue d'une bataille. <see cref="Winner"/> garde la lecture à deux camps ; <see cref="Sides"/> donne l'issue jugée
+/// par chaque camp (n° 1832).
+/// </summary>
+public sealed record BattleOutcome(SideId? Winner, string Reason)
+{
+    public IReadOnlyList<SideResult> Sides { get; init; } = [];
+    public SideResult? Of(SideId side) => Sides.FirstOrDefault(r => r.Side == side);
+
+    /// <summary>Égalité par valeur, issues des camps comprises (rejeu déterministe).</summary>
+    public bool Equals(BattleOutcome? other) =>
+        other is not null && Winner == other.Winner && Reason == other.Reason && Sides.SequenceEqual(other.Sides);
+
+    public override int GetHashCode() => HashCode.Combine(Winner, Reason, Sides.Count);
+}
+
+/// <summary>Plan tactique de l'issue d'un camp (n° 1832) : mineure si ses pertes infligées dépassent ses pertes subies, majeure au double.</summary>
+public enum TacticalResult { None, Minor, Major }
+
+/// <summary>Rôle d'un camp dans l'engagement (n° 1828) : sans défenseur désigné, aucun.</summary>
+public enum BattleRole { None, Defender, Attacker }
+
+/// <summary>
+/// Issue d'un camp, de son point de vue (n° 1832) : valeur des pertes infligées et subies, plan tactique. Le plan
+/// stratégique (objectif de la mission atteint en partie ou en entier) se juge hors du moteur naval, par la scène qui
+/// connaît la mission ; les pertes par paire (<see cref="BattleState.Losses"/>) nourrissent les fronts (n° 1738).
+/// </summary>
+public sealed record SideResult(SideId Side, BattleRole Role, int Inflicted, int Suffered, TacticalResult Tactical)
+{
+    public static TacticalResult Judge(int inflicted, int suffered) =>
+        inflicted > 0 && inflicted >= 2 * suffered ? TacticalResult.Major
+        : inflicted > suffered ? TacticalResult.Minor
+        : TacticalResult.None;
+}
 
 /// <summary>
 /// Déroulement d'un impulse en dix phases, dans un ordre fixe (onglet Spécification tranche 1).
@@ -219,37 +252,77 @@ public sealed class BattleRules
     public const int StalemateImpulses = UniversalClock.ImpulsesPerStep;
 
     /// <summary>
-    /// Fin (n° 71, 122, P15). Avec un défenseur : l'attaquant gagne quand plus aucun vaisseau armé du défenseur
-    /// n'est en ligne ; le défenseur gagne quand l'attaquant n'a plus de vaisseau en ligne, ou à la limite d'impulses.
-    /// Sans défenseur désigné : le dernier camp en ligne gagne ; à la limite, pas de vainqueur.
+    /// Fin (n° 71, 122, P15). Deux camps ennemis, sans posture déclarée : avec un défenseur, l'attaquant gagne quand
+    /// plus aucun vaisseau armé du défenseur n'est en ligne, et le défenseur quand l'attaquant n'a plus de vaisseau en
+    /// ligne ou à la limite d'impulses ; sans défenseur, le dernier camp en ligne gagne ; à la limite, personne.
+    /// Plusieurs camps ou postures déclarées (n° 1829) : la bataille finit quand plus aucune paire de camps ennemis n'a
+    /// de vaisseau armé en ligne (les deux camps en ligne, l'un au moins armé) ; un neutre ne l'entretient pas. Un camp
+    /// qui n'a plus d'ennemi en ligne voit finir son engagement, au journal, pendant que les autres combattent.
     /// Point mort (n° 1687) : à la limite d'impulses, si plus aucun coup n'a porté depuis plus d'un step,
     /// la bataille n'est une victoire pour personne, même avec un défenseur (raison « Stalemate »).
+    /// Chaque issue porte celle de chaque camp (n° 1832), journalisée en « SideOutcome ».
     /// </summary>
     private static BattleOutcome? CheckEnd(BattleState state, BattleJournal journal)
     {
         var active = state.Ships.Where(s => s.Status == ShipStatus.Active).ToList();
+        var allSides = state.Ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value).ToList();
         BattleOutcome? outcome = null;
+        if (state.Relations.IsDefault && allSides.Count <= 2)
+            outcome = TwoSidedEnd(state, journal, active);
+        else
+        {
+            var inLine = active.Select(s => s.Side).Distinct().OrderBy(s => s.Value).ToList();
+            bool Live(SideId a, SideId b) => state.Relations.IsEnemy(a, b)
+                && active.Any(s => (s.Side == a || s.Side == b) && IsArmed(s));
+            var engaged = inLine.Where(a => inLine.Any(b => b != a && Live(a, b))).ToList();
+            if (engaged.Count == 0)
+                outcome = inLine.Count switch
+                {
+                    0 => new BattleOutcome(null, "MutualDestruction"),
+                    1 => new BattleOutcome(inLine[0], "LastSideStanding"),
+                    _ => new BattleOutcome(null, "NoEnemyInLine"),
+                };
+            else if (state.Impulse >= state.MaxImpulses)
+                outcome = new BattleOutcome(null, IsStalemate(state, journal) ? "Stalemate" : "ImpulseLimit");
+            else
+                foreach (var side in inLine.Where(a => !engaged.Contains(a) && state.EngagementsEnded.Add(a.Value)))
+                    journal.Add(state.Impulse, "End", "EngagementEnded", side.Value, -1, null);
+        }
+        if (outcome is null) return null;
+
+        journal.Add(state.Impulse, "End", "BattleEnded", outcome.Winner?.Value ?? -1, -1, null);
+        var results = new List<SideResult>();
+        foreach (var side in allSides)
+        {
+            int inflicted = state.Losses.Where(kv => kv.Key.By == side.Value).Sum(kv => kv.Value);
+            int suffered = state.Losses.Where(kv => kv.Key.Victim == side.Value).Sum(kv => kv.Value);
+            var role = state.Defender is null ? BattleRole.None : state.IsDefending(side) ? BattleRole.Defender : BattleRole.Attacker;
+            var result = new SideResult(side, role, inflicted, suffered, SideResult.Judge(inflicted, suffered));
+            results.Add(result);
+            journal.Add(state.Impulse, "End", "SideOutcome", side.Value, -1, null, inflicted, suffered, (int)result.Tactical, (int)role);
+        }
+        return outcome with { Sides = results };
+    }
+
+    private static BattleOutcome? TwoSidedEnd(BattleState state, BattleJournal journal, List<ShipState> active)
+    {
         if (state.Defender is { } defender)
         {
             bool defenderArmed = active.Any(s => s.Side == defender && IsArmed(s));
             bool attackerPresent = active.Any(s => s.Side != defender);
-            if (!attackerPresent) outcome = new BattleOutcome(defender, "AttackerRepelled");
-            else if (!defenderArmed) outcome = new BattleOutcome(active.First(s => s.Side != defender).Side, "DefenderEliminated");
-            else if (state.Impulse >= state.MaxImpulses)
-                outcome = IsStalemate(state, journal) ? new BattleOutcome(null, "Stalemate") : new BattleOutcome(defender, "ImpulseLimit");
+            if (!attackerPresent) return new BattleOutcome(defender, "AttackerRepelled");
+            if (!defenderArmed) return new BattleOutcome(active.First(s => s.Side != defender).Side, "DefenderEliminated");
+            if (state.Impulse >= state.MaxImpulses)
+                return IsStalemate(state, journal) ? new BattleOutcome(null, "Stalemate") : new BattleOutcome(defender, "ImpulseLimit");
+            return null;
         }
-        else
-        {
-            var sides = active.Select(s => s.Side).Distinct().ToList();
-            if (sides.Count == 1 && state.Ships.Select(s => s.Side).Distinct().Count() > 1)
-                outcome = new BattleOutcome(sides[0], "LastSideStanding");
-            else if (sides.Count == 0) outcome = new BattleOutcome(null, "MutualDestruction");
-            else if (state.Impulse >= state.MaxImpulses)
-                outcome = new BattleOutcome(null, IsStalemate(state, journal) ? "Stalemate" : "ImpulseLimit");
-        }
-        if (outcome is not null)
-            journal.Add(state.Impulse, "End", "BattleEnded", outcome.Winner?.Value ?? -1, -1, null);
-        return outcome;
+        var sides = active.Select(s => s.Side).Distinct().ToList();
+        if (sides.Count == 1 && state.Ships.Select(s => s.Side).Distinct().Count() > 1)
+            return new BattleOutcome(sides[0], "LastSideStanding");
+        if (sides.Count == 0) return new BattleOutcome(null, "MutualDestruction");
+        if (state.Impulse >= state.MaxImpulses)
+            return new BattleOutcome(null, IsStalemate(state, journal) ? "Stalemate" : "ImpulseLimit");
+        return null;
     }
 
     /// <summary>Plus aucun coup (bouclier touché ou case détruite) depuis plus de <see cref="StalemateImpulses"/> impulses.</summary>

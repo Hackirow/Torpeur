@@ -47,9 +47,12 @@ public static class ScenarioBuilder
             // Plan donné par le scénario (n° 737) : il commence au premier impulse.
             if (sq.Plan is { } planId) plans[state.Id] = new Core.Plans.PlanProgress { Plan = catalog.Plan(planId) };
         }
-        EmergenceZone? emergence = scenario.Emergence is { } e
-            ? new EmergenceZone(e.Center, e.Radius, new SideId(e.Side), ships.Where(s => s.Side.Value == e.Side).Sum(s => s.Mass))
-            : null;
+        var emergences = (scenario.Emergence is { } first ? [first] : Array.Empty<ScenarioEmergence>()).Concat(scenario.MoreEmergences)
+            .Select(e => new EmergenceZone(e.Center, e.Radius, new SideId(e.Side), ships.Where(s => s.Side.Value == e.Side).Sum(s => s.Mass)))
+            .ToList();
+        var relations = new SideRelations();
+        foreach (var p in scenario.Postures) relations.Set(new SideId(p.SideA), new SideId(p.SideB), p.Posture);
+        foreach (var r in scenario.Engagements) relations.SetRule(new SideId(r.Side), r.Rule);
         return new BattleState
         {
             Seed = seed,
@@ -61,7 +64,8 @@ public static class ScenarioBuilder
             ExitPoints = [.. scenario.ExitPoints],
             ExitRadius = scenario.ExitRadius,
             ClutterPercent = scenario.ClutterPercent,
-            Emergence = emergence,
+            Emergences = emergences,
+            Relations = relations,
         };
     }
 
@@ -83,6 +87,12 @@ public static class ScenarioBuilder
         var sides = scenario.Squadrons.Select(q => q.Side).ToHashSet();
         if (scenario.Defender is { } def && !sides.Contains(def)) yield return $"{id} : défenseur {def} sans escadre";
         if (scenario.Emergence is { } e && !sides.Contains(e.Side)) yield return $"{id} : camp émergent {e.Side} sans escadre";
+        foreach (var m in scenario.MoreEmergences.Where(m => !sides.Contains(m.Side)))
+            yield return $"{id} : camp émergent {m.Side} sans escadre";
+        foreach (var p in scenario.Postures.Where(p => p.SideA == p.SideB || !sides.Contains(p.SideA) || !sides.Contains(p.SideB)))
+            yield return $"{id} : posture entre {p.SideA} et {p.SideB} invalide";
+        foreach (var r in scenario.Engagements.Where(r => !sides.Contains(r.Side)))
+            yield return $"{id} : règle d'engagement du camp {r.Side} sans escadre";
         foreach (var sq in scenario.Squadrons)
         {
             if (sq.Ships.Count == 0) yield return $"{id} : escadre {sq.Id} sans vaisseau";

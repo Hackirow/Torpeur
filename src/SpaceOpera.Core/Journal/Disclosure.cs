@@ -18,6 +18,7 @@ public sealed class Disclosure
     private static readonly Dictionary<string, (Ref Source, Ref Target, bool Everyone)> Table = Build();
 
     private readonly Dictionary<int, SideId> _ships = [], _squadrons = [], _swarms = [];
+    private SideRelations _relations = new();
 
     /// <summary>Le type d'événement est-il classé ? Sinon il reste caché hors mode MJ.</summary>
     public static bool IsClassified(string type) => Table.ContainsKey(type);
@@ -28,6 +29,7 @@ public sealed class Disclosure
         foreach (var s in state.Ships) _ships[s.Id.Value] = s.Side;
         foreach (var q in state.Squadrons) _squadrons[q.Id.Value] = q.Side;
         foreach (var w in state.Swarms) _swarms[w.Id.Value] = w.Side;
+        _relations = state.Relations;
     }
 
     public static Disclosure Of(IEnumerable<BattleState> states)
@@ -52,7 +54,8 @@ public sealed class Disclosure
     {
         Ref.Ship => Is(_ships, id, side),
         Ref.Squadron => Is(_squadrons, id, side),
-        Ref.Side => id == side.Value,
+        // Une coalition partage sa table de contacts (n° 1827) : ce que voit son chef de file, chaque allié le voit.
+        Ref.Side => id >= 0 && _relations.SameCoalition(new SideId(id), side),
         Ref.Swarm => Is(_swarms, id, side),
         // Interception : un vaisseau (identifiant ≥ 0) ou un essaim d'escorte (−1 − identifiant).
         Ref.ShipOrSwarm => id >= 0 ? Is(_ships, id, side) : Is(_swarms, -1 - id, side),
@@ -86,6 +89,10 @@ public sealed class Disclosure
         Add(Ref.Side, Ref.None, "ContactLevel", "ContactLost", "ParasitesDocked", "ParasitesLost", "ParasitesReturning", "ParasitesRecalled", "SalvoLost");
         Add(Ref.Side, Ref.Ship, "MissileHit", "MissileMiss", "ParasiteHit", "ParasiteMiss");
         Add(Ref.ShipOrSwarm, Ref.Swarm, "Intercepted");
+        // Plusieurs camps (n° 1826, 1829, 1832) : l'incident est connu du tireur et du camp visé ; fin d'engagement et
+        // issue du camp, de lui seul.
+        Add(Ref.Side, Ref.Side, "Incident");
+        Add(Ref.Side, Ref.None, "EngagementEnded", "SideOutcome");
         Everyone("ShipDestroyed", "ShipWrecked", "BattleEnded");
         return t;
     }

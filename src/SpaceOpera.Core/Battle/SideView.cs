@@ -20,6 +20,8 @@ public sealed class SideView
     public IReadOnlyList<SwarmState> OwnSwarms { get; init; } = [];
     public required IReadOnlyList<Vec2> ExitPoints { get; init; }
     public EmergenceZone? Emergence { get; init; }
+    /// <summary>Zones d'émersion connues du camp : toutes s'il défend, sinon la sienne (n° 372, 1828).</summary>
+    public IReadOnlyList<EmergenceZone> Emergences { get; init; } = [];
     /// <summary>Plans en cours des escadres du camp (n° 728).</summary>
     public IReadOnlyDictionary<SquadronId, Plans.PlanProgress> Plans { get; init; } = new Dictionary<SquadronId, Plans.PlanProgress>();
 
@@ -33,7 +35,8 @@ public sealed class SideView
         Contacts = state.ContactsOf(side).Clone(),
         OwnSwarms = [.. state.Swarms.Where(s => s.Side == side && s.Count > 0).OrderBy(s => s.Id.Value).Select(s => s.Clone())],
         ExitPoints = [.. state.ExitPoints],
-        Emergence = state.Emergence is { } z && (state.Defender == side || z.Side == side) ? z : null,
+        Emergence = state.Emergences.FirstOrDefault(z => state.IsDefending(side) || z.Side == side),
+        Emergences = [.. state.Emergences.Where(z => state.IsDefending(side) || z.Side == side)],
         Plans = state.Plans.Where(kv => state.Squadrons.Any(q => q.Id == kv.Key && q.Side == side))
             .OrderBy(kv => kv.Key.Value).ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
     };

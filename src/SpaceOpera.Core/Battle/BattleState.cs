@@ -161,8 +161,19 @@ public sealed class BattleState
     public int Impulse { get; set; }
     public required List<ShipState> Ships { get; init; }
     public int MaxImpulses { get; init; } = 60;
-    /// <summary>Camp défenseur : il gagne à la limite d'impulses ou si l'attaquant n'a plus rien en ligne (n° 71, 122).</summary>
+    /// <summary>
+    /// Camp défenseur : il gagne à la limite d'impulses ou si l'attaquant n'a plus rien en ligne (n° 71, 122). Avec
+    /// plusieurs camps (n° 1828), c'est le contrôleur du système, sinon le camp présent avant le cycle ; ses alliés
+    /// défendent avec lui et chaque autre camp est un attaquant distinct. Le rôle se lit par engagement : la scène qui
+    /// charge la bataille désigne le défenseur (une flotte qui assiège défend contre les renforts).
+    /// </summary>
     public SideId? Defender { get; init; }
+    /// <summary>Postures entre camps et règles d'engagement (n° 1826, 1827). Vide : chacun contre tous.</summary>
+    public SideRelations Relations { get; init; } = new();
+    /// <summary>Valeur perdue par chaque camp, par camp tireur : (victime, tireur) → points (n° 1832, front n° 1738).</summary>
+    public SortedDictionary<(int Victim, int By), int> Losses { get; init; } = [];
+    /// <summary>Camps dont l'engagement a pris fin : plus aucun ennemi en ligne face à eux (n° 1829).</summary>
+    public SortedSet<int> EngagementsEnded { get; init; } = [];
     public List<SwarmState> Swarms { get; init; } = [];
     public int NextSwarmId { get; set; }
     /// <summary>Table de contacts de chaque camp (n° 370) : les IA ne lisent qu'elle.</summary>
@@ -173,8 +184,13 @@ public sealed class BattleState
     public double ExitRadius { get; init; } = 20;
     /// <summary>Brouillage ambiant de la carte, en pourcentage du bruit de détection (n° 1655, <see cref="Definitions.ScenarioDef.ClutterPercent"/>).</summary>
     public int ClutterPercent { get; init; }
-    /// <summary>Zone d'émersion de l'arrivant : le défenseur en voit le centre et la masse dès le départ (n° 67, 372).</summary>
-    public EmergenceZone? Emergence { get; init; }
+    /// <summary>Zones d'émersion des arrivants, une par camp : le défenseur voit le centre et la masse de chacune (n° 67, 372, 1828).</summary>
+    public IReadOnlyList<EmergenceZone> Emergences { get; init; } = [];
+    /// <summary>Première zone d'émersion ; l'écrire remplace la liste par cette seule zone.</summary>
+    public EmergenceZone? Emergence { get => Emergences.Count > 0 ? Emergences[0] : null; init => Emergences = value is null ? [] : [value]; }
+    /// <summary>Le camp défend-il ? Le défenseur et ses alliés (n° 1828).</summary>
+    public bool IsDefending(SideId side) =>
+        Defender is { } d && (d == side || Relations.PostureOf(d, side) == SidePosture.Ally);
     /// <summary>Le move « Émerger » a été lancé (avant le premier impulse).</summary>
     public bool EmergenceResolved { get; set; }
     /// <summary>Plan en cours de chaque escadre (n° 728, 729).</summary>
@@ -187,7 +203,9 @@ public sealed class BattleState
 
     public ContactTable ContactsOf(SideId side)
     {
-        if (!Contacts.TryGetValue(side, out var table)) Contacts[side] = table = new ContactTable();
+        // Une coalition partage la table de son chef de file (n° 1827) ; un camp seul garde la sienne.
+        var key = Relations.CoalitionOf(side);
+        if (!Contacts.TryGetValue(key, out var table)) Contacts[key] = table = new ContactTable();
         return table;
     }
 
@@ -200,13 +218,16 @@ public sealed class BattleState
         Ships = Ships.Select(s => s.Clone()).ToList(),
         Contacts = Contacts.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
         Defender = Defender,
+        Relations = Relations.Clone(),
+        Losses = new SortedDictionary<(int Victim, int By), int>(Losses),
+        EngagementsEnded = [.. EngagementsEnded],
         Swarms = [.. Swarms.Select(s => s.Clone())],
         NextSwarmId = NextSwarmId,
         Squadrons = [.. Squadrons.Select(s => s.Clone())],
         ExitPoints = [.. ExitPoints],
         ExitRadius = ExitRadius,
         ClutterPercent = ClutterPercent,
-        Emergence = Emergence,
+        Emergences = [.. Emergences],
         EmergenceResolved = EmergenceResolved,
         Plans = Plans.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
         PlanStepLimit = PlanStepLimit,

@@ -69,16 +69,18 @@ public static class Detection
 
     public static void Apply(BattleState state, IReadOnlyList<ShipState> ships, BattleJournal journal)
     {
-        foreach (var side in ships.Select(s => s.Side).Distinct().OrderBy(s => s.Value))
+        // Une coalition détecte ensemble et partage sa table (n° 1827) ; un camp seul est sa propre coalition.
+        var relations = state.Relations;
+        foreach (var side in ships.Select(s => relations.CoalitionOf(s.Side)).Distinct().OrderBy(s => s.Value))
         {
             var table = state.ContactsOf(side);
             // Parasites de reconnaissance : senseurs sans arc. Vaisseaux : force selon la cible (n° 1406), plus bas.
-            var own = ships.Where(s => s.Side == side).ToList();
+            var own = ships.Where(s => relations.CoalitionOf(s.Side) == side).ToList();
             var searchers = Enumerable.Empty<(int Id, Geometry.Hex Hex, double Sensors)>()
-                .Concat(state.Swarms.Where(w => w.Side == side && w.Count > 0 && w.Parasite is { Sensors: > 0 })
+                .Concat(state.Swarms.Where(w => relations.CoalitionOf(w.Side) == side && w.Count > 0 && w.Parasite is { Sensors: > 0 })
                     .OrderBy(w => w.Id.Value).Select(w => (Id: -1 - w.Id.Value, w.Hex, Sensors: w.Parasite!.Sensors * w.Count)))
                 .ToList();
-            foreach (var target in ships.Where(s => s.Side != side))
+            foreach (var target in ships.Where(s => relations.CoalitionOf(s.Side) != side))
             {
                 var best = ContactLevel.None;
                 int by = -1;

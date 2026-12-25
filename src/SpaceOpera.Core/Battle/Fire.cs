@@ -7,7 +7,8 @@ using SpaceOpera.Core.Moves;
 using SpaceOpera.Core.Random;
 
 /// <summary>Coup au but en attente de résolution : tous les tirs de l'impulse partent avant les dégâts.</summary>
-public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon, Hex From, int HullDestruction, EventId Cause);
+/// <summary>Coup au but en attente de la phase des dégâts. <paramref name="BySide"/> : camp tireur, pour les pertes par paire (n° 1832).</summary>
+public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon, Hex From, int HullDestruction, EventId Cause, SideId? BySide = null);
 
 /// <summary>
 /// Phase 5 : tirs directs (canons et rayons). Une arme tire sur une piste de la table de contacts de son camp,
@@ -193,7 +194,7 @@ public static class Fire
                     continue;
                 }
 
-                var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
+                var target = ChooseTarget(state, shooter, weapon, table, byId);
                 if (target is null) continue;
                 var (designated, designatedContact) = target.Value;
 
@@ -211,6 +212,7 @@ public static class Fire
                     double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter), solution);
                     bool hit = rng.Chance(p);
                     var shotId = journal.Add(state.Impulse, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p);
+                    state.Relations.FireReceived(state.Impulse, shooter.Side, ship.Side, shotId, journal);
                     if (hit)
                     {
                         hits.Add(new PendingHit(shooter.Id, ship.Id, w, shooter.Hex, HullDestructionAt(w, shooter.Hex.DistanceTo(ship.Hex)), shotId));
@@ -254,7 +256,7 @@ public static class Fire
             }
             return null;
         }
-        var target = ChooseTarget(shooter, weapon, table, byId, state.Impulse);
+        var target = ChooseTarget(state, shooter, weapon, table, byId);
         if (target is null) return null;
         var (ship, contact) = Stacks.DrawTarget(state, shooter, target.Value.Ship, target.Value.Contact, table, index * 64, journal);
         int charge = weapon.Charge;
@@ -264,6 +266,7 @@ public static class Fire
         double p = HitChance(shooter, weapon, ship, contact.Level, SquadronCommand.PenaltyPercent(state, shooter), solution);
         bool hit = rng.Chance(p);
         var shotId = journal.Add(state.Impulse, "Fire", hit ? "Hit" : "Miss", shooter.Id.Value, ship.Id.Value, null, index, p, charge);
+        state.Relations.FireReceived(state.Impulse, shooter.Side, ship.Side, shotId, journal);
         if (!hit) return null;
         var discharge = Discharge(w, charge, shooter.Hex.DistanceTo(ship.Hex));
         return new PendingHit(shooter.Id, ship.Id, discharge, shooter.Hex, discharge.HullDestruction, shotId);
@@ -278,15 +281,18 @@ public static class Fire
     }
 
     /// <summary>La piste désignée si elle est valable, sinon la plus proche dans l'arc et à portée.</summary>
+    /// <remarks>Seuls comptent les camps que le tireur peut viser : ennemis, ou neutres en feu libre (n° 1826).</remarks>
     internal static (ShipState Ship, Contact Contact)? ChooseTarget(
-        ShipState shooter, ComponentState weapon, ContactTable table, Dictionary<int, ShipState> byId, int impulse)
+        BattleState state, ShipState shooter, ComponentState weapon, ContactTable table, Dictionary<int, ShipState> byId)
     {
+        int impulse = state.Impulse;
         (ShipState, Contact)? best = null;
         int bestDistance = int.MaxValue;
         foreach (var contact in table.Tracks)
         {
             if (contact.IsGhost(impulse) || contact.Level == ContactLevel.None) continue;
             if (!byId.TryGetValue(contact.TrackId, out var ship) || ship.Status != ShipStatus.Active) continue;
+            if (!state.Relations.MayFire(shooter.Side, ship.Side)) continue;
             int distance = shooter.Hex.DistanceTo(ship.Hex);
             if (distance > weapon.Weapon!.Range || !InArc(shooter, weapon, ship.Hex)) continue;
             if (shooter.TargetTrack == contact.TrackId) return (ship, contact);
