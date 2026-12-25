@@ -6,8 +6,8 @@ using SpaceOpera.Core.State;
 
 /// <summary>
 /// Installation posée par un vaisseau colonial (n° 1942, 1943) : une planète habitée qui porte la base coloniale et
-/// les petits édifices du chargement. La base produit son énergie et ses services ; sa Gestion, son stockage, son
-/// logement et son quai ne sont pas encore comptés, comme pour les autres planètes.
+/// les petits édifices du chargement. La base produit son énergie et ses services, et son quai l'ouvre au marché ;
+/// sa Gestion, son stockage et son logement ne sont pas encore comptés, comme pour les autres planètes.
 /// </summary>
 public static class ColonyBase
 {
@@ -58,6 +58,7 @@ public static class ColonyBase
         planet.Inhabitants = 0;
         planet.Buildings.Clear();
         planet.Stocks.Clear();
+        planet.Prices.Clear();
         planet.Services = 0;
     }
 

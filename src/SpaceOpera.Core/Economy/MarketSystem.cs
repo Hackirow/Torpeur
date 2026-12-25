@@ -96,7 +96,8 @@ public sealed class MarketSystem : ICycleSystem
 
     private void SetPrices(Planet planet, long cycle, BattleJournal journal)
     {
-        foreach (string resource in planet.Offer.Keys.Union(planet.Demand.Keys).Order(StringComparer.Ordinal).ToList())
+        // Une ressource déjà cotée l'est encore sans flux ce shift : son prix revient à 100 au lieu de rester à l'ancien.
+        foreach (string resource in planet.Prices.Keys.Union(planet.Offer.Keys).Union(planet.Demand.Keys).Order(StringComparer.Ordinal).ToList())
         {
             long offer = planet.Offer.GetValueOrDefault(resource), demand = planet.Demand.GetValueOrDefault(resource);
             int price = Price(offer, demand);
@@ -159,7 +160,7 @@ public sealed class MarketSystem : ICycleSystem
         }
     }
 
-    /// <summary>Fret d'une planète par shift : celui de ses spatioports, par équipe (n° 1342).</summary>
+    /// <summary>Fret d'une planète par shift : celui de ses spatioports et du quai de sa base coloniale, par équipe (n° 1342, 1942).</summary>
     private long Freight(Planet planet) =>
         planet.Buildings.Sum(b => _defs.TryGetValue(b.Kind, out var def) ? (long)def.Freight * b.Teams : 0);
 

@@ -266,4 +266,20 @@ public class ColonisationTests
         var (world, _) = Contested(new ColonyCargo { Colonists = 1501, Buildings = { "farm" } }, 0);
         Assert.Contains(SituationValidator.Validate(world), e => e.Contains("Soutes", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void The_quay_of_the_base_opens_a_province_to_the_market()
+    {
+        var (world, loop) = Contested(null, 0);
+        Place(world, "force-b", "b1");
+        // Seule A garde des biens et seule sa colonie en manque : l'échange ne dépend que du quai (n° 1942).
+        foreach (var planet in world.Planets.Where(p => p.Id != "a1-prime")) planet.Inhabitants = planet.Id == "a6-colony" ? 500 : 0;
+        world.Planet("b1-prime").Buildings.Clear();
+        world.Planet("a1-prime").Stocks["goods"] = 200_000;
+        world.Planet("a6-colony").Stocks["goods"] = 0;
+        for (int cycle = 0; cycle < 40; cycle++) loop.Advance(TurnStep.Cycle);
+
+        Assert.Equal("nation-a", world.System("a6").Owner);
+        Assert.Contains(loop.Journal.Events, e => e.Type == "TradeShipped:goods" && e.Target == world.Planets.IndexOf(world.Planet("a6-colony")) && e.Values[0] == 500);
+    }
 }

@@ -1,5 +1,5 @@
 {
-  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Énergie en base 100 (n° 1854) : une centrale renouvelable, solaire ou éolienne (n° 1914), donne 1 000 énergie par équipe et par shift, corrigés par le soleil ou le vent du lieu (champ « climate », n° 1849) ; un édifice en consomme 100, plus le champ « energy » de sa recette. Le spatioport déplace du fret au lieu de produire (n° 1342). L'arsenal de formation donne des places d'école, en marins formés à la fois par équipe (champ « crewPlaces », n° 1937). Le centre rend des services génériques, consommés sur place et jamais stockés (n° 1945, 1946). La base coloniale a 10 équipes : 200 énergie par cycle et 4 000 services par shift au total, soit un dixième par équipe (n° 1942) ; sa Gestion, son stockage et son logement ne sont pas encore comptés. Valeurs de départ, à équilibrer par TEST.",
+  "_comment": "Édifices producteurs. Quantités par équipe de 100 travailleurs et par shift, à la technologie 0 (n° 1333, 1334, 1336). Énergie en base 100 (n° 1854) : une centrale renouvelable, solaire ou éolienne (n° 1914), donne 1 000 énergie par équipe et par shift, corrigés par le soleil ou le vent du lieu (champ « climate », n° 1849) ; un édifice en consomme 100, plus le champ « energy » de sa recette. Le spatioport déplace du fret au lieu de produire (n° 1342). L'arsenal de formation donne des places d'école, en marins formés à la fois par équipe (champ « crewPlaces », n° 1937). Le centre rend des services génériques, consommés sur place et jamais stockés (n° 1945, 1946). La base coloniale a 10 équipes : 200 énergie par cycle, 4 000 services et 10 000 unités de fret (son quai, égal à une équipe de spatioport) par shift au total, soit un dixième par équipe (n° 1942) ; sa Gestion, son stockage et son logement ne sont pas encore comptés. Valeurs de départ, à équilibrer par TEST.",
   "buildings": [
     { "id": "farm", "name": "Ferme", "usesFertility": true, "outputs": { "organic": 2000 } },
     { "id": "mine", "name": "Mine", "usesDeposit": true, "outputs": { "mineral": 5000 } },
@@ -17,6 +17,6 @@
     { "id": "spaceport", "name": "Spatioport", "freight": 10000 },
     { "id": "arsenal.school", "name": "Arsenal (formation)", "crewPlaces": 100 },
     { "id": "center", "name": "Centre (services)", "outputs": { "service": 2000 } },
-    { "id": "colony.base", "name": "Base coloniale", "climate": "sun", "outputs": { "energy": 200, "service": 400 } }
+    { "id": "colony.base", "name": "Base coloniale", "climate": "sun", "freight": 1000, "outputs": { "energy": 200, "service": 400 } }
   ]
 }

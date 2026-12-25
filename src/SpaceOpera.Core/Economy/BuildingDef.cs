@@ -20,7 +20,7 @@ public sealed record BuildingDef(string Id, string Name)
 
     /// <summary>Énergie que demande la recette, par équipe et par shift (n° 1336), en plus de la consommation de base.</summary>
     public int Energy { get; init; }
-    /// <summary>Fret d'un spatioport : unités déplacées par équipe et par shift (n° 1342).</summary>
+    /// <summary>Fret d'un spatioport ou du quai d'une base coloniale : unités déplacées par équipe et par shift (n° 1342, 1942).</summary>
     public int Freight { get; init; }
 
     /// <summary>Marins qu'une équipe d'école forme à la fois : l'arsenal spécialisé en formation (n° 1292, 1937).</summary>
