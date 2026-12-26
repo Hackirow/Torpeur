@@ -41,7 +41,8 @@ try
     var catalog = CatalogLoader.LoadFromDirectory(data);
     synthetics = new Synthetics(catalog);
     var naval = new NavalScene(new NavalEngine(catalog));
-    loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")), generation: generation,
+    loop = StrategicLoop.Create(world, BuildingLoader.Load(Path.Combine(data, "buildings.json")),
+        MarketRulesLoader.Load(Path.Combine(data, "market.json")), generation: generation,
         routes: SceneRoutesLoader.Load(Path.Combine(data, "scenes.json")), scenes: [naval]);
     // Les systèmes que la situation n'écrit pas sont tirés au départ, avec la graine de la partie (n° 183, 1844).
     SystemGenerator.Fill(world, generation, loop.Journal);

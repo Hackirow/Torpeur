@@ -10,7 +10,7 @@ using SpaceOpera.Core.Strategy;
 /// Marché et commerce, troisième des sept systèmes de cycle (n° 1818). À chaque cycle, les cargaisons arrivées sont
 /// livrées et les habitants consomment. À la fin de chaque shift :
 /// <list type="number">
-/// <item>le prix de chaque ressource est fixé sur chaque planète (n° 1837) ;</item>
+/// <item>le prix de chaque ressource se rapproche, sur chaque planète, de celui que son stock appelle (n° 1967) ;</item>
 /// <item>chaque ressource sert les planètes de la plus chère à la moins chère, chacune auprès de la vendeuse la moins
 /// chère (n° 1956), dans la limite des parts d'export et d'import des deux nations et du fret (n° 1838) ;</item>
 /// <item>l'acheteur paie au départ : quantité × valeur × prix du vendeur (n° 1839).</item>
@@ -25,16 +25,20 @@ public sealed class MarketSystem : ICycleSystem
     public const int PriceSwing = 75;
     public const int MinPrice = 25;
     public const int MaxPrice = 175;
+    /// <summary>Le plus grand écart de prix d'un shift au suivant (n° 1967).</summary>
+    public const int PriceStep = 10;
 
     /// <summary>Ce qu'un habitant consomme par shift : 1 repas (n° 1338) et 1 bien (n° 1339).</summary>
     private static readonly string[] Needs = [Meal, Goods];
 
     private readonly World _world;
     private readonly IReadOnlyDictionary<string, BuildingDef> _defs;
+    private readonly MarketRules _rules;
     private readonly SortedDictionary<string, long> _values;
 
-    public MarketSystem(World world, IReadOnlyDictionary<string, BuildingDef> defs)
+    public MarketSystem(World world, IReadOnlyDictionary<string, BuildingDef> defs, MarketRules rules)
     {
+        _rules = rules;
         _world = world;
         _defs = defs;
         _values = ResourceValue.Of(defs);
@@ -57,13 +61,19 @@ public sealed class MarketSystem : ICycleSystem
         }
     }
 
-    /// <summary>Prix sur 100 : 100 + 75 × (demande − offre) ÷ la plus grande des deux, de 25 à 175 (n° 1837).</summary>
-    public static int Price(long offer, long demand)
+    /// <summary>
+    /// Prix que le stock appelle, sur 100 : 100 + 75 × (réserve − stock) ÷ la plus grande des deux, de 25 à 175
+    /// (n° 1967). Un stock égal à la réserve donne 100 ; un entrepôt vide, le plafond.
+    /// </summary>
+    public static int TargetPrice(long reserve, long stock)
     {
-        long larger = Math.Max(offer, demand);
+        long larger = Math.Max(reserve, stock);
         if (larger <= 0) return BasePrice;
-        return (int)Math.Clamp(BasePrice + PriceSwing * (demand - offer) / larger, MinPrice, MaxPrice);
+        return (int)Math.Clamp(BasePrice + PriceSwing * (reserve - stock) / larger, MinPrice, MaxPrice);
     }
+
+    /// <summary>Prix du shift : l'ancien, rapproché du prix visé de 10 au plus.</summary>
+    public static int NextPrice(int previous, int target) => Math.Clamp(target, previous - PriceStep, previous + PriceStep);
 
     private void Deliver(long cycle, BattleJournal journal)
     {
@@ -96,13 +106,15 @@ public sealed class MarketSystem : ICycleSystem
 
     private void SetPrices(Planet planet, long cycle, BattleJournal journal)
     {
-        // Une ressource déjà cotée l'est encore sans flux ce shift : son prix revient à 100 au lieu de rester à l'ancien.
+        // Une ressource déjà cotée l'est encore sans flux ce shift : personne n'en veut, donc son stock la fait baisser.
         foreach (string resource in planet.Prices.Keys.Union(planet.Offer.Keys).Union(planet.Demand.Keys).Order(StringComparer.Ordinal).ToList())
         {
             long offer = planet.Offer.GetValueOrDefault(resource), demand = planet.Demand.GetValueOrDefault(resource);
-            int price = Price(offer, demand);
+            long reserve = _rules.Reserve(resource, offer, demand), stock = planet.Stock(resource);
+            // Une première cote part de 100, le prix d'un stock égal à la réserve.
+            int price = NextPrice(planet.Prices.GetValueOrDefault(resource, BasePrice), TargetPrice(reserve, stock));
             planet.Prices[resource] = price;
-            journal.Add(Int(cycle), Name, "PriceSet:" + resource, Index(planet.Id), -1, null, offer, demand, price);
+            journal.Add(Int(cycle), Name, "PriceSet:" + resource, Index(planet.Id), -1, null, reserve, stock, price);
         }
     }
 

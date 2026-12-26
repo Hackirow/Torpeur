@@ -40,6 +40,7 @@ public sealed class Tournament(string data, string situation)
     private readonly string _situation = File.ReadAllText(Path.Combine(data, "situations", situation + ".json"));
     private readonly Catalog _catalog = CatalogLoader.LoadFromDirectory(data);
     private readonly IReadOnlyDictionary<string, BuildingDef> _buildings = BuildingLoader.Load(Path.Combine(data, "buildings.json"));
+    private readonly MarketRules _market = MarketRulesLoader.Load(Path.Combine(data, "market.json"));
     private readonly GenerationRules _generation = GenerationLoader.Load(Path.Combine(data, "generation.json"));
     private readonly SceneRoutes _routes = SceneRoutesLoader.Load(Path.Combine(data, "scenes.json"));
 
@@ -62,7 +63,7 @@ public sealed class Tournament(string data, string situation)
         var majors = world.Nations.Where(n => n.Kind == NationKind.Major).ToList();
         (majors[0].Temper, majors[1].Temper) = (a, b);
 
-        var loop = StrategicLoop.Create(world, _buildings, generation: _generation, routes: _routes,
+        var loop = StrategicLoop.Create(world, _buildings, _market, generation: _generation, routes: _routes,
             scenes: [new NavalScene(new NavalEngine(_catalog))]);
         SystemGenerator.Fill(world, _generation, loop.Journal);
         new Synthetics(_catalog).Play(loop, world.Cycle + (long)shifts * UniversalClock.CyclesPerShift);

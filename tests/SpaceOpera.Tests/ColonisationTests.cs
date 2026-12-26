@@ -187,7 +187,7 @@ public class ColonisationTests
         };
         Place(world, "force-a", "a6");
         var options = new InterruptOptions().Disable(InterruptKind.Arrival).Disable(InterruptKind.Contact).Disable(InterruptKind.Shortage);
-        var loop = StrategicLoop.Create(world, TestData.Buildings, options);
+        var loop = StrategicLoop.Create(world, TestData.Buildings, TestData.Market, options);
         loop.Advance(TurnStep.Cycle);
         Place(world, "force-b", "a6");
         for (int cycle = 0; cycle < cycles; cycle++) loop.Advance(TurnStep.Cycle);
