@@ -270,7 +270,7 @@ dotnet run --project src/SpaceOpera.Game -- --situation tranche2-synthetics --sh
 dotnet run -c Release --project src/SpaceOpera.Bench -- tournament --seeds 20
 ```
 
-Le banc `tournament` joue des parties entières entre Synthétiques, chaque couple de tempéraments dans les deux places, puis juge le résultat sur les critères du n° 1933. [`Tournament`](../../src/SpaceOpera.Bench/Tournament.cs) ajoute des parties entre tempéraments égaux : elles mesurent l'avantage d'une place sur la carte, que les critères ne voient pas.
+Le banc `tournament` joue des parties entières entre Synthétiques, chaque couple de tempéraments dans les deux places, puis juge le résultat sur les critères du n° 1933. [`Tournament`](../../src/SpaceOpera.Bench/Tournament.cs) ajoute des parties entre tempéraments égaux : elles mesurent l'avantage d'une place sur la carte, que les critères ne voient pas. Chaque série affiche aussi son nombre de parties différentes (n° 2009) : deux graines qui mènent aux mêmes choix, aux mêmes cycles, comptent pour une seule partie.
 
 ## Pas encore codé
 
