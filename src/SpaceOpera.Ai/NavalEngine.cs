@@ -5,6 +5,7 @@ using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Fleet;
 using SpaceOpera.Core.Geometry;
 using SpaceOpera.Core.Scenes;
+using SpaceOpera.Core.State;
 using SpaceOpera.Data;
 
 /// <summary>
@@ -13,8 +14,12 @@ using SpaceOpera.Data;
 /// <para>
 /// Montage, Retenu (CODE) d'après le duel de référence : le défenseur et ses alliés tiennent le centre de la carte ;
 /// chaque autre force émerge à 300 du centre, proue vers lui, sur un cercle (ouest, est, nord, sud, puis les
-/// diagonales). Une force est une escadre, en doctrine standard : en mission « défendre » pour qui défend, « engager »
-/// sinon. Sans défenseur, tout le monde émerge. La bataille dure au plus un cycle (n° 1223).
+/// diagonales). Une force est une escadre : en mission « défendre » pour qui défend, « engager » sinon. Sans défenseur,
+/// tout le monde émerge. La bataille dure au plus un cycle (n° 1223).
+/// </para>
+/// <para>
+/// Chaque camp est mené par sa couche nation (<see cref="NationAi"/>) : elle choisit les plans et refuse une attaque
+/// suicidaire (n° 746). Sa doctrine suit le jugement de la nation (<see cref="DoctrineOf"/>).
 /// </para>
 /// </summary>
 public sealed class NavalEngine(Catalog catalog) : INavalEngine
@@ -24,6 +29,28 @@ public sealed class NavalEngine(Catalog catalog) : INavalEngine
     /// <summary>Directions d'arrivée, en degrés, dans l'ordre où les forces les prennent.</summary>
     private static readonly int[] Bearings = [180, 0, 90, 270, 135, 45, 225, 315];
 
+    /// <summary>Valeur de combat de chaque classe : la même pour toutes les batailles, donc calculée une fois.</summary>
+    private readonly ProfileBook _profiles = ProfileBook.From(catalog);
+
+    /// <summary>
+    /// Doctrine d'une nation au combat, Retenu (IA) : la prudente et la téméraire ont la leur ; l'équilibrée, une
+    /// mineure et une nation qui n'est pas synthétique suivent la doctrine standard. La chaotique n'arrive jamais ici :
+    /// son jugement est l'humeur du moment (n° 2046).
+    /// </summary>
+    public static string DoctrineOf(NationTemper? judgement) => judgement switch
+    {
+        NationTemper.Prudent => "prudente",
+        NationTemper.Aggressive => "offensive",
+        _ => Doctrine.Standard.Id,
+    };
+
+    /// <summary>Seule la téméraire met une audacieuse aux commandes ; les autres gardent une cheffe prudente (Retenu IA).</summary>
+    private static Temperament CommanderOf(NationTemper? judgement) =>
+        judgement == NationTemper.Aggressive ? Temperament.Bold : Temperament.Prudent;
+
+    private NationAi LeaderOf(BattleRequest request, SideId side) =>
+        new(side, _profiles, catalog.Plans, OpponentProfile.From(catalog.Doctrine(DoctrineOf(request.JudgementOf(side.Value)))));
+
     public BattleResult Fight(BattleRequest request) => Record(request).Result;
 
     /// <summary>Joue la bataille et rend aussi son rejeu (journal par impulse), pour un banc d'essai.</summary>
@@ -31,7 +58,7 @@ public sealed class NavalEngine(Catalog catalog) : INavalEngine
     {
         var state = Setup(request, out var durable);
         var before = state.Ships.Select(s => s.Clone()).ToList();
-        var replay = BattleRunner.Play(state, keepSnapshots: false);
+        var replay = BattleRunner.Play(state, keepSnapshots: false, aiFor: side => LeaderOf(request, side));
 
         var ships = new List<ShipAfter>();
         for (int i = 0; i < state.Ships.Count; i++)
@@ -112,8 +139,9 @@ public sealed class NavalEngine(Catalog catalog) : INavalEngine
                 Mission = defends ? Mission.Defend : Mission.Engage,
                 Waypoints = defends ? [at] : [],
                 CrewExperience = (int)Math.Round(force.Ships.Average(s => s.Crew.Experience)),
+                Commander = new Commander(Temperament: CommanderOf(force.Judgement)),
             };
-            squadron.ApplyDoctrine(catalog.Doctrine(Doctrine.Standard.Id));
+            squadron.ApplyDoctrine(catalog.Doctrine(DoctrineOf(force.Judgement)));
             squadrons.Add(squadron);
         }
         // Le défenseur aussi peut rompre : il sort par le côté opposé au premier arrivant.
