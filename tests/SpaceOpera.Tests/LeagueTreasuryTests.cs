@@ -77,14 +77,16 @@ public class LeagueTreasuryTests
 
         loop.Advance(TurnStep.Shift);
 
-        // Au premier shift, la Mineure 1 vend ses repas à B, et A son organique à B.
+        // Au premier shift, les trois mineures (rangs 2 à 4) vendent leurs repas à A et à B, et A son organique à B.
+        long Sales(int planet) => (long)loop.Journal.Events.Where(e => e.Type == "TradeShipped:meal" && e.Source == planet).Sum(e => e.Values[3]);
         var seller = world.Nation("mineure-1");
-        long sold = (long)loop.Journal.Events.Where(e => e.Type == "TradeShipped:meal").Sum(e => e.Values[3]);
+        long sold = Sales(2);
         Assert.True(sold > 0);
         Assert.Equal(sold, seller.Revenue);
         Assert.Equal(0, world.Nation("nation-b").Revenue);
-        Assert.Equal(sold * DiplomacySystem.LeagueShare / 100, world.Leagues[0].Treasury);
-        Assert.Equal(2000 + sold - world.Leagues[0].Treasury, seller.Money);
+        long Share(long revenue) => revenue * DiplomacySystem.LeagueShare / 100;
+        Assert.Equal(Share(sold) + Share(Sales(3)) + Share(Sales(4)), world.Leagues[0].Treasury);
+        Assert.Equal(2000 + sold - Share(sold), seller.Money);
     }
 
     [Fact]

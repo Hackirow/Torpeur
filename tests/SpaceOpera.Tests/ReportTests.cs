@@ -63,20 +63,21 @@ public class ReportTests
         PlayShifts(loop, 1);
         var events = loop.Journal.Events;
 
-        // Économie : la Mineure 1 a vendu ses repas à B ; les deux rapports disent la même quantité et le même prix.
-        var shipped = events.Single(e => e.Type == "TradeShipped:meal");
+        // Économie : la Mineure 1 a vendu ses repas à B seule ; son rapport dit la quantité et le prix du journal.
+        var shipped = events.Single(e => e.Type == "TradeShipped:meal" && e.Source == 2);
         var seller = Of(world, "mineure-1", ReportDomain.Economy);
         var buyer = Of(world, "nation-b", ReportDomain.Economy);
         Assert.Equal((long)shipped.Values[0], seller.Line("sold:meal"));
-        Assert.Equal((long)shipped.Values[0], buyer.Line("bought:meal"));
+        Assert.Equal((long)events.Where(e => e.Type == "TradeShipped:meal" && e.Target == 1).Sum(e => e.Values[0]), buyer.Line("bought:meal"));
         Assert.Equal((long)shipped.Values[3], seller.Line("income"));
         Assert.True(buyer.Line("spent") >= seller.Line("income"));
         // La production rapportée est la somme des événements de production de la planète.
         long meals = (long)events.Where(e => e.Type == "Produced:meal" && e.Source == 0).Sum(e => e.Values[3]);
         Assert.Equal(meals, Of(world, "nation-a", ReportDomain.Economy).Line("produced:meal"));
 
-        // Diplomatie : le versement à la caisse de la ligue.
-        Assert.Equal(world.Leagues[0].Treasury, Of(world, "mineure-1", ReportDomain.Diplomacy).Line("league-paid"));
+        // Diplomatie : les versements des trois mineures font la caisse de la ligue.
+        Assert.True(Of(world, "mineure-1", ReportDomain.Diplomacy).Line("league-paid") > 0);
+        Assert.Equal(world.Leagues[0].Treasury, world.Nations.Sum(x => Of(world, x.Id, ReportDomain.Diplomacy).Line("league-paid")));
         // Flotte : le départ de la force de A ; celle de B s'entraîne à quai.
         Assert.Equal(1, Of(world, "nation-a", ReportDomain.Fleet).Line("force-departed"));
         Assert.True(Of(world, "nation-b", ReportDomain.Fleet).Line("training-points") > 0);

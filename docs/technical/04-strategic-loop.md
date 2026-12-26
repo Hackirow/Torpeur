@@ -178,17 +178,20 @@ flowchart TD
     start(["Dernier cycle du shift"]) --> price["Fixer le prix de chaque ressource<br/>sur chaque planète (n° 1837)"]
     price --> next{"Une ressource<br/>à traiter ?"}
     next -->|non| clear["Remettre offre et demande à zéro"] --> stop(["Fin"])
-    next -->|oui| pair["Vendeuse : planète la moins chère<br/>Acheteuse : planète la plus chère"]
-    pair --> gap{"Prix différents ?"}
-    gap -->|non| next
-    gap -->|oui| cap["Quantité : la plus petite limite entre<br/>excédent, manque, parts d'export et d'import,<br/>fret et trésor de l'acheteuse"]
+    next -->|oui| buyer{"Une acheteuse à servir,<br/>de la plus chère à la moins chère ?"}
+    buyer -->|non| next
+    buyer -->|oui| pair{"Une vendeuse moins chère qu'elle ?<br/>La moins chère d'abord,<br/>la plus proche à prix égal"}
+    pair -->|non| buyer
+    pair -->|oui| cap["Quantité : la plus petite limite entre<br/>excédent, manque, parts d'export et d'import,<br/>fret et trésor de l'acheteuse"]
     cap --> zero{"Quantité > 0 ?"}
-    zero -->|non| next
+    zero -->|"non : paire bloquée"| pair
     zero -->|oui| ship["Payer, puis créer un Shipment<br/>livré après la durée du trajet"]
-    ship --> next
+    ship --> full{"Manque-t-il encore<br/>quelque chose ?"}
+    full -->|oui| pair
+    full -->|non| buyer
 ```
 
-Entre deux planètes d'une même nation, il n'y a ni paiement ni part d'export ou d'import. Chaque ressource fait au plus un échange par shift.
+Entre deux planètes d'une même nation, il n'y a ni paiement ni part d'export ou d'import. La part d'export vaut pour toutes les acheteuses étrangères ensemble, et la part d'import pour toutes les vendeuses étrangères. L'ordre de service est celui du n° 1956 : au moins cher, puis au plus court. Il est codé dans [`MarketSystem`](../../src/SpaceOpera.Core/Economy/MarketSystem.cs).
 
 ## L'entraînement à quai
 
@@ -269,6 +272,7 @@ Le banc `tournament` joue des parties entières entre Synthétiques, chaque coup
 
 ## Pas encore codé
 
+- Les prix ne réagissent pas aux invendus, et le transport ne coûte ni condensat ni argent : le ticket du commerce les conçoit.
 - La joueuse ne décide pas encore pendant une partie : sans Synthétique, `Game` affiche l'interruption, puis reprend la boucle.
 - Les Synthétiques ne signent aucune alliance et ne négocient pas : ces leviers attendent la tranche 4 (n° 1931).
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.

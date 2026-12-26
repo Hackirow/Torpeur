@@ -11,11 +11,11 @@ using SpaceOpera.Core.Strategy;
 /// livrées et les habitants consomment. À la fin de chaque shift :
 /// <list type="number">
 /// <item>le prix de chaque ressource est fixé sur chaque planète (n° 1837) ;</item>
-/// <item>chaque ressource part de la planète où elle est la moins chère vers celle où elle est la plus chère,
-/// dans la limite des parts d'export et d'import des deux nations et du fret des spatioports (n° 1838) ;</item>
+/// <item>chaque ressource sert les planètes de la plus chère à la moins chère, chacune auprès de la vendeuse la moins
+/// chère (n° 1956), dans la limite des parts d'export et d'import des deux nations et du fret (n° 1838) ;</item>
 /// <item>l'acheteur paie au départ : quantité × valeur × prix du vendeur (n° 1839).</item>
 /// </list>
-/// Tout est en entiers. Les services (n° 1840) ne sont pas comptés : aucune fiche n'en produit encore.
+/// Tout est en entiers. Les services se consomment sur place : ils n'ont ni prix ni échange (n° 1946).
 /// </summary>
 public sealed class MarketSystem : ICycleSystem
 {
@@ -117,48 +117,76 @@ public sealed class MarketSystem : ICycleSystem
         foreach (string resource in resources)
         {
             if (_values.GetValueOrDefault(resource) <= 0) continue;
+            var exportable = new Dictionary<string, long>(StringComparer.Ordinal);
             // Planètes tenues par une nation où la ressource a un prix ; à prix égal, l'ordre de la situation tranche.
             var priced = _world.Planets.Where(p => p.Prices.ContainsKey(resource) && Owner(p) is not null).ToList();
-            if (priced.Count < 2) continue;
-            var seller = priced.MinBy(p => p.Prices[resource])!;
-            var buyer = priced.MaxBy(p => p.Prices[resource])!;
-            if (seller.Prices[resource] >= buyer.Prices[resource]) continue;
 
-            Nation from = Owner(seller)!, to = Owner(buyer)!;
-            bool abroad = from.Id != to.Id;
-            // L'excédent du vendeur est ce qui dépasse sa propre demande du shift.
-            long surplus = Math.Max(0, seller.Stock(resource) - seller.Demand.GetValueOrDefault(resource));
-            // L'acheteur ne fait pas venir ce qu'il a déjà : il lui manque ce que son stock ne couvre pas de sa demande.
-            long demand = buyer.Demand.GetValueOrDefault(resource);
-            long lacking = Math.Max(0, demand - buyer.Stock(resource));
-            long quantity = Math.Min(
-                abroad ? surplus * Math.Clamp(from.ExportShare, 0, 100) / 100 : surplus,
-                abroad ? Math.Min(lacking, demand * Math.Clamp(to.ImportShare, 0, 100) / 100) : lacking);
-            quantity = Math.Min(quantity, Math.Min(freight[seller.Id], freight[buyer.Id]));
-
-            // Paiement : quantité × valeur × prix du vendeur (n° 1839). Pas de crédit : le trésor borne l'achat.
-            long unitTimesScale = _values[resource] * seller.Prices[resource];
-            long payment = 0;
-            if (abroad)
+            // La plus chère est servie d'abord, auprès de la moins chère, la plus proche à prix égal (n° 1956).
+            foreach (var buyer in priced.OrderByDescending(p => p.Prices[resource]).ToList())
             {
-                long affordable = to.Money * BasePrice * ResourceValue.Scale / unitTimesScale;
-                quantity = Math.Min(quantity, Math.Max(0, affordable));
-                payment = quantity * unitTimesScale / (BasePrice * ResourceValue.Scale);
-            }
-            if (quantity <= 0) continue;
+                // Une acheteuse ne fait pas venir ce qu'elle a déjà : il lui manque ce que son stock ne couvre pas de sa demande.
+                long demand = buyer.Demand.GetValueOrDefault(resource);
+                long lacking = Math.Max(0, demand - buyer.Stock(resource));
+                // Part de sa demande que sa nation accepte d'acheter à l'étranger (n° 1838).
+                long foreign = demand * Math.Clamp(Owner(buyer)!.ImportShare, 0, 100) / 100;
+                if (lacking == 0) continue;
 
-            seller.Add(resource, -quantity);
-            freight[seller.Id] -= quantity;
-            freight[buyer.Id] -= quantity;
-            from.Money += payment;
-            from.Revenue += payment;
-            to.Money -= payment;
-            long arrival = cycle + RoutePlanner.Plan(_world, seller.System, buyer.System, 1).Sum(leg => leg.Cycles);
-            _world.Shipments.Add(new Shipment(resource, quantity, seller.Id, buyer.Id, arrival));
-            journal.Add(Int(cycle), Name, "TradeShipped:" + resource, Index(seller.Id), Index(buyer.Id), null,
-                quantity, seller.Prices[resource], buyer.Prices[resource], payment, arrival);
+                var sellers = priced.Where(p => p.Prices[resource] < buyer.Prices[resource])
+                    .OrderBy(p => p.Prices[resource]).ThenBy(p => Distance(p, buyer)).ToList();
+                foreach (var seller in sellers)
+                {
+                    bool abroad = Owner(seller)!.Id != Owner(buyer)!.Id;
+                    long sold = Sell(resource, seller, buyer, abroad ? Math.Min(lacking, foreign) : lacking, exportable, freight, cycle, journal);
+                    lacking -= sold;
+                    if (abroad) foreign -= sold;
+                    if (lacking == 0) break;
+                }
+            }
         }
     }
+
+    /// <summary>
+    /// Une vente, bornée par ce qui est demandé, l'excédent de la vendeuse, le fret des deux planètes et, entre deux
+    /// nations, la part d'export et le trésor de l'acheteuse. Rend la quantité vendue, 0 si la paire est bloquée.
+    /// </summary>
+    private long Sell(string resource, Planet seller, Planet buyer, long wanted, Dictionary<string, long> exportable,
+        Dictionary<string, long> freight, long cycle, BattleJournal journal)
+    {
+        Nation from = Owner(seller)!, to = Owner(buyer)!;
+        bool abroad = from.Id != to.Id;
+        // L'excédent est ce qui dépasse la demande du shift de la vendeuse.
+        long surplus = Math.Max(0, seller.Stock(resource) - seller.Demand.GetValueOrDefault(resource));
+        long quantity = Math.Min(Math.Min(wanted, surplus), Math.Min(freight[seller.Id], freight[buyer.Id]));
+
+        // Paiement : quantité × valeur × prix du vendeur (n° 1839). Pas de crédit : le trésor borne l'achat.
+        long unitTimesScale = _values[resource] * seller.Prices[resource];
+        long payment = 0;
+        if (abroad)
+        {
+            // Part d'export de l'excédent du début de shift, partagée entre toutes les acheteuses étrangères.
+            if (!exportable.TryGetValue(seller.Id, out long left)) left = surplus * Math.Clamp(from.ExportShare, 0, 100) / 100;
+            long affordable = to.Money * BasePrice * ResourceValue.Scale / unitTimesScale;
+            quantity = Math.Min(quantity, Math.Min(left, Math.Max(0, affordable)));
+            payment = quantity * unitTimesScale / (BasePrice * ResourceValue.Scale);
+            exportable[seller.Id] = left - Math.Max(0, quantity);
+        }
+        if (quantity <= 0) return 0;
+
+        seller.Add(resource, -quantity);
+        freight[seller.Id] -= quantity;
+        freight[buyer.Id] -= quantity;
+        from.Money += payment;
+        from.Revenue += payment;
+        to.Money -= payment;
+        long arrival = cycle + Distance(seller, buyer);
+        _world.Shipments.Add(new Shipment(resource, quantity, seller.Id, buyer.Id, arrival));
+        journal.Add(Int(cycle), Name, "TradeShipped:" + resource, Index(seller.Id), Index(buyer.Id), null,
+            quantity, seller.Prices[resource], buyer.Prices[resource], payment, arrival);
+        return quantity;
+    }
+
+    /// <summary>Durée du trajet entre deux planètes, en cycles.</summary>
+    private long Distance(Planet from, Planet to) => RoutePlanner.Plan(_world, from.System, to.System, 1).Sum(leg => leg.Cycles);
 
     /// <summary>Fret d'une planète par shift : celui de ses spatioports et du quai de sa base coloniale, par équipe (n° 1342, 1942).</summary>
     private long Freight(Planet planet) =>
