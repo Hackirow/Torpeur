@@ -223,7 +223,7 @@
     {
       "id": "society.region",
       "term": "Région",
-      "definition": "Échelon politique entre le système et la nation."
+      "definition": "Échelon politique de la constellation, entre la province et la nation."
     },
     {
       "id": "society.district",
@@ -498,7 +498,7 @@
     {
       "id": "map.constellation",
       "term": "Constellation",
-      "definition": "Groupe de systèmes voisins, domaine entre le système et la galaxie. Elle héberge au plus une région par nation."
+      "definition": "Groupe d’étoiles à portée de plongée, relié aux autres par les tunnels. Échelon de la région : au plus une région par nation."
     },
     {
       "id": "map.hex",
@@ -608,12 +608,22 @@
     {
       "id": "lore.charge",
       "term": "Charge",
-      "definition": "La fonction de dirigeante que la joueuse incarne ; des titulaires mortelles s'y succèdent selon les lois de la nation."
+      "definition": "La machine à la tête de la nation, donc la joueuse : elle demeure quand les dirigeantes passent."
+    },
+    {
+      "id": "lore.voice",
+      "term": "Voix",
+      "definition": "La dirigeante, humaine et mortelle, qui parle pour la Charge. Les Voix se succèdent selon les lois de la nation."
+    },
+    {
+      "id": "lore.chief",
+      "term": "Cheffe",
+      "definition": "Personne à la tête d'une nation mineure ou d'une faction, sans Charge ni Voix. Dit d'une mineure, le mot porte le dédain des majeures."
     },
     {
       "id": "lore.registry",
       "term": "Registre",
-      "definition": "Archive d'État héritée de l'Âge des réseaux : elle garde directives et plans d'une titulaire de la Charge à l'autre."
+      "definition": "Archive d'État héritée de l'Âge des réseaux et mémoire de la Charge : elle garde directives et plans d'une Voix à l'autre."
     },
     {
       "id": "values.strategic",
@@ -701,14 +711,164 @@
       "definition": "Groupe organisé dans une nation : grande famille, parti, corporation, ordre."
     },
     {
+      "id": "faction.underworld",
+      "term": "Pègre",
+      "definition": "Faction toujours clandestine, qui exerce le pouvoir là où la loi manque. Elle vit de la contrebande et de la protection vendue aux édifices."
+    },
+    {
+      "id": "politics.overton-window",
+      "term": "Fenêtre d'Overton",
+      "definition": "Sur chaque axe, positions que défend une bonne part de la société. Au-delà, une faction est « extrémiste », ou « terroriste » après une opération violente."
+    },
+    {
       "id": "politics.culture",
       "term": "Culture",
-      "definition": "Ce qui fait un peuple : traits, croyances, idéologies. Tout marqueur est culture ; il n'y a ni race ni religion."
+      "definition": "Ce qui fait un peuple : traits, croyances, idéologies. Tout marqueur est culture ; seule religion : le culte des Synthétiques."
     },
     {
       "id": "game.synthetics",
       "term": "Synthétiques",
-      "definition": "Les nations jouées par l'ordinateur. Nom de jeu : dans l'univers, chacune a sa dirigeante humaine."
+      "definition": "Supercalculateurs issus des Arches, un par nation ; la joueuse est l'un d'eux. Désigne aussi les nations jouées par l'ordinateur."
+    },
+    {
+      "id": "map.place",
+      "term": "Lieu",
+      "definition": "Terme générique pour tout élément géopolitique : constellation, système, planète ou district."
+    },
+    {
+      "id": "map.body",
+      "term": "Astre",
+      "definition": "Toute planète, lune ou astéroïde. Son échelon politique est la préfecture."
+    },
+    {
+      "id": "politics.province",
+      "term": "Province",
+      "definition": "Échelon politique du système, sous la région."
+    },
+    {
+      "id": "politics.prefecture",
+      "term": "Préfecture",
+      "definition": "Échelon politique de l'astre, sous la province."
+    },
+    {
+      "id": "politics.canton",
+      "term": "Canton",
+      "definition": "Échelon politique du district, sous la préfecture."
+    },
+    {
+      "id": "politics.place_status",
+      "term": "Statut d'un lieu",
+      "definition": "Cran que la nation donne à un lieu : occupé, sous tutelle, autonome, intégré, métropole."
+    },
+    {
+      "id": "politics.organisation_status",
+      "term": "Statut d'une faction ou d'une organisation",
+      "definition": "Cran que la nation lui donne : interdite, surveillée, tolérée, reconnue, d'État."
+    },
+    {
+      "id": "politics.asset",
+      "term": "Actif",
+      "definition": "Tout bien qu'une organisation peut posséder : brevet, plan, poste, troupe, vaisseau, édifice, stock. Ne se dit jamais d'une personne."
+    },
+    {
+      "id": "politics.confiscation",
+      "term": "Confiscation",
+      "definition": "Prise d'un bien sans indemnité. Contre une indemnité, c'est une nationalisation ou une réquisition."
+    },
+    {
+      "id": "politics.organisation",
+      "term": "Organisation",
+      "definition": "Institution où l'on décide, et ensemble d'actifs que les factions se disputent. La plus grosse est la nation."
+    },
+    {
+      "id": "politics.title",
+      "term": "Titre",
+      "definition": "Droit de décider dans une organisation : cent parts (actions, sièges) ou un titre indivisible (poste, propriété, noblesse)."
+    },
+    {
+      "id": "rank.novice",
+      "term": "Novice",
+      "definition": "Premier rang d'expérience, pour une troupe, un équipage ou une personne."
+    },
+    {
+      "id": "rank.seasoned",
+      "term": "Rodée",
+      "definition": "Deuxième rang d'expérience : le métier est acquis."
+    },
+    {
+      "id": "rank.proven",
+      "term": "Éprouvée",
+      "definition": "Troisième rang d'expérience : le feu ou l'épreuve est passé."
+    },
+    {
+      "id": "rank.veteran",
+      "term": "Chevronnée",
+      "definition": "Quatrième rang d'expérience : une longue carrière, sûre d'elle."
+    },
+    {
+      "id": "rank.illustrious",
+      "term": "Illustre",
+      "definition": "Cinquième rang d'expérience, rare : une légende de son temps."
+    },
+    {
+      "id": "politics.project",
+      "term": "Projet",
+      "definition": "Ce qui conçoit ou bâtit du durable : technologie, modèle, édifice, formation, loi. Passe par la Gestion, sans horloge."
+    },
+    {
+      "id": "politics.operation",
+      "term": "Opération",
+      "definition": "Plan ponctuel mené jusqu'à sa fin, en trois phases suivies sur des horloges. À sens unique et caché."
+    },
+    {
+      "id": "politics.front",
+      "term": "Front",
+      "definition": "Rapport de force visible entre deux camps, où s'opposent des horloges et des événements."
+    },
+    {
+      "id": "politics.isolate",
+      "term": "Isolat",
+      "definition": "Nation mineure : système resté fermé depuis le Silence, avec ses machines et ses codes. Les majeures le disent barbare."
+    },
+    {
+      "id": "politics.free_city",
+      "term": "Cité franche",
+      "definition": "Nation mineure : cité-État neutre qui vit du commerce, du refuge ou de son arsenal."
+    },
+    {
+      "id": "politics.rebel",
+      "term": "Rebelle",
+      "definition": "Nation mineure : lieu ou faction révoltés qui ont arraché leur indépendance à une nation."
+    },
+    {
+      "id": "politics.league",
+      "term": "Ligue",
+      "definition": "Groupe de nations mineures proches par leurs valeurs, avec une couleur commune et une porte-parole qui négocie pour toutes. Argot : « la ronde »."
+    },
+    {
+      "id": "politics.refractory",
+      "term": "Réfractaire",
+      "definition": "Nation mineure qui refuse toute sphère d'influence. Argot : « une tête dure »."
+    },
+    {
+      "id": "faction.pirate",
+      "term": "Pirate",
+      "definition": "Faction transnationale, sans nation, qui vit de prises pour son propre compte. Argot : « une forban »."
+    },
+    {
+      "id": "faction.privateer",
+      "term": "Corsaire",
+      "definition": "Faction transnationale qui attaque l'ennemi d'une nation sous lettre de marque. Argot : « une lettrée »."
+    },
+    {
+      "id": "faction.mercenary",
+      "term": "Mercenaire",
+      "definition": "Faction transnationale qui se bat pour une nation sous contrat. Argot : « une reître »."
+    },
+    {
+      "id": "victory.hegemony",
+      "term": "Hégémonie",
+      "definition": "Victoire sans conquête : culturelle, territoriale, commerciale, scientifique ou de population, mesurée en part de la galaxie. Argot : « la main haute »."
     }
   ]
 }
