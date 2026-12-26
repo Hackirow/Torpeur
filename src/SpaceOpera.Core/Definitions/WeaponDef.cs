@@ -2,7 +2,7 @@ namespace SpaceOpera.Core.Definitions;
 
 
 /// <summary>
-/// Arme (n° 289, 292). Les canons perdent en précision avec la distance, les rayons perdent en dégâts.
+/// Arme (n° 902, 292). Les canons perdent en précision avec la distance, les rayons perdent en dégâts.
 /// Trois valeurs de dégâts (n° 783) : <see cref="ShieldDisruption"/> contre le bouclier, <see cref="Penetration"/>
 /// contre l'armure, <see cref="HullDestruction"/> contre les cases derrière le bouclier et l'armure.
 /// Valeurs de départ, à équilibrer par les duels et la revue des modules.

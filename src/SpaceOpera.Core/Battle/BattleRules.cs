@@ -42,7 +42,7 @@ public sealed record SideResult(SideId Side, BattleRole Role, int Inflicted, int
 /// <summary>
 /// Déroulement d'un impulse en dix phases, dans un ordre fixe (onglet Spécification tranche 1).
 /// Les dix phases sont en place : commandes, énergie, mouvement newtonien (n° 45), détection (n° 297, 370),
-/// tirs directs (n° 289, 291), lancements, vecteurs, dégâts (n° 292), entretien et fin (n° 71, 122).
+/// tirs directs (n° 902, 291), lancements, vecteurs, dégâts (n° 292), entretien et fin (n° 71, 122).
 /// À l'intérieur d'une phase, les vaisseaux sont traités par identifiant croissant.
 /// </summary>
 public sealed class BattleRules
