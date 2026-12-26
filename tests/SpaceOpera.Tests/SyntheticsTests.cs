@@ -103,6 +103,9 @@ public class SyntheticsTests
         // Des forces de B vues au centre : une seule force de A ne suffit pas, il en faut deux.
         var world = Trial(NationTemper.Balanced);
         Put(world, "force-a1", "a2");
+        // Seul le centre reste sauvage : aucun autre objectif ne disperse les forces.
+        world.System("a6").Owner = world.System("a7").Owner = "nation-a";
+        world.System("b6").Owner = world.System("b7").Owner = "nation-b";
         world.Nation("nation-a").Memory = new NationMemory
         {
             Sightings =
@@ -166,9 +169,10 @@ public class SyntheticsTests
     [InlineData(NationTemper.Balanced, 2)]
     public void The_reserve_stays_in_the_home_constellation(NationTemper temper, int away)
     {
-        // Le sauvage de chez soi est pris : il ne reste à vouloir que des lieux lointains.
+        // Les deux sauvages de chez soi sont pris : il ne reste à vouloir que des lieux lointains.
         var world = Trial(temper);
         world.System("a6").Owner = "nation-a";
+        world.System("a7").Owner = "nation-a";
         var orders = DecideFor(world, "nation-a").Orders;
         Assert.Equal(away, orders.Count(o => o.Destination is { } d && world.System(d).Constellation != "alpha"));
     }
@@ -213,7 +217,7 @@ public class SyntheticsTests
         // Au départ, personne ne dispute rien : la non-agression est ouverte (37 contre 25) et les deux signent.
         Assert.Contains(TreatyKind.NonAggression, world.RelationOf("nation-a", "nation-b")!.Treaties);
 
-        synthetics.Play(loop, 14);
+        synthetics.Play(loop, 120);
         var events = loop.Journal.Events.ToList();
         int broken = events.FindIndex(e => e.Type == "TreatyBroken:NonAggression");
         int free = events.FindIndex(e => e.Type == "EngagementSet:Free");

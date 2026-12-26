@@ -235,10 +235,13 @@ public class NavalSceneTests
             Assert.Equal((3, 2), (forces.Count, forces.Sum(f => f.ColonyShips)));
         }
 
-        // Le système sauvage du centre est à la même distance des deux capitales (n° 1932).
-        int Cycles(string force) => SpaceOpera.Core.Movement.RoutePlanner
-            .Plan(world, world.Force(force).Location!, "c6", world.Force(force).DiveSpeed).Sum(l => l.Cycles);
-        Assert.Equal(Cycles("force-a1"), Cycles("force-b1"));
+        // La carte est un miroir (n° 1957) : A et B sont à égale distance du centre, de leurs systèmes sauvages et de
+        // ceux de l'autre.
+        int Cycles(string force, string system) => SpaceOpera.Core.Movement.RoutePlanner
+            .Plan(world, world.Force(force).Location!, system, world.Force(force).DiveSpeed).Sum(l => l.Cycles);
+        Assert.Equal(["a6", "a7", "b6", "b7", "c6"], world.Systems.Where(s => s.IsWild).Select(s => s.Id).Order(StringComparer.Ordinal));
+        foreach (var (forA, forB) in new[] { ("c6", "c6"), ("a6", "b6"), ("a7", "b7"), ("b6", "a6"), ("b7", "a7") })
+            Assert.Equal(Cycles("force-a1", forA), Cycles("force-b1", forB));
     }
 
     [Fact]

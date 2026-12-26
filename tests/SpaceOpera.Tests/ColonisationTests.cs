@@ -29,7 +29,7 @@ public class ColonisationTests
     }
 
     [Fact]
-    public void A_force_with_a_colony_ship_founds_a_colony_that_becomes_a_province_after_ten_cycles()
+    public void A_force_with_a_colony_ship_founds_a_colony_that_becomes_a_province_after_a_phase()
     {
         var world = Tranche2();
         Assert.True(world.System("a6").IsWild);
@@ -38,10 +38,10 @@ public class ColonisationTests
 
         orchestrator.Advance(TurnStep.Cycle);
         var colony = Assert.Single(world.Colonies);
-        Assert.Equal(("a6", "nation-a", 10), (colony.System, colony.Nation, colony.CyclesLeft));
+        Assert.Equal(("a6", "nation-a", 40), (colony.System, colony.Nation, colony.CyclesLeft));
         Assert.Equal(0, world.Force("force-a").ColonyShips);
 
-        for (int cycle = 0; cycle < 9; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        for (int cycle = 0; cycle < ColonisationSystem.SettlingCycles - 1; cycle++) orchestrator.Advance(TurnStep.Cycle);
         Assert.True(world.System("a6").IsWild);
 
         orchestrator.Advance(TurnStep.Cycle);
@@ -60,7 +60,7 @@ public class ColonisationTests
         Place(world, "force-b", "a6");
         var (orchestrator, _) = Loop(world);
 
-        for (int cycle = 0; cycle < 11; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        for (int cycle = 0; cycle < ColonisationSystem.SettlingCycles + 1; cycle++) orchestrator.Advance(TurnStep.Cycle);
 
         Assert.Equal("nation-b", world.System("a6").Owner);
         var region = Assert.Single(world.Regions, r => r.Nation == "nation-b" && r.Constellation == "alpha");
@@ -75,18 +75,18 @@ public class ColonisationTests
         Place(world, "force-a", "a6");
         var (orchestrator, movement) = Loop(world);
         for (int cycle = 0; cycle < 4; cycle++) orchestrator.Advance(TurnStep.Cycle);
-        Assert.Equal(7, world.Colonies[0].CyclesLeft);
+        Assert.Equal(37, world.Colonies[0].CyclesLeft);
 
         Place(world, "force-b", "a6");
         orchestrator.Advance(TurnStep.Shift);
-        Assert.Equal(7, world.Colonies[0].CyclesLeft);
+        Assert.Equal(37, world.Colonies[0].CyclesLeft);
         Assert.True(world.System("a6").IsWild);
         Assert.Single(orchestrator.Journal.Events, e => e.Type == "ColonySuspended");
         // La force étrangère porte aussi un vaisseau colonial, mais le système a déjà sa colonie.
         Assert.Equal(1, world.Force("force-b").ColonyShips);
 
         Assert.True(movement.Order("force-b", "a1", orchestrator.Journal));
-        for (int cycle = 0; cycle < 7; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        for (int cycle = 0; cycle < 37; cycle++) orchestrator.Advance(TurnStep.Cycle);
         Assert.Single(orchestrator.Journal.Events, e => e.Type == "ColonyResumed");
         Assert.Equal("nation-a", world.System("a6").Owner);
     }
@@ -152,7 +152,7 @@ public class ColonisationTests
         int trip = RoutePlanner.Plan(world, "a1", "c6", 1).Sum(leg => leg.Cycles);
         movement.Order("force-a", "c6", orchestrator.Journal);
 
-        for (int cycle = 0; cycle < trip + 10; cycle++) orchestrator.Advance(TurnStep.Cycle);
+        for (int cycle = 0; cycle < trip + ColonisationSystem.SettlingCycles; cycle++) orchestrator.Advance(TurnStep.Cycle);
 
         Assert.Equal("nation-a", world.System("c6").Owner);
         var founded = orchestrator.Journal.Events.Single(e => e.Type == "ColonyFounded");
@@ -168,7 +168,7 @@ public class ColonisationTests
         for (int cycle = 0; cycle < 5; cycle++) orchestrator.Advance(TurnStep.Cycle);
 
         var loaded = SituationLoader.Parse(SituationLoader.Save(world));
-        Assert.Equal(6, Assert.Single(loaded.Colonies).CyclesLeft);
+        Assert.Equal(36, Assert.Single(loaded.Colonies).CyclesLeft);
         Assert.Equal(SituationLoader.Save(world), SituationLoader.Save(loaded));
 
         string broken = SituationLoader.Save(world).Replace("\"system\": \"a6\",\n      \"nation\": \"nation-a\"", "\"system\": \"a1\",\n      \"nation\": \"nation-a\"");
@@ -280,7 +280,7 @@ public class ColonisationTests
         world.Planet("b1-prime").Buildings.Clear();
         world.Planet("a1-prime").Stocks["goods"] = 200_000;
         world.Planet("a6-colony").Stocks["goods"] = 0;
-        for (int cycle = 0; cycle < 40; cycle++) loop.Advance(TurnStep.Cycle);
+        for (int cycle = 0; cycle < ColonisationSystem.SettlingCycles + 10; cycle++) loop.Advance(TurnStep.Cycle);
 
         Assert.Equal("nation-a", world.System("a6").Owner);
         Assert.Contains(loop.Journal.Events, e => e.Type == "TradeShipped:goods" && e.Target == world.Planets.IndexOf(world.Planet("a6-colony")) && e.Values[0] == 500);

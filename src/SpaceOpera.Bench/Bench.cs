@@ -205,11 +205,11 @@ public static class Bench
         foreach (var group in counts) output.WriteLine($"  {group.Key,-34} {group.Count(),6}");
     }
 
-    /// <summary>Parties automatiques (n° 1933) : <c>--seeds</c> graines par couple et par place (100 par défaut), <c>--shifts</c> durée (12).</summary>
+    /// <summary>Parties automatiques (n° 1933) : <c>--seeds</c> graines par couple et par place (100 par défaut), <c>--shifts</c> durée (24, n° 1957).</summary>
     private static int PlayTournament(string[] args, TextWriter output, TextWriter errors)
     {
         if (!int.TryParse(Option(args, "--seeds") ?? "100", out int seeds) || seeds < 1
-            || !int.TryParse(Option(args, "--shifts") ?? "12", out int shifts) || shifts < 1)
+            || !int.TryParse(Option(args, "--shifts") ?? "24", out int shifts) || shifts < 1)
         {
             errors.WriteLine("tournament : --seeds et --shifts attendent un nombre positif");
             return 1;

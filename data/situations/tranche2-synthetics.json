@@ -59,6 +59,12 @@
       "hex": [5, 1]
     },
     {
+      "id": "a7",
+      "name": "Alpha 7",
+      "constellation": "alpha",
+      "hex": [3, -2]
+    },
+    {
       "id": "c1",
       "name": "Centre 1",
       "constellation": "centre",
@@ -97,7 +103,7 @@
       "id": "c6",
       "name": "Centre 6",
       "constellation": "centre",
-      "hex": [0, 1]
+      "hex": [2, 2]
     },
     {
       "id": "b1",
@@ -139,6 +145,12 @@
       "name": "Bêta 6",
       "constellation": "beta",
       "hex": [5, 1]
+    },
+    {
+      "id": "b7",
+      "name": "Bêta 7",
+      "constellation": "beta",
+      "hex": [3, -2]
     }
   ],
   "tunnels": [
@@ -162,7 +174,7 @@
       },
       "b": {
         "constellation": "beta",
-        "hex": [-2, 1]
+        "hex": [7, 0]
       },
       "line": 6
     }

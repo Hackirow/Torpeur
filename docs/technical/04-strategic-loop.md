@@ -149,7 +149,7 @@ Une force en route ne peut être ni jointe ni redirigée (n° 179) : `Order` ren
 
 ```mermaid
 stateDiagram-v2
-    state "Installation (10 cycles)" as settling
+    state "Installation (40 cycles)" as settling
     state "Suspendue" as suspended
     state "Province" as province
     state "Cité franche, nouvelle nation mineure" as free
@@ -165,7 +165,7 @@ stateDiagram-v2
     lost --> [*]
 ```
 
-Si plusieurs forces peuvent fonder au même endroit au même cycle, un tirage écrit au journal en désigne une (`DrawPurpose.FoundingOrder`) : sinon, la première nation du fichier gagnerait toujours. La règle est celle des n° 1851 et 1954. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
+Si plusieurs forces peuvent fonder au même endroit au même cycle, un tirage écrit au journal en désigne une (`DrawPurpose.FoundingOrder`) : sinon, la première nation du fichier gagnerait toujours. La règle est celle des n° 1851, 1954 et 1958. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
 
 Dès la fondation, le vaisseau colonial pose son chargement ([`ColonyCargo`](../../src/SpaceOpera.Core/State/ColonyCargo.cs)) : des colons, des réserves, quelques petits édifices et la base coloniale. La base donne de l'énergie, des services et un quai qui ouvre la colonie au marché. Une colonie est viable quand sa base a toute son énergie et que ses repas couvrent deux shifts ([`ColonyBase.IsViable`](../../src/SpaceOpera.Core/Colonisation/ColonyBase.cs)).
 
