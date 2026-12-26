@@ -27,6 +27,7 @@ flowchart LR
         generation["generation"]
         market["market"]
         routes["scenes"]
+        trials["trials"]
         situations["situations/*"]
         pictos["ui-pictos"]
     end
@@ -49,6 +50,7 @@ flowchart LR
     routes --> rl --> sr(["SceneRoutes"])
     situations --> sl --> world(["World"])
     pictos --> ui["SpaceOpera.Ui<br/>les lit seul"]
+    trials --> bench["SpaceOpera.Bench<br/>le lit seul"]
 ```
 
 ## Charger le catalogue

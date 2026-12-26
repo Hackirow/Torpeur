@@ -36,7 +36,7 @@ dotnet run --project src/SpaceOpera.Game -- --shifts 4 --war nation-a:nation-b -
 dotnet run --project src/SpaceOpera.Bench -- list                                                # bancs d'essai : les scènes qui s'ouvrent seules
 dotnet run --project src/SpaceOpera.Game -- --situation tranche2-synthetics --shifts 12 --synthetic nation-a:balanced --synthetic nation-b:aggressive   # deux Synthétiques jouent seuls
 dotnet run --project src/SpaceOpera.Game -- --shifts 3 --exercises nation-a   # école et exercices au port (n° 1936 à 1938)
-dotnet run -c Release --project src/SpaceOpera.Bench -- tournament --seeds 100   # 900 parties automatiques, jugées sur les critères du n° 1933
+dotnet run -c Release --project src/SpaceOpera.Bench -- tournament --trial equal --seeds 20   # 1 600 parties automatiques, jugées sur les critères du n° 1933 ; autres situations : half, extra, nine
 dotnet run --project src/SpaceOpera.Bench -- naval --place b1 --move force-a:b1 --war nation-a:nation-b   # la scène navale seule
 dotnet run --project src/SpaceOpera.Bench -- naval --place c6 --move force-a:c6 --move force-b:c6 --engage force-a:free   # feu libre sur une neutre, sans guerre
 dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market --cycles 20     # deux systèmes de cycle seuls
