@@ -77,12 +77,35 @@ public sealed class SideAi(SideId side) : IBattleAi
 
     /// <summary>Escadres que la couche nation retire de la rencontre (n° 746) : elles gagnent la sortie comme une escadre rompue.</summary>
     private readonly HashSet<SquadronId> _withdrawn = [];
+    /// <summary>Celles que la couche nation a retirées, par différence avec les replis que la formation décide seule.</summary>
+    private readonly HashSet<SquadronId> _declining = [];
+
+    /// <summary>
+    /// Avantage perçu des escadres dont les parasites ne doivent pas attaquer (n° 2065), fixé à chaque impulse par la
+    /// couche nation ; absente, l'escadre lance comme d'habitude.
+    /// </summary>
+    private readonly Dictionary<SquadronId, int> _strikeOdds = [];
+    /// <summary>Escadres dont le refus de frapper est déjà au journal : une ligne par refus, pas par impulse.</summary>
+    private readonly HashSet<SquadronId> _strikeDeclined = [];
+
+    /// <summary>Interdit (avantage perçu trop faible) ou rend (null) l'attaque aux parasites d'une escadre (n° 2065).</summary>
+    public void HoldStrikes(SquadronId squadron, int? advantage)
+    {
+        if (advantage is { } odds) _strikeOdds[squadron] = odds;
+        else _strikeOdds.Remove(squadron);
+    }
+
+    /// <summary>La frappe de l'escadre est-elle retenue depuis le dernier jugement ?</summary>
+    public bool StrikesHeld(SquadronId squadron) => _strikeOdds.ContainsKey(squadron);
+
+    /// <summary>Porteur prudent surpris, dont le groupe couvre la fuite (n° 1804) : une alliée en repli à protéger.</summary>
+    public bool IsCovering(SquadronId squadron) => _covering.Contains(squadron);
 
     /// <summary>Ordonne ou lève le repli d'une escadre vers le point de sortie (refus de la rencontre, n° 746).</summary>
     public void Withdraw(SquadronId squadron, bool withdraw = true)
     {
-        if (withdraw) _withdrawn.Add(squadron);
-        else _withdrawn.Remove(squadron);
+        if (withdraw) { _withdrawn.Add(squadron); _declining.Add(squadron); }
+        else { _withdrawn.Remove(squadron); _declining.Remove(squadron); }
     }
 
     public IReadOnlyList<ICommand> Decide(SideView view)
@@ -143,6 +166,8 @@ public sealed class SideAi(SideId side) : IBattleAi
             bool outranged = carrierRange is not null && sq.Commander.Temperament == Temperament.Prudent && target is not null
                 && (_breakAtContact.Contains(sq.Id)
                     || KnownEnemyReach(threats) is { } reachNow && (target.LastPosition - centroid).Length <= reachNow);
+            // Le porteur que la nation a retiré (n° 746, 2065) et que l'ennemi tient déjà à portée couvre sa fuite de même.
+            if (outranged && !sq.Broken && _declining.Contains(sq.Id)) _covering.Add(sq.Id);
             if ((approached || _recalling.Contains(sq.Id)) && !sq.Broken && !_withdrawn.Contains(sq.Id))
             {
                 // Porteur prudent (n° 1650) : s'il tient encore sa distance, il rappelle ses parasites en vol et ne rompt
@@ -201,6 +226,16 @@ public sealed class SideAi(SideId side) : IBattleAi
                 // Barre en T (n° 1694, IA-P14) : poste tenu à la portée de la batterie de flanc, la plus courte des
                 // escadres pour que tous ses vaisseaux portent ; sans arme de flanc, la distance d'engagement.
                 ships.Select(FlankReach).Where(r => r > 0).DefaultIfEmpty(0).Min() is var f && f > 0 ? f * PreferredRangeShare : null);
+            // Sacrifice inutile (n° 2065) : les parasites n'attaquent pas, et ceux qui sont partis attaquer rentrent. Le
+            // groupe qui couvre la fuite de son porteur (n° 1804) garde sa frappe : c'est la protection d'une alliée.
+            bool strikesHeld = _strikeOdds.TryGetValue(sq.Id, out int odds) && !_covering.Contains(sq.Id);
+            if (!strikesHeld) _strikeDeclined.Remove(sq.Id);
+            else
+            {
+                if (_strikeDeclined.Add(sq.Id)) commands.Add(new DeclineAttack(sq.Id, odds, NationAi.SuicidalAdvantage, Parasites: true));
+                commands.AddRange(ships.Where(s => view.OwnSwarms.Any(w => w.Carrier == s.Id && !w.IsMissile && !w.Returning && RecallParasites.IsAttack(w.Mission)))
+                    .Select(s => (ICommand)new RecallParasites(s.Id, AttacksOnly: true)));
+            }
             int first = commands.Count;
             for (int i = 0; i < ships.Count; i++)
             {
@@ -215,7 +250,7 @@ public sealed class SideAi(SideId side) : IBattleAi
                 bool covering = _covering.Contains(sq.Id);
                 bool grounded = _recalling.Contains(sq.Id)
                     || _withdrawn.Contains(sq.Id) && sq.Commander.Temperament == Temperament.Prudent && !covering;
-                if ((!sq.Broken || covering) && !grounded) commands.AddRange(ParasiteOrders(view, sq, ship, target, covering));
+                if ((!sq.Broken || covering) && !grounded) commands.AddRange(ParasiteOrders(view, sq, ship, target, covering, strikesHeld));
             }
             MoveAsOnePawn(commands, first, ships);
         }
@@ -614,7 +649,8 @@ public sealed class SideAi(SideId side) : IBattleAi
     /// toujours protection en posture prudente. Reconnaissance : une sortie à la fois, vers la piste visée tant
     /// qu'elle n'est pas identifiée, sinon vers la menace supposée (zone d'émersion, dernier contact).
     /// </summary>
-    private static IEnumerable<ICommand> ParasiteOrders(SideView view, SquadronState sq, ShipState ship, Contact? target, bool cover = false)
+    private static IEnumerable<ICommand> ParasiteOrders(SideView view, SquadronState sq, ShipState ship, Contact? target,
+        bool cover = false, bool strikesHeld = false)
     {
         foreach (var entry in ship.Hangar.Where(h => h.Ready > 0))
         {
@@ -622,12 +658,12 @@ public sealed class SideAi(SideId side) : IBattleAi
             double? distance = target is null ? null : (target.LastPosition - ship.Position).Length;
             switch (entry.Def.Role)
             {
-                case ParasiteRole.Bomber when distance <= reach:
+                case ParasiteRole.Bomber when distance <= reach && !strikesHeld:
                     yield return new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Strike, target!.TrackId);
                     break;
                 case ParasiteRole.Fighter when distance <= reach:
-                    // En couverture d'une fuite (n° 1804), les chasseurs protègent le porteur.
-                    bool superiority = !cover && sq.Posture != Posture.Cautious && target!.Hull == HullCategory.Carrier;
+                    // En couverture d'une fuite (n° 1804), ou si attaquer est vain (n° 2065), les chasseurs protègent le porteur.
+                    bool superiority = !cover && !strikesHeld && sq.Posture != Posture.Cautious && target!.Hull == HullCategory.Carrier;
                     yield return superiority
                         ? new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Superiority, target!.TrackId)
                         : new LaunchParasites(ship.Id, entry.Def.Id, entry.Ready, ParasiteMission.Protect);

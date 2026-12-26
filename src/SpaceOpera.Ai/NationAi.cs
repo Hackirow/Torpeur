@@ -55,7 +55,11 @@ public enum PlanNature { Assault, SearchThenAssault, Hold, Ambush, Other,
     HoldAtAllCosts, Harass }
 
 /// <summary>Événement qui déclenche une évaluation (n° 732) : jamais « un impulse de plus ».</summary>
-public enum EvaluationCause { Start, PlanEnded, NewContact, ContactRefined, ContactLost, ShipLost }
+public enum EvaluationCause { Start, PlanEnded, NewContact, ContactRefined, ContactLost, ShipLost,
+    /// <summary>Un vaisseau seul n'a plus d'alliée en repli à couvrir (n° 2065) : il juge de nouveau s'il attaque.</summary>
+    AllyGone,
+    /// <summary>Une alliée passe en repli après qu'un vaisseau seul a refusé (n° 2065) : son refus tombe, il juge de nouveau.</summary>
+    AllyRetreats }
 
 /// <summary>Un candidat noté (n° 732) : plan type × posture, avec les quatre termes de sa note, tous sur 100.</summary>
 public sealed record Candidate(string PlanId, PlanNature Nature, Posture Posture, int MissionFit, int Odds, int PostureFit, int Preference)
@@ -109,7 +113,7 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
     /// <summary>Fiche de renseignement transmise aux formations (n° 1658).</summary>
     public IntelSheet? Intel { get => _formations.Intel; set => _formations.Intel = value; }
     private readonly Dictionary<SquadronId, Mission> _orders = [];
-    private readonly Dictionary<SquadronId, (int Tracks, int Levels, int Ships, bool Planned)> _seen = [];
+    private readonly Dictionary<SquadronId, (int Tracks, int Levels, int Ships, bool Planned, bool Covers)> _seen = [];
     private readonly Dictionary<SquadronId, HashSet<string>> _ended = [];
     private readonly HashSet<SquadronId> _refused = [];
     private readonly List<Evaluation> _evaluations = [];
@@ -137,13 +141,22 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             if (current is { Finished: true }) (_ended.TryGetValue(sq.Id, out var set) ? set : _ended[sq.Id] = []).Add(current.Plan.Id);
             bool planned = current is { Finished: false };
 
-            var now = (Tracks: known.Count, Levels: known.Sum(c => (int)c.BestLevel), Ships: ships.Count, Planned: planned);
+            // Un vaisseau seul (n° 2065) : l'escadre n'a plus que lui en ligne. Il couvre une alliée en repli, s'il y en a une.
+            bool lone = ships.Count == 1, covers = CoversAlly(view, sq);
+            HoldParasites(view, sq, order, known, covers);
+            // Le repli d'un porteur se décide dans la couche formation, donc après le jugement de l'impulse : un vaisseau
+            // seul peut avoir refusé juste avant. Son refus tombe, il a maintenant une alliée à couvrir.
+            bool rallies = lone && covers && _refused.Remove(sq.Id);
+            if (rallies) _formations.Withdraw(sq.Id, false);
+            var now = (Tracks: known.Count, Levels: known.Sum(c => (int)c.BestLevel), Ships: ships.Count, Planned: planned, Covers: covers);
             EvaluationCause? cause = !_seen.TryGetValue(sq.Id, out var before) ? EvaluationCause.Start
                 : before.Planned && !planned ? EvaluationCause.PlanEnded
                 : now.Tracks > before.Tracks ? EvaluationCause.NewContact
                 : now.Tracks < before.Tracks ? EvaluationCause.ContactLost
                 : now.Levels > before.Levels ? EvaluationCause.ContactRefined
                 : now.Ships < before.Ships ? EvaluationCause.ShipLost
+                : rallies ? EvaluationCause.AllyRetreats
+                : lone && before.Covers && !covers ? EvaluationCause.AllyGone
                 : null;
             _seen[sq.Id] = now;
             // Poursuivre est un ordre (n° 642) qu'aucun plan type ne rend encore : la couche nation n'y touche pas.
@@ -157,10 +170,15 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
             // Refus de la rencontre (n° 746) : si attaquer est suicidaire sur ce que le camp perçoit, l'escadre gagne
             // la sortie au lieu de s'y briser. Une escadre qui défend tient (seuil du défenseur en attente, P64).
             // Le refus se décide avant le combat : une fois des pertes subies, la rupture et l'abandon du plan
-            // (n° 729) prennent le relais, et un repli déjà ordonné se poursuit.
+            // (n° 729) prennent le relais, et un repli déjà ordonné se poursuit. Un vaisseau seul refuse aussi après des
+            // pertes, sauf pour couvrir une alliée en repli (n° 2065).
             bool refuses = _refused.Contains(sq.Id) || known.Count > 0 && advantage < SuicidalAdvantage && order != Mission.Defend
-                && sq.PointsLost == 0 && view.ExitPoints.Count > 0 && !ships.Any(s => s.Design.IsStation);
-            if (refuses && _refused.Add(sq.Id)) _formations.Withdraw(sq.Id);
+                && (lone ? !covers : sq.PointsLost == 0) && view.ExitPoints.Count > 0 && !ships.Any(s => s.Design.IsStation);
+            if (refuses && _refused.Add(sq.Id))
+            {
+                _formations.Withdraw(sq.Id);
+                commands.Add(new DeclineAttack(sq.Id, advantage, SuicidalAdvantage));
+            }
             if (refuses)
             {
                 _evaluations.Add(new Evaluation(view.Impulse, sq.Id, cause.Value, advantage, [], Assigned: false, Refused: true) { Risk = risk });
@@ -183,6 +201,42 @@ public sealed class NationAi(SideId side, ProfileBook book, IReadOnlyDictionary<
         commands.AddRange(_formations.Decide(view));
         return commands;
     }
+
+    /// <summary>
+    /// Une autre escadre du camp se replie-t-elle sous le feu (n° 2065) ? Elle est rompue, ou son porteur surpris fuit
+    /// sous la couverture de son groupe (n° 1804), qu'il ait refusé le combat ou non : c'est Samar, où les escorteurs
+    /// couvrent des porteurs qui fuient. Un simple refus hors de portée ne compte pas, sinon le refus de l'une obligerait
+    /// l'autre à attaquer. Un porteur qui fuit lui-même ne couvre personne.
+    /// </summary>
+    private bool CoversAlly(SideView view, SquadronState sq) =>
+        !_formations.IsCovering(sq.Id) && view.Squadrons.Any(other => other.Id != sq.Id
+            && (other.Broken || _formations.IsCovering(other.Id))
+            && view.OwnShips.Any(s => s.Squadron == other.Id));
+
+    /// <summary>
+    /// Sacrifice inutile (n° 2065) : les parasites d'une escadre n'attaquent pas quand l'avantage perçu du camp entier
+    /// est suicidaire, sauf s'il faut tenir à tout prix (n° 1546) ou couvrir une alliée en repli. Lancer des parasites
+    /// est un ordre de bord, donné à chaque impulse : ce jugement n'attend pas un événement (n° 732). Sans contact, il
+    /// n'y a rien à frapper : le jugement précédent reste.
+    /// </summary>
+    private void HoldParasites(SideView view, SquadronState sq, Mission order, List<Contact> known, bool covers)
+    {
+        bool carries = view.OwnShips.Any(s => s.Squadron == sq.Id && s.Hangar.Count > 0);
+        bool atAllCosts = order == Mission.Defend && view.Plans.TryGetValue(sq.Id, out var plan)
+            && plan.Current?.Order == DefenseOrder.HoldAtAllCosts;
+        if (!carries || atAllCosts || covers) _formations.HoldStrikes(sq.Id, null);
+        else if (known.Count > 0)
+        {
+            int odds = Advantage(view, sq.Commander.Temperament, known);
+            _formations.HoldStrikes(sq.Id, HoldsStrike(odds, _formations.StrikesHeld(sq.Id)) ? odds : null);
+        }
+    }
+
+    /// <summary>
+    /// La frappe est-elle retenue ? Sous 25 d'avantage perçu, oui ; une fois retenue, elle ne repart qu'à 35, pour que
+    /// le groupe ne sorte et ne rentre pas sans cesse autour du seuil (Retenu IA).
+    /// </summary>
+    public static bool HoldsStrike(int advantage, bool held) => advantage < SuicidalAdvantage + (held ? ChangeMargin : 0);
 
     /// <summary>
     /// Avantage perçu sur 100 (50 = forces égales), Retenu (IA) : rapport (feu × résistance) des siens, pesés par
