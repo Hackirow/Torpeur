@@ -111,10 +111,11 @@ public sealed class Tournament(string data, string situation)
     }
 
     /// <summary>
-    /// Tableau des résultats et verdict sur les critères du n° 1933. Chaque série dit combien de ses parties diffèrent
+    /// Tableau des résultats, critères communs à tous les tournois (n° 1933, 2057), puis ceux de la situation
+    /// d'essai (<see cref="TrialVerdict"/>). Chaque série dit combien de ses parties diffèrent
     /// vraiment (n° 2009) : cent graines qui donnent trois parties ne valent que trois mesures.
     /// </summary>
-    public static void Print(IReadOnlyList<GameResult> games, TextWriter output)
+    public static void Print(IReadOnlyList<GameResult> games, TextWriter output, Trial trial = Trial.Equal)
     {
         output.WriteLine($"{games.Count} parties, A gagne {games.Count(g => g.Winner == 0)}, B gagne {games.Count(g => g.Winner == 1)}, égalités {games.Count(g => g.Winner is null)}");
         foreach (var pair in games.GroupBy(g => (g.A, g.B)))
@@ -134,13 +135,8 @@ public sealed class Tournament(string data, string situation)
         var control = games.Where(g => g.A == g.B).ToList();
         int place = Percent(control.Count(g => g.Winner == 0), control.Count(g => g.Winner is not null));
         output.WriteLine($"contrôle, à tempérament égal : A gagne {place} % des parties décidées : {(place is >= 45 and <= 55 ? "tenu" : "RATÉ, entre 45 et 55 %")}");
+        TrialVerdict.Print(trial, games, output);
         games = [.. games.Where(g => g.A != g.B)];
-        foreach (var temper in Enum.GetValues<NationTemper>())
-        {
-            var played = games.Where(g => g.A == temper || g.B == temper).ToList();
-            int share = Percent(played.Count(g => (g.Winner == 0 ? g.A : g.Winner == 1 ? g.B : (NationTemper?)null) == temper), played.Count);
-            output.WriteLine($"tempérament {temper,-10} gagne {share,3} % de ses parties : {(share <= 60 ? "tenu" : "RATÉ, 60 % au plus")}");
-        }
         foreach (var (name, _) in Levers)
         {
             int share = Percent(games.Count(g => g.Levers.Contains(name)), games.Count);

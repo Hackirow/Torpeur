@@ -119,8 +119,8 @@ public class BenchTests
 
         string text = output.ToString();
         Assert.Matches("contrôle.* A gagne 50 % .*tenu", text);
-        Assert.Matches("tempérament Prudent +gagne 100 % .*RATÉ", text);
-        Assert.Matches("tempérament Balanced +gagne +0 % .*tenu", text);
+        Assert.Matches("Prudent contre toutes : gagne 100 % .*RATÉ", text);
+        Assert.Matches("Balanced contre toutes : gagne 0 % .*tenu", text);
         Assert.Matches("levier déplacer +dans 100 % .*tenu", text);
         Assert.Matches("levier coloniser +dans +0 % .*RATÉ", text);
     }

@@ -223,7 +223,7 @@ public static class Bench
         }
         var trial = Enum.Parse<Trial>(name, ignoreCase: true);
         var tournament = new Tournament(Option(args, "--data") ?? "data", Option(args, "--situation") ?? "tranche2-synthetics");
-        Tournament.Print(tournament.Play(seeds, shifts, trial), output);
+        Tournament.Print(tournament.Play(seeds, shifts, trial), output, trial);
         return 0;
     }
 
