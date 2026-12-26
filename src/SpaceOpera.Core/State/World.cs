@@ -18,7 +18,8 @@ public sealed class World
     public required IReadOnlyList<Constellation> Constellations { get; init; }
     public required IReadOnlyList<StarSystem> Systems { get; init; }
     public required IReadOnlyList<Tunnel> Tunnels { get; init; }
-    public required IReadOnlyList<Nation> Nations { get; init; }
+    /// <summary>Nations. La liste grandit quand une colonie contestée devient indépendante (n° 1954).</summary>
+    public required List<Nation> Nations { get; init; }
     /// <summary>Régions. La liste grandit quand une colonie devient la première province d'une nation dans une constellation.</summary>
     public required List<Region> Regions { get; init; }
     public IReadOnlyList<League> Leagues { get; init; } = [];
@@ -27,7 +28,8 @@ public sealed class World
     public List<Force> Forces { get; init; } = [];
     /// <summary>Colonies en cours d'installation (n° 1851), dans l'ordre de leur fondation.</summary>
     public List<Colony> Colonies { get; init; } = [];
-    public IReadOnlyList<Planet> Planets { get; init; } = [];
+    /// <summary>Planètes habitées. La liste grandit quand une colonie est fondée ; elle ne perd jamais une planète.</summary>
+    public List<Planet> Planets { get; init; } = [];
     /// <summary>Cargaisons en route (n° 1838), dans l'ordre de leur départ.</summary>
     public List<Shipment> Shipments { get; init; } = [];
     /// <summary>Derniers rapports remis (n° 1869) : un par nation et par domaine, ceux du dernier shift terminé.</summary>

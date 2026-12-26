@@ -20,7 +20,7 @@ public sealed record BuildingDef(string Id, string Name)
 
     /// <summary>Énergie que demande la recette, par équipe et par shift (n° 1336), en plus de la consommation de base.</summary>
     public int Energy { get; init; }
-    /// <summary>Fret d'un spatioport : unités déplacées par équipe et par shift (n° 1342).</summary>
+    /// <summary>Fret d'un spatioport ou du quai d'une base coloniale : unités déplacées par équipe et par shift (n° 1342, 1942).</summary>
     public int Freight { get; init; }
 
     /// <summary>Marins qu'une équipe d'école forme à la fois : l'arsenal spécialisé en formation (n° 1292, 1937).</summary>
@@ -29,5 +29,7 @@ public sealed record BuildingDef(string Id, string Name)
     /// <summary>Indice du lieu qui entre dans le MOD de l'édifice : soleil pour une centrale solaire, vent pour une éolienne (n° 1914).</summary>
     public ClimateSource Climate { get; init; }
 
-    public bool IsPowerPlant => Outputs.ContainsKey(ProductionSystem.Energy);
+    public bool GivesEnergy => Outputs.ContainsKey(ProductionSystem.Energy);
+    /// <summary>Une centrale ne fait que de l'énergie et n'en demande pas. La base coloniale, elle, produit et consomme (n° 1942).</summary>
+    public bool IsPowerPlant => GivesEnergy && Outputs.Count == 1;
 }

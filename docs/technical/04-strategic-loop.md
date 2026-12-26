@@ -152,17 +152,24 @@ stateDiagram-v2
     state "Installation (10 cycles)" as settling
     state "Suspendue" as suspended
     state "Province" as province
+    state "Cité franche, nouvelle nation mineure" as free
     state "Abandonnée, système de nouveau sauvage" as lost
     [*] --> settling : une force consomme un vaisseau colonial dans un système sauvage
     settling --> suspended : une force étrangère est présente
     suspended --> settling : elle est partie
-    suspended --> lost : 20 cycles d'affilée, interruption colony-lost
+    suspended --> free : 20 cycles d'affilée et viable, interruption colony-independent
+    suspended --> lost : 20 cycles d'affilée et non viable, interruption colony-lost
     settling --> province : décompte à zéro, interruption province-founded
     province --> [*]
+    free --> [*]
     lost --> [*]
 ```
 
 Si plusieurs forces peuvent fonder au même endroit au même cycle, un tirage écrit au journal en désigne une (`DrawPurpose.FoundingOrder`) : sinon, la première nation du fichier gagnerait toujours. La règle est celle des n° 1851 et 1954. Elle est codée dans [`ColonisationSystem`](../../src/SpaceOpera.Core/Colonisation/ColonisationSystem.cs).
+
+Dès la fondation, le vaisseau colonial pose son chargement ([`ColonyCargo`](../../src/SpaceOpera.Core/State/ColonyCargo.cs)) : des colons, des réserves, quelques petits édifices et la base coloniale. La base donne de l'énergie, des services et un quai qui ouvre la colonie au marché. Une colonie est viable quand sa base a toute son énergie et que ses repas couvrent deux shifts ([`ColonyBase.IsViable`](../../src/SpaceOpera.Core/Colonisation/ColonyBase.cs)).
+
+Une colonie abandonnée garde sa planète, déserte, dans `World.Planets` : le journal désigne les planètes par leur rang, qui ne doit pas changer.
 
 ## Le marché, à la fin d'un shift
 
@@ -265,4 +272,5 @@ Le banc `tournament` joue des parties entières entre Synthétiques, chaque coup
 - La joueuse ne décide pas encore pendant une partie : sans Synthétique, `Game` affiche l'interruption, puis reprend la boucle.
 - Les Synthétiques ne signent aucune alliance et ne négocient pas : ces leviers attendent la tranche 4 (n° 1931).
 - La déclaration de guerre n'a pas de règle codée. L'option `--war` la remplace pour les essais.
-- La base coloniale (n° 1942) vient dans le lot suivant. En attendant, une colonie disputée trop longtemps est toujours abandonnée.
+- La Gestion, le stockage et le logement de la base coloniale ne sont pas comptés, ni son démontage (n° 1944).
+- La préparation d'une colonisation, avec ses cadres et son budget (n° 1852), n'existe pas : la situation donne le chargement.

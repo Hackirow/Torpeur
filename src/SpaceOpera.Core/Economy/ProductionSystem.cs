@@ -87,9 +87,9 @@ public sealed class ProductionSystem : ICycleSystem
         foreach (var building in planet.Buildings)
         {
             var def = _defs[building.Kind];
-            if (def.IsPowerPlant)
+            if (def.GivesEnergy)
                 supply += (long)def.Outputs[Energy] * building.Teams * Math.Clamp(building.Modifier + ClimateBonus(planet, def), 0, 200) / 100;
-            else
+            if (!def.IsPowerPlant)
                 demand += (long)building.Teams * (EnergyPerTeamCycle * UniversalClock.CyclesPerShift + def.Energy);
         }
         return demand == 0 ? 100 : (int)Math.Min(100, supply * 100 / demand);

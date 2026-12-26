@@ -101,6 +101,7 @@ classDiagram
         +List~Leg~ Route
         +int CyclesLeft
         +int ColonyShips
+        +ColonyCargo? ColonyCargo
         +Engagement Engagement
         +PlannedMove? Planned
         +IsUnderway bool

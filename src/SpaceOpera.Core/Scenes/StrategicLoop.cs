@@ -26,7 +26,7 @@ public static class StrategicLoop
         new MovementSystem(world),
         new ProductionSystem(world, buildings, generation),
         new MarketSystem(world, buildings),
-        new ColonisationSystem(world),
+        new ColonisationSystem(world, generation),
         new DiplomacySystem(world),
         new CrewTraining(world, buildings),
         new ReportSystem(world),
