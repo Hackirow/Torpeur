@@ -13,8 +13,9 @@ using SpaceOpera.Data;
 
 /// <summary>Bilan d'une partie : provinces et valeur des forces de A et de B, leviers utilisés.</summary>
 /// <param name="Winner">0 : A, 1 : B, null : égalité.</param>
+/// <param name="Choices">Suite des objectifs choisis, avec leur cycle : deux parties qui ont la même sont la même partie.</param>
 public sealed record GameResult(NationTemper A, NationTemper B, int Seed, int? Winner, int ProvincesA, int ProvincesB,
-    int ValueA, int ValueB, IReadOnlySet<string> Levers);
+    int ValueA, int ValueB, IReadOnlySet<string> Levers, string Choices);
 
 /// <summary>
 /// Parties automatiques entre Synthétiques (n° 1932, 1933) : les trois tempéraments s'affrontent deux à deux, places
@@ -73,7 +74,10 @@ public sealed class Tournament(string data, string situation)
         int order = (provincesA, valueA).CompareTo((provincesB, valueB));
         var levers = Levers.Where(l => loop.Journal.Events.Any(e => e.Type.StartsWith(l.Event, StringComparison.Ordinal)))
             .Select(l => l.Name).ToHashSet(StringComparer.Ordinal);
-        return new GameResult(a, b, seed, order == 0 ? null : order > 0 ? 0 : 1, provincesA, provincesB, valueA, valueB, levers);
+        // Seuls les choix nouveaux sont écrits au journal : leur suite suffit à reconnaître une partie déjà jouée.
+        string choices = string.Join(";", loop.Journal.Events.Where(e => e.Phase == Synthetics.Phase && e.Type.StartsWith("ObjectiveChosen", StringComparison.Ordinal))
+            .Select(e => $"{e.Impulse}:{e.Source}:{e.Type}:{e.Target}"));
+        return new GameResult(a, b, seed, order == 0 ? null : order > 0 ? 0 : 1, provincesA, provincesB, valueA, valueB, levers, choices);
     }
 
     /// <summary>Valeur militaire restante d'une nation : les points de ses vaisseaux en service, pesés par leur défense.</summary>
@@ -82,13 +86,17 @@ public sealed class Tournament(string data, string situation)
         .Select(s => ShipBuilder.FromFleet(_catalog, s, 0, 0, 0, Vec2.Zero, 0))
         .Sum(s => s.Points * SpaceOpera.Core.Battle.ReadinessRules.Of(s, []).Defense / 100);
 
-    /// <summary>Tableau des résultats et verdict sur les critères du n° 1933.</summary>
+    /// <summary>
+    /// Tableau des résultats et verdict sur les critères du n° 1933. Chaque série dit combien de ses parties diffèrent
+    /// vraiment (n° 2009) : cent graines qui donnent trois parties ne valent que trois mesures.
+    /// </summary>
     public static void Print(IReadOnlyList<GameResult> games, TextWriter output)
     {
-        output.WriteLine($"{games.Count} parties");
+        output.WriteLine($"{games.Count} parties, A gagne {games.Count(g => g.Winner == 0)}, B gagne {games.Count(g => g.Winner == 1)}, égalités {games.Count(g => g.Winner is null)}");
         foreach (var pair in games.GroupBy(g => (g.A, g.B)))
             output.WriteLine($"  A {pair.Key.A,-10} B {pair.Key.B,-10} A gagne {pair.Count(g => g.Winner == 0),4}, B gagne {pair.Count(g => g.Winner == 1),4}, " +
-                $"égalités {pair.Count(g => g.Winner is null),4}, provinces {pair.Average(g => g.ProvincesA):0.0} / {pair.Average(g => g.ProvincesB):0.0}");
+                $"égalités {pair.Count(g => g.Winner is null),4}, provinces {pair.Average(g => g.ProvincesA):0.0} / {pair.Average(g => g.ProvincesB):0.0}, " +
+                $"parties différentes {pair.Select(g => g.Choices).Distinct(StringComparer.Ordinal).Count()} sur {pair.Count()}");
         var control = games.Where(g => g.A == g.B).ToList();
         int place = Percent(control.Count(g => g.Winner == 0), control.Count(g => g.Winner is not null));
         output.WriteLine($"contrôle, à tempérament égal : A gagne {place} % des parties décidées : {(place is >= 45 and <= 55 ? "tenu" : "RATÉ, entre 45 et 55 %")}");
