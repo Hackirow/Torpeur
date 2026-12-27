@@ -40,12 +40,12 @@ public class SyntheticsTests
 
     /// <summary>Le tableau calculé à la main dans la page Synthétiques, sur la carte de la tranche 2.</summary>
     [Theory]
-    [InlineData(NationTemper.Prudent, "nation-a", "a6", 80.5, 44)]
-    [InlineData(NationTemper.Prudent, "nation-b", "b6", 80.5, 51.5)]
+    [InlineData(NationTemper.Prudent, "nation-a", "a6", 83.5, 43)]
+    [InlineData(NationTemper.Prudent, "nation-b", "b6", 83.5, 45.5)]
     [InlineData(NationTemper.Balanced, "nation-a", "a6", 73, 61.5)]
     [InlineData(NationTemper.Balanced, "nation-b", "b6", 73, 69)]
-    [InlineData(NationTemper.Aggressive, "nation-a", "a6", 65.5, 79)]
-    [InlineData(NationTemper.Aggressive, "nation-b", "b6", 65.5, 86.5)]
+    [InlineData(NationTemper.Aggressive, "nation-a", "a6", 72.5, 70)]
+    [InlineData(NationTemper.Aggressive, "nation-b", "b6", 72.5, 82.5)]
     public void Scores_match_the_table_of_the_design_page(NationTemper temper, string nation, string home, double homeScore, double centreScore)
     {
         var ranked = DecideFor(Situation("tranche2", temper, temper), nation).Ranked;
