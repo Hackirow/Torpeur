@@ -285,6 +285,18 @@ Quatre situations d'essai se choisissent par `--trial`, une par question posée 
 
 Chaque couple joue dans cinq places de départ, car la graine seule change peu les parties : deux systèmes sauvages y changent d'hexagone, en miroir. Les places sont écrites dans [`trials.json`](../../data/trials.json), avant toute mesure. [`TrialSetup`](../../src/SpaceOpera.Bench/TrialSetup.cs) prépare la situation, puis le chargeur la contrôle comme une autre.
 
+[`TrialVerdict`](../../src/SpaceOpera.Bench/TrialVerdict.cs) juge ensuite chaque situation sur ses propres critères. À moyens égaux, il cherche le triangle du n° 2048, où chaque tempérament en bat un autre :
+
+```mermaid
+flowchart LR
+    prudent["Prudente"] -->|"bat, 55 à 65 %"| aggressive["Téméraire"]
+    aggressive -->|"bat, 55 à 65 %"| chaotic["Chaotique"]
+    chaotic -->|"bat, 55 à 65 %"| prudent
+    balanced(["Équilibrée, témoin :<br/>45 à 55 % contre chacune"])
+```
+
+Dans les trois autres, le tempérament visé doit gagner 55 à 75 % de ses parties contre les deux autres, et faire mieux que l'équilibrée mise à sa place. Une nulle compte comme non gagnée ; le taux sur les seules parties décidées s'affiche à côté.
+
 Il compte enfin comment chaque nation se bat (n° 2057), pour repérer deux défauts connus des jeux de stratégie : envoyer de petites forces à la perte, et tout jouer sur une bataille.
 
 | Compte | Où il se lit | Attendu |
