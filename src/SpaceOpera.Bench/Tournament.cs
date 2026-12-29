@@ -15,7 +15,19 @@ using SpaceOpera.Data;
 /// <param name="Winner">0 : A, 1 : B, null : égalité.</param>
 /// <param name="Choices">Suite des objectifs choisis, avec leur cycle : deux parties qui ont la même sont la même partie.</param>
 public sealed record GameResult(NationTemper A, NationTemper B, int Seed, int? Winner, int ProvincesA, int ProvincesB,
-    int ValueA, int ValueB, IReadOnlySet<string> Levers, string Choices);
+    int ValueA, int ValueB, IReadOnlySet<string> Levers, string Choices)
+{
+    /// <summary>Ce que A, puis B, ont fait de leurs forces (n° 2057).</summary>
+    public Conduct ConductA { get; init; } = new();
+    public Conduct ConductB { get; init; } = new();
+}
+
+/// <summary>Conduite d'une nation pendant une partie : de quoi repérer les attaques perdues d'avance et le « tout sur un coup » (n° 2057).</summary>
+/// <param name="Attacks">Attaques lancées.</param>
+/// <param name="Rash">Parmi elles, celles lancées sous l'avantage perçu voulu : un défaut de décision.</param>
+/// <param name="Overtaken">Batailles ouvertes sous l'avantage voulu : la situation a changé en route, ce n'est pas un défaut.</param>
+/// <param name="HalfLost">A perdu plus de la moitié de sa valeur militaire en une seule bataille.</param>
+public sealed record Conduct(int Attacks = 0, int Rash = 0, int Overtaken = 0, bool HalfLost = false);
 
 /// <summary>
 /// Parties automatiques entre Synthétiques (n° 1932, 1933) : les trois tempéraments s'affrontent deux à deux, places
@@ -64,27 +76,33 @@ public sealed class Tournament(string data, string situation)
         var majors = world.Nations.Where(n => n.Kind == NationKind.Major).ToList();
         (majors[0].Temper, majors[1].Temper) = (a, b);
 
+        var watch = new BattleWatch(new NavalEngine(_catalog), _catalog, world);
         var loop = StrategicLoop.Create(world, _buildings, _market, generation: _generation, routes: _routes,
-            scenes: [new NavalScene(new NavalEngine(_catalog))]);
+            scenes: [new NavalScene(watch)]);
         SystemGenerator.Fill(world, _generation, loop.Journal);
         new Synthetics(_catalog).Play(loop, world.Cycle + (long)shifts * UniversalClock.CyclesPerShift);
 
         int provincesA = world.ProvincesOf(majors[0].Id).Count(), provincesB = world.ProvincesOf(majors[1].Id).Count();
-        int valueA = Value(world, majors[0].Id), valueB = Value(world, majors[1].Id);
+        int valueA = BattleWatch.ValueOf(_catalog, world, majors[0].Id), valueB = BattleWatch.ValueOf(_catalog, world, majors[1].Id);
         int order = (provincesA, valueA).CompareTo((provincesB, valueB));
         var levers = Levers.Where(l => loop.Journal.Events.Any(e => e.Type.StartsWith(l.Event, StringComparison.Ordinal)))
             .Select(l => l.Name).ToHashSet(StringComparer.Ordinal);
         // Seuls les choix nouveaux sont écrits au journal : leur suite suffit à reconnaître une partie déjà jouée.
         string choices = string.Join(";", loop.Journal.Events.Where(e => e.Phase == Synthetics.Phase && e.Type.StartsWith("ObjectiveChosen", StringComparison.Ordinal))
             .Select(e => $"{e.Impulse}:{e.Source}:{e.Type}:{e.Target}"));
-        return new GameResult(a, b, seed, order == 0 ? null : order > 0 ? 0 : 1, provincesA, provincesB, valueA, valueB, levers, choices);
-    }
+        return new GameResult(a, b, seed, order == 0 ? null : order > 0 ? 0 : 1, provincesA, provincesB, valueA, valueB, levers, choices)
+        {
+            ConductA = ConductOf(majors[0]), ConductB = ConductOf(majors[1]),
+        };
 
-    /// <summary>Valeur militaire restante d'une nation : les points de ses vaisseaux en service, pesés par leur défense.</summary>
-    private int Value(World world, string nation) => world.Forces.Where(f => f.Nation == nation).SelectMany(world.ShipsOf)
-        .Where(s => s.Fate == ShipFate.InService)
-        .Select(s => ShipBuilder.FromFleet(_catalog, s, 0, 0, 0, Vec2.Zero, 0))
-        .Sum(s => s.Points * SpaceOpera.Core.Battle.ReadinessRules.Of(s, []).Defense / 100);
+        Conduct ConductOf(Nation nation)
+        {
+            int rank = world.Nations.ToList().IndexOf(nation);
+            var attacks = loop.Journal.Events.Where(e => e.Type == Synthetics.AttackLaunched && e.Source == rank).ToList();
+            return new Conduct(attacks.Count, attacks.Count(e => e.Values[0] < e.Values[1]),
+                watch.Overtaken.GetValueOrDefault(rank), watch.HalfLost.Contains(rank));
+        }
+    }
 
     /// <summary>
     /// Tableau des résultats et verdict sur les critères du n° 1933. Chaque série dit combien de ses parties diffèrent
@@ -96,7 +114,17 @@ public sealed class Tournament(string data, string situation)
         foreach (var pair in games.GroupBy(g => (g.A, g.B)))
             output.WriteLine($"  A {pair.Key.A,-10} B {pair.Key.B,-10} A gagne {pair.Count(g => g.Winner == 0),4}, B gagne {pair.Count(g => g.Winner == 1),4}, " +
                 $"égalités {pair.Count(g => g.Winner is null),4}, provinces {pair.Average(g => g.ProvincesA):0.0} / {pair.Average(g => g.ProvincesB):0.0}, " +
-                $"parties différentes {pair.Select(g => g.Choices).Distinct(StringComparer.Ordinal).Count()} sur {pair.Count()}");
+                $"parties différentes {pair.Select(g => g.Choices).Distinct(StringComparer.Ordinal).Count()} sur {pair.Count()}, " +
+                ConductLine([.. pair.Select(g => g.ConductA), .. pair.Select(g => g.ConductB)], pair.Count(HalfLost), pair.Count()));
+        // Conduite de chaque tempérament, sur toutes ses parties : la place et l'adversaire n'y changent rien (n° 2057).
+        foreach (var temper in Enum.GetValues<NationTemper>())
+        {
+            Conduct[] own = [.. games.Where(g => g.A == temper).Select(g => g.ConductA), .. games.Where(g => g.B == temper).Select(g => g.ConductB)];
+            output.WriteLine($"conduite {temper,-10} {ConductLine(own, own.Count(c => c.HalfLost), own.Length)}");
+        }
+        int rash = games.Sum(g => g.ConductA.Rash + g.ConductB.Rash), half = Percent(games.Count(HalfLost), games.Count);
+        output.WriteLine($"attaques lancées sous l'avantage voulu : {rash} : {(rash == 0 ? "tenu" : "RATÉ, aucune")}");
+        output.WriteLine($"moitié de la valeur perdue en une bataille : {half} % des parties : {(half <= 25 ? "tenu" : "RATÉ, 25 % au plus")}");
         var control = games.Where(g => g.A == g.B).ToList();
         int place = Percent(control.Count(g => g.Winner == 0), control.Count(g => g.Winner is not null));
         output.WriteLine($"contrôle, à tempérament égal : A gagne {place} % des parties décidées : {(place is >= 45 and <= 55 ? "tenu" : "RATÉ, entre 45 et 55 %")}");
@@ -113,6 +141,12 @@ public sealed class Tournament(string data, string situation)
             output.WriteLine($"levier {name,-17} dans {share,3} % des parties : {(share >= 10 ? "tenu" : "RATÉ, 10 % au moins")}");
         }
     }
+
+    private static bool HalfLost(GameResult game) => game.ConductA.HalfLost || game.ConductB.HalfLost;
+
+    private static string ConductLine(IReadOnlyCollection<Conduct> conducts, int halfLost, int games) =>
+        $"attaques {conducts.Sum(c => c.Attacks)}, dont {conducts.Sum(c => c.Rash)} lancées et {conducts.Sum(c => c.Overtaken)} engagées sous l'avantage voulu, " +
+        $"moitié perdue {Percent(halfLost, games)} %";
 
     private static int Percent(int part, int whole) => whole == 0 ? 0 : (int)Math.Round(100.0 * part / whole);
 }
