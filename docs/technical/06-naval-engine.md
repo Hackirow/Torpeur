@@ -232,6 +232,15 @@ Elle ne tire jamais au sort. Le hasard reste dans les règles, ce qui permet d'a
 
 [`NavalEngine`](../../src/SpaceOpera.Ai/NavalEngine.cs) traduit dans les deux sens. À l'aller, il fabrique un `ShipState` pour chaque `Ship`, place le défenseur au centre et les arrivants à 300 hexagones autour. Au retour, il rend les avaries, les stocks et un bilan par vaisseau. Il n'ajoute aucune règle. Une force y forme une seule escadre, et la bataille dure au plus un cycle, soit 2 000 impulses.
 
+Chaque camp y est mené par `NationAi`, qui choisit ses plans et refuse une attaque suicidaire (n° 746). La demande de bataille porte pour cela le jugement de chaque nation, et `NavalEngine.DoctrineOf` en tire sa doctrine :
+
+| Jugement de la nation | Doctrine | Aux commandes |
+|---|---|---|
+| prudente | `prudente` | prudente |
+| équilibrée, mineure ou nation non synthétique | `standard` | prudente |
+| téméraire | `offensive` | audacieuse |
+| chaotique | celle de son humeur du moment (n° 2046) | selon l'humeur |
+
 ## Essayer
 
 ```sh

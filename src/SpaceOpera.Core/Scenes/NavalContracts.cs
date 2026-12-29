@@ -2,14 +2,16 @@ namespace SpaceOpera.Core.Scenes;
 
 using SpaceOpera.Core.Battle;
 using SpaceOpera.Core.Fleet;
+using SpaceOpera.Core.State;
 
 /// <summary>
 /// Force qui entre dans une bataille : son rang et son identifiant dans l'état de partie, son camp (le rang de sa
-/// nation), si elle vient d'arriver ce cycle, une copie de ses vaisseaux en service, et la règle d'engagement qui
-/// vaut pour elle dans ce système (n° 1930).
+/// nation), si elle vient d'arriver ce cycle, une copie de ses vaisseaux en service, la règle d'engagement qui
+/// vaut pour elle dans ce système (n° 1930), et le jugement de sa nation (n° 1926, 2046), null si elle n'est pas
+/// synthétique.
 /// </summary>
 public sealed record BattleForce(int Index, string Id, int Side, bool Arrived, IReadOnlyList<Ship> Ships,
-    EngagementRule Rule = EngagementRule.ReturnFire);
+    EngagementRule Rule = EngagementRule.ReturnFire, NationTemper? Judgement = null);
 
 /// <summary>Posture entre deux camps, fixée au début de la bataille (n° 1826). Une paire absente est neutre.</summary>
 public sealed record BattlePosture(int SideA, int SideB, SidePosture Posture);
@@ -38,6 +40,9 @@ public sealed record BattleRequest(SceneCall Call, int PlaceIndex, ulong Seed, i
             : rules.Contains(EngagementRule.ReturnFire) ? EngagementRule.ReturnFire
             : EngagementRule.Never;
     }
+
+    /// <summary>Jugement de la nation d'un camp : le même pour toutes ses forces.</summary>
+    public NationTemper? JudgementOf(int side) => Forces.FirstOrDefault(f => f.Side == side)?.Judgement;
 
     /// <summary>
     /// Il y a bataille dès qu'une paire de camps présents est ennemie (n° 1833), ou qu'un camp en feu libre a un

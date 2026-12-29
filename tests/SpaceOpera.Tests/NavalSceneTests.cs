@@ -370,4 +370,62 @@ public class NavalSceneTests
         Assert.True(state.Ships.First(s => s.Side.Value == 2).Position.X > defender.X);
         Assert.Equal(Core.Definitions.Mission.Defend, state.Squadrons.Single(q => q.Side.Value == 1).Mission);
     }
+
+    [Fact]
+    public void The_scene_tells_the_engine_how_each_nation_judges()
+    {
+        var world = Tranche2(war: true);
+        world.Force("force-a").Location = "b1";
+        world.Nation("nation-b").Temper = NationTemper.Chaotic;
+        world.Nation("nation-b").Memory = new NationMemory { Mood = NationTemper.Prudent };
+
+        var request = (BattleRequest)new NavalScene(new FakeEngine(_ => throw new InvalidOperationException())).Prepare(world, CallAt(world, "b1"));
+
+        // A n'est pas synthétique ; B est chaotique, et combat selon son humeur du moment (n° 2046).
+        Assert.Null(request.JudgementOf(0));
+        Assert.Equal(NationTemper.Prudent, request.JudgementOf(1));
+    }
+
+    [Theory]
+    [InlineData(null, "standard", Temperament.Prudent)]
+    [InlineData(NationTemper.Balanced, "standard", Temperament.Prudent)]
+    [InlineData(NationTemper.Prudent, "prudente", Temperament.Prudent)]
+    [InlineData(NationTemper.Aggressive, "offensive", Temperament.Bold)]
+    public void A_nation_fights_with_the_doctrine_of_its_judgement(NationTemper? judgement, string doctrine, Temperament commander)
+    {
+        var world = Tranche2(war: true);
+        world.Force("force-a").Location = "b1";
+        world.Nation("nation-a").Temper = judgement;
+        var request = (BattleRequest)new NavalScene(new FakeEngine(_ => throw new InvalidOperationException())).Prepare(world, CallAt(world, "b1"));
+
+        Assert.Equal(doctrine, NavalEngine.DoctrineOf(judgement));
+        var squadron = new NavalEngine(TestData.Catalog).Setup(request, out _).Squadrons.Single(q => q.Side.Value == 0);
+        Assert.Equal(TestData.Catalog.Doctrine(doctrine).RiskAcceptedPercent, squadron.RiskAcceptedPercent);
+        Assert.Equal(commander, squadron.Commander.Temperament);
+    }
+
+    [Fact]
+    public void A_lone_escort_refuses_to_attack_a_whole_force()
+    {
+        var world = Tranche2(war: true);
+        // A n'a plus qu'une escorte face aux trois vaisseaux de B : attaquer serait suicidaire (n° 746).
+        var force = world.Force("force-a");
+        int escort = world.ShipsOf(force).First(s => s.Design.StartsWith("escort", StringComparison.Ordinal)).Id;
+        force.Ships.RemoveAll(id => id != escort);
+        force.Location = "b1";
+        force.ArrivedAt = world.Cycle;
+        var request = (BattleRequest)new NavalScene(new FakeEngine(_ => throw new InvalidOperationException())).Prepare(world, CallAt(world, "b1"));
+
+        var engine = new NavalEngine(TestData.Catalog);
+        var (result, replay) = engine.Record(request);
+
+        // Elle gagne la sortie sans un tir, et sans une avarie.
+        Assert.Equal(ShipStatus.Escaped, result.Ships.Single(s => s.ShipId == escort).Report.Status);
+        Assert.All(result.Ships, s => Assert.Equal(0, s.Report.CellsLost));
+        Assert.DoesNotContain(replay.Journal.Events, e => e.Type == "MissileLaunched");
+        // Témoin : sans couche nation, la même escorte attaque et se fait détruire.
+        var witness = engine.Setup(request, out _);
+        BattleRunner.Play(witness, keepSnapshots: false);
+        Assert.Equal(ShipStatus.Destroyed, witness.Ships.Single(s => s.Side.Value == 0).Status);
+    }
 }

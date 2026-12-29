@@ -41,7 +41,7 @@ public sealed class NavalScene(INavalEngine engine) : IScene
             var ships = snapshot.ShipsOf(force).Where(s => s.Fate == ShipFate.InService).Select(s => s.Copy()).ToList();
             if (ships.Count == 0) continue;
             forces.Add(new BattleForce(i, force.Id, NationIndex(snapshot, force.Nation), force.ArrivedAt == call.Cycle, ships,
-                RuleOf(snapshot, force, call.Place)));
+                RuleOf(snapshot, force, call.Place), snapshot.Nation(force.Nation).Judgement));
         }
 
         var sides = forces.Select(f => f.Side).Distinct().Order().ToList();
