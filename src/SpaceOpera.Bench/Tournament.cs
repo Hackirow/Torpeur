@@ -30,7 +30,7 @@ public sealed record GameResult(NationTemper A, NationTemper B, int Seed, int? W
 public sealed record Conduct(int Attacks = 0, int Rash = 0, int Overtaken = 0, bool HalfLost = false);
 
 /// <summary>
-/// Parties automatiques entre Synthétiques (n° 1932, 1933) : les trois tempéraments s'affrontent deux à deux, places
+/// Parties automatiques entre Synthétiques (n° 1932, 1933) : les quatre tempéraments s'affrontent deux à deux, places
 /// échangées, sur les mêmes graines. Une partie se juge sur les provinces tenues, puis sur la valeur des forces
 /// restantes (n° 747). Chaque partie a son propre état : elles se jouent en parallèle sans changer de résultat.
 /// </summary>
@@ -58,8 +58,8 @@ public sealed class Tournament(string data, string situation)
     private readonly SceneRoutes _routes = SceneRoutesLoader.Load(Path.Combine(data, "scenes.json"));
 
     /// <summary>
-    /// Les trois couples, chacun dans les deux places, puis chaque tempérament contre lui-même, sur
-    /// <paramref name="seeds"/> graines : 9 × graines parties. À tempérament égal, seule la place peut faire la différence.
+    /// Les six couples, chacun dans les deux places, puis chaque tempérament contre lui-même, sur
+    /// <paramref name="seeds"/> graines : 16 × graines parties. À tempérament égal, seule la place peut faire la différence.
     /// </summary>
     public IReadOnlyList<GameResult> Play(int seeds, int shifts)
     {

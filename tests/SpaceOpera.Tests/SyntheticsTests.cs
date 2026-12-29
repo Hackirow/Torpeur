@@ -66,6 +66,49 @@ public class SyntheticsTests
     }
 
     [Fact]
+    public void A_chaotic_nation_draws_a_mood_each_phase_and_judges_like_it()
+    {
+        var world = Trial(NationTemper.Chaotic);
+        var nation = world.Nation("nation-a");
+        var loop = Loop(world);
+        var synthetics = new Synthetics(TestData.Catalog);
+        var moods = new List<NationTemper>();
+        for (int phase = 0; phase < 60; phase++)
+        {
+            world.Cycle = phase * 40;
+            synthetics.Decide(loop);
+            var mood = nation.Judgement!.Value;
+            moods.Add(mood);
+            // L'humeur tient toute la phase, et donne toutes les valeurs du tempérament imité.
+            world.Cycle += 39;
+            synthetics.Decide(loop);
+            Assert.Equal(mood, nation.Judgement);
+            var asMood = DecideFor(world, "nation-a");
+            nation.Temper = mood;
+            Assert.Equal(asMood.Ranked.Select(c => (c.Place.Id, c.Score)), DecideFor(world, "nation-a").Ranked.Select(c => (c.Place.Id, c.Score)));
+            Assert.Equal(asMood.Orders, DecideFor(world, "nation-a").Orders);
+            nation.Temper = NationTemper.Chaotic;
+        }
+        // À parts égales : 20 attendus sur 60, chacune.
+        Assert.All(new[] { NationTemper.Prudent, NationTemper.Balanced, NationTemper.Aggressive }, m => Assert.InRange(moods.Count(x => x == m), 10, 30));
+
+        // Le journal note chaque changement, et rien quand le tirage redonne la même humeur.
+        int changes = 1 + moods.Zip(moods.Skip(1)).Count(p => p.First != p.Second);
+        Assert.Equal(changes, loop.Journal.Events.Count(e => e.Type.StartsWith("MoodChanged:", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Other_tempers_have_no_mood()
+    {
+        var world = Trial(NationTemper.Prudent, NationTemper.Aggressive);
+        var loop = Loop(world);
+        new Synthetics(TestData.Catalog).Decide(loop);
+        Assert.Equal((NationTemper.Prudent, NationTemper.Aggressive), (world.Nation("nation-a").Judgement, world.Nation("nation-b").Judgement));
+        Assert.Null(world.Nation("nation-a").Memory!.Mood);
+        Assert.DoesNotContain(loop.Journal.Events, e => e.Type.StartsWith("MoodChanged", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_foreign_force_is_seen_only_where_the_nation_stands()
     {
         var world = Trial(NationTemper.Balanced);
@@ -261,14 +304,16 @@ public class SyntheticsTests
         Assert.All(world.Nations.Where(n => n.Kind == NationKind.Minor), n => Assert.Null(n.Memory));
     }
 
-    [Fact]
-    public void A_saved_game_goes_on_as_if_never_stopped()
+    [Theory]
+    [InlineData(NationTemper.Balanced)]
+    [InlineData(NationTemper.Chaotic)] // son humeur est dans la sauvegarde, et une phase commence au cycle 40
+    public void A_saved_game_goes_on_as_if_never_stopped(NationTemper temper)
     {
         var synthetics = new Synthetics(TestData.Catalog);
-        var whole = Trial(NationTemper.Balanced, NationTemper.Aggressive);
+        var whole = Trial(temper, NationTemper.Aggressive);
         synthetics.Play(Loop(whole), 40);
 
-        var first = Trial(NationTemper.Balanced, NationTemper.Aggressive);
+        var first = Trial(temper, NationTemper.Aggressive);
         synthetics.Play(Loop(first), 20);
         var second = SituationLoader.Parse(SituationLoader.Save(first));
         synthetics.Play(Loop(second), 40);

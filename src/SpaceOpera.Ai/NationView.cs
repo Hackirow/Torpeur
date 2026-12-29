@@ -31,7 +31,7 @@ public sealed class NationView
         _world = world;
         _memory = memory;
         Nation = nation.Id;
-        Temper = nation.Temper ?? NationTemper.Balanced;
+        Temper = nation.Judgement ?? NationTemper.Balanced;
         Capital = world.System(nation.Capital);
         Forces = [.. world.Forces.Where(f => f.Nation == nation.Id).Select(f => new OwnForce(f.Id, f.Location,
             f.IsUnderway ? f.Route[^1].Target : null, f.IsUnderway ? f.CyclesLeft + f.Route.Skip(1).Sum(l => l.Cycles) : 0,
@@ -40,6 +40,7 @@ public sealed class NationView
     }
 
     public string Nation { get; }
+    /// <summary>Tempérament qui règle la décision : pour une chaotique, son humeur du moment (n° 2046).</summary>
     public NationTemper Temper { get; }
     public StarSystem Capital { get; }
     public long Cycle => _world.Cycle;

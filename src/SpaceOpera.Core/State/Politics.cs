@@ -24,6 +24,11 @@ public sealed record Nation(string Id, string Name, NationKind Kind, string Capi
     public long Revenue { get; set; }
     /// <summary>Tempérament, si un Synthétique incarne la Charge de cette nation (n° 1926) ; null si personne ne décide pour elle.</summary>
     public NationTemper? Temper { get; set; }
+    /// <summary>
+    /// Tempérament qui règle ses choix en ce moment : le sien, ou l'humeur du moment pour une chaotique (n° 2046). Tant
+    /// qu'aucune humeur n'est tirée, une chaotique juge comme l'équilibrée.
+    /// </summary>
+    public NationTemper? Judgement => Temper == NationTemper.Chaotic ? Memory?.Mood ?? NationTemper.Balanced : Temper;
     /// <summary>Cycle de la dernière décision du Synthétique.</summary>
     public long? DecidedAt { get; set; }
     /// <summary>Ce que le Synthétique retient d'une décision à l'autre ; null tant qu'il n'a rien décidé.</summary>

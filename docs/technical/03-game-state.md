@@ -50,6 +50,7 @@ classDiagram
         +int ImportShare
         +bool Exercises
         +NationTemper? Temper
+        +NationTemper? Judgement
         +NationMemory? Memory
     }
     class Region {
