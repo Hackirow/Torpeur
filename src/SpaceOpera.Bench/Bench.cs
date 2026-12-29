@@ -17,7 +17,7 @@ using SpaceOpera.Data;
 /// SpaceOpera.Bench list
 /// SpaceOpera.Bench naval    --place système [--move force:système]... [--war nation:nation]... [--engage force:règle]... [--events]
 /// SpaceOpera.Bench strategy --system nom[,nom]... [--cycles N] [--order force:système]...
-/// SpaceOpera.Bench tournament [--seeds N] [--shifts N]   (situation par défaut : tranche2-synthetics)
+/// SpaceOpera.Bench tournament [--trial equal|half|extra|nine] [--seeds N] [--shifts N]   (situation par défaut : tranche2-synthetics)
 /// options communes : [--situation id] [--data dossier] [--save fichier]
 /// </code>
 /// </summary>
@@ -206,17 +206,24 @@ public static class Bench
         foreach (var group in counts) output.WriteLine($"  {group.Key,-34} {group.Count(),6}");
     }
 
-    /// <summary>Parties automatiques (n° 1933) : <c>--seeds</c> graines par couple et par place (100 par défaut), <c>--shifts</c> durée (24, n° 1957).</summary>
+    /// <summary>Parties automatiques (n° 1933) : <c>--trial</c> situation d'essai (moyens égaux par défaut, n° 2007), <c>--seeds</c> graines par couple et par place (20 par défaut, donc 100 parties pour cinq places), <c>--shifts</c> durée (24, n° 1957).</summary>
     private static int PlayTournament(string[] args, TextWriter output, TextWriter errors)
     {
-        if (!int.TryParse(Option(args, "--seeds") ?? "100", out int seeds) || seeds < 1
+        if (!int.TryParse(Option(args, "--seeds") ?? "20", out int seeds) || seeds < 1
             || !int.TryParse(Option(args, "--shifts") ?? "24", out int shifts) || shifts < 1)
         {
             errors.WriteLine("tournament : --seeds et --shifts attendent un nombre positif");
             return 1;
         }
+        string name = Option(args, "--trial") ?? nameof(Trial.Equal);
+        if (!Enum.GetNames<Trial>().Contains(name, StringComparer.OrdinalIgnoreCase))
+        {
+            errors.WriteLine($"tournament : situation d'essai inconnue « {name} » (equal, half, extra ou nine)");
+            return 1;
+        }
+        var trial = Enum.Parse<Trial>(name, ignoreCase: true);
         var tournament = new Tournament(Option(args, "--data") ?? "data", Option(args, "--situation") ?? "tranche2-synthetics");
-        Tournament.Print(tournament.Play(seeds, shifts), output);
+        Tournament.Print(tournament.Play(seeds, shifts, trial), output);
         return 0;
     }
 

@@ -1,6 +1,5 @@
 namespace SpaceOpera.Bench;
 
-using System.Text.Json.Nodes;
 using SpaceOpera.Ai;
 using SpaceOpera.Core.Definitions;
 using SpaceOpera.Core.Economy;
@@ -17,6 +16,10 @@ using SpaceOpera.Data;
 public sealed record GameResult(NationTemper A, NationTemper B, int Seed, int? Winner, int ProvincesA, int ProvincesB,
     int ValueA, int ValueB, IReadOnlySet<string> Levers, string Choices)
 {
+    /// <summary>Rang de la place des systèmes sauvages mobiles (data/trials.json).</summary>
+    public int Place { get; init; }
+    /// <summary>Camp qui a reçu une force de plus : 0 pour A, 1 pour B ; null hors de cette situation d'essai.</summary>
+    public int? Favoured { get; init; }
     /// <summary>Ce que A, puis B, ont fait de leurs forces (n° 2057).</summary>
     public Conduct ConductA { get; init; } = new();
     public Conduct ConductB { get; init; } = new();
@@ -50,7 +53,8 @@ public sealed class Tournament(string data, string situation)
         ("rompre un traité", "TreatyBroken"),
     ];
 
-    private readonly string _situation = File.ReadAllText(Path.Combine(data, "situations", situation + ".json"));
+    private readonly TrialSetup _setup = new(File.ReadAllText(Path.Combine(data, "situations", situation + ".json")),
+        File.ReadAllText(Path.Combine(data, "trials.json")));
     private readonly Catalog _catalog = CatalogLoader.LoadFromDirectory(data);
     private readonly IReadOnlyDictionary<string, BuildingDef> _buildings = BuildingLoader.Load(Path.Combine(data, "buildings.json"));
     private readonly MarketRules _market = MarketRulesLoader.Load(Path.Combine(data, "market.json"));
@@ -59,20 +63,21 @@ public sealed class Tournament(string data, string situation)
 
     /// <summary>
     /// Les six couples, chacun dans les deux places, puis chaque tempérament contre lui-même, sur
-    /// <paramref name="seeds"/> graines : 16 × graines parties. À tempérament égal, seule la place peut faire la différence.
+    /// <paramref name="seeds"/> graines et dans chaque place de départ. À tempérament égal, seul le camp peut faire la
+    /// différence. Quand un camp a une force de plus, chaque partie se joue aussi avec l'avantage dans l'autre camp.
     /// </summary>
-    public IReadOnlyList<GameResult> Play(int seeds, int shifts)
+    public IReadOnlyList<GameResult> Play(int seeds, int shifts, Trial trial = Trial.Equal)
     {
         var tempers = Enum.GetValues<NationTemper>();
-        var games = (from a in tempers from b in tempers from seed in Enumerable.Range(1, seeds) select (a, b, seed)).ToList();
-        return [.. games.AsParallel().AsOrdered().Select(g => PlayOne(g.a, g.b, g.seed, shifts))];
+        int[] camps = trial == Trial.Extra ? [0, 1] : [0];
+        var games = (from a in tempers from b in tempers from place in Enumerable.Range(0, _setup.Places) from camp in camps
+                     from seed in Enumerable.Range(1, seeds) select (a, b, place, camp, seed)).ToList();
+        return [.. games.AsParallel().AsOrdered().Select(g => PlayOne(g.a, g.b, g.seed, shifts, trial, g.place, g.camp))];
     }
 
-    public GameResult PlayOne(NationTemper a, NationTemper b, int seed, int shifts)
+    public GameResult PlayOne(NationTemper a, NationTemper b, int seed, int shifts, Trial trial = Trial.Equal, int place = 0, int favoured = 0)
     {
-        var json = JsonNode.Parse(_situation)!;
-        json["seed"] = seed;
-        var world = SituationLoader.Parse(json.ToJsonString());
+        var world = SituationLoader.Parse(_setup.Build(trial, place, favoured, seed));
         var majors = world.Nations.Where(n => n.Kind == NationKind.Major).ToList();
         (majors[0].Temper, majors[1].Temper) = (a, b);
 
@@ -92,6 +97,7 @@ public sealed class Tournament(string data, string situation)
             .Select(e => $"{e.Impulse}:{e.Source}:{e.Type}:{e.Target}"));
         return new GameResult(a, b, seed, order == 0 ? null : order > 0 ? 0 : 1, provincesA, provincesB, valueA, valueB, levers, choices)
         {
+            Place = place, Favoured = trial == Trial.Extra ? favoured : null,
             ConductA = ConductOf(majors[0]), ConductB = ConductOf(majors[1]),
         };
 
@@ -114,7 +120,7 @@ public sealed class Tournament(string data, string situation)
         foreach (var pair in games.GroupBy(g => (g.A, g.B)))
             output.WriteLine($"  A {pair.Key.A,-10} B {pair.Key.B,-10} A gagne {pair.Count(g => g.Winner == 0),4}, B gagne {pair.Count(g => g.Winner == 1),4}, " +
                 $"égalités {pair.Count(g => g.Winner is null),4}, provinces {pair.Average(g => g.ProvincesA):0.0} / {pair.Average(g => g.ProvincesB):0.0}, " +
-                $"parties différentes {pair.Select(g => g.Choices).Distinct(StringComparer.Ordinal).Count()} sur {pair.Count()}, " +
+                $"parties différentes {pair.Select(g => (g.Place, g.Favoured, g.Choices)).Distinct().Count()} sur {pair.Count()}, " +
                 ConductLine([.. pair.Select(g => g.ConductA), .. pair.Select(g => g.ConductB)], pair.Count(HalfLost), pair.Count()));
         // Conduite de chaque tempérament, sur toutes ses parties : la place et l'adversaire n'y changent rien (n° 2057).
         foreach (var temper in Enum.GetValues<NationTemper>())

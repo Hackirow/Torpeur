@@ -90,6 +90,8 @@ public class BenchTests
     [InlineData("naval")]
     [InlineData("naval", "--place", "nowhere")]
     [InlineData("tournament", "--seeds", "0")]
+    [InlineData("tournament", "--trial", "rainy")]
+    [InlineData("tournament", "--trial", "2")] // un numéro n'est pas un nom
     [InlineData("naval", "--place", "b1", "--move", "force-z:b1")]
     [InlineData("naval", "--place", "c6", "--engage", "force-a:maybe")]
     public void A_wrong_context_is_refused(params string[] args)

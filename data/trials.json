@@ -1,0 +1,11 @@
+{
+  "_comment": "Situations d'essai du tournoi entre Synthétiques (n° 2007, 2021, 2049), dérivées de tranche2-synthetics. « places » : hexagones où se tiennent tour à tour les deux systèmes sauvages de « placed », un par constellation, donc toujours en miroir. La liste a été écrite avant toute mesure ; la changer au vu d'un résultat fausserait l'essai. « addedWild » : systèmes qui portent les sauvages de cinq à neuf.",
+  "placed": ["a7", "b7"],
+  "places": [[3, -2], [1, -2], [2, 3], [6, -2], [-2, 3]],
+  "addedWild": [
+    { "id": "a8", "name": "Alpha 8", "constellation": "alpha", "hex": [0, 3] },
+    { "id": "a9", "name": "Alpha 9", "constellation": "alpha", "hex": [5, -2] },
+    { "id": "b8", "name": "Bêta 8", "constellation": "beta", "hex": [0, 3] },
+    { "id": "b9", "name": "Bêta 9", "constellation": "beta", "hex": [5, -2] }
+  ]
+}

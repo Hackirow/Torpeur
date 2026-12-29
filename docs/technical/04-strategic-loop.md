@@ -269,10 +269,21 @@ Hors de ses forces, un Synthétique a deux leviers, réglés une fois par shift 
 dotnet run --project src/SpaceOpera.Game -- --shifts 6 --order force-a:c6
 dotnet run --project src/SpaceOpera.Bench -- strategy --system production,market --cycles 20
 dotnet run --project src/SpaceOpera.Game -- --situation tranche2-synthetics --shifts 12 --synthetic nation-a:balanced --synthetic nation-b:aggressive
-dotnet run -c Release --project src/SpaceOpera.Bench -- tournament --seeds 20
+dotnet run -c Release --project src/SpaceOpera.Bench -- tournament --trial half --seeds 4
 ```
 
 Le banc `tournament` joue des parties entières entre Synthétiques, chaque couple de tempéraments dans les deux places, puis juge le résultat sur les critères du n° 1933. [`Tournament`](../../src/SpaceOpera.Bench/Tournament.cs) ajoute des parties entre tempéraments égaux : elles mesurent l'avantage d'une place sur la carte, que les critères ne voient pas. Chaque série affiche aussi son nombre de parties différentes (n° 2009) : deux graines qui mènent aux mêmes choix, aux mêmes cycles, comptent pour une seule partie.
+
+Quatre situations d'essai se choisissent par `--trial`, une par question posée aux tempéraments (n° 2007, 2021, 2049) :
+
+| Situation | Ce qui change | Pour qui |
+|---|---|---|
+| `equal` | rien : moyens égaux | personne |
+| `half` | chaque force ne garde que son croiseur ; un vaisseau colonial et la moitié du trésor par nation | la prudente |
+| `extra` | une force de plus pour un camp, puis pour l'autre | la téméraire |
+| `nine` | neuf systèmes sauvages au lieu de cinq | la chaotique |
+
+Chaque couple joue dans cinq places de départ, car la graine seule change peu les parties : deux systèmes sauvages y changent d'hexagone, en miroir. Les places sont écrites dans [`trials.json`](../../data/trials.json), avant toute mesure. [`TrialSetup`](../../src/SpaceOpera.Bench/TrialSetup.cs) prépare la situation, puis le chargeur la contrôle comme une autre.
 
 Il compte enfin comment chaque nation se bat (n° 2057), pour repérer deux défauts connus des jeux de stratégie : envoyer de petites forces à la perte, et tout jouer sur une bataille.
 
