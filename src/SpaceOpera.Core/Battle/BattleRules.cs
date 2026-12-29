@@ -118,9 +118,10 @@ public sealed class BattleRules
                 case LaunchParasites l when l.Count > 0:
                     ship.LaunchOrders.Add(l);
                     break;
-                case RecallParasites:
+                case RecallParasites recall:
                     // Rappel (n° 1650) : chaque essaim du porteur encore en mission rentre ; journalisé avec sa cause.
-                    foreach (var swarm in state.Swarms.Where(w => w.Carrier == ship.Id && w.Count > 0 && !w.Returning))
+                    foreach (var swarm in state.Swarms.Where(w => w.Carrier == ship.Id && w.Count > 0 && !w.Returning
+                        && (!recall.AttacksOnly || !w.IsMissile && RecallParasites.IsAttack(w.Mission))))
                     {
                         swarm.Returning = true;
                         journal.Add(state.Impulse, "Commands", "ParasitesRecalled", swarm.Side.Value, swarm.Id.Value, null, swarm.Count, ship.Id.Value);
@@ -186,6 +187,10 @@ public sealed class BattleRules
                     if (r.Range != sq.EngagementRange)
                         journal.Add(state.Impulse, "Commands", "EngagementRangeSet", sq.Id.Value, sq.Side.Value, null, sq.EngagementRange, r.Range);
                     sq.EngagementRange = r.Range;
+                    break;
+                case DeclineAttack d:
+                    journal.Add(state.Impulse, "Commands", d.Parasites ? "StrikeDeclined" : "AttackDeclined", sq.Id.Value, sq.Side.Value, null,
+                        d.Advantage, d.Threshold);
                     break;
                 case SetInterceptShare i when i.Percent is >= 0 and <= 100:
                     sq.InterceptSharePercent = i.Percent;

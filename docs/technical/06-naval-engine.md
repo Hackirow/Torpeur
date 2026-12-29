@@ -226,6 +226,18 @@ classDiagram
 
 Elle ne vise, ne poursuit et ne craint que les camps que les règles l'autorisent à viser (n° 1826, 1770) : un allié, ou un neutre hors feu libre, n'est pas une cible. `SideView.MayEngage` le lui dit pour chaque piste. La bataille continue tant qu'un camp armé a le droit de viser un camp en ligne, neutre compris s'il est en feu libre (`BattleRules.CheckEnd`, n° 1829, 1930).
 
+La couche nation écarte aussi les sacrifices inutiles, quand l'avantage perçu du camp entier est sous 25 (`NationAi.SuicidalAdvantage`) :
+
+| Qui | Ce qui est refusé | Sauf |
+|---|---|---|
+| une escadre qui n'a encore rien perdu (n° 746) | l'attaque : elle gagne la sortie | si elle défend, ou si c'est une station |
+| un vaisseau seul, même après des pertes (n° 2065) | l'attaque : il gagne la sortie | de même, ou s'il couvre une alliée en repli |
+| les parasites d'un porteur (n° 2065) | la frappe et la supériorité ; les groupes en vol sont rappelés | s'il faut tenir à tout prix, ou couvrir une alliée ou la fuite du porteur (n° 1804) |
+
+Une alliée en repli est une autre escadre du camp, rompue ou dont le porteur fuit sous la couverture de son groupe. Si elle se replie après le refus d'un vaisseau seul, ce refus tombe et il juge de nouveau. Une frappe retenue ne repart qu'à 35 d'avantage perçu, pour ne pas osciller autour du seuil.
+
+La protection et la reconnaissance continuent. Chaque refus passe par la commande `DeclineAttack`, qui ne change rien à la bataille : elle inscrit `AttackDeclined` ou `StrikeDeclined` au journal, avec l'avantage perçu et le seuil.
+
 Elle ne tire jamais au sort. Le hasard reste dans les règles, ce qui permet d'attribuer un résultat soit à la décision, soit à la chance.
 
 ## Brancher le moteur sur la carte

@@ -37,10 +37,16 @@ public sealed record LaunchParasites(ShipId Target, string ParasiteId, int Count
 /// <summary>
 /// Rappelle les parasites en vol d'un porteur (n° 1650) : chaque essaim encore dehors rentre au porteur, sans attendre
 /// la fin de sa mission. Il n'y a pas de jet : c'est un ordre de bord, comme une sortie.
+/// Avec <see cref="AttacksOnly"/>, seules rentrent les frappes et les supériorités (n° 2065) : la protection et la
+/// reconnaissance continuent.
 /// </summary>
-public sealed record RecallParasites(ShipId Target) : ICommand
+public sealed record RecallParasites(ShipId Target, bool AttacksOnly = false) : ICommand
 {
     public ShipId? Ship => Target;
+
+    /// <summary>Missions qui vont au contact de l'ennemi.</summary>
+    public static bool IsAttack(Definitions.ParasiteMission mission) =>
+        mission is Definitions.ParasiteMission.Strike or Definitions.ParasiteMission.Superiority;
 }
 
 /// <summary>Commande d'escadre (couches mission et escadre) : elle ne vise pas un vaisseau.</summary>
@@ -90,6 +96,16 @@ public sealed record SetManeuver(SquadronId Squadron, Definitions.Maneuver Maneu
 /// Réglage de conduite, pas un nouvel ordre : pas de jet de commandement (Retenu CODE).
 /// </summary>
 public sealed record SetEngagementRange(SquadronId Squadron, int Range) : ISquadronCommand
+{
+    public ShipId? Ship => null;
+}
+
+/// <summary>
+/// Refus d'attaquer (n° 746, 2065) : l'avantage perçu est sous le seuil du suicide. La commande ne change rien à la
+/// bataille : elle inscrit la décision au journal, avec sa cause. <see cref="Parasites"/> dit que seuls les parasites
+/// de l'escadre refusent ; sinon c'est l'escadre, ou le vaisseau qui en reste.
+/// </summary>
+public sealed record DeclineAttack(SquadronId Squadron, int Advantage, int Threshold, bool Parasites = false) : ISquadronCommand
 {
     public ShipId? Ship => null;
 }

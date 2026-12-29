@@ -82,7 +82,7 @@ public sealed class Disclosure
         // Commandement, plans et cohésion de l'escadre : connus de son camp.
         Add(Ref.Squadron, Ref.None, "CommandMove", "OrderDelayed", "Emerged", "CrewExperience", "EmissionSet", "EngagementRangeSet",
             "PlanAssigned", "StepStarted", "StepPassed", "StepAbandoned", "PlanCompleted", "PlanAbandoned",
-            "SquadronBroken", "SquadronRouted");
+            "SquadronBroken", "SquadronRouted", "AttackDeclined", "StrikeDeclined");
         Add(Ref.Ship, Ref.Squadron, "CommandRejected", "ShipDetached");
         Add(Ref.Squadron, Ref.Ship, "PursuitContest");
         // Table de contacts et vecteurs : le camp qui détecte, lance ou perd ; le vaisseau visé.
