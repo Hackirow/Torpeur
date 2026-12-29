@@ -12,7 +12,7 @@ public sealed record PendingHit(ShipId Shooter, ShipId Target, WeaponDef Weapon,
 
 /// <summary>
 /// Phase 5 : tirs directs (canons et rayons). Une arme tire sur une piste de la table de contacts de son camp,
-/// dans l'arc de son montage (n° 291) et à portée. Probabilité de toucher (n° 902, remplace le n° 289) :
+/// dans l'arc de son montage (n° 291) et à portée. Probabilité de toucher (n° 902) :
 /// base (précision de l'arme) × portée × piste × esquive × compétence, de 0 à 100 %, sans autres bornes (n° 898).
 /// Portée : 1 − distance ÷ (2 × portée) pour un canon, 1 pour un rayon (n° 923). Piste : détectée × 0,5, classée × 1,
 /// identifiée × 1,5 (n° 897), un cran de moins si la cible brouille (n° 901). Esquive : 1 − vitesse transverse ÷ vitesse

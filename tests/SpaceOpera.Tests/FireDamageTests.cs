@@ -7,7 +7,7 @@ using SpaceOpera.Core.Journal;
 using SpaceOpera.Core.Random;
 using SpaceOpera.Data;
 
-/// <summary>Tirs directs (n° 289, 291) et dégâts (n° 292, 33, P6, P7).</summary>
+/// <summary>Tirs directs (n° 902, 291) et dégâts (n° 292, 33, P6, P7).</summary>
 public class FireDamageTests
 {
     private static ShipState Ship(int id, string design, int side, Vec2 pos, double heading = 0)
